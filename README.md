@@ -7,7 +7,7 @@ databases as sources and grant tables and columns to tereo users and groups; peo
 validated JSON query language over HTTP or through an AI connected over MCP.
 
 The repository has all of it, row rules on grants included: a service with sign-in through
-[tereo](https://github.com/tereo-io/tereo), the sources admin API (register a Postgres or Azure SQL
+[tereo](https://github.com/vivo-us/tereo), the sources admin API (register a Postgres or Azure SQL
 database, see [docs/sources.md](packages/zeteo/docs/sources.md)), the catalogue of each source's
 tables, columns and relations ([docs/catalog.md](packages/zeteo/docs/catalog.md)), grants and
 per-user and per-group concurrency limits ([docs/grants.md](packages/zeteo/docs/grants.md)),

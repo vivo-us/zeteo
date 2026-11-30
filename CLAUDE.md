@@ -5,7 +5,7 @@ Guidance for Claude Code when working in this repository.
 ## Project Overview
 
 **Zeteo** (`zeteo`; Greek *zēteō*, "to seek") is a query service for apps built on
-[tereo](https://github.com/tereo-io/tereo): admins register databases as sources and grant tables
+[tereo](https://github.com/vivo-us/tereo): admins register databases as sources and grant tables
 and columns to tereo users and groups; people query through a validated JSON query language over
 HTTP or through an AI connected over MCP.
 
@@ -112,12 +112,12 @@ One ordinary package:
 | `prisma/` | The one schema and migrations |
 
 Outside the package, `e2e/` is a local end-to-end run (`e2e/run.sh`, not run by CI): a released
-Tereo image (`TEREO_IMAGE`, default `ghcr.io/tereo-io/tereo:0.8.3`), zeteo's own image built from
+Tereo image (`TEREO_IMAGE`, default `ghcr.io/vivo-us/tereo:0.8.4`), zeteo's own image built from
 the checkout, and a TLS source Postgres, with real sign-ins, then a Playwright test of the admin UI
 in Chromium (`e2e/run.sh --browser` runs only that); see [e2e/README.md](e2e/README.md).
 `local-instance/` is the instance a person runs to try Zeteo (`local-instance/start.sh`, compose
 project `zeteo-local`): the same released Tereo image and Zeteo's released image
-(`ghcr.io/zeteo-io/zeteo:latest`, which `publish.yml` moves with each release; `--build` builds
+(`ghcr.io/vivo-us/zeteo:latest`, which `publish.yml` moves with each release; `--build` builds
 from the checkout instead), with persistent volumes, fixed ports (4001/4201), the admin UI, uploads and MCP on, and Tereo's
 first admin created from the generated `local-instance/.env`; `--demo` adds Microsoft's
 AdventureWorks as the source `adventure-works` (`local-instance/demo/`: a Postgres image that

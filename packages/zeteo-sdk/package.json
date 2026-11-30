@@ -4,9 +4,13 @@
   "description": "Client SDK for zeteo, the query service for apps built on tereo",
   "license": "Apache-2.0",
   "type": "module",
+  "homepage": "https://github.com/vivo-us/zeteo/tree/master/packages/zeteo-sdk#readme",
+  "bugs": {
+    "url": "https://github.com/vivo-us/zeteo/issues"
+  },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/zeteo-io/zeteo.git",
+    "url": "git+https://github.com/vivo-us/zeteo.git",
     "directory": "packages/zeteo-sdk"
   },
   "publishConfig": {
