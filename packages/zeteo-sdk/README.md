@@ -1,7 +1,7 @@
 # @zeteo-io/sdk
 
-A Node.js client for [zeteo](https://github.com/zeteo-io/zeteo), the query service for apps built
-on [tereo](https://github.com/tereo-io/tereo). It calls zeteo's HTTP API: running and exporting
+A Node.js client for [zeteo](https://github.com/vivo-us/zeteo), the query service for apps built
+on [tereo](https://github.com/vivo-us/tereo). It calls zeteo's HTTP API: running and exporting
 queries, reading the catalog, and managing sources, grants and per-person limits. Requests go out
 through [`@dianemo/core`](https://github.com/dianemo/dianemo), which handles the service's OAuth
 token, retries and rate-limit state.

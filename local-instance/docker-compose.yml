@@ -36,7 +36,7 @@ services:
       test: ["CMD", "redis-cli", "ping"]
 
   tereo-migrate:
-    image: ${TEREO_IMAGE:-ghcr.io/tereo-io/tereo:0.8.3}
+    image: ${TEREO_IMAGE:-ghcr.io/vivo-us/tereo:0.8.4}
     command: ["./migrate-and-seed.sh"]
     environment:
       NODE_ENV: &tereo-node-env development
@@ -48,7 +48,7 @@ services:
         condition: service_healthy
 
   tereo:
-    image: ${TEREO_IMAGE:-ghcr.io/tereo-io/tereo:0.8.3}
+    image: ${TEREO_IMAGE:-ghcr.io/vivo-us/tereo:0.8.4}
     environment:
       # Development: production refuses an http PUBLIC_URL and a loopback
       # issuer, which a local instance has to use.
@@ -118,7 +118,7 @@ services:
         condition: service_healthy
 
   zeteo-migrate:
-    image: ${ZETEO_IMAGE:-ghcr.io/zeteo-io/zeteo:latest}
+    image: ${ZETEO_IMAGE:-ghcr.io/vivo-us/zeteo:latest}
     command: ["./migrate.sh"]
     environment:
       DATABASE_URL: &zeteo-database-url postgresql://zeteo:zeteo-local-only@zeteo-postgres:5432/zeteo
@@ -127,7 +127,7 @@ services:
         condition: service_healthy
 
   zeteo:
-    image: ${ZETEO_IMAGE:-ghcr.io/zeteo-io/zeteo:latest}
+    image: ${ZETEO_IMAGE:-ghcr.io/vivo-us/zeteo:latest}
     environment:
       NODE_ENV: production
       PORT: "4201"

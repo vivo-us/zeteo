@@ -42,12 +42,12 @@ sign-in opens in your Windows browser either way. A database elsewhere is covere
 ## Start it
 
 ```sh
-git clone https://github.com/zeteo-io/zeteo.git
+git clone https://github.com/vivo-us/zeteo.git
 cd zeteo
 local-instance/start.sh
 ```
 
-The first run pulls the released images of Zeteo (`ghcr.io/zeteo-io/zeteo:latest`) and Tereo,
+The first run pulls the released images of Zeteo (`ghcr.io/vivo-us/zeteo:latest`) and Tereo,
 starts everything, creates the first admin and prints:
 
 ```
@@ -247,12 +247,12 @@ in `local-instance/provisioning/clients.json`. More in [docs/mcp.md](../packages
 
 ## What's inside
 
-`docker-compose.yml` (project `zeteo-local`): Tereo (`ghcr.io/tereo-io/tereo:0.8.3`, or
+`docker-compose.yml` (project `zeteo-local`): Tereo (`ghcr.io/vivo-us/tereo:0.8.4`, or
 `TEREO_IMAGE`) with its Postgres and Redis, provisioned with Zeteo's
 `packages/zeteo/tereo-provisioning.json` and this folder's `provisioning/clients.json` (the admin
 UI's login client `zeteo-ui`, which `start.sh` points at your Zeteo port, and `zeteo-mcp`); Zeteo
-(`ghcr.io/zeteo-io/zeteo:latest`, which each release moves; `zeteo:local-instance` with `--build`;
-or `ZETEO_IMAGE`, such as a pinned `ghcr.io/zeteo-io/zeteo:0.2.0`) in production mode with its Postgres, Redis and
+(`ghcr.io/vivo-us/zeteo:latest`, which each release moves; `zeteo:local-instance` with `--build`;
+or `ZETEO_IMAGE`, such as a pinned `ghcr.io/vivo-us/zeteo:0.2.1`) in production mode with its Postgres, Redis and
 the uploads reader role. With `--demo`, `demo-db` (compose profile `demo`, image
 `zeteo-local-demo-db` built from `demo/`): Postgres with AdventureWorks, loaded on its first start
 by `demo/init.sh`, and a read-only login (`demo/reader.sql`); `demo/register.mjs` then registers it

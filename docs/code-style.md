@@ -135,7 +135,7 @@ A PR that changes `packages/zeteo`, `packages/zeteo-ui` or `packages/zeteo-sdk` 
 Merging a PR into `master` while plans are pending opens (or updates) the release PR,
 `chore(release): bump versions`, from the branch `release/version-bump`: it applies the plans to
 the version and changelog and deletes them (`.github/workflows/create-version-pr.yml`). Merging
-that PR publishes `ghcr.io/zeteo-io/zeteo:<version>` (and `<major>.<minor>`, and `latest`, which
+that PR publishes `ghcr.io/vivo-us/zeteo:<version>` (and `<major>.<minor>`, and `latest`, which
 `local-instance/` pulls) for amd64 and arm64
 and tags `zeteo@<version>` (`.github/workflows/publish.yml`). The publish workflow can also be
 started by hand, for the first release or to retry one; it skips a version whose tag exists.

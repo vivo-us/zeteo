@@ -11,7 +11,7 @@
 #
 # The first run writes local-instance/.env (secrets, ports, the admin's
 # sign-in) and creates Tereo's first admin. Later runs reuse it and pull
-# Zeteo's newest release (ghcr.io/zeteo-io/zeteo:latest, or ZETEO_IMAGE), so
+# Zeteo's newest release (ghcr.io/vivo-us/zeteo:latest, or ZETEO_IMAGE), so
 # `git pull && local-instance/start.sh` updates the instance in place.
 # --demo is remembered in .env: later runs keep the demo database.
 set -euo pipefail
@@ -200,7 +200,7 @@ if [[ $BUILD -eq 1 ]]; then
   log "Pulling Tereo's image"
   "${COMPOSE[@]}" pull --quiet tereo
 else
-  log "Pulling Zeteo's and Tereo's images (${ZETEO_IMAGE:-ghcr.io/zeteo-io/zeteo:latest})"
+  log "Pulling Zeteo's and Tereo's images (${ZETEO_IMAGE:-ghcr.io/vivo-us/zeteo:latest})"
   "${COMPOSE[@]}" pull --quiet zeteo tereo
 fi
 if demo_on; then
