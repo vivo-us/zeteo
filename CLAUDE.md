@@ -119,7 +119,12 @@ in Chromium (`e2e/run.sh --browser` runs only that); see [e2e/README.md](e2e/REA
 project `zeteo-local`): the same released Tereo image and Zeteo's released image
 (`ghcr.io/zeteo-io/zeteo:latest`, which `publish.yml` moves with each release; `--build` builds
 from the checkout instead), with persistent volumes, fixed ports (4001/4201), the admin UI, uploads and MCP on, and Tereo's
-first admin created from the generated `local-instance/.env`; see
+first admin created from the generated `local-instance/.env`; `--demo` adds Microsoft's
+AdventureWorks as the source `adventure-works` (`local-instance/demo/`: a Postgres image that
+downloads the data at build time, `convert-csvs.ts`, a TypeScript port of
+AdventureWorks-for-Postgres' `update_csvs.rb` with byte-identical output, tested by
+`npm run test:local-instance`, and `register.mjs`, run as the Tereo setup client
+`local-instance-setup`); Windows runs it in WSL2; see
 [local-instance/README.md](local-instance/README.md). Never `reset` it or remove its volumes
 without the user's say-so: it holds their data.
 Zeteo depends on Tereo only through released artifacts: `@tereo-io/sdk` and `@tereo-io/mcp` from

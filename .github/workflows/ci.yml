@@ -73,6 +73,11 @@ jobs:
       - name: Unit tests
         run: npx nx $NX_SCOPE -t test:unit --parallel=4
 
+      # local-instance/ is not an Nx project: its demo's CSV converter has its
+      # own node:test suite.
+      - name: Local instance tests
+        run: npm run test:local-instance
+
       # The server's suite runs in TEST_SHARDS isolated stacks at once
       # (docker/test/run.sh). Each stack has its own SQL Server, which wants
       # about 2 GB, so on this runner (4 CPUs, 16 GB) two shards leave room for

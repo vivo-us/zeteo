@@ -64,8 +64,11 @@ services:
       SETUP_TOKEN: ${SETUP_TOKEN:?run local-instance/start.sh}
       PROVISIONING_PATH: /etc/tereo/provisioning
       TEREO_CLIENT_SECRET: ${ZETEO_CLIENT_SECRET:?run local-instance/start.sh}
+      # The setup client start.sh signs in as to register the demo source.
+      SETUP_CLIENT_SECRET: ${SETUP_CLIENT_SECRET:?run local-instance/start.sh}
     volumes:
       - ../packages/zeteo/tereo-provisioning.json:/etc/tereo/provisioning/zeteo.json:ro
+      - ./provisioning/setup.json:/etc/tereo/provisioning/setup.json:ro
       # Written by start.sh from provisioning/clients.json, with Zeteo's port.
       - ./.run/clients.json:/etc/tereo/provisioning/clients.json:ro
       - tereo-storage:/app/storage
@@ -159,7 +162,28 @@ services:
       tereo:
         condition: service_healthy
 
+  # The demo source (start.sh --demo): Microsoft's AdventureWorks in Postgres,
+  # built from demo/ and loaded on its first start; not published.
+  demo-db:
+    profiles: ["demo"]
+    image: zeteo-local-demo-db
+    build: ./demo
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: demo-owner-local-only
+      POSTGRES_DB: adventureworks
+      DEMO_READER_PASSWORD: ${DEMO_READER_PASSWORD:?run local-instance/start.sh}
+    volumes:
+      - demo-db:/var/lib/postgresql
+    healthcheck:
+      <<: *healthcheck
+      # 127.0.0.1: during the first start's load the server listens on its
+      # socket only, so this answers once AdventureWorks is in.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d adventureworks"]
+      retries: 300
+
 volumes:
+  demo-db:
   tereo-postgres:
   tereo-storage:
   zeteo-postgres:

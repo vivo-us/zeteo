@@ -1,0 +1,12 @@
+{
+  "version": "1.0.0",
+  "service": {
+    "slug": "local-instance-setup",
+    "name": "Local instance setup",
+    "secretFrom": "SETUP_CLIENT_SECRET",
+    "access": {
+      "roles": ["zeteo/zeteo_admin"],
+      "audiences": ["zeteo"]
+    }
+  }
+}
