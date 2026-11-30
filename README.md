@@ -53,9 +53,10 @@ To run your own instance to sign in to and try, with Docker and Node installed:
 
 ```sh
 local-instance/start.sh       # prints the admin UI's URL and the admin's sign-in
+local-instance/start.sh --demo  # the same, with Microsoft's AdventureWorks sample to query
 ```
 
-It pulls Tereo's and Zeteo's released images and starts them in Docker, keeps their data between restarts,
+On Windows it runs in WSL2. It pulls Tereo's and Zeteo's released images and starts them in Docker, keeps their data between restarts,
 and creates the first admin. Adding a database or a file, inviting people and connecting Claude are
 in [local-instance/README.md](local-instance/README.md).
 

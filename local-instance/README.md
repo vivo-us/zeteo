@@ -11,9 +11,30 @@ UI: they're for working on Zeteo's code. See the main [README](../README.md#deve
 ## What you need
 
 - Docker: [Docker Desktop](https://www.docker.com/products/docker-desktop/) or
-  [OrbStack](https://orbstack.dev), running. About 2 GB free disk for the images.
+  [OrbStack](https://orbstack.dev), running. About 2 GB free disk for the images (3 GB with
+  `--demo`).
 - Node 22 or later, `openssl` and `curl` (macOS has the last two). No `npm install` needed.
 - Ports 4001 (Tereo) and 4201 (Zeteo) free, or others you choose (below).
+
+### On Windows: WSL2
+
+On Windows, run the instance inside WSL2 (Linux on Windows), with Docker Desktop and Claude Code
+on the Windows side:
+
+1. On Windows, install [Docker Desktop](https://www.docker.com/products/docker-desktop/). In its
+   **Settings → Resources → WSL integration**, turn on your Ubuntu distribution.
+2. In PowerShell, `wsl --install` installs WSL2 with Ubuntu (skip if you have it), then open
+   **Ubuntu** from the Start menu.
+3. In Ubuntu, install git and Node:
+   `sudo apt update && sudo apt install -y git curl && curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - && sudo apt install -y nodejs`.
+4. Clone into your Linux home, not under `/mnt/c`: files on `C:` are slow from WSL, and git can
+   give them Windows line ends. Then follow [Start it](#start-it) in Ubuntu.
+
+Open the admin UI in your Windows browser at `http://localhost:4201`: Docker Desktop publishes the
+ports to Windows. Install Claude Code on Windows and run the `claude mcp add` line under
+[Connect Claude over MCP](#connect-claude-over-mcp) there. A database on Windows itself is
+reached as `host.docker.internal` (see the table under
+[Connect a database](#connect-a-postgres-or-azure-sql-database)).
 
 ## Start it
 
@@ -36,6 +57,29 @@ Open the admin UI, click **Sign in**, and sign in on Tereo's page with that emai
 They're also in `local-instance/.env`, with the instance's secrets. The admin can do everything in
 Zeteo and in Tereo.
 
+### With demo data
+
+```sh
+local-instance/start.sh --demo
+```
+
+does the same and adds a source to query straight away: **Adventure Works**, Microsoft's
+[AdventureWorks](https://learn.microsoft.com/en-us/sql/samples/adventureworks-install-configure)
+sample, a fictional bicycle maker's people, products, purchasing and sales from May 2022 to June
+2025 (65 tables and 21 views, about 120,000 order lines). The first `--demo` run downloads Microsoft's data (16 MB) and loads it
+into a Postgres of its own, which takes a minute or two more. The source is granted to the admin,
+so after signing in it's under **My Zeteo → What I can query**. Try asking Claude
+(see [Connect Claude over MCP](#connect-claude-over-mcp)) "what were Adventure Works' sales by
+territory in 2024?".
+
+`--demo` is remembered: later runs keep the demo database. It works on an instance made without
+it, too. The tables of sample secrets (`person.password`, `sales.creditcard`,
+`sales.personcreditcard`) are left out. The data is loaded with
+[AdventureWorks-for-Postgres](https://github.com/lorint/AdventureWorks-for-Postgres)'s
+`install.sql`, after a TypeScript port of its CSV converter (`demo/convert-csvs.ts`).
+
+### Ports and admin email
+
 Other ports or admin email: set them on the **first** run, for example
 `ZETEO_PORT=4301 TEREO_PORT=4302 ADMIN_EMAIL=you@example.com local-instance/start.sh`. Later, edit
 the ports in `local-instance/.env` and run `start.sh` again (the email is fixed once the admin
@@ -46,7 +90,8 @@ exists).
 | Command | Does |
 |---------|------|
 | `local-instance/start.sh` | Start, or update: pulls Zeteo's newest release and restarts on the same data. `git pull` first, so the checkout's provisioning matches the release |
-| `local-instance/start.sh --build` | The same with Zeteo built from the checkout instead of pulled, for people changing Zeteo's code (a few minutes). The next plain `start.sh` goes back to the release |
+| `local-instance/start.sh --demo` | Start and add the Adventure Works demo source ([above](#with-demo-data)); remembered for later runs |
+| `local-instance/start.sh --build` | The same with Zeteo built from the checkout instead of pulled, for people changing Zeteo's code (a few minutes). The next plain `start.sh` goes back to the release. Combines with `--demo` |
 | `local-instance/start.sh status` | The containers, the URLs and the sign-in |
 | `local-instance/start.sh logs` | Follow Zeteo's and Tereo's logs |
 | `local-instance/start.sh stop` | Stop it; the data stays |
@@ -61,7 +106,8 @@ fine for a local instance. Don't commit it (git ignores it) or reuse its values 
 
 **My Zeteo → My sources → Add data → Upload a file** takes a CSV or Excel file and makes it a
 source you can query and grant like a database. Nothing to configure. Only people allowed to upload
-see **My sources**: the admin can; the `Zeteo user` role can't.
+see **My sources**: the admin can; the `Zeteo user` role can't. You own what you upload and can
+query it without a grant; others need one.
 
 ### Connect a Postgres or Azure SQL database
 
@@ -88,17 +134,44 @@ database is decides what to list:
 | On your Mac, with **OrbStack** | your Mac's LAN address, such as `192.168.1.20` (the database must listen on it) | that address |
 
 OrbStack's `host.docker.internal` resolves into `0.0.0.0/8`, which Zeteo always refuses, whatever
-the list says. Moving the database into a container (row 2) avoids the question.
+the list says. Moving the database into a container (row 2) avoids the question. On Windows with
+Docker Desktop, row 3 reaches a database on Windows.
 
 Several entries are comma separated; `*.example.com` and CIDRs like `10.0.0.0/8` work too.
+
+#### Try it with a sample database
+
+To test the database path without a database of your own, start a small Postgres in a container
+with one table and a read-only login, and connect it to the instance's network:
+
+```sh
+docker run -d --name my-db -e POSTGRES_PASSWORD=owner-password -e POSTGRES_DB=shop postgres:18-alpine
+until docker exec my-db pg_isready -h 127.0.0.1 -U postgres -q; do sleep 1; done
+docker exec -i my-db psql -U postgres -d shop <<'SQL'
+CREATE TABLE orders (id int PRIMARY KEY, customer text, total numeric(10,2), placed_at date);
+INSERT INTO orders VALUES (1, 'Ada', 120.50, '2026-11-01'), (2, 'Grace', 75.00, '2026-11-15'), (3, 'Ada', 33.25, '2026-11-20');
+CREATE ROLE zeteo_ro LOGIN PASSWORD 'reader-password';
+GRANT USAGE ON SCHEMA public TO zeteo_ro;
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO zeteo_ro;
+SQL
+docker network connect zeteo-local_default my-db
+```
+
+Then set `SOURCE_ALLOWED_HOSTS=my-db` in `local-instance/.env`, run `local-instance/start.sh`, and
+in **Admin → Sources → New source** fill in: slug `shop`, host `my-db`, port `5432`, database
+`shop`, user `zeteo_ro`, password `reader-password`, TLS **Off**, schemas `public`. Grant yourself
+`public.orders` (**Admin → Grants**) and the curl example under [Query it](#query-it) works as
+written. `docker rm -f my-db` removes it.
 
 ### Let people query
 
 Zeteo shows nobody any data until it's granted:
 
 1. Add people in **Tereo** at `http://localhost:4001`: click **Sign in to Tereo**, then sign in
-   with the same admin email and password. Under **Users**, the **+** button adds a user. Then,
-   on the user's page, **Manage Roles** gives them one of Zeteo's roles:
+   with the same admin email and password. Under **Users**, the **+** button adds a user: give
+   them a **password** and send it to them (left blank, they can't sign in: a local instance has
+   no email or other sign-in provider). Then, on the user's page, **Manage Roles** gives them one
+   of Zeteo's roles:
    - **Zeteo user**: query.
    - **Zeteo MCP user**: query and connect an AI.
    - **Zeteo administrator**: manage Zeteo.
@@ -129,8 +202,12 @@ it. To see data:
     -d '{"source": "shop", "from": "orders", "select": ["id", "total"], "orderBy": [{"id": "asc"}]}'
   ```
 
-  `source` is the source's slug, `from` a table you were granted. The language (filters, joins,
-  aggregates, dates) is in [docs/querying.md](../packages/zeteo/docs/querying.md).
+  `source` is the source's slug, `from` a table you were granted, by its bare name (`orders`,
+  though the Grants page shows `public.orders`); only a name two schemas share takes its schema
+  (`schema.table`). Decimals and 64-bit integers come back as strings (`"120.50"`), so no
+  precision is lost. The language (filters, joins, aggregates, dates) is in
+  [docs/querying.md](../packages/zeteo/docs/querying.md). With `--demo`, try
+  `{"source": "adventure-works", "from": "salesorderheader", "select": ["salesorderid", "orderdate", "totaldue"], "limit": 5}`.
 
 ## Connect Claude over MCP
 
@@ -163,5 +240,10 @@ in `local-instance/provisioning/clients.json`. More in [docs/mcp.md](../packages
 UI's login client `zeteo-ui`, which `start.sh` points at your Zeteo port, and `zeteo-mcp`); Zeteo
 (`ghcr.io/zeteo-io/zeteo:latest`, which each release moves; `zeteo:local-instance` with `--build`;
 or `ZETEO_IMAGE`, such as a pinned `ghcr.io/zeteo-io/zeteo:0.2.0`) in production mode with its Postgres, Redis and
-the uploads reader role. Named volumes hold both databases and Tereo's files. `start.sh` writes
-`.env` (git-ignored) on the first run and `.run/clients.json` on every run.
+the uploads reader role. With `--demo`, `demo-db` (compose profile `demo`, image
+`zeteo-local-demo-db` built from `demo/`): Postgres with AdventureWorks, loaded on its first start
+by `demo/init.sh`, and a read-only login (`demo/reader.sql`); `demo/register.mjs` then registers it
+in Zeteo as the setup client `local-instance-setup` (`provisioning/setup.json`, role
+`zeteo_admin`). Named volumes hold the databases and Tereo's files. `start.sh` writes `.env`
+(git-ignored) on the first run, adds keys newer versions need, and writes `.run/clients.json` on
+every run.

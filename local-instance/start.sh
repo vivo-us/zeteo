@@ -2,7 +2,8 @@
 # A local Zeteo instance with a real Tereo to sign in to. From the repo root:
 #
 #   local-instance/start.sh          # pull the released images, start, print the sign-in
-#   local-instance/start.sh --build  # the same with Zeteo built from this checkout
+#   local-instance/start.sh --demo   # the same, plus Microsoft's AdventureWorks as a source
+#   local-instance/start.sh --build  # with Zeteo built from this checkout (combines with --demo)
 #   local-instance/start.sh stop     # stop the containers, keep the data
 #   local-instance/start.sh logs     # follow Zeteo's and Tereo's logs
 #   local-instance/start.sh status   # the containers and the URLs
@@ -12,6 +13,7 @@
 # sign-in) and creates Tereo's first admin. Later runs reuse it and pull
 # Zeteo's newest release (ghcr.io/zeteo-io/zeteo:latest, or ZETEO_IMAGE), so
 # `git pull && local-instance/start.sh` updates the instance in place.
+# --demo is remembered in .env: later runs keep the demo database.
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -29,6 +31,19 @@ done
 docker info >/dev/null 2>&1 || die "Docker is not running (start Docker Desktop or OrbStack)"
 
 envval() { sed -n "s/^$1=//p" "$ENV_FILE" | tail -1; }
+b64url() { openssl rand -base64 "$1" | tr '+/' '-_' | tr -d '=\n'; }
+hex() { openssl rand -hex "$1"; }
+
+# Adds KEY=VALUE to .env unless KEY is there: an instance made by an older
+# start.sh gets what newer versions need.
+ensure_env() {
+  grep -q "^$1=" "$ENV_FILE" || printf '%s=%s\n' "$1" "$2" >>"$ENV_FILE"
+}
+
+# The demo database belongs to the compose profile "demo", on once --demo was
+# used; every command then includes it.
+demo_on() { [[ -f "$ENV_FILE" && "$(envval DEMO)" == "1" ]]; }
+if demo_on; then export COMPOSE_PROFILES=demo; fi
 
 print_access() {
   local zeteo tereo
@@ -47,32 +62,33 @@ Zeteo is running.
   Password   $(envval ADMIN_PASSWORD)
   Tereo      $tereo  (users, groups and roles; same sign-in)
   MCP        $zeteo/mcp  (client id zeteo-mcp)
-
-The sign-in is also in local-instance/.env.
 EOF
+  if demo_on; then
+    printf '  Demo       the source "Adventure Works" (Microsoft'"'"'s AdventureWorks sample)\n' >&2
+  fi
+  printf '\nThe sign-in is also in local-instance/.env.\n' >&2
 }
 
-BUILD=0
-case "${1:-start}" in
-  start) ;;
-  --build) BUILD=1 ;;
+require_instance() { [[ -f "$ENV_FILE" ]] || die "no instance here ($ENV_FILE is missing)"; }
+
+case "${1:-}" in
   stop)
-    [[ -f "$ENV_FILE" ]] || die "no instance here ($ENV_FILE is missing)"
+    require_instance
     "${COMPOSE[@]}" stop
     exit 0
     ;;
   logs)
-    [[ -f "$ENV_FILE" ]] || die "no instance here ($ENV_FILE is missing)"
+    require_instance
     exec "${COMPOSE[@]}" logs --follow --tail 50 zeteo tereo
     ;;
   status)
-    [[ -f "$ENV_FILE" ]] || die "no instance here ($ENV_FILE is missing)"
+    require_instance
     "${COMPOSE[@]}" ps
     print_access
     exit 0
     ;;
   reset)
-    [[ -f "$ENV_FILE" ]] || die "no instance here ($ENV_FILE is missing)"
+    require_instance
     if [[ "${2:-}" != "--yes" ]]; then
       [[ -t 0 ]] || die "reset asks for confirmation; without a terminal, run: local-instance/start.sh reset --yes"
       printf 'This deletes the instance: its sources, grants, users and uploads. Type "reset" to go on: ' >&2
@@ -80,6 +96,8 @@ case "${1:-start}" in
       read -r answer || true
       [[ "$answer" == "reset" ]] || die "not reset"
     fi
+    # The demo database too, whether or not this instance used --demo.
+    export COMPOSE_PROFILES=demo
     # Your own containers connected to the instance's network (a database, as
     # the README suggests) would keep it alive: disconnect them first.
     network="zeteo-local_default"
@@ -99,13 +117,20 @@ case "${1:-start}" in
     log "Removed. local-instance/start.sh starts a new one."
     exit 0
     ;;
-  *) die "unknown command: $1 (start, --build, stop, logs, status or reset)" ;;
 esac
 
-# --- First run: secrets and ports -------------------------------------------
-b64url() { openssl rand -base64 "$1" | tr '+/' '-_' | tr -d '=\n'; }
-hex() { openssl rand -hex "$1"; }
+BUILD=0
+DEMO_FLAG=0
+for arg in "$@"; do
+  case "$arg" in
+    start) ;;
+    --build) BUILD=1 ;;
+    --demo) DEMO_FLAG=1 ;;
+    *) die "unknown command: $arg (start, --demo, --build, stop, logs, status or reset)" ;;
+  esac
+done
 
+# --- First run: secrets and ports -------------------------------------------
 if [[ ! -f "$ENV_FILE" ]]; then
   log "First run: writing local-instance/.env"
   cat >"$ENV_FILE" <<EOF
@@ -120,7 +145,8 @@ TEREO_PORT=${TEREO_PORT:-4001}
 
 # Where sources may connect, comma separated: hostnames, *.suffix, IPs and
 # CIDRs. Empty means no source can be added (uploads still work). Run
-# start.sh again after changing it. See local-instance/README.md.
+# start.sh again after changing it. See local-instance/README.md. (The demo
+# database is allowed without being listed.)
 SOURCE_ALLOWED_HOSTS=
 
 # Tereo's first admin, created on the first run.
@@ -135,10 +161,23 @@ REQUEST_HANDLER_KEY=$(hex 32)
 EOF
   chmod 0600 "$ENV_FILE"
 fi
+# Added after the first version of start.sh: the setup client that registers
+# the demo, and the demo database's read-only login.
+ensure_env SETUP_CLIENT_SECRET "tereo_sk_$(b64url 32)"
+ensure_env DEMO_READER_PASSWORD "$(hex 16)"
+if [[ $DEMO_FLAG -eq 1 ]] && ! demo_on; then
+  printf '\n# Microsoft'"'"'s AdventureWorks as the source "Adventure Works" (--demo).\nDEMO=1\n' >>"$ENV_FILE"
+  export COMPOSE_PROFILES=demo
+fi
 
 ZETEO_PORT="$(envval ZETEO_PORT)"
 TEREO_PORT="$(envval TEREO_PORT)"
 [[ "$ZETEO_PORT" != "$TEREO_PORT" ]] || die "ZETEO_PORT and TEREO_PORT must differ"
+
+# The hosts Zeteo may connect to: yours, and the demo database when it's on.
+allowed="$(envval SOURCE_ALLOWED_HOSTS)"
+if demo_on; then allowed="demo-db${allowed:+,$allowed}"; fi
+export SOURCE_ALLOWED_HOSTS="$allowed"
 
 # Tereo matches redirect URIs exactly, port included: the UI's login client
 # gets this instance's Zeteo origin.
@@ -153,7 +192,7 @@ node -e '
   console.log(JSON.stringify(doc, null, 2));
 ' "$DIR/provisioning/clients.json" "http://localhost:$ZETEO_PORT" >"$RUN_DIR/clients.json"
 
-# --- Image and stack --------------------------------------------------------
+# --- Images and stack -------------------------------------------------------
 if [[ $BUILD -eq 1 ]]; then
   export ZETEO_IMAGE="${ZETEO_IMAGE:-zeteo:local-instance}"
   log "Building $ZETEO_IMAGE from this checkout (a few minutes the first time)"
@@ -164,11 +203,16 @@ else
   log "Pulling Zeteo's and Tereo's images (${ZETEO_IMAGE:-ghcr.io/zeteo-io/zeteo:latest})"
   "${COMPOSE[@]}" pull --quiet zeteo tereo
 fi
+if demo_on; then
+  log "Building the demo database's image (downloads Microsoft's AdventureWorks the first time)"
+  "${COMPOSE[@]}" build --quiet demo-db
+fi
 
 log "Starting Tereo on $TEREO_PORT and Zeteo on $ZETEO_PORT"
-if ! "${COMPOSE[@]}" up --detach --wait --wait-timeout 300 --remove-orphans; then
+if ! "${COMPOSE[@]}" up --detach --wait --wait-timeout 600 --remove-orphans; then
   "${COMPOSE[@]}" ps -a >&2 || true
   "${COMPOSE[@]}" logs --no-color --tail 60 tereo zeteo >&2 || true
+  if demo_on; then "${COMPOSE[@]}" logs --no-color --tail 40 demo-db >&2 || true; fi
   die "the instance did not start; the logs above say why (a port in use: change it in local-instance/.env)"
 fi
 
@@ -192,6 +236,16 @@ if curl -fsS "$TEREO/v1/setup/status" | grep -q '"setupComplete":false'; then
     die "Tereo's setup answered $status"
   fi
   rm -f "$RUN_DIR/setup-response.json"
+fi
+
+# --- The demo source --------------------------------------------------------
+if demo_on; then
+  log "Registering the demo source in Zeteo"
+  TEREO_URL="$TEREO" ZETEO_URL="http://localhost:$ZETEO_PORT" \
+    SETUP_CLIENT_SECRET="$(envval SETUP_CLIENT_SECRET)" \
+    DEMO_READER_PASSWORD="$(envval DEMO_READER_PASSWORD)" \
+    ADMIN_EMAIL="$(envval ADMIN_EMAIL)" \
+    node "$DIR/demo/register.mjs" || die "registering the demo source failed (above); run start.sh again to retry"
 fi
 
 print_access

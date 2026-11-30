@@ -54,6 +54,7 @@
     "sort-imports:check": "tsx scripts/sort-imports.ts --check",
     "check": "nx run-many -t check",
     "test:e2e": "e2e/run.sh",
+    "test:local-instance": "node --experimental-strip-types --test 'local-instance/demo/*.test.ts'",
     "version-plan": "nx release plan"
   }
 }
