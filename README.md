@@ -49,7 +49,8 @@ Conventions for contributors and for Claude Code are in [CONTRIBUTING.md](CONTRI
 
 ## Try it
 
-To run your own instance to sign in to and try, with Docker and Node installed:
+To run your own instance to sign in to and try, with Docker and Node installed, clone this
+repository and, from its root:
 
 ```sh
 local-instance/start.sh       # prints the admin UI's URL and the admin's sign-in

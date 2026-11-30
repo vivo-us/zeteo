@@ -18,23 +18,26 @@ UI: they're for working on Zeteo's code. See the main [README](../README.md#deve
 
 ### On Windows: WSL2
 
-On Windows, run the instance inside WSL2 (Linux on Windows), with Docker Desktop and Claude Code
+On Windows, run the instance inside WSL2 (Linux on Windows), with Docker Desktop and your browser
 on the Windows side:
 
-1. On Windows, install [Docker Desktop](https://www.docker.com/products/docker-desktop/). In its
-   **Settings → Resources → WSL integration**, turn on your Ubuntu distribution.
-2. In PowerShell, `wsl --install` installs WSL2 with Ubuntu (skip if you have it), then open
-   **Ubuntu** from the Start menu.
-3. In Ubuntu, install git and Node:
+1. Install WSL2 with Ubuntu (skip if you have it): in PowerShell **run as administrator**,
+   `wsl --install`, then restart Windows when it asks. Open **Ubuntu** from the Start menu; the
+   first launch asks you to choose a Linux user name and password.
+2. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) on Windows and start
+   it. In **Settings → Resources → WSL integration**, turn on **Ubuntu**, then **Apply & restart**.
+3. In Ubuntu, install git and Node (Ubuntu already has `openssl`):
    `sudo apt update && sudo apt install -y git curl && curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - && sudo apt install -y nodejs`.
-4. Clone into your Linux home, not under `/mnt/c`: files on `C:` are slow from WSL, and git can
-   give them Windows line ends. Then follow [Start it](#start-it) in Ubuntu.
+4. Check Docker answers from Ubuntu: `docker version` and `docker compose version` should both
+   print a server version. If not, Docker Desktop isn't running or the WSL integration is off.
+5. Clone into your Linux home (`cd ~`), not under `/mnt/c`: files on `C:` are slow from WSL, and
+   git can give them Windows line ends. Then follow [Start it](#start-it) in Ubuntu.
 
 Open the admin UI in your Windows browser at `http://localhost:4201`: Docker Desktop publishes the
-ports to Windows. Install Claude Code on Windows and run the `claude mcp add` line under
-[Connect Claude over MCP](#connect-claude-over-mcp) there. A database on Windows itself is
-reached as `host.docker.internal` (see the table under
-[Connect a database](#connect-a-postgres-or-azure-sql-database)).
+ports to Windows. Claude Code works installed either on Windows or inside Ubuntu: run the
+`claude mcp add` line under [Connect Claude over MCP](#connect-claude-over-mcp) where it is; its
+sign-in opens in your Windows browser either way. A database elsewhere is covered under
+[Connect a database](#connect-a-postgres-or-azure-sql-database), which has a Windows row.
 
 ## Start it
 
@@ -66,9 +69,10 @@ local-instance/start.sh --demo
 does the same and adds a source to query straight away: **Adventure Works**, Microsoft's
 [AdventureWorks](https://learn.microsoft.com/en-us/sql/samples/adventureworks-install-configure)
 sample, a fictional bicycle maker's people, products, purchasing and sales from May 2022 to June
-2025 (65 tables and 21 views, about 120,000 order lines). The first `--demo` run downloads Microsoft's data (16 MB) and loads it
-into a Postgres of its own, which takes a minute or two more. The source is granted to the admin,
-so after signing in it's under **My Zeteo → What I can query**. Try asking Claude
+2025 (65 tables and 21 views, about 120,000 order lines). The first `--demo` run downloads Microsoft's data (17 MB) and loads it
+into a Postgres of its own, under a minute more on a fast connection. The source is granted to the
+admin, one grant per table (86 rows under **Admin → Grants**), so after signing in it's under
+**My Zeteo → What I can query**. Try asking Claude
 (see [Connect Claude over MCP](#connect-claude-over-mcp)) "what were Adventure Works' sales by
 territory in 2024?".
 
@@ -123,14 +127,15 @@ to **Admin → Sources → New source**.
 
 More in [docs/sources.md](../packages/zeteo/docs/sources.md).
 
-Zeteo runs inside Docker, so `localhost` there is Zeteo's own container, not your Mac. Where the
-database is decides what to list:
+Zeteo runs inside Docker, so `localhost` there is Zeteo's own container, not your computer. Where
+the database is decides what to list:
 
 | Database | `SOURCE_ALLOWED_HOSTS` | Host in the form |
 |----------|------------------------|------------------|
 | In the cloud or on your network (`db.example.com`) | `db.example.com` | `db.example.com` |
-| In a Docker container on your Mac | its container name, after `docker network connect zeteo-local_default <container>` (again after a `reset`) | the container name, port 5432 inside the container, TLS **Off** |
-| On your Mac, with **Docker Desktop** | `host.docker.internal` | `host.docker.internal` |
+| In a Docker container on your computer (any system) | its container name, after `docker network connect zeteo-local_default <container>` (again after a `reset`) | the container name, port 5432 inside the container, TLS **Off** |
+| On your Mac, or on Windows (outside WSL), with **Docker Desktop** | `host.docker.internal` | `host.docker.internal`. On Windows, a Postgres usually listens on 127.0.0.1 only and behind Windows Firewall: it needs `listen_addresses = '*'`, a `pg_hba.conf` line for Docker's network and a firewall rule for port 5432 |
+| Inside WSL's Ubuntu itself | its address from `hostname -I` (the database must listen on it) | that address |
 | On your Mac, with **OrbStack** | your Mac's LAN address, such as `192.168.1.20` (the database must listen on it) | that address |
 
 OrbStack's `host.docker.internal` resolves into `0.0.0.0/8`, which Zeteo always refuses, whatever
@@ -158,10 +163,10 @@ docker network connect zeteo-local_default my-db
 ```
 
 Then set `SOURCE_ALLOWED_HOSTS=my-db` in `local-instance/.env`, run `local-instance/start.sh`, and
-in **Admin → Sources → New source** fill in: slug `shop`, host `my-db`, port `5432`, database
+in **Admin → Sources → New source** fill in: name `Shop` (the slug `shop` follows), host `my-db`, port `5432`, database
 `shop`, user `zeteo_ro`, password `reader-password`, TLS **Off**, schemas `public`. Grant yourself
 `public.orders` (**Admin → Grants**) and the curl example under [Query it](#query-it) works as
-written. `docker rm -f my-db` removes it.
+written. `docker rm -fv my-db` removes it with its data.
 
 ### Let people query
 
@@ -170,8 +175,9 @@ Zeteo shows nobody any data until it's granted:
 1. Add people in **Tereo** at `http://localhost:4001`: click **Sign in to Tereo**, then sign in
    with the same admin email and password. Under **Users**, the **+** button adds a user: give
    them a **password** and send it to them (left blank, they can't sign in: a local instance has
-   no email or other sign-in provider). Then, on the user's page, **Manage Roles** gives them one
-   of Zeteo's roles:
+   no email or other sign-in provider). Their page then shows the email as **Unverified** and two-factor
+   authentication as **Not Enabled**: neither stops them signing in with that password. On the user's page,
+   **Manage Roles** gives them one of Zeteo's roles:
    - **Zeteo user**: query.
    - **Zeteo MCP user**: query and connect an AI.
    - **Zeteo administrator**: manage Zeteo.
@@ -206,8 +212,15 @@ it. To see data:
   though the Grants page shows `public.orders`); only a name two schemas share takes its schema
   (`schema.table`). Decimals and 64-bit integers come back as strings (`"120.50"`), so no
   precision is lost. The language (filters, joins, aggregates, dates) is in
-  [docs/querying.md](../packages/zeteo/docs/querying.md). With `--demo`, try
-  `{"source": "adventure-works", "from": "salesorderheader", "select": ["salesorderid", "orderdate", "totaldue"], "limit": 5}`.
+  [docs/querying.md](../packages/zeteo/docs/querying.md). With `--demo`:
+
+  ```sh
+  curl -s http://localhost:4201/v1/query \
+    -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+    -d '{"source": "adventure-works", "from": "salesorderheader", "select": ["salesorderid", "orderdate", "totaldue"], "limit": 5}'
+  ```
+
+  The answer says `"truncated": true`: there are more rows than the `limit` asked for.
 
 ## Connect Claude over MCP
 
