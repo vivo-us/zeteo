@@ -26,10 +26,12 @@ on the Windows side:
    first launch asks you to choose a Linux user name and password.
 2. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) on Windows and start
    it. In **Settings → Resources → WSL integration**, turn on **Ubuntu**, then **Apply & restart**.
+   An Ubuntu window opened before this doesn't see Docker: close every Ubuntu window and run
+   `wsl --shutdown` in PowerShell, then open Ubuntu again.
 3. In Ubuntu, install git and Node (Ubuntu already has `openssl`):
    `sudo apt update && sudo apt install -y git curl && curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - && sudo apt install -y nodejs`.
 4. Check Docker answers from Ubuntu: `docker version` and `docker compose version` should both
-   print a server version. If not, Docker Desktop isn't running or the WSL integration is off.
+   print a server version. If not, see [Troubleshooting](#troubleshooting).
 5. Clone into your Linux home (`cd ~`), not under `/mnt/c`: files on `C:` are slow from WSL, and
    git can give them Windows line ends. Then follow [Start it](#start-it) in Ubuntu.
 
@@ -243,6 +245,7 @@ in `local-instance/provisioning/clients.json`. More in [docs/mcp.md](../packages
 | Creating a source says "The source could not be reached or refused the login" (`source_unreachable`) | A local database without TLS: set **TLS** to **Off**. Otherwise Zeteo can't reach it from inside Docker, or the login is wrong: check the host, port, user and password. `local-instance/start.sh logs` shows the database's own error |
 | Tereo answers `Invalid redirect URI` at sign-in | Open the UI as `http://localhost:<port>`, not `127.0.0.1`: the login client knows only `localhost` |
 | Lost the password | `local-instance/start.sh status` prints it (while the instance runs), and it's in `local-instance/.env` |
+| On Windows, `start.sh` stops with "Docker is not running" though Docker Desktop runs | Ubuntu was started before WSL integration was turned on. Close every Ubuntu window, run `wsl --shutdown` in PowerShell and open Ubuntu again. Still failing: check Docker Desktop's **Settings → Resources → WSL integration** has your Ubuntu on (the name `wsl -l -v` shows, which must say version `2`), and `start.sh` prints Docker's own error |
 | Something's off and you don't need the data | `local-instance/start.sh reset`, then `local-instance/start.sh` |
 
 ## What's inside

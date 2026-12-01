@@ -28,7 +28,10 @@ die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 for tool in docker node openssl curl; do
   command -v "$tool" >/dev/null || die "$tool is required"
 done
-docker info >/dev/null 2>&1 || die "Docker is not running (start Docker Desktop or OrbStack)"
+if ! docker_error="$(docker info 2>&1 >/dev/null)"; then
+  printf '%s\n' "$docker_error" >&2
+  die "Docker is not running (start Docker Desktop or OrbStack; on Windows, see Troubleshooting in local-instance/README.md)"
+fi
 
 envval() { sed -n "s/^$1=//p" "$ENV_FILE" | tail -1; }
 b64url() { openssl rand -base64 "$1" | tr '+/' '-_' | tr -d '=\n'; }
