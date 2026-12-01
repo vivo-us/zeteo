@@ -56,8 +56,8 @@ nvm install               # installs and uses the Node version in .nvmrc
 local-instance/start.sh
 ```
 
-In a new terminal later, `nvm use` in the checkout switches to that Node again (or make it your
-default once with `nvm alias default 22`).
+On a first install, nvm makes that Node your default. If you already had another default, run
+`nvm use` in the checkout in each new terminal before `start.sh`.
 
 The first run pulls the released images of Zeteo (`ghcr.io/vivo-us/zeteo:latest`) and Tereo,
 starts everything, creates the first admin and prints:
