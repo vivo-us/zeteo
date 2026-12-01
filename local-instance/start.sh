@@ -25,9 +25,10 @@ COMPOSE=(docker compose -f "$DIR/docker-compose.yml" --env-file "$ENV_FILE")
 log() { printf '\n==> %s\n' "$*" >&2; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
-for tool in docker node openssl curl; do
+for tool in docker openssl curl; do
   command -v "$tool" >/dev/null || die "$tool is required"
 done
+command -v node >/dev/null || die "node is required: install nvm and run 'nvm install' in the checkout (see local-instance/README.md)"
 if ! docker_error="$(docker info 2>&1 >/dev/null)"; then
   printf '%s\n' "$docker_error" >&2
   die "Docker is not running (start Docker Desktop or OrbStack; on Windows, see Troubleshooting in local-instance/README.md)"
