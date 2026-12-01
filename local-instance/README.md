@@ -13,7 +13,9 @@ UI: they're for working on Zeteo's code. See the main [README](../README.md#deve
 - Docker: [Docker Desktop](https://www.docker.com/products/docker-desktop/) or
   [OrbStack](https://orbstack.dev), running. About 2 GB free disk for the images (3 GB with
   `--demo`).
-- Node 22 or later, `openssl` and `curl` (macOS has the last two). No `npm install` needed.
+- Node 22 or later, `openssl` and `curl` (macOS has the last two). No `npm install` needed. With
+  [nvm](https://github.com/nvm-sh/nvm), `nvm install` in the checkout installs and uses the version
+  in the repo's `.nvmrc`.
 - Ports 4001 (Tereo) and 4201 (Zeteo) free, or others you choose (below).
 
 ### On Windows: WSL2
@@ -28,12 +30,16 @@ on the Windows side:
    it. In **Settings → Resources → WSL integration**, turn on **Ubuntu**, then **Apply & restart**.
    An Ubuntu window opened before this doesn't see Docker: close every Ubuntu window and run
    `wsl --shutdown` in PowerShell, then open Ubuntu again.
-3. In Ubuntu, install git and Node (Ubuntu already has `openssl`):
-   `sudo apt update && sudo apt install -y git curl && curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - && sudo apt install -y nodejs`.
+3. In Ubuntu, install git, curl and [nvm](https://github.com/nvm-sh/nvm), which installs Node in
+   step 5 (Ubuntu already has `openssl`): `sudo apt update && sudo apt install -y git curl`, then
+   `curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.41.0/install.sh | bash`. Close Ubuntu
+   and open it again so `nvm` is found.
 4. Check Docker answers from Ubuntu: `docker version` and `docker compose version` should both
    print a server version. If not, see [Troubleshooting](#troubleshooting).
 5. Clone into your Linux home (`cd ~`), not under `/mnt/c`: files on `C:` are slow from WSL, and
-   git can give them Windows line ends. Then follow [Start it](#start-it) in Ubuntu.
+   git can give them Windows line ends: `git clone https://github.com/vivo-us/zeteo.git && cd zeteo`.
+   Run `nvm install` there: it installs and uses the Node version in the repo's `.nvmrc`. Then run
+   `local-instance/start.sh` as under [Start it](#start-it).
 
 Open the admin UI in your Windows browser at `http://localhost:4201`: Docker Desktop publishes the
 ports to Windows. Claude Code works installed either on Windows or inside Ubuntu: run the
