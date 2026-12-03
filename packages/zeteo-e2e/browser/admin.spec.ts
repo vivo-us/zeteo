@@ -76,7 +76,7 @@ test("an admin administers zeteo through the UI", async ({
     // Everyone who may query lands on My Zeteo, admins included.
     await expect(page).toHaveURL(`${zeteoOrigin()}/my`);
     await openAdmin(page);
-    await page.getByRole("link", { name: "Sources" }).click();
+    await page.getByRole("link", { name: "Sources", exact: true }).click();
     await expect(page).toHaveURL(`${zeteoOrigin()}/sources`);
     await expect(
       page.getByRole("heading", { name: "Sources", level: 1 })
@@ -113,7 +113,7 @@ test("an admin administers zeteo through the UI", async ({
     sourceId = new URL(page.url()).pathname.split("/")[2];
 
     await openAdmin(page);
-    await page.getByRole("link", { name: "Sources" }).click();
+    await page.getByRole("link", { name: "Sources", exact: true }).click();
     const row = page.getByRole("row").filter({ hasText: slug });
     // Name (with the slug beside it), Kind, Owner, Status, Size, Shared with,
     // Last refreshed, Added.
@@ -170,7 +170,7 @@ test("an admin administers zeteo through the UI", async ({
 
   await test.step("grant alice a whole table", async () => {
     await openAdmin(page);
-    await page.getByRole("link", { name: "Grants" }).click();
+    await page.getByRole("link", { name: "Grants", exact: true }).click();
     await page.getByRole("button", { name: "New grant" }).click();
     await page
       .getByRole("combobox", { name: "Search by name or email" })
@@ -199,7 +199,7 @@ test("an admin administers zeteo through the UI", async ({
 
   await test.step("give alice a limit, then delete it", async () => {
     await openAdmin(page);
-    await page.getByRole("link", { name: "Limits" }).click();
+    await page.getByRole("link", { name: "Limits", exact: true }).click();
     await page.getByRole("button", { name: "New limit" }).click();
     const dialog = page.getByRole("dialog");
     await dialog
@@ -228,7 +228,7 @@ test("an admin administers zeteo through the UI", async ({
     expect(ran.status).toBe(200);
 
     await openAdmin(page);
-    await page.getByRole("link", { name: "Runs" }).click();
+    await page.getByRole("link", { name: "Runs", exact: true }).click();
     const row = page
       .getByRole("row")
       .filter({ hasText: "alice" })
@@ -275,16 +275,23 @@ test("an admin administers zeteo through the UI", async ({
   });
 
   await test.step("sign out lands on /signed-out; Tereo no longer renews the session", async () => {
+    const revocationRequestsBefore = seen.revocationRequests.length;
     const revocationsBefore = seen.revocations.length;
 
     await page.getByRole("button", { name: "E2E Admin" }).click();
     await page.getByRole("button", { name: "Sign out" }).click();
     await expect(page).toHaveURL(`${zeteoOrigin()}/signed-out`);
     await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
-    // The page can reach /signed-out before the revocation's response is seen.
-    await expect
-      .poll(() => seen.revocations.slice(revocationsBefore))
-      .toEqual([200]);
+    // Tereo's session-revoked event takes the page to /signed-out within
+    // milliseconds of the revocation, and the page's requests still in flight
+    // are cancelled: the response is usually seen but not always. The request
+    // is always sent first, and the renewal below proves the revocation.
+    expect(
+      seen.revocationRequests.slice(revocationRequestsBefore)
+    ).toHaveLength(1);
+    for (const status of seen.revocations.slice(revocationsBefore)) {
+      expect(status).toBe(200);
+    }
     const held = await storageOf(page);
     expect(held.local).not.toContain("_tokens");
 
@@ -306,8 +313,10 @@ test("an admin administers zeteo through the UI", async ({
       { tereo: stack.tereoUrl, clientId: CLIENTS.ui.clientId }
     );
     expect(renewal.status).toBe(400);
-    // The sign-out cleared the cookie: there is no refresh token to renew.
-    expect(renewal.body.error).toBe("invalid_request");
+    // The sign-out cleared the cookie (no refresh token to renew), or, when
+    // the page left before the response arrived, Tereo's revoked token is
+    // refused: either way no session is renewed.
+    expect(["invalid_request", "invalid_grant"]).toContain(renewal.body.error);
 
     await page.goto("/sources");
     await expect(page).toHaveURL(`${zeteoOrigin()}/signed-out`);
@@ -389,9 +398,11 @@ test("a role removed in Tereo hides its sections without a reload", async ({
   await submitTereoSignIn(page, email);
   const nav = page.getByRole("navigation", { name: "Sections" });
   await openAdmin(page);
-  await expect(nav.getByRole("link", { name: "Runs" })).toBeVisible();
+  await expect(
+    nav.getByRole("link", { name: "Runs", exact: true })
+  ).toBeVisible();
   // Open Sources: the page the role change is then seen on.
-  await nav.getByRole("link", { name: "Sources" }).click();
+  await nav.getByRole("link", { name: "Sources", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Sources", level: 1 })
   ).toBeVisible();
@@ -404,14 +415,18 @@ test("a role removed in Tereo hides its sections without a reload", async ({
   await setUserRoles(coreToken, userId, [runsReader]);
 
   // Tereo pushes the change over its socket; allow a bounded wait.
-  await expect(nav.getByRole("link", { name: "Sources" })).toHaveCount(0, {
+  await expect(
+    nav.getByRole("link", { name: "Sources", exact: true })
+  ).toHaveCount(0, {
     timeout: 30_000,
   });
-  await expect(nav.getByRole("link", { name: "Runs" })).toBeVisible();
+  await expect(
+    nav.getByRole("link", { name: "Runs", exact: true })
+  ).toBeVisible();
   // The sources page it was on says so inside the layout, and the run
   // record still opens, all on the same page.
   await expect(page.getByText("zeteo.sources.read")).toBeVisible();
-  await nav.getByRole("link", { name: "Runs" }).click();
+  await nav.getByRole("link", { name: "Runs", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Runs", level: 1 })
   ).toBeVisible();
