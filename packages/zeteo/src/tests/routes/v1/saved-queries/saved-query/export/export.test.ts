@@ -28,7 +28,7 @@ describe("POST /v1/saved-queries/:savedQueryId/export", () => {
   let source: SeededSource;
   const users: string[] = [];
   const user = async () => {
-    const made = newExportUser();
+    const made = await newExportUser();
     users.push(made.id);
     await grantTo(made.principal, source.tables.orders!, ["id", "status"]);
     return made;

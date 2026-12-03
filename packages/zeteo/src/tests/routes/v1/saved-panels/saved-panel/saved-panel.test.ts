@@ -3,8 +3,8 @@
 import { removeDashboardsOf } from "../../../../support/panelDecisions.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { removeSources } from "../../../../support/sources.js";
+import { sharedToken } from "../../../../support/callers.js";
 import { prisma } from "../../../../../utils/db/prisma.js";
-import { tokenFor } from "../../../../support/tokens.js";
 import { ENGINES } from "../../../../support/engines.js";
 import {
   DASHBOARDS_READ,
@@ -79,7 +79,7 @@ describe("/v1/saved-panels/:savedPanelId", () => {
       sharedAt: expect.any(String),
     });
     expect(theirs.body).not.toHaveProperty("usedBy");
-    const admin = tokenFor({ permissions: [DATA_READ, DASHBOARDS_READ] });
+    const admin = await sharedToken([DATA_READ, DASHBOARDS_READ]);
     const seen = await savedPanelsCall("GET", `/${id}`, admin);
     expect(seen.body.usedBy).toEqual({ dashboards: 1 });
   });
@@ -162,7 +162,7 @@ describe("/v1/saved-panels/:savedPanelId", () => {
     expect(
       (await savedPanelsCall("DELETE", `/${id}`, recipient.token)).status
     ).toBe(404);
-    const admin = tokenFor({ permissions: [DATA_READ, DASHBOARDS_WRITE] });
+    const admin = await sharedToken([DATA_READ, DASHBOARDS_WRITE]);
     expect((await savedPanelsCall("DELETE", `/${id}`, admin)).status).toBe(204);
   });
 

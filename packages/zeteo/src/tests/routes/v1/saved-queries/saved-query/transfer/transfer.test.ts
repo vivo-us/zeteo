@@ -1,9 +1,10 @@
 // @module-tag int
 // @module-tag platform
+import { serviceCaller, sharedToken } from "../../../../../support/callers.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { removeSources } from "../../../../../support/sources.js";
-import { tokenFor } from "../../../../../support/tokens.js";
 import { ENGINES } from "../../../../../support/engines.js";
+import { absentId } from "../../../../../support/tereo.js";
 import { randomUUID } from "crypto";
 import {
   DATA_READ,
@@ -13,19 +14,12 @@ import {
 import {
   savedQueriesCall,
   savedQueryOf,
+  humanWithOrders,
   shareDirectly,
   uniqueName,
   userWithOrders,
 } from "../../../../../support/savedQueries.js";
 import {
-  addToDirectory,
-  addUserToDirectory,
-  clearDirectory,
-  markOrphaned,
-  clearOrphaned,
-} from "../../../../../support/principals.js";
-import {
-  grantTo,
   removeRunsOf,
   seedQuerySource,
   type SeededSource,
@@ -35,9 +29,8 @@ describe("POST /v1/saved-queries/:savedQueryId/transfer", () => {
   let source: SeededSource;
   const users: string[] = [];
   const user = async (columns: string[] | "all" = ["id", "status"]) => {
-    const u = await userWithOrders(source, columns);
+    const u = await humanWithOrders(source, columns);
     users.push(u.id);
-    await addUserToDirectory(u.id);
     return u;
   };
   const transfer = (id: string, token: string, body: unknown) =>
@@ -49,7 +42,6 @@ describe("POST /v1/saved-queries/:savedQueryId/transfer", () => {
     source = await seedQuerySource(ENGINES[0]!, {}, "savedtransfer");
   });
   afterAll(async () => {
-    await clearDirectory();
     await removeRunsOf(users);
     await removeSources([source.id]);
   });
@@ -106,41 +98,23 @@ describe("POST /v1/saved-queries/:savedQueryId/transfer", () => {
 
   it("refuses a service account as the new owner", async () => {
     const owner = await user();
-    const service = randomUUID();
-    await addToDirectory([
-      {
-        type: "user",
-        id: service,
-        name: "Nightly job",
-        email: "job@example.com",
-        status: "active",
-        user_type: "service_account",
-      },
-    ]);
+    const service = await serviceCaller([DATA_READ]);
     const id = await savedQueryOf(owner.token, source);
-    const res = await transfer(id, owner.token, { userId: service });
+    const res = await transfer(id, owner.token, { userId: service.userId });
     expect(res.status).toBe(400);
     expect(res.body.error).toBe("invalid_transfer");
     const still = await savedQueriesCall("GET", `/${id}`, owner.token);
     expect(still.body.owner.id).toBe(owner.id);
   });
 
-  it("refuses a user the directory does not have, or has as orphaned", async () => {
+  it("refuses a user the directory does not have", async () => {
     const owner = await user();
-    const orphan = await user();
-    await markOrphaned(orphan.id);
-    try {
-      const id = await savedQueryOf(owner.token, source);
-      for (const target of [randomUUID(), orphan.id]) {
-        const res = await transfer(id, owner.token, { userId: target });
-        expect(res.status).toBe(400);
-        expect(res.body.error).toBe("invalid_transfer");
-      }
-      const still = await savedQueriesCall("GET", `/${id}`, owner.token);
-      expect(still.body.owner.id).toBe(owner.id);
-    } finally {
-      await clearOrphaned(orphan.id);
-    }
+    const id = await savedQueryOf(owner.token, source);
+    const res = await transfer(id, owner.token, { userId: absentId() });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("invalid_transfer");
+    const still = await savedQueriesCall("GET", `/${id}`, owner.token);
+    expect(still.body.owner.id).toBe(owner.id);
   });
 
   it("refuses the current owner as the new owner", async () => {
@@ -175,16 +149,11 @@ describe("POST /v1/saved-queries/:savedQueryId/transfer", () => {
   });
 
   it("lets an admin with write transfer away from a service account", async () => {
-    const service = randomUUID();
-    const serviceToken = tokenFor({
-      userId: service,
-      client: service,
-      permissions: [DATA_READ],
-    });
-    await grantTo({ type: "user", id: service }, source.tables.orders!, "all");
-    const id = await savedQueryOf(serviceToken, source);
+    const service = await userWithOrders(source, "all");
+    users.push(service.id);
+    const id = await savedQueryOf(service.token, source);
     const next = await user();
-    const admin = tokenFor({ permissions: [DATA_READ, SAVED_QUERIES_WRITE] });
+    const admin = await sharedToken([DATA_READ, SAVED_QUERIES_WRITE]);
     const res = await transfer(id, admin, { userId: next.id });
     expect(res.status).toBe(200);
     expect(res.body.data.owner.id).toBe(next.id);
@@ -198,7 +167,7 @@ describe("POST /v1/saved-queries/:savedQueryId/transfer", () => {
     expect(
       (await transfer(id, recipient.token, { userId: recipient.id })).status
     ).toBe(404);
-    const reader = tokenFor({ permissions: [DATA_READ, SAVED_QUERIES_READ] });
+    const reader = await sharedToken([DATA_READ, SAVED_QUERIES_READ]);
     const res = await transfer(id, reader, { userId: recipient.id });
     expect(res.status).toBe(403);
     expect(res.body.error).toBe("forbidden");

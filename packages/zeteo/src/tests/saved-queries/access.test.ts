@@ -3,6 +3,7 @@
 import type { SavedQuery } from "../../../prisma/generated/client/index.js";
 import { loadSourceVisibleCatalog } from "../../grants/visibleCatalog.js";
 import { canUse, decideAccess } from "../../saved-queries/access.js";
+import { initializeTereo, stopTereo } from "../../utils/tereo.js";
 import type { Caller } from "../../middleware/auth.js";
 import { removeSources } from "../support/sources.js";
 import { loadAccess } from "../../grants/access.js";
@@ -63,21 +64,25 @@ describe("saved query access", () => {
   };
 
   beforeAll(async () => {
+    await initializeTereo();
     source = await seedQuerySource(ENGINES[0]!, {}, "savedaccess");
     other = await seedQuerySource(ENGINES[0]!, {}, "savedother");
   });
   afterEach(() => vi.restoreAllMocks());
-  afterAll(() => removeSources([source.id, other.id]));
+  afterAll(async () => {
+    await removeSources([source.id, other.id]);
+    await stopTereo();
+  });
 
   describe("canUse", () => {
     it("is true for a user granted every column the saved query uses", async () => {
-      const user = newQueryUser();
+      const user = await newQueryUser();
       await grantTo(user.principal, source.tables.orders!, ["id", "status"]);
       expect(await usable(user.id)).toBe(true);
     });
 
     it("is false once one of those columns is no longer granted", async () => {
-      const user = newQueryUser();
+      const user = await newQueryUser();
       const grant = await grantTo(user.principal, source.tables.orders!, [
         "id",
         "status",
@@ -89,7 +94,7 @@ describe("saved query access", () => {
     });
 
     it("is false once the source is archived", async () => {
-      const user = newQueryUser();
+      const user = await newQueryUser();
       await grantTo(user.principal, source.tables.orders!, "all");
       const access = await loadAccess(callerOf(user.id));
       await prisma.source.update({
@@ -108,7 +113,7 @@ describe("saved query access", () => {
     });
 
     it("is false for a catalogue of another source", async () => {
-      const user = newQueryUser();
+      const user = await newQueryUser();
       await grantTo(user.principal, source.tables.orders!, "all");
       await grantTo(user.principal, other.tables.orders!, "all");
       const access = await loadAccess(callerOf(user.id));
@@ -119,7 +124,7 @@ describe("saved query access", () => {
 
   describe("decideAccess", () => {
     it("loads each source's catalogue once and decides every saved query", async () => {
-      const user = newQueryUser();
+      const user = await newQueryUser();
       await grantTo(user.principal, source.tables.orders!, ["id", "status"]);
       const access = await loadAccess(callerOf(user.id));
       const usableOne = savedRow(source);
@@ -147,7 +152,7 @@ describe("saved query access", () => {
     });
 
     it("answers an empty map for no saved queries", async () => {
-      const access = await loadAccess(callerOf(newQueryUser().id));
+      const access = await loadAccess(callerOf((await newQueryUser()).id));
       expect(await decideAccess(access, [])).toEqual(new Map());
     });
   });

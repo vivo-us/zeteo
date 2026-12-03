@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BASE_URL, fetchJson } from "../../../support/http.js";
 import { removeSources } from "../../../support/sources.js";
-import { tokenFor } from "../../../support/tokens.js";
+import { sharedToken } from "../../../support/callers.js";
 import { ENGINES } from "../../../support/engines.js";
 import { randomUUID } from "crypto";
 import {
@@ -21,7 +21,6 @@ import {
   userWithOrders,
 } from "../../../support/savedQueries.js";
 import {
-  grantTo,
   newQueryUser,
   postQuery,
   removeRunsOf,
@@ -124,7 +123,7 @@ describe("/v1/saved-queries", () => {
     });
 
     it("answers a source the caller cannot see as POST /v1/query does", async () => {
-      const user = newQueryUser();
+      const user = await newQueryUser();
       const query = ordersQuery(source);
       const direct = await postQuery(user.token, query);
       const res = await createSavedQuery(user.token, {
@@ -146,13 +145,7 @@ describe("/v1/saved-queries", () => {
     });
 
     it("lets a service account create and list its own", async () => {
-      const id = randomUUID();
-      const token = tokenFor({
-        userId: id,
-        client: id,
-        permissions: [DATA_READ],
-      });
-      await grantTo({ type: "user", id }, source.tables.orders!, "all");
+      const { token } = await userWithOrders(source, "all");
       const name = uniqueName("svc");
       const made = await createSavedQuery(token, {
         name,
@@ -167,7 +160,7 @@ describe("/v1/saved-queries", () => {
     });
 
     it("needs zeteo.data.read", async () => {
-      const res = await createSavedQuery(tokenFor({ permissions: [] }), {
+      const res = await createSavedQuery(await sharedToken([]), {
         name: uniqueName(),
         query: ordersQuery(source),
       });
@@ -273,7 +266,7 @@ describe("/v1/saved-queries", () => {
     it("lists every saved query under all for zeteo.saved_queries.read", async () => {
       const user = await owner();
       const id = await savedQueryOf(user.token, source);
-      const admin = tokenFor({ permissions: [DATA_READ, SAVED_QUERIES_READ] });
+      const admin = await sharedToken([DATA_READ, SAVED_QUERIES_READ]);
       const res = await savedQueriesCall(
         "GET",
         `?scope=all&filter[ownerId]=${user.id}`,
@@ -290,9 +283,11 @@ describe("/v1/saved-queries", () => {
     it("filters all by source for a caller who reads sources, and refuses it otherwise", async () => {
       const user = await owner();
       const id = await savedQueryOf(user.token, source);
-      const reader = tokenFor({
-        permissions: [DATA_READ, SAVED_QUERIES_READ, SOURCES_READ],
-      });
+      const reader = await sharedToken([
+        DATA_READ,
+        SAVED_QUERIES_READ,
+        SOURCES_READ,
+      ]);
       const res = await savedQueriesCall(
         "GET",
         `?scope=all&filter[sourceId]=${source.id}&filter[ownerId]=${user.id}`,
@@ -306,9 +301,7 @@ describe("/v1/saved-queries", () => {
       });
       expect(res.body.data[0]).not.toHaveProperty("query");
 
-      const noSources = tokenFor({
-        permissions: [DATA_READ, SAVED_QUERIES_READ],
-      });
+      const noSources = await sharedToken([DATA_READ, SAVED_QUERIES_READ]);
       const refused = await savedQueriesCall(
         "GET",
         `?scope=all&filter[sourceId]=${source.id}`,
@@ -342,7 +335,7 @@ describe("/v1/saved-queries", () => {
       await shareDirectly(id, other.principal, user.id);
       const mine = await savedQueriesCall("GET", "", user.token);
       expect(mine.body.data[0]).toMatchObject({ id, shareCount: 2 });
-      const admin = tokenFor({ permissions: [DATA_READ, SAVED_QUERIES_READ] });
+      const admin = await sharedToken([DATA_READ, SAVED_QUERIES_READ]);
       const all = await savedQueriesCall(
         "GET",
         `?scope=all&filter[ownerId]=${user.id}`,
@@ -372,7 +365,7 @@ describe("/v1/saved-queries", () => {
       await savedQueryOf(user.token, source);
       await shareDirectly(toUser, recipient.principal, user.id);
       await shareDirectly(toGroup, { type: "group", id: group }, user.id);
-      const admin = tokenFor({ permissions: [DATA_READ, SAVED_QUERIES_READ] });
+      const admin = await sharedToken([DATA_READ, SAVED_QUERIES_READ]);
       const byUser = await savedQueriesCall(
         "GET",
         `?scope=all&filter[sharedWithUserId]=${recipient.id}`,

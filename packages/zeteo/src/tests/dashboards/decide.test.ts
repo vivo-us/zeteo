@@ -1,14 +1,16 @@
 // @module-tag int
 // @module-tag platform
 import { decidePanels, decideSavedPanel } from "../../dashboards/decide.js";
-import { clearTestGroups, setTestGroups } from "../support/principals.js";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { initializeTereo, stopTereo } from "../../utils/tereo.js";
+import { createGroup, createUser } from "../support/tereo.js";
+import { groupsKey } from "../../grants/principals.js";
 import { removeSources } from "../support/sources.js";
 import { prisma } from "../../utils/db/prisma.js";
 import { panelView } from "../../views/panel.js";
 import { ENGINES } from "../support/engines.js";
+import { redis } from "../../utils/redis.js";
 import { db } from "../../utils/db/index.js";
-import { randomUUID } from "crypto";
 import {
   dashboardWith,
   removeDashboardsOf,
@@ -32,20 +34,26 @@ const NOT_SHARED =
   "This saved panel is no longer shared with this dashboard's owner.";
 const NEEDS_UPDATE = "This panel needs updating by its owner.";
 
+/** A human who needs no sign-in: its id and principal, for the viewer that has groups. */
+const bareUser = async () => {
+  const { id } = await createUser({ password: false });
+  return { principal: { type: "user" as const, id }, id, token: "" };
+};
+
 const QUERY = { from: "orders", select: ["id", "status", "total"] };
 const CHART = { type: "bar", version: 1, x: "status", y: ["total"] };
 
 describe("decidePanels", () => {
   let source: SeededSource;
-  const owner = newQueryUser();
-  const third = newQueryUser();
+  let owner: Awaited<ReturnType<typeof newQueryUser>>;
+  let third: Awaited<ReturnType<typeof newQueryUser>>;
   /** Granted every column of orders. */
-  const full = newQueryUser();
+  let full: Awaited<ReturnType<typeof newQueryUser>>;
   /** Granted orders without created_at. */
-  const noTime = newQueryUser();
+  let noTime: Awaited<ReturnType<typeof newQueryUser>>;
   /** Granted only orders.id. */
-  const narrow = newQueryUser();
-  const owners = [owner.id, third.id];
+  let narrow: Awaited<ReturnType<typeof newQueryUser>>;
+  let owners: string[];
 
   const one = async (
     dashboard: Awaited<ReturnType<typeof dashboardWith>>,
@@ -61,6 +69,15 @@ describe("decidePanels", () => {
   };
 
   beforeAll(async () => {
+    await initializeTereo();
+    [owner, third, full, noTime, narrow] = await Promise.all([
+      bareUser(),
+      newQueryUser(),
+      newQueryUser(),
+      newQueryUser(),
+      newQueryUser(),
+    ]);
+    owners = [owner.id, third.id];
     source = await seedQuerySource(ENGINES[0]!, {}, "decide");
     for (const u of [owner, third, full]) {
       await grantTo(u.principal, source.tables.orders!, "all");
@@ -75,7 +92,7 @@ describe("decidePanels", () => {
   afterAll(async () => {
     await removeDashboardsOf(owners);
     await removeSources([source.id]);
-    await clearTestGroups(owner.id);
+    await stopTereo();
   });
 
   it("is ok for a viewer who can run it, with the chart, time column and saved query id", async () => {
@@ -194,19 +211,20 @@ describe("decidePanels", () => {
     expect(before.view.message).toBe(NOT_SHARED);
     expect(before.view).not.toHaveProperty("chart");
 
-    const group = randomUUID();
-    await setTestGroups(owner.id, [{ id: group, organizationId: null }]);
+    const group = await createGroup({ members: [owner.id] });
+    // The owner's groups were read (and cached) for the decision above.
+    await redis.del(groupsKey(owner.id));
     await db.savedPanels.replaceShares(
       prisma,
       sp.id,
-      [{ type: "group", id: group }],
+      [{ type: "group", id: group.id }],
       third.id
     );
     expect((await one(dash, full.id)).view.state).toBe("ok");
   });
 
   it("is not_available for a shared saved panel whose saved query is the saved panel owner's own with the toggle off", async () => {
-    const otherOwner = newQueryUser();
+    const otherOwner = await newQueryUser();
     owners.push(otherOwner.id);
     // The saved query is the saved panel owner's own, its toggle off: it does
     // not reach the dashboard's owner, though the saved panel is shared with them.
@@ -359,10 +377,13 @@ describe("decidePanels", () => {
 
 describe("decideSavedPanel", () => {
   let source: SeededSource;
-  const owner = newQueryUser();
-  const narrow = newQueryUser();
+  let owner: Awaited<ReturnType<typeof newQueryUser>>;
+  let narrow: Awaited<ReturnType<typeof newQueryUser>>;
 
   beforeAll(async () => {
+    await initializeTereo();
+    owner = await newQueryUser();
+    narrow = await newQueryUser();
     source = await seedQuerySource(ENGINES[0]!, {}, "decidesp");
     await grantTo(owner.principal, source.tables.orders!, "all");
     await grantTo(narrow.principal, source.tables.orders!, ["id"]);
@@ -370,6 +391,7 @@ describe("decideSavedPanel", () => {
   afterAll(async () => {
     await removeDashboardsOf([owner.id]);
     await removeSources([source.id]);
+    await stopTereo();
   });
 
   it("decides a saved panel on its own: ok, problems for its owner, not_accessible for a narrow viewer", async () => {

@@ -3,8 +3,9 @@
 import { DATA_READ } from "../../../../definitions/tereoDeclaration.js";
 import { grantTo, newQueryUser } from "../../../support/queries.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createOrganization } from "../../../support/tereo.js";
+import { orgHuman } from "../../../support/orgCallers.js";
 import { prisma } from "../../../../utils/db/prisma.js";
-import { tokenFor } from "../../../support/tokens.js";
 import { db } from "../../../../utils/db/index.js";
 import {
   causeQueryOn,
@@ -71,7 +72,7 @@ describe("a recipient's GET of a dashboard: causes of no access look the same", 
       token: c.recipient.token,
     }));
     // 7. a time column the viewer cannot see
-    const noTime = newQueryUser();
+    const noTime = await newQueryUser();
     const orders = sources.source.tables.orders!;
     await grantTo(
       noTime.principal,
@@ -156,8 +157,8 @@ describe("a third party's saved query is not named to a viewer", () => {
   });
 
   const setup = async (title: string | null) => {
-    const dashOwner = newQueryUser();
-    const viewer = newQueryUser();
+    const dashOwner = await newQueryUser();
+    const viewer = await newQueryUser();
     users.push(dashOwner.id, viewer.id);
     const third = sources.owner;
     const query = await savedQueryRow(
@@ -211,9 +212,10 @@ describe("a third party's saved query is not named to a viewer", () => {
   });
 
   it("does not name a third party's saved panel either, for a viewer in another organization", async () => {
-    const dashOwner = newQueryUser();
-    const viewer = newQueryUser();
-    users.push(dashOwner.id, viewer.id);
+    const dashOwner = await newQueryUser();
+    // The viewer is signed in to another organization than the toggle's.
+    const viewer = await orgHuman((await createOrganization()).id, [DATA_READ]);
+    users.push(dashOwner.id, viewer.userId);
     const third = sources.owner;
     const query = await savedQueryRow(
       third.id,
@@ -238,16 +240,10 @@ describe("a third party's saved query is not named to a viewer", () => {
     ]);
     await shareDashboardDirectly(
       dash.id,
-      { type: "user", id: viewer.id },
+      { type: "user", id: viewer.userId },
       dashOwner.id
     );
-    // The viewer is signed in to another organization than the toggle's.
-    const token = tokenFor({
-      userId: viewer.id,
-      permissions: [DATA_READ],
-      org: "22222222-2222-4222-8222-222222222222",
-    });
-    const res = await dashboardsCall("GET", `/${dash.id}`, token);
+    const res = await dashboardsCall("GET", `/${dash.id}`, viewer.token);
     expect(res.body.panels[0]).toMatchObject({
       state: "not_available",
       title: "Untitled panel",

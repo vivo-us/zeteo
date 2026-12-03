@@ -7,12 +7,9 @@ import { ENGINES } from "../../../support/engines.js";
 import {
   savedQueryOf,
   uniqueName,
+  humanWithOrders,
   userWithOrders,
 } from "../../../support/savedQueries.js";
-import {
-  addUserToDirectory,
-  clearDirectory,
-} from "../../../support/principals.js";
 import {
   addPanel,
   chartedQuery,
@@ -32,7 +29,12 @@ describe("dashboard audit entries", () => {
   const user = async () => {
     const u = await userWithOrders(source, "all");
     users.push(u.id);
-    await addUserToDirectory(u.id);
+    return u;
+  };
+  /** A person the directory knows, not a service account. */
+  const human = async () => {
+    const u = await humanWithOrders(source, "all");
+    users.push(u.id);
     return u;
   };
 
@@ -40,7 +42,6 @@ describe("dashboard audit entries", () => {
     source = await seedQuerySource(ENGINES[0]!, {}, "dashaudit");
   });
   afterAll(async () => {
-    await clearDirectory();
     await removeDashboardsOf(users);
     await removeRunsOf(users);
     await removeSources([source.id]);
@@ -48,7 +49,7 @@ describe("dashboard audit entries", () => {
 
   it("records each change with ids and names, never chart settings", async () => {
     const owner = await user();
-    const next = await user();
+    const next = await human();
     const other = await user();
     const sq = await savedQueryOf(owner.token, source, {
       query: chartedQuery(source),

@@ -44,7 +44,7 @@ describe("POST /v1/saved-queries/:savedQueryId/export: no access", () => {
     sources = await seedCauseSources(
       { exportEnabled: true, exportRowCap: 1_000_000 },
       "exportleak",
-      newExportUser()
+      await newExportUser()
     );
     users.push(sources.owner.id);
     cases = await setUpNoAccessCases(sources, sources.owner, newExportUser);
@@ -58,8 +58,8 @@ describe("POST /v1/saved-queries/:savedQueryId/export: no access", () => {
   });
 
   it("is saved_query_not_accessible, not export_not_enabled, on a hidden source with exports off", async () => {
-    const owner = newExportUser();
-    const recipient = newExportUser();
+    const owner = await newExportUser();
+    const recipient = await newExportUser();
     users.push(owner.id, recipient.id);
     await grantTo(owner.principal, off.tables.orders!, ["id", "status"]);
     const id = await savedQueryOf(owner.token, off);

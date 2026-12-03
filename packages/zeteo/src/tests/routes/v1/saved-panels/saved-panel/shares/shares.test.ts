@@ -4,7 +4,7 @@ import { removeDashboardsOf } from "../../../../../support/panelDecisions.js";
 import { chartedQuery } from "../../../../../support/dashboards.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { removeSources } from "../../../../../support/sources.js";
-import { tokenFor } from "../../../../../support/tokens.js";
+import { sharedToken } from "../../../../../support/callers.js";
 import { ENGINES } from "../../../../../support/engines.js";
 import {
   DASHBOARDS_READ,
@@ -12,16 +12,13 @@ import {
 } from "../../../../../../definitions/tereoDeclaration.js";
 import {
   savedQueryOf,
+  humanWithOrders,
   userWithOrders,
 } from "../../../../../support/savedQueries.js";
 import {
   savedPanelOf,
   savedPanelsCall,
 } from "../../../../../support/savedPanels.js";
-import {
-  addUserToDirectory,
-  clearDirectory,
-} from "../../../../../support/principals.js";
 import {
   removeRunsOf,
   seedQuerySource,
@@ -34,7 +31,12 @@ describe("/v1/saved-panels/:savedPanelId/shares", () => {
   const user = async () => {
     const u = await userWithOrders(source, "all");
     users.push(u.id);
-    await addUserToDirectory(u.id);
+    return u;
+  };
+  /** A person the directory knows, not a service account. */
+  const human = async () => {
+    const u = await humanWithOrders(source, "all");
+    users.push(u.id);
     return u;
   };
   const setUp = async () => {
@@ -49,7 +51,6 @@ describe("/v1/saved-panels/:savedPanelId/shares", () => {
     source = await seedQuerySource(ENGINES[0]!, {}, "savedpanelshares");
   });
   afterAll(async () => {
-    await clearDirectory();
     await removeDashboardsOf(users);
     await removeRunsOf(users);
     await removeSources([source.id]);
@@ -57,7 +58,7 @@ describe("/v1/saved-panels/:savedPanelId/shares", () => {
 
   it("replaces the shares and lists them for the owner", async () => {
     const { owner, id } = await setUp();
-    const a = await user();
+    const a = await human();
     const put = await savedPanelsCall("PUT", `/${id}/shares`, owner.token, {
       principals: [a.principal],
     });
@@ -78,7 +79,7 @@ describe("/v1/saved-panels/:savedPanelId/shares", () => {
 
   it("refuses the owner as a recipient, and hides the shares from a recipient", async () => {
     const { owner, id } = await setUp();
-    const a = await user();
+    const a = await human();
     const self = await savedPanelsCall("PUT", `/${id}/shares`, owner.token, {
       principals: [owner.principal],
     });
@@ -90,7 +91,7 @@ describe("/v1/saved-panels/:savedPanelId/shares", () => {
     expect(
       (await savedPanelsCall("GET", `/${id}/shares`, a.token)).status
     ).toBe(404);
-    const admin = tokenFor({ permissions: [DATA_READ, DASHBOARDS_READ] });
+    const admin = await sharedToken([DATA_READ, DASHBOARDS_READ]);
     expect((await savedPanelsCall("GET", `/${id}/shares`, admin)).status).toBe(
       200
     );
