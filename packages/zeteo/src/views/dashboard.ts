@@ -43,7 +43,7 @@ export const dashboardSummary = (
   createdAt: row.createdAt.toISOString(),
   updatedAt: row.updatedAt.toISOString(),
   ...(sharedAt && { sharedAt: sharedAt.toISOString() }),
-  ...(shareCount !== undefined && { shareCount: shareCount }),
+  ...(shareCount !== undefined && { shareCount }),
   ...(base !== null && { url: `${base}/dashboards/${row.id}` }),
 });
 

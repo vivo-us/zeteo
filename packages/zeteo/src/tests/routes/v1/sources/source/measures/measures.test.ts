@@ -61,7 +61,7 @@ describe("/v1/sources/:sourceId/measures", () => {
       where: null,
       fixed: false,
       dateColumn: null,
-      created_at: expect.any(String),
+      createdAt: expect.any(String),
       updatedAt: expect.any(String),
       usable: true,
       usedBy: { savedQueries: 0, panels: 0 },

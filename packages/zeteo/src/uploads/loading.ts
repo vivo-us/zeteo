@@ -105,7 +105,7 @@ export const withLoadLock = async <T>(
     await withinRedisTimeout(
       redis.eval(RELEASE, 1, lockKey(sourceId), token)
     ).catch((err: unknown) => {
-      logger.warn({ err, sourceId: sourceId }, "releasing a load lock failed");
+      logger.warn({ err, sourceId }, "releasing a load lock failed");
     });
   }
 };
@@ -305,7 +305,7 @@ const dropLoads = async (sourceId: string, loaded: Loaded[]) => {
   for (const l of loaded) {
     await dropLoadedTable(sourceId, l.physicalName).catch((err: unknown) => {
       logger.error(
-        { err, sourceId: sourceId, table: l.physicalName },
+        { err, sourceId, table: l.physicalName },
         "dropping a load that was not swapped in failed"
       );
     });

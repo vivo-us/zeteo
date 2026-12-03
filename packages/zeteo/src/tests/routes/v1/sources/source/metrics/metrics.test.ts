@@ -72,7 +72,7 @@ describe("/v1/sources/:sourceId/metrics", () => {
       name: "roas",
       description: "The roas",
       formula: ROAS,
-      created_at: expect.any(String),
+      createdAt: expect.any(String),
       updatedAt: expect.any(String),
       usable: true,
       usedBy: { savedQueries: 0, panels: 0 },

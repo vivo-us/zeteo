@@ -7,7 +7,7 @@ import type {
 } from "../../prisma/generated/client/index.js";
 
 /**
- * A table's origin as views give it, in the API's snake_case: a Sheets table's
+ * A table's origin as views give it, in the API's camelCase: a Sheets table's
  * as its spreadsheet and tab, a merged table's as its member count.
  */
 export const originView = (row: { origin: unknown }) => {

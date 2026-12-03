@@ -363,7 +363,7 @@ export const effectiveAccess = async (
   return {
     columns,
     rows,
-    ruleSummary: ruleSummary,
+    ruleSummary,
     grants: grants.map((g) => ({
       grantId: g.id,
       principalType: g.principalType,

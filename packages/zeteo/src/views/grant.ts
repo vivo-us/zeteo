@@ -12,7 +12,7 @@ export const grantView = (
   id: row.id,
   principalType: row.principalType,
   principalId: row.principalId,
-  principalStatus: principalStatus,
+  principalStatus,
   source: { id: row.table.source.id, slug: row.table.source.slug },
   table: {
     id: row.table.id,

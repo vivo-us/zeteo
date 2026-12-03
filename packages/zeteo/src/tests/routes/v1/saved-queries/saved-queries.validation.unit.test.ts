@@ -86,37 +86,42 @@ describe("ListSavedQueriesQuerySchema", () => {
   const list = (q: Record<string, unknown>) =>
     ListSavedQueriesQuerySchema.safeParse(q);
 
-  it("defaults to mine, 50 a page", () => {
-    expect(list({}).data).toMatchObject({ scope: "mine", limit: 50 });
+  it("defaults to mine, newest first, 50 a page", () => {
+    expect(list({}).data).toMatchObject({
+      scope: "mine",
+      sort: "createdAt",
+      sortDir: "desc",
+      limit: 50,
+      includeTotal: false,
+    });
   });
-  it("accepts sourceId and ownerId with all", () => {
-    expect(list({ scope: "all", sourceId: ID, ownerId: ID }).success).toBe(
-      true
-    );
-  });
-  it("accepts sharedWithType and sharedWithId together with all", () => {
+  it("accepts the filters of the list", () => {
     expect(
-      list({ scope: "all", sharedWithType: "group", sharedWithId: ID }).data
-    ).toMatchObject({ sharedWithType: "group", sharedWithId: ID });
+      list({
+        scope: "all",
+        "filter[sourceId]": ID,
+        "filter[ownerId]": ID,
+        "filter[sharedWithGroupId]": ID,
+        "filter[name]": "rev",
+        "filter[name_op]": "contains",
+        "filter[createdAt_gte]": "2026-01-01T00:00:00Z",
+        sort: "name",
+        limit: "200",
+      }).success
+    ).toBe(true);
   });
   it.each([
-    ["sourceId without all", { sourceId: ID }],
-    ["sharedWithType alone", { scope: "all", sharedWithType: "user" }],
-    ["sharedWithId alone", { scope: "all", sharedWithId: ID }],
-    [
-      "shared_with_* without all",
-      { scope: "mine", sharedWithType: "user", sharedWithId: ID },
-    ],
-    [
-      "an unknown sharedWithType",
-      { scope: "all", sharedWithType: "role", sharedWithId: ID },
-    ],
-    ["ownerId with shared", { scope: "shared", ownerId: ID }],
     ["an unknown scope", { scope: "x" }],
     ["limit 0", { limit: 0 }],
-    ["limit 101", { limit: 101 }],
-    ["an unknown key", { sort: "name" }],
-    ["q with NUL", { q: "a\u0000" }],
+    ["limit 201", { limit: 201 }],
+    ["a sort that is not allowed", { sort: "lastRunAt" }],
+    ["a filter that is not allowed", { "filter[query]": "x" }],
+    [
+      "an operator the field does not allow",
+      { "filter[sourceId_op]": "contains", "filter[sourceId]": ID },
+    ],
+    ["a name with NUL", { "filter[name]": "a\u0000" }],
+    ["an id that is none", { "filter[ownerId]": "me" }],
   ])("refuses %s", (_, q) => {
     expect(list(q).success).toBe(false);
   });

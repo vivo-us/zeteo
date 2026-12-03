@@ -8,7 +8,7 @@ export const identityKeyView = (row: IdentityKey, valueCount: number) => ({
   name: row.name,
   label: row.label,
   description: row.description,
-  valueCount: valueCount,
+  valueCount,
   createdBy: row.createdBy,
   createdAt: row.createdAt.toISOString(),
   updatedAt: row.updatedAt.toISOString(),

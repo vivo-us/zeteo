@@ -86,7 +86,7 @@ describe("GET /v1/runs", () => {
       outcome: "ok",
       errorCode: null,
       truncated: false,
-      created_at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T.*Z$/),
+      createdAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T.*Z$/),
     });
   });
 

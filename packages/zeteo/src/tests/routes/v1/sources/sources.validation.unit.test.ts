@@ -195,20 +195,37 @@ describe("an upload source's create", () => {
 });
 
 describe("the list's filters", () => {
+  const ID = "0198f7a2-0000-7000-8000-000000000001";
   it.each([
     [{}],
-    [{ type: "upload" }],
-    [{ type: "azure-sql" }],
-    [{ ownerId: "me" }],
-    [{ ownerId: "0198f7a2-0000-7000-8000-000000000001", type: "postgres" }],
+    [{ "filter[type]": "upload" }],
+    [{ "filter[type]": "azure-sql" }],
+    [{ "filter[type]": "upload,postgres", "filter[type_op]": "in" }],
+    [{ mine: "true" }],
+    [{ "filter[ownerId]": ID, "filter[type]": "postgres" }],
+    [{ includeArchived: "true", sort: "name", sortDir: "asc", limit: "200" }],
   ])("accepts %j", (query) => {
     expect(ListSourcesQuerySchema.safeParse(query).success).toBe(true);
   });
 
-  it.each([[{ type: "azure_sql" }], [{ ownerId: "you" }], [{ scope: "all" }]])(
-    "refuses %j",
-    (query) => {
-      expect(ListSourcesQuerySchema.safeParse(query).success).toBe(false);
-    }
-  );
+  it.each([
+    [{ "filter[type]": "azure_sql" }],
+    [{ "filter[ownerId]": "me" }],
+    [{ "filter[scope]": "all" }],
+    [{ "filter[type]": "upload", "filter[type_op]": "contains" }],
+    [{ mine: "yes" }],
+    [{ sort: "type" }],
+    [{ limit: "201" }],
+  ])("refuses %j", (query) => {
+    expect(ListSourcesQuerySchema.safeParse(query).success).toBe(false);
+  });
+
+  it("turns a type filter into the stored enum", () => {
+    const parsed = ListSourcesQuerySchema.parse({
+      "filter[type]": "azure-sql",
+    });
+    expect(parsed.filterWhere).toEqual({
+      AND: [{ type: { equals: "azure_sql" } }],
+    });
+  });
 });

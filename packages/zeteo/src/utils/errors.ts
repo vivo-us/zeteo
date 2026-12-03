@@ -263,7 +263,7 @@ export class QuotaExceededError extends AppError {
       409,
       "quota_exceeded",
       `This would store more than the ${quotaBytes} bytes allowed for your upload sources`,
-      { details: { quotaBytes: quotaBytes } }
+      { details: { quotaBytes } }
     );
     this.name = "QuotaExceededError";
   }
@@ -330,9 +330,9 @@ export class FileTooLargeError extends AppError {
         : `The workbook's content is larger than ${maxUncompressedBytes} bytes once uncompressed (uploads are limited to ${maxBytes} bytes, and a workbook's content to twice that)`,
       {
         details: {
-          maxBytes: maxBytes,
+          maxBytes,
           ...(maxUncompressedBytes !== undefined && {
-            maxUncompressedBytes: maxUncompressedBytes,
+            maxUncompressedBytes,
           }),
         },
       }
@@ -425,7 +425,7 @@ export class TableInMergedTableError extends AppError {
       409,
       "table_in_merged_table",
       `The merged table ${mergedTable} uses this table; edit the merged table first.`,
-      { details: { mergedTable: mergedTable } }
+      { details: { mergedTable } }
     );
     this.name = "TableInMergedTableError";
   }
@@ -565,7 +565,7 @@ export class TooManyRequestsError extends AppError {
     code = "too_many_requests"
   ) {
     super(429, code, message, {
-      details: { retryAfter: retryAfter },
+      details: { retryAfter },
       headers: { "Retry-After": retryAfter },
     });
     this.name = "TooManyRequestsError";
@@ -915,7 +915,7 @@ export class IdentityKeyInUseError extends AppError {
       409,
       "identity_key_in_use",
       "A grant still uses this identity key; remove it from those grants first",
-      { details: { grantIds: grantIds } }
+      { details: { grantIds } }
     );
     this.name = "IdentityKeyInUseError";
   }

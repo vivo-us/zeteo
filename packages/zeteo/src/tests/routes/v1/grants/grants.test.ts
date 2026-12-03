@@ -85,7 +85,7 @@ describe("/v1/grants", () => {
         rowRuleDescription: null,
         rowRuleProblems: [],
         createdBy: expect.any(String),
-        created_at: expect.any(String),
+        createdAt: expect.any(String),
         updatedAt: expect.any(String),
       });
     });

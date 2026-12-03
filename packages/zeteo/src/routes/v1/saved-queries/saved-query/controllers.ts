@@ -15,8 +15,10 @@ export const getSavedQuery = async (req: Request, res: Response) => {
 
 export const updateSavedQuery = async (req: Request, res: Response) => {
   const { savedQueryId } = validateParams(SavedQueryParamsSchema, req);
-  const { availableForDashboards: availableForDashboards, ...rest } =
-    validateBody(UpdateSavedQuerySchema, req);
+  const { availableForDashboards, ...rest } = validateBody(
+    UpdateSavedQuerySchema,
+    req
+  );
   res.status(200).json(
     await update(callerOf(req), savedQueryId, {
       ...rest,

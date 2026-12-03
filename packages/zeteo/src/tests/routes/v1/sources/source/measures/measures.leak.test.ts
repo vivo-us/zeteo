@@ -149,7 +149,7 @@ describe("/v1/sources/:sourceId/measures: a date column the caller lacks", () =>
       id: _i,
       name: _n,
       description: _d,
-      created_at: _c,
+      createdAt: _c,
       updatedAt: _u,
       ...rest
     } = body;
@@ -247,7 +247,7 @@ describe("/v1/sources/:sourceId/measures: a date column the caller lacks", () =>
     );
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     // The view's own timestamp key aside, the hidden column is named nowhere.
-    const { created_at: _created, ...view } = res.body;
+    const { createdAt: _created, ...view } = res.body;
     expect(res.body.dateColumn).toBeNull();
     expect(JSON.stringify(view)).not.toContain("created_at");
     const row = await prisma.measure.findUniqueOrThrow({

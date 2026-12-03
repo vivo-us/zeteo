@@ -395,7 +395,7 @@ export const stageTable = async (
       key: meta.key,
       name,
       kind: meta.kind,
-      headerRow: headerRow,
+      headerRow,
       rowCount: total - dataFrom,
       columns,
       warnings,

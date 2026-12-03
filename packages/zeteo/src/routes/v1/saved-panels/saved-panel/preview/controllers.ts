@@ -12,7 +12,7 @@ import {
 
 export const previewSavedPanel = async (req: Request, res: Response) => {
   const { savedPanelId } = validateParams(SavedPanelParamsSchema, req);
-  const { timeRange: timeRange } = validateBody(PreviewSavedPanelSchema, req);
+  const { timeRange } = validateBody(PreviewSavedPanelSchema, req);
   const caller = callerOf(req);
   const { body, savedQuery } = await savedPanelToPreview(
     caller,

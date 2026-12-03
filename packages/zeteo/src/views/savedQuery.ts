@@ -45,7 +45,7 @@ export const savedQueryView = (
   ...((accessible || showSource) &&
     sourceSlug !== null && { source: { id: row.sourceId, slug: sourceSlug } }),
   ...(accessible && { query: row.query }),
-  ...(shareCount !== undefined && { shareCount: shareCount }),
+  ...(shareCount !== undefined && { shareCount }),
   ...(usedBy && {
     usedBy: {
       dashboards: usedBy.dashboards,

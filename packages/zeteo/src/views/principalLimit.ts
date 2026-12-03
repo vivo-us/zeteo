@@ -8,7 +8,7 @@ export const principalLimitView = (
   id: row.id,
   principalType: row.principalType,
   principalId: row.principalId,
-  principalStatus: principalStatus,
+  principalStatus,
   queryConcurrency: row.queryConcurrency,
   exportConcurrency: row.exportConcurrency,
   createdBy: row.createdBy,

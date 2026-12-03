@@ -89,7 +89,7 @@ const closeEntry = (sourceId: string, entry: Entry): Promise<void> => {
     try {
       await (await entry.connection).close();
     } catch (err) {
-      logger.warn({ err, sourceId: sourceId }, "closing a source pool failed");
+      logger.warn({ err, sourceId }, "closing a source pool failed");
     }
   })();
   return entry.closing;

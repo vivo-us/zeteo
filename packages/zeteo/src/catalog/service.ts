@@ -118,7 +118,7 @@ export const describeTable = async (
       metadata: {
         slug: source.slug,
         type: typeOf(source),
-        tableId: tableId,
+        tableId,
         table: `${found.schemaName}.${found.name}`,
         changed: [
           ...(input.description !== undefined ? ["description"] : []),
@@ -239,7 +239,7 @@ export const declareRelation = async (
       resourceId: relation.id,
       actorId,
       metadata: {
-        sourceId: sourceId,
+        sourceId,
         slug: source.slug,
         name: relation.name,
         fromTableId: relation.fromTableId,
@@ -278,7 +278,7 @@ export const removeRelation = async (
       resourceId: relationId,
       actorId,
       metadata: {
-        sourceId: sourceId,
+        sourceId,
         slug: source.slug,
         name: relation.name,
       },
@@ -334,7 +334,7 @@ export const renameRelation = async (
       resourceId: relation.id,
       actorId,
       metadata: {
-        sourceId: sourceId,
+        sourceId,
         slug: source.slug,
         name: renamed.name,
         previousName: relation.name,

@@ -183,7 +183,7 @@ export const runDashboard = async (
         };
       }
     }
-    for (const panelId of panelIds) await emit({ panelId: panelId, ...line });
+    for (const panelId of panelIds) await emit({ panelId, ...line });
   };
 
   const queue = [...groups.values()];

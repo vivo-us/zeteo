@@ -86,7 +86,7 @@ describe("POST /v1/sources (upload)", () => {
       name: "My Orders",
       type: "upload",
       ownerId: ownerId,
-      created_at: expect.any(String),
+      createdAt: expect.any(String),
       archivedAt: null,
       settings: null,
       sizeBytes: expect.any(Number),

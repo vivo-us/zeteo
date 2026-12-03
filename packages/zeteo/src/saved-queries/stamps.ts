@@ -13,9 +13,6 @@ export const stampSavedQueryRun = async (
   try {
     await db.savedQueries.stampRun(savedQueryId, userId, new Date());
   } catch (err) {
-    logger.error(
-      { err, savedQueryId: savedQueryId },
-      "stamping a saved query's run failed"
-    );
+    logger.error({ err, savedQueryId }, "stamping a saved query's run failed");
   }
 };

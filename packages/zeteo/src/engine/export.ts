@@ -214,7 +214,7 @@ const recordEnd = async (
   start: ExportStart,
   end: ExportEnd
 ): Promise<void> => {
-  const context = { runId: runId, sourceId: start.sourceId };
+  const context = { runId, sourceId: start.sourceId };
   const attempt = async (n: number): Promise<boolean> => {
     try {
       await recordExportEnd(runId, start, end);

@@ -92,7 +92,7 @@ export const replaceCalendar = async (
       resourceId: RESOURCE_ID,
       actorId,
       metadata: {
-        workingDays: workingDays,
+        workingDays,
         holidayCount: input.holidays.length,
         fiscalYearStartMonth: input.fiscalYearStartMonth,
         timeZone: input.timeZone,

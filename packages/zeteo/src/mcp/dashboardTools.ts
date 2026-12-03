@@ -243,7 +243,7 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
     handler: (input, ctx) =>
       inToolCall(ctx, async () => {
         const caller = requireDataRead(ctx.auth);
-        const { dashboardId: dashboardId, panelId: panelId, ...patch } = input;
+        const { dashboardId, panelId, ...patch } = input;
         // A panel whose saved query the caller can no longer run is not
         // theirs to change: the generic notice, as for every other use of it.
         const view: DashboardView = await getDashboard(caller, dashboardId);

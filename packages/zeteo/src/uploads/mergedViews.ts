@@ -160,7 +160,7 @@ const rebuildOne = async (
   const label = own.get(def.labelColumnId);
   if (!label) {
     logger.error(
-      { sourceId: sourceId, tableId: table.id },
+      { sourceId, tableId: table.id },
       "a merged table has no label column; its view is not created"
     );
     return;

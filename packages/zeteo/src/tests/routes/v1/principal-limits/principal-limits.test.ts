@@ -61,7 +61,7 @@ describe("/v1/principal-limits", () => {
         queryConcurrency: 7,
         exportConcurrency: 2,
         createdBy: expect.any(String),
-        created_at: expect.any(String),
+        createdAt: expect.any(String),
         updatedAt: expect.any(String),
       });
     });

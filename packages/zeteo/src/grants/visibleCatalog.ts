@@ -245,7 +245,7 @@ export const buildVisibleCatalog = (
   };
   const measures = visibleMeasures(catalog, extras.measures, (err, measureId) =>
     logger.warn(
-      { err, measureId: measureId },
+      { err, measureId },
       "A stored measure could not be planned; it is hidden"
     )
   );

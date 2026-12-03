@@ -41,7 +41,7 @@ const strippedView = (view: Record<string, unknown>) => {
     name: _n,
     description: _d,
     owner: _o,
-    created_at: _c,
+    createdAt: _c,
     updatedAt: _u,
     sharedAt: _s,
     ...rest

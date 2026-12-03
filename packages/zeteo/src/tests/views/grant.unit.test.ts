@@ -71,7 +71,7 @@ describe("grantView", () => {
       rowRuleDescription: null,
       rowRuleProblems: [],
       createdBy: "0198f7a2-0000-7000-8000-000000000004",
-      created_at: "2026-11-12T00:00:00.000Z",
+      createdAt: "2026-11-12T00:00:00.000Z",
       updatedAt: "2026-11-12T00:00:00.000Z",
     });
   });

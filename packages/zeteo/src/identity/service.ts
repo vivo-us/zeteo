@@ -398,7 +398,7 @@ export const removeValue = async (
       resourceType: KEY_TYPE,
       resourceId: keyId,
       actorId,
-      metadata: { valueId: valueId, userId: row.userId },
+      metadata: { valueId, userId: row.userId },
     });
   });
 };

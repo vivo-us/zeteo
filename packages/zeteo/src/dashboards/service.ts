@@ -258,7 +258,7 @@ const sizeOfChart = (chart: unknown) => {
 };
 
 const NOT_AVAILABLE_QUERY = [
-  { setting: "saved_query", problem: "not_available" },
+  { setting: "savedQuery", problem: "not_available" },
 ];
 
 /**
@@ -346,7 +346,7 @@ const checkLinkedPanel = async (
     });
   if (!reach(caller.userId) || !reach(savedPanel.ownerId)) {
     throw new InvalidPanelError("This saved panel is not available", [
-      { setting: "saved_panel", problem: "not_available" },
+      { setting: "savedPanel", problem: "not_available" },
     ]);
   }
   return savedPanel;
@@ -962,7 +962,7 @@ export const detachPanel = async (
   if (decision.state !== "ok" || !decision.savedPanel) {
     throw new InvalidPanelError(
       decision.message ?? "This panel cannot be detached",
-      decision.problems ?? [{ setting: "saved_panel", problem: decision.state }]
+      decision.problems ?? [{ setting: "savedPanel", problem: decision.state }]
     );
   }
   const { savedPanel, savedQuery } = decision;
@@ -1137,7 +1137,7 @@ export const transferDashboard = async (
         ...auditMetadata(updated),
         from: current.ownerId,
         to: userId,
-        keepAccess: keepAccess,
+        keepAccess,
       },
     });
   });

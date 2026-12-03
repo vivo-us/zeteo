@@ -65,7 +65,7 @@ describe("/v1/saved-queries", () => {
       });
       expect(res.body).not.toHaveProperty("sharedAt");
       expect(typeof res.body.id).toBe("string");
-      expect(typeof res.body.created_at).toBe("string");
+      expect(typeof res.body.createdAt).toBe("string");
       expect(typeof res.body.updatedAt).toBe("string");
     });
 

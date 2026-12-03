@@ -73,7 +73,7 @@ export const loadCard = (path: string, maxBytes: number): Cards | null => {
   );
   if (bytes > maxBytes) {
     logger.warn(
-      { path, bytes, maxBytes: maxBytes },
+      { path, bytes, maxBytes },
       "MCP preview cards are off: the card at MCP_CARD_PATH is larger than a resource may be"
     );
     return null;

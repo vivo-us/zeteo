@@ -45,7 +45,7 @@ export const savedPanelView = (
   createdAt: row.createdAt.toISOString(),
   updatedAt: row.updatedAt.toISOString(),
   ...(sharedAt && { sharedAt: sharedAt.toISOString() }),
-  ...(shareCount !== undefined && { shareCount: shareCount }),
+  ...(shareCount !== undefined && { shareCount }),
 });
 
 export type SavedPanelView = ReturnType<typeof savedPanelView>;

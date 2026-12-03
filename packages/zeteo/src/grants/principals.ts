@@ -58,7 +58,7 @@ export const resolveGroupsWith = async (
   try {
     groups = await fetch(userId);
   } catch (err) {
-    logger.error({ err, userId: userId }, "listing a user's groups failed");
+    logger.error({ err, userId }, "listing a user's groups failed");
     throw unavailable();
   }
   try {
@@ -121,7 +121,7 @@ export const namedGroupsOf = async (userId: string): Promise<NamedGroup[]> => {
   try {
     groups = await getTereo().auth.listUserGroups(userId);
   } catch (err) {
-    logger.error({ err, userId: userId }, "listing a user's groups failed");
+    logger.error({ err, userId }, "listing a user's groups failed");
     throw unavailable();
   }
   return (groups ?? []).map((g) => ({

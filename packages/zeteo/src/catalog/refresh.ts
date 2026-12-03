@@ -735,7 +735,7 @@ export const refreshDatabaseSource = async (
     );
     if (summary) return summary;
     logger.info(
-      { sourceId: sourceId, round },
+      { sourceId, round },
       "the source changed or another refresh landed during the read; reading again"
     );
   }
@@ -757,7 +757,7 @@ export const refreshAfterChange = async (
       err instanceof SourceUnreachableError ||
       err instanceof HostNotAllowedError;
     logger[expected ? "warn" : "error"](
-      { err, sourceId: sourceId },
+      { err, sourceId },
       "catalogue refresh after a change failed"
     );
   }

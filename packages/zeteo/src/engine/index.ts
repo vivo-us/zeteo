@@ -209,7 +209,7 @@ const resultMismatch = (
 ): QueryFailedError => {
   logger.error(
     {
-      sourceId: sourceId,
+      sourceId,
       expected: plan.columns.map(({ name, type }) => ({ name, type })),
       received: columns.map(({ name, type }) => ({ name, type })),
     },
@@ -525,7 +525,7 @@ export async function runQuery(
     ...(result.truncated !== false && { truncatedBy: result.truncated }),
     warnings: plan.warnings,
     rowsLimited: plan.rowsLimited,
-    runId: runId,
+    runId,
   };
 }
 
@@ -643,13 +643,13 @@ const runDashboardQuery = async (
     throw err;
   }
 
-  const { cachedAt: cachedAt, ...rows } = shown;
+  const { cachedAt, ...rows } = shown;
   const result: DashboardRunResult = {
     ...rows,
     warnings: plan.warnings,
     // The viewer's own plan says, not the cache: whoever filled it.
     rowsLimited: plan.rowsLimited,
-    ...(cached && { cachedAt: cachedAt }),
+    ...(cached && { cachedAt }),
     // The rows were cut by the dashboard's or the source's cap, not by the
     // saved query's own `limit`.
     ...(shown.truncatedBy === "rows" &&
@@ -677,7 +677,7 @@ const runDashboardQuery = async (
   }
   // Not waited for: a stamp that fails is logged, and the run stands.
   void stampSavedQueryRun(savedQuery.id, caller.userId);
-  return { ...result, runId: runId };
+  return { ...result, runId };
 };
 
 /**
@@ -718,7 +718,7 @@ export const recordDashboardRefusal = async (
     });
   } catch (err) {
     logger.error(
-      { err, savedQueryId: savedQueryId },
+      { err, savedQueryId },
       "a refused dashboard panel could not be recorded"
     );
     await release(caller.userId, fingerprint);

@@ -406,7 +406,7 @@ export const refusalOf = (decision: PanelDecision): Error => {
   }
   return new InvalidPanelError(
     decision.message ?? "This saved panel is not available",
-    decision.problems ?? [{ setting: "saved_panel", problem: decision.state }]
+    decision.problems ?? [{ setting: "savedPanel", problem: decision.state }]
   );
 };
 
@@ -428,7 +428,7 @@ export const copySavedPanel = async (
       : await db.savedQueries.findById(source.savedQueryId);
   if (!savedQuery) {
     throw new InvalidPanelError("The saved panel's saved query was deleted", [
-      { setting: "saved_query", problem: "not_available" },
+      { setting: "savedQuery", problem: "not_available" },
     ]);
   }
   const decision = await decideNewPanel(caller, access, {
@@ -587,7 +587,7 @@ export const transferSavedPanel = async (
         ...auditMetadata(updated),
         from: current.ownerId,
         to: userId,
-        keepAccess: keepAccess,
+        keepAccess,
       },
     });
     return updated;

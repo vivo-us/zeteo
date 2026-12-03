@@ -689,7 +689,7 @@ export const transferSavedQuery = async (
         ...auditMetadata(updated),
         from: current.ownerId,
         to: userId,
-        keepAccess: keepAccess,
+        keepAccess,
       },
     });
     return updated;

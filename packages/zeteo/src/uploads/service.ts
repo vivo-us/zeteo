@@ -454,7 +454,7 @@ export const createUploadSource = async (
             slug,
             type: input.type,
             name: input.name,
-            ...(vendorFileId && { vendorFileId: vendorFileId }),
+            ...(vendorFileId && { vendorFileId }),
             ownerId: caller.userId,
             tables,
             ownerGrant: {
@@ -485,7 +485,7 @@ export const createUploadSource = async (
 
 const discardQuietly = async (stagingId: string) => {
   await discardStaging(stagingId).catch((err: unknown) => {
-    logger.warn({ err, stagingId: stagingId }, "discarding a staging failed");
+    logger.warn({ err, stagingId }, "discarding a staging failed");
   });
 };
 
@@ -1095,8 +1095,8 @@ export const removeTable = async (
           type: typeOf(row),
           changed: ["tables"],
           tablesRemoved: [{ id: tableId, name: table.name }],
-          measuresRemoved: measuresRemoved,
-          metricsRemoved: metricsRemoved,
+          measuresRemoved,
+          metricsRemoved,
         },
       });
     })
@@ -1213,7 +1213,7 @@ export const changeColumn = async (
         changed: ["columns"],
         column: {
           id: columnId,
-          tableId: tableId,
+          tableId,
           changed,
           ...(retype && { type: { from: fresh.type, to: change.type } }),
           ...(rename && { name: { from: fresh.name, to: change.name } }),
@@ -1346,11 +1346,11 @@ export const transferUploadSource = async (
           type: typeOf(row),
           from: row.ownerId,
           to: userId,
-          keepAccess: keepAccess,
-          ownerGrant: { userId: userId, tableIds: tableIds },
+          keepAccess,
+          ownerGrant: { userId, tableIds },
           grantsRemoved: removed.map((g) => g.id),
           // The recipient's own grants whose row access (all or a rule) became the owner grant's default.
-          rowAccessReset: rowAccessReset,
+          rowAccessReset,
         },
       });
     });

@@ -73,7 +73,7 @@ export const missingValues = async (keyId: string): Promise<MissingUser[]> => {
     .filter(([userId]) => !held.has(userId))
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([userId, grantIds]) => ({
-      userId: userId,
+      userId,
       viaGrantIds: [...grantIds].sort(),
     }));
 };

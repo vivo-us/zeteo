@@ -378,7 +378,7 @@ const syncSpreadsheet = async (
       // A missing table that cannot be brought back simply stays missing.
       if (revived) {
         logger.warn(
-          { err, sourceId: sourceId, tableId: table.id },
+          { err, sourceId, tableId: table.id },
           "a missing Google Sheets table could not be brought back"
         );
         continue;
@@ -426,7 +426,7 @@ const recordRun = async (sourceId: string, outcomes: Outcome[], now: Date) => {
       },
     })
     .catch((err: unknown) => {
-      logger.error({ err, sourceId: sourceId }, "recording a sync failed");
+      logger.error({ err, sourceId }, "recording a sync failed");
     });
 };
 
@@ -451,8 +451,8 @@ const sync = async (
   const failures = outcomes.filter((o) => o.kind === "failed");
   logger.info(
     {
-      sourceId: sourceId,
-      actorId: actorId,
+      sourceId,
+      actorId,
       tables: outcomes.filter((o) => o.kind === "synced").length,
       revived: outcomes.filter(
         (o) => o.kind === "synced" && o.table.missingSince !== null
@@ -541,7 +541,7 @@ export const syncNow = async (
     if (err instanceof UploadSourceBusyError) {
       await withinRedisTimeout(redis.del(key)).catch((delErr: unknown) => {
         logger.warn(
-          { err: delErr, sourceId: sourceId },
+          { err: delErr, sourceId },
           "freeing the Sync now window failed"
         );
       });

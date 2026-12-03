@@ -16,7 +16,7 @@ export const runView = (
   truncated: row.truncated,
   createdAt: row.createdAt.toISOString(),
   ...(savedQuery && {
-    saved_query: { id: savedQuery.id, name: savedQuery.name },
+    savedQuery: { id: savedQuery.id, name: savedQuery.name },
   }),
 });
 

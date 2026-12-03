@@ -196,7 +196,7 @@ export const recordExportEnd = (
     });
     if (count === 0) {
       logger.warn(
-        { runId: runId, sourceId: run.sourceId },
+        { runId, sourceId: run.sourceId },
         "an export's run was no longer running when it ended; left as it was"
       );
       return false;

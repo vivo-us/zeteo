@@ -108,7 +108,7 @@ describe("/v1/sources audit (upload)", () => {
     expect(entries.map((e) => [e.action, e.metadata.event])).toEqual([
       ["CREATE", "zeteo.source.created"],
       ["UPDATE", "zeteo.source.updated"],
-      ["UPDATE", "zeteo.source.tablesAdded"],
+      ["UPDATE", "zeteo.source.tables_added"],
       ["UPDATE", "zeteo.source.table_reuploaded"],
       ["UPDATE", "zeteo.source.updated"],
       ["UPDATE", "zeteo.source.table_removed"],
