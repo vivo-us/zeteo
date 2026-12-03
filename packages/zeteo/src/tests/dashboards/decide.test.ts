@@ -4,9 +4,10 @@ import { decidePanels, decideSavedPanel } from "../../dashboards/decide.js";
 import { clearTestGroups, setTestGroups } from "../support/principals.js";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { removeSources } from "../support/sources.js";
-import { db, prisma } from "../../utils/db/index.js";
+import { prisma } from "../../utils/db/prisma.js";
 import { panelView } from "../../views/panel.js";
 import { ENGINES } from "../support/engines.js";
+import { db } from "../../utils/db/index.js";
 import { randomUUID } from "crypto";
 import {
   dashboardWith,

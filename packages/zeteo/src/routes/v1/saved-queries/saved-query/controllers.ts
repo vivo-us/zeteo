@@ -1,11 +1,12 @@
 import { validateBody, validateParams } from "../../../../utils/validateReq.js";
 import { SavedQueryParamsSchema, UpdateSavedQuerySchema } from "./schemas.js";
+import { withTransaction } from "../../../../utils/transaction.js";
 import { callerOf } from "../../../../middleware/auth.js";
 import type { Request, Response } from "express";
 import {
-  deleteSavedQuery as remove,
+  prepareDeleteSavedQuery,
+  prepareUpdateSavedQuery,
   getSavedQuery as get,
-  updateSavedQuery as update,
 } from "../../../../saved-queries/service.js";
 
 export const getSavedQuery = async (req: Request, res: Response) => {
@@ -19,16 +20,16 @@ export const updateSavedQuery = async (req: Request, res: Response) => {
     UpdateSavedQuerySchema,
     req
   );
-  res.status(200).json(
-    await update(callerOf(req), savedQueryId, {
-      ...rest,
-      availableForDashboards,
-    })
-  );
+  const op = await prepareUpdateSavedQuery(callerOf(req), savedQueryId, {
+    ...rest,
+    availableForDashboards,
+  });
+  res.status(200).json(await op.finish(await withTransaction(op.write)));
 };
 
 export const deleteSavedQuery = async (req: Request, res: Response) => {
   const { savedQueryId } = validateParams(SavedQueryParamsSchema, req);
-  await remove(callerOf(req), savedQueryId);
+  const op = await prepareDeleteSavedQuery(callerOf(req), savedQueryId);
+  await withTransaction(op.write);
   res.status(204).end();
 };

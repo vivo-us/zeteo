@@ -11,6 +11,7 @@ import type { TereoMcp } from "@tereo-io/mcp";
 import { requireDataRead } from "./caller.js";
 import { db } from "../utils/db/index.js";
 import { inToolCall } from "./errors.js";
+import { commit } from "./commit.js";
 import { z } from "zod";
 import {
   PanelTitleSchema,
@@ -26,15 +27,15 @@ import {
   TimeRangeSchema,
 } from "../routes/v1/dashboards/schemas.js";
 import {
-  addPanel,
-  createDashboard,
-  deleteDashboard,
-  detachPanel,
+  prepareAddPanel,
+  prepareCreateDashboard,
+  prepareDeleteDashboard,
+  prepareDetachPanel,
   getDashboard,
   listDashboards,
-  removePanel,
-  updateDashboard,
-  updatePanel,
+  prepareRemovePanel,
+  prepareUpdateDashboard,
+  prepareUpdatePanel,
 } from "../dashboards/service.js";
 
 /** The most one list returns; `truncated` says when it stopped there. */
@@ -119,7 +120,9 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
     handler: (input, ctx) =>
       inToolCall(ctx, async () => {
         const caller = requireDataRead(ctx.auth);
-        return forModel(await createDashboard(caller, input));
+        return forModel(
+          await commit(await prepareCreateDashboard(caller, input))
+        );
       }),
   });
 
@@ -148,7 +151,9 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
       inToolCall(ctx, async () => {
         const caller = requireDataRead(ctx.auth);
         const { id, ...patch } = input;
-        return forModel(await updateDashboard(caller, id, patch));
+        return forModel(
+          await commit(await prepareUpdateDashboard(caller, id, patch))
+        );
       }),
   });
 
@@ -171,7 +176,7 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
         if (!row || row.ownerId !== caller.userId) {
           throw new NotFoundError("Dashboard not found");
         }
-        await deleteDashboard(caller, input.id);
+        await commit(await prepareDeleteDashboard(caller, input.id));
         return { deleted: true };
       }),
   });
@@ -203,17 +208,19 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
     handler: (input, ctx) =>
       inToolCall(ctx, async () => {
         const caller = requireDataRead(ctx.auth);
-        return addPanel(caller, input.dashboardId, {
-          kind: "own",
-          savedQueryId: input.savedQueryId,
-          chart: input.chart,
-          timeColumn: input.timeColumn,
-          title: input.title,
-          x: input.x,
-          y: input.y,
-          w: input.w,
-          h: input.h,
-        });
+        return commit(
+          await prepareAddPanel(caller, input.dashboardId, {
+            kind: "own",
+            savedQueryId: input.savedQueryId,
+            chart: input.chart,
+            timeColumn: input.timeColumn,
+            title: input.title,
+            x: input.x,
+            y: input.y,
+            w: input.w,
+            h: input.h,
+          })
+        );
       }),
   });
 
@@ -251,7 +258,9 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
         if (panel?.state === "not_accessible") {
           throw new SavedQueryNotAccessibleError();
         }
-        return updatePanel(caller, dashboardId, panelId, patch);
+        return commit(
+          await prepareUpdatePanel(caller, dashboardId, panelId, patch)
+        );
       }),
   });
 
@@ -275,7 +284,9 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
     handler: (input, ctx) =>
       inToolCall(ctx, async () => {
         const caller = requireDataRead(ctx.auth);
-        await removePanel(caller, input.dashboardId, input.panelId);
+        await commit(
+          await prepareRemovePanel(caller, input.dashboardId, input.panelId)
+        );
         return { removed: true };
       }),
   });
@@ -303,15 +314,17 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
     handler: (input, ctx) =>
       inToolCall(ctx, async () => {
         const caller = requireDataRead(ctx.auth);
-        return addPanel(caller, input.dashboardId, {
-          kind: "linked",
-          savedPanelId: input.savedPanelId,
-          title: input.title,
-          x: input.x,
-          y: input.y,
-          w: input.w,
-          h: input.h,
-        });
+        return commit(
+          await prepareAddPanel(caller, input.dashboardId, {
+            kind: "linked",
+            savedPanelId: input.savedPanelId,
+            title: input.title,
+            x: input.x,
+            y: input.y,
+            w: input.w,
+            h: input.h,
+          })
+        );
       }),
   });
 
@@ -334,7 +347,9 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
     handler: (input, ctx) =>
       inToolCall(ctx, async () => {
         const caller = requireDataRead(ctx.auth);
-        return detachPanel(caller, input.dashboardId, input.panelId);
+        return commit(
+          await prepareDetachPanel(caller, input.dashboardId, input.panelId)
+        );
       }),
   });
 };

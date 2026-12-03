@@ -2,7 +2,8 @@
 // @module-tag platform
 import { grantTo, newQueryUser } from "../../../support/queries.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { db, prisma } from "../../../../utils/db/index.js";
+import { prisma } from "../../../../utils/db/prisma.js";
+import { db } from "../../../../utils/db/index.js";
 import {
   causeQueryOn,
   removeNoAccessCases,

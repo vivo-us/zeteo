@@ -3,8 +3,9 @@
 import { removeDashboardsOf } from "../../../../../support/panelDecisions.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { removeSources } from "../../../../../support/sources.js";
-import { db, prisma } from "../../../../../../utils/db/index.js";
+import { prisma } from "../../../../../../utils/db/prisma.js";
 import { ENGINES } from "../../../../../support/engines.js";
+import { db } from "../../../../../../utils/db/index.js";
 import {
   savedPanelRow,
   savedQueryRow,

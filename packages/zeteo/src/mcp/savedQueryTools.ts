@@ -9,18 +9,19 @@ import type { TereoMcp } from "@tereo-io/mcp";
 import { requireDataRead } from "./caller.js";
 import { db } from "../utils/db/index.js";
 import { inToolCall } from "./errors.js";
+import { commit } from "./commit.js";
 import { z } from "zod";
 import {
   SavedQueryDescriptionSchema,
   SavedQueryNameSchema,
 } from "../routes/v1/saved-queries/schemas.js";
 import {
-  createSavedQuery,
-  deleteSavedQuery,
+  prepareCreateSavedQuery,
+  prepareDeleteSavedQuery,
   getSavedQuery,
   listSavedQueries,
   savedQueryToRun,
-  updateSavedQuery,
+  prepareUpdateSavedQuery,
 } from "../saved-queries/service.js";
 import {
   QUERY_LANGUAGE_SUMMARY,
@@ -129,11 +130,13 @@ export const defineSavedQueryTools = (mcp: TereoMcp): void => {
       inToolCall(ctx, async () => {
         const caller = requireDataRead(ctx.auth);
         return forModel(
-          await createSavedQuery(caller, {
-            name: input.name,
-            description: input.description ?? "",
-            query: input.query,
-          })
+          await commit(
+            await prepareCreateSavedQuery(caller, {
+              name: input.name,
+              description: input.description ?? "",
+              query: input.query,
+            })
+          )
         );
       }),
   });
@@ -156,7 +159,9 @@ export const defineSavedQueryTools = (mcp: TereoMcp): void => {
       inToolCall(ctx, async () => {
         const caller = requireDataRead(ctx.auth);
         const { id, ...patch } = input;
-        return forModel(await updateSavedQuery(caller, id, patch));
+        return forModel(
+          await commit(await prepareUpdateSavedQuery(caller, id, patch))
+        );
       }),
   });
 
@@ -179,7 +184,7 @@ export const defineSavedQueryTools = (mcp: TereoMcp): void => {
         if (!row || row.ownerId !== caller.userId) {
           throw new NotFoundError("Saved query not found");
         }
-        await deleteSavedQuery(caller, input.id);
+        await commit(await prepareDeleteSavedQuery(caller, input.id));
         return { deleted: true };
       }),
   });

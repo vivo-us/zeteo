@@ -5,7 +5,7 @@ import { initializeTereo, stopTereo } from "../../utils/tereo.js";
 import type { SourceConnection } from "../../adapters/types.js";
 import { closeAllSourcePools } from "../../sources/pools.js";
 import { removeSources } from "../support/sources.js";
-import { prisma } from "../../utils/db/index.js";
+import { prisma } from "../../utils/db/prisma.js";
 import { ENGINES } from "../support/engines.js";
 import { randomUUID } from "node:crypto";
 import {

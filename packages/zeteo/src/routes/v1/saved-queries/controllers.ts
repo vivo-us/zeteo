@@ -1,10 +1,11 @@
 import { validateBody, validateQuery } from "../../../utils/validateReq.js";
 import { SCOPE_ALL_FILTERS } from "../../../saved-queries/list.js";
+import { withTransaction } from "../../../utils/transaction.js";
 import { ValidationError } from "../../../utils/errors.js";
 import { callerOf } from "../../../middleware/auth.js";
 import type { Request, Response } from "express";
 import {
-  createSavedQuery as create,
+  prepareCreateSavedQuery,
   listSavedQueries as list,
 } from "../../../saved-queries/service.js";
 import {
@@ -31,5 +32,6 @@ export const listSavedQueries = async (req: Request, res: Response) => {
 
 export const createSavedQuery = async (req: Request, res: Response) => {
   const body = validateBody(CreateSavedQuerySchema, req);
-  res.status(201).json(await create(callerOf(req), body));
+  const op = await prepareCreateSavedQuery(callerOf(req), body);
+  res.status(201).json(await op.finish(await withTransaction(op.write)));
 };

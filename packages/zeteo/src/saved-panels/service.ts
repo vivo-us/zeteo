@@ -8,11 +8,12 @@ import { mapConcurrently } from "../utils/concurrency.js";
 import { checkOwnPanel } from "../dashboards/service.js";
 import { hasPermission } from "../utils/permissions.js";
 import { db, type Prisma } from "../utils/db/index.js";
+import type { Prepared } from "../sharing/prepared.js";
 import { groupIdsOf } from "../grants/principals.js";
 import type { Caller } from "../middleware/auth.js";
-import { withAudit } from "../utils/transaction.js";
 import type { ListAt } from "../utils/cursor.js";
 import { loadAccess } from "../grants/access.js";
+import { audit } from "../utils/transaction.js";
 import {
   AUDIT_EVENTS,
   DASHBOARDS_READ,
@@ -68,10 +69,6 @@ const mayManage = (
 ): boolean =>
   row.ownerId === caller.userId ||
   hasPermission(caller.permissions, permission);
-
-/** Locks the saved panel's row until the transaction ends. */
-const lockRow = (tx: Prisma.TransactionClient, id: string) =>
-  tx.$queryRaw`SELECT "id" FROM "dashboards"."saved_panels" WHERE "id" = ${id}::uuid FOR UPDATE`;
 
 const asJson = (chart: ChartSettings) =>
   chart as unknown as Prisma.InputJsonObject;
@@ -196,21 +193,23 @@ export interface CreateSavedPanelInput {
   timeColumn?: string;
 }
 
-const insert = async (
-  caller: Caller,
-  data: {
-    name: string;
-    description: string;
-    savedQueryId: string;
-    chart: ChartSettings;
-    timeColumn: string | null;
-  },
-  event:
-    | typeof AUDIT_EVENTS.savedPanelCreated
-    | typeof AUDIT_EVENTS.savedPanelCopied,
-  extra: Record<string, unknown> = {}
-): Promise<SavedPanel> =>
-  withAudit(async (tx, audit) => {
+/** The write of a new saved panel for the caller, to run in the controller's transaction. */
+const insert =
+  (
+    caller: Caller,
+    data: {
+      name: string;
+      description: string;
+      savedQueryId: string;
+      chart: ChartSettings;
+      timeColumn: string | null;
+    },
+    event:
+      | typeof AUDIT_EVENTS.savedPanelCreated
+      | typeof AUDIT_EVENTS.savedPanelCopied,
+    extra: Record<string, unknown> = {}
+  ) =>
+  async (tx: Prisma.TransactionClient): Promise<SavedPanel> => {
     const created = await mapUniqueViolation(
       () =>
         db.savedPanels.create(
@@ -227,7 +226,7 @@ const insert = async (
       nameTaken(),
       "conflict"
     );
-    audit({
+    audit(tx, {
       action: event,
       resourceType: "saved_panel",
       resourceId: created.id,
@@ -235,24 +234,28 @@ const insert = async (
       metadata: { ...auditMetadata(created), ...extra },
     });
     return created;
-  });
+  };
+
+type PreparedPanel = Prepared<SavedPanel, SavedPanelView>;
 
 /** Creates a saved panel for the caller, checked as an own panel of theirs is: it is their own, so what is wrong is told. */
-export const createSavedPanel = async (
+export const prepareCreateSavedPanel = async (
   caller: Caller,
   input: CreateSavedPanelInput
-): Promise<SavedPanelView> => {
+): Promise<PreparedPanel> => {
   await checkOwnPanel(caller, await loadAccess(caller), null, {
     savedQueryId: input.savedQueryId,
     chart: input.chart,
     timeColumn: input.timeColumn ?? null,
   });
-  const row = await insert(
-    caller,
-    { ...input, timeColumn: input.timeColumn ?? null },
-    AUDIT_EVENTS.savedPanelCreated
-  );
-  return presentOne(caller, row);
+  return {
+    write: insert(
+      caller,
+      { ...input, timeColumn: input.timeColumn ?? null },
+      AUDIT_EVENTS.savedPanelCreated
+    ),
+    finish: (row) => presentOne(caller, row),
+  };
 };
 
 /**
@@ -260,12 +263,12 @@ export const createSavedPanel = async (
  * with the panel's saved query, chart and time column. A linked panel already
  * is one.
  */
-export const saveFromPanel = async (
+export const prepareSaveFromPanel = async (
   caller: Caller,
   dashboardId: string,
   panelId: string,
   input: { name: string; description?: string }
-): Promise<SavedPanelView> => {
+): Promise<PreparedPanel> => {
   const dashboard = await db.dashboards.findWithPanels(dashboardId);
   if (!dashboard || dashboard.ownerId !== caller.userId) {
     throw new NotFoundError("Dashboard not found");
@@ -284,19 +287,21 @@ export const saveFromPanel = async (
     chart: panel.chart,
     timeColumn: panel.timeColumn,
   });
-  const row = await insert(
-    caller,
-    {
-      name: input.name,
-      description: input.description ?? "",
-      savedQueryId: panel.savedQueryId!,
-      chart: panel.chart as unknown as ChartSettings,
-      timeColumn: panel.timeColumn,
-    },
-    AUDIT_EVENTS.savedPanelCreated,
-    { fromDashboard: dashboardId, fromPanel: panelId }
-  );
-  return presentOne(caller, row);
+  return {
+    write: insert(
+      caller,
+      {
+        name: input.name,
+        description: input.description ?? "",
+        savedQueryId: panel.savedQueryId!,
+        chart: panel.chart as unknown as ChartSettings,
+        timeColumn: panel.timeColumn,
+      },
+      AUDIT_EVENTS.savedPanelCreated,
+      { fromDashboard: dashboardId, fromPanel: panelId }
+    ),
+    finish: (row) => presentOne(caller, row),
+  };
 };
 
 export interface UpdateSavedPanelInput {
@@ -316,11 +321,11 @@ const CHANGEABLE = [
 ] as const;
 
 /** Changes the caller's own saved panel; new settings are checked as a new saved panel's are. */
-export const updateSavedPanel = async (
+export const prepareUpdateSavedPanel = async (
   caller: Caller,
   id: string,
   patch: UpdateSavedPanelInput
-): Promise<SavedPanelView> => {
+): Promise<PreparedPanel> => {
   const found = await findOwned(caller, id);
   const changesSettings =
     patch.savedQueryId !== undefined ||
@@ -334,8 +339,8 @@ export const updateSavedPanel = async (
         patch.timeColumn !== undefined ? patch.timeColumn : found.timeColumn,
     });
   }
-  const row = await withAudit(async (tx, audit) => {
-    await lockRow(tx, id);
+  const write = async (tx: Prisma.TransactionClient) => {
+    await db.savedPanels.lockRow(tx, id);
     const current = await db.savedPanels.findById(id, tx);
     if (!current || current.ownerId !== caller.userId) throw notFound();
     const updated = await mapUniqueViolation(
@@ -360,7 +365,7 @@ export const updateSavedPanel = async (
       nameTaken(),
       "conflict"
     );
-    audit({
+    audit(tx, {
       action: AUDIT_EVENTS.savedPanelUpdated,
       resourceType: "saved_panel",
       resourceId: id,
@@ -373,30 +378,31 @@ export const updateSavedPanel = async (
       },
     });
     return updated;
-  });
-  return presentOne(caller, row);
+  };
+  return { write, finish: (row) => presentOne(caller, row) };
 };
 
 /** Deletes a saved panel: its owner may, and so may a holder of `zeteo.dashboards.write`. Anyone else is told it does not exist. */
-export const deleteSavedPanel = async (
+export const prepareDeleteSavedPanel = async (
   caller: Caller,
   id: string
-): Promise<void> => {
+): Promise<Prepared<void>> => {
   const found = await db.savedPanels.findById(id);
   if (!found || !mayManage(caller, found, DASHBOARDS_WRITE)) throw notFound();
-  await withAudit(async (tx, audit) => {
-    await lockRow(tx, id);
+  const write = async (tx: Prisma.TransactionClient) => {
+    await db.savedPanels.lockRow(tx, id);
     const current = await db.savedPanels.findById(id, tx);
     if (!current) throw notFound();
     await db.savedPanels.remove(id, tx);
-    audit({
+    audit(tx, {
       action: AUDIT_EVENTS.savedPanelDeleted,
       resourceType: "saved_panel",
       resourceId: id,
       actorId: caller.userId,
       metadata: auditMetadata(current),
     });
-  });
+  };
+  return { write, finish: async () => {} };
 };
 
 /** Why a decision other than `ok` stops an action: the 403 for what the caller's grants cannot run, else the 400 `invalid_panel`. */
@@ -415,11 +421,11 @@ export const refusalOf = (decision: PanelDecision): Error => {
  * chart and time column, checked as a new saved panel of theirs is (the reach
  * rule for them, and that they can run it).
  */
-export const copySavedPanel = async (
+export const prepareCopySavedPanel = async (
   caller: Caller,
   id: string,
   name: string
-): Promise<SavedPanelView> => {
+): Promise<PreparedPanel> => {
   const access = await loadAccess(caller);
   const source = await findSavedPanelForViewer(caller, id, access.groupIds);
   const savedQuery =
@@ -438,19 +444,21 @@ export const copySavedPanel = async (
     timeRange: null,
   });
   if (decision.state !== "ok") throw refusalOf(decision);
-  const row = await insert(
-    caller,
-    {
-      name,
-      description: source.description,
-      savedQueryId: savedQuery.id,
-      chart: source.chart as unknown as ChartSettings,
-      timeColumn: source.timeColumn,
-    },
-    AUDIT_EVENTS.savedPanelCopied,
-    { copiedFrom: source.id }
-  );
-  return presentOne(caller, row);
+  return {
+    write: insert(
+      caller,
+      {
+        name,
+        description: source.description,
+        savedQueryId: savedQuery.id,
+        chart: source.chart as unknown as ChartSettings,
+        timeColumn: source.timeColumn,
+      },
+      AUDIT_EVENTS.savedPanelCopied,
+      { copiedFrom: source.id }
+    ),
+    finish: (row) => presentOne(caller, row),
+  };
 };
 
 // --- Shares and transfer -------------------------------------------------
@@ -480,7 +488,7 @@ const lockManaged = async (
   caller: Caller,
   id: string
 ): Promise<SavedPanel> => {
-  await lockRow(tx, id);
+  await db.savedPanels.lockRow(tx, id);
   const current = await db.savedPanels.findById(id, tx);
   if (!current || !mayManage(caller, current, DASHBOARDS_WRITE)) {
     throw notFound();
@@ -506,11 +514,11 @@ export const listShares = async (
  * or of the caller's signed-in organization. Recipients' access is not
  * checked: each panel decides as they look.
  */
-export const replaceShares = async (
+export const prepareReplaceShares = async (
   caller: Caller,
   id: string,
   principals: SharePrincipal[]
-): Promise<{ data: ShareView[] }> => {
+): Promise<Prepared<void, { data: ShareView[] }>> => {
   const found = await findManaged(caller, id, DASHBOARDS_WRITE);
   if (includesOwner(principals, found.ownerId)) throw ownerShareError(NOUN);
   const existing = await db.savedPanels.listShares(id);
@@ -520,7 +528,7 @@ export const replaceShares = async (
     principals,
     idsOfType(existing, "group")
   );
-  await withAudit(async (tx, audit) => {
+  const write = async (tx: Prisma.TransactionClient) => {
     const current = await lockManaged(tx, caller, id);
     if (includesOwner(principals, current.ownerId)) {
       throw ownerShareError(NOUN);
@@ -533,7 +541,7 @@ export const replaceShares = async (
     );
     assertGroupsChecked(changes.added, newGroups);
     if (changes.added.length > 0 || changes.removed.length > 0) {
-      audit({
+      audit(tx, {
         action: AUDIT_EVENTS.savedPanelShared,
         resourceType: "saved_panel",
         resourceId: id,
@@ -545,8 +553,8 @@ export const replaceShares = async (
         },
       });
     }
-  });
-  return { data: await shareViewsOf(id) };
+  };
+  return { write, finish: async () => ({ data: await shareViewsOf(id) }) };
 };
 
 /**
@@ -555,16 +563,16 @@ export const replaceShares = async (
  * the new owner must not already have one of that name. With `keepAccess`,
  * the previous owner keeps a direct share.
  */
-export const transferSavedPanel = async (
+export const prepareTransferSavedPanel = async (
   caller: Caller,
   id: string,
   { userId, keepAccess }: { userId: string; keepAccess: boolean }
-): Promise<SavedPanelView> => {
+): Promise<PreparedPanel> => {
   const found = await findManaged(caller, id, DASHBOARDS_WRITE);
   if (found.ownerId === userId) throw alreadyOwnerError(NOUN);
   // Tereo is asked here, before the transaction.
   await checkTransferTarget(userId, NOUN);
-  const row = await withAudit(async (tx, audit) => {
+  const write = async (tx: Prisma.TransactionClient) => {
     const current = await lockManaged(tx, caller, id);
     if (current.ownerId === userId) throw alreadyOwnerError(NOUN);
     const updated = await mapUniqueViolation(
@@ -578,7 +586,7 @@ export const transferSavedPanel = async (
       transferNameTaken(NOUN),
       "conflict"
     );
-    audit({
+    audit(tx, {
       action: AUDIT_EVENTS.savedPanelTransferred,
       resourceType: "saved_panel",
       resourceId: id,
@@ -591,8 +599,8 @@ export const transferSavedPanel = async (
       },
     });
     return updated;
-  });
-  return presentOne(caller, row);
+  };
+  return { write, finish: (row) => presentOne(caller, row) };
 };
 
 /** The most rows a preview returns. */
