@@ -76,7 +76,7 @@ describe("GET /v1/principals/all", () => {
         id: IN_ORG,
         name: `d ${tag}`,
         status: "active",
-        organization_id: randomUUID(),
+        organizationId: randomUUID(),
       },
       { type: "group", id: GONE, name: `e ${tag}`, status: "active" },
     ]);

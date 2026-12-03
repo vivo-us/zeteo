@@ -11,9 +11,9 @@ export interface CachedResult {
   columns: { name: string; type: ColumnType }[];
   rows: unknown[][];
   truncated: boolean;
-  truncated_by?: "rows" | "bytes";
+  truncatedBy?: "rows" | "bytes";
   /** When the result was read from the source, ISO 8601. */
-  cached_at: string;
+  cachedAt: string;
 }
 
 export const resultKey = (fingerprint: string): string =>

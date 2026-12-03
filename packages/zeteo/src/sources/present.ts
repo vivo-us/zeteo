@@ -109,7 +109,7 @@ const sheetsStates = async (
     state.hasLive = true;
     const error = tableSyncError(t.lastSyncError);
     if (!error) continue;
-    state.sync.failing.push({ table_id: t.id, name: t.name, ...error });
+    state.sync.failing.push({ tableId: t.id, name: t.name, ...error });
     if (synced === null || now.getTime() - synced.getTime() > STALE_AFTER_MS) {
       state.sync.stale = true;
     }

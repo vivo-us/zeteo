@@ -271,7 +271,7 @@ describe("planSql: a fixed measure", () => {
     });
   });
 
-  it("refuses a subquery whose own joins pass the source's max_joins", () => {
+  it("refuses a subquery whose own joins pass the source's maxJoins", () => {
     const deep = fixed("deep_count", { count: "*" }, "order_lines", {
       "product.category.name": { eq: "x" },
     });

@@ -183,7 +183,7 @@ describe("POST /v1/sources/:sourceId/refresh of a Google Sheets source (Sync now
     const staged = await stageFakeSheet(ownerId, sheet);
     const res = await fetchJson("POST", `${app.url}/v1/sources`, owner, {
       type: "upload",
-      staging_id: staged.stagingId,
+      stagingId: staged.stagingId,
       name: "Book",
       tables: [{ key: "sheet:1" }],
     });
@@ -214,12 +214,12 @@ describe("POST /v1/sources/:sourceId/refresh of a Google Sheets source (Sync now
     const res = await call("POST", `/${id}/refresh`, owner);
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expect(res.body).toEqual({
-      synced_at: expect.any(String),
+      syncedAt: expect.any(String),
       tables: [
         {
           id: expect.any(String),
           name: "costs",
-          row_count: 2,
+          rowCount: 2,
           missing: false,
           error: null,
         },
@@ -249,7 +249,7 @@ describe("POST /v1/sources/:sourceId/refresh of a Google Sheets source (Sync now
     await redis.del(`zeteo:sync-now:${id}`);
     const again = await call("POST", `/${id}/refresh`, owner);
     expect(again.status, JSON.stringify(again.body)).toBe(200);
-    expect(again.body).toEqual({ synced_at: expect.any(String), tables: [] });
+    expect(again.body).toEqual({ syncedAt: expect.any(String), tables: [] });
     const view = await call("GET", `/${id}`, owner);
     expect(view.body.sync).toMatchObject({ failing: [], stale: false });
   });
@@ -327,17 +327,17 @@ describe("POST /v1/sources/:sourceId/refresh of a Google Sheets source (Sync now
     };
     const view = await call("GET", `/${id}`, owner);
     expect(view.body.sync).toEqual({
-      interval_minutes: 60,
-      last_attempt_at: expect.any(String),
-      failing: [{ table_id: table.id, name: "costs", ...error }],
+      intervalMinutes: 60,
+      lastAttemptAt: expect.any(String),
+      failing: [{ tableId: table.id, name: "costs", ...error }],
       stale: false,
     });
     const tables = await call("GET", `/${id}/tables`, owner);
     expect(tables.body.data).toEqual([
-      expect.objectContaining({ id: table.id, sync_error: error }),
+      expect.objectContaining({ id: table.id, syncError: error }),
     ]);
     const detail = await call("GET", `/${id}/tables/${table.id}`, owner);
-    expect(detail.body.sync_error).toEqual(error);
+    expect(detail.body.syncError).toEqual(error);
 
     const catalog = await fetchJson("GET", `${app.url}/v1/catalog`, grantee);
     expect(catalog.status).toBe(200);
@@ -345,13 +345,13 @@ describe("POST /v1/sources/:sourceId/refresh of a Google Sheets source (Sync now
       (s: { tables: { name: string }[] }) =>
         s.tables.some((t) => t.name === "costs")
     );
-    expect(source.tables[0].last_loaded_at).toBe(
+    expect(source.tables[0].lastLoadedAt).toBe(
       table.lastSyncedAt!.toISOString()
     );
     expect(source.tables[0]).not.toHaveProperty("last_synced_at");
     const text = JSON.stringify(catalog.body);
     expect(text).not.toContain('"sync"');
-    expect(text).not.toContain("sync_error");
+    expect(text).not.toContain("syncError");
     expect(text).not.toContain("sheet_not_accessible");
   });
 
@@ -363,7 +363,7 @@ describe("POST /v1/sources/:sourceId/refresh of a Google Sheets source (Sync now
     sheets.set(other.id, other);
     const staged = await stageFakeSheet(ownerId, other);
     const added = await call("POST", `/${id}/tables`, owner, {
-      staging_id: staged.stagingId,
+      stagingId: staged.stagingId,
       tables: [{ key: "sheet:1", name: "stock" }],
     });
     expect(added.status, JSON.stringify(added.body)).toBe(201);
@@ -373,19 +373,19 @@ describe("POST /v1/sources/:sourceId/refresh of a Google Sheets source (Sync now
     const res = await call("POST", `/${id}/refresh`, owner);
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expect(res.body).toEqual({
-      synced_at: expect.any(String),
+      syncedAt: expect.any(String),
       tables: [
         {
           id: expect.any(String),
           name: "costs",
-          row_count: 1,
+          rowCount: 1,
           missing: false,
           error: { code: "sheet_not_accessible", message: expect.any(String) },
         },
         {
           id: expect.any(String),
           name: "stock",
-          row_count: 2,
+          rowCount: 2,
           missing: false,
           error: null,
         },

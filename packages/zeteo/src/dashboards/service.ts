@@ -2,6 +2,7 @@ import { DEFAULT_SIZES, type ChartSettings, type ChartType } from "./chart.js";
 import { GRID_COLUMNS, MAX_PANELS, placePanel, type Cell } from "./layout.js";
 import { TIME_RANGE_KEYS, type TimeRangeKey } from "./timeRange.js";
 import { loadAccess, type CallerAccess } from "../grants/access.js";
+import { dashboardsList, type DashboardsQuery } from "./list.js";
 import { findForViewer } from "../saved-queries/service.js";
 import { decideNewPanel, decidePanels } from "./decide.js";
 import { hasPermission } from "../utils/permissions.js";
@@ -9,7 +10,7 @@ import { db, type Prisma } from "../utils/db/index.js";
 import { groupIdsOf } from "../grants/principals.js";
 import type { Caller } from "../middleware/auth.js";
 import { withAudit } from "../utils/transaction.js";
-import { encodeCursor } from "../utils/cursor.js";
+import type { ListAt } from "../utils/cursor.js";
 import { panelView } from "../views/panel.js";
 import { reaches } from "./reach.js";
 import env from "../env.js";
@@ -71,7 +72,7 @@ const nameTaken = () =>
 /** The audit metadata every entry carries: the names and ids, never a chart. */
 const auditMetadata = (row: Dashboard) => ({
   name: row.name,
-  owner_id: row.ownerId,
+  ownerId: row.ownerId,
 });
 
 /** The stored time range as a key; null for none (or one this version does not know). */
@@ -167,46 +168,36 @@ const presentById = async (caller: Caller, id: string) => {
   return present(caller, row);
 };
 
-export interface ListDashboardsInput {
-  scope: "mine" | "shared" | "all";
-  q?: string;
-  /** `scope: "all"` only. */
-  ownerId?: string;
-  cursor?: string;
-  limit: number;
-}
-
+/** A page of dashboards for `scope`, as `at` (the request, or an MCP tool's own name) lists them. */
 export const listDashboards = async (
   caller: Caller,
-  input: ListDashboardsInput
+  query: DashboardsQuery,
+  at: ListAt
 ) => {
   if (
-    input.scope === "all" &&
+    query.scope === "all" &&
     !hasPermission(caller.permissions, DASHBOARDS_READ)
   ) {
     throw new ForbiddenError(`Requires the ${DASHBOARDS_READ} permission`);
   }
-  const page =
-    input.scope === "all"
-      ? await db.dashboards.listAll({
-          ownerId: input.ownerId,
-          q: input.q,
-          cursor: input.cursor,
-          limit: input.limit,
-        })
-      : await db.dashboards.listVisibleTo({
-          userId: caller.userId,
-          groupIds: await groupIdsOf(caller),
-          scope: input.scope,
-          q: input.q,
-          cursor: input.cursor,
-          limit: input.limit,
-        });
-  const options = await around(caller, page.rows);
-  const last = page.rows.at(-1);
+  const window = dashboardsList.window(at, query);
+  const { rows, total } =
+    query.scope === "all"
+      ? await db.dashboards.listAll(window, query.includeTotal)
+      : await db.dashboards.listVisibleTo(
+          {
+            userId: caller.userId,
+            groupIds: await groupIdsOf(caller),
+            scope: query.scope,
+          },
+          window,
+          query.includeTotal
+        );
+  const page = dashboardsList.page(at, query, rows, (row) => row, total);
+  const options = await around(caller, page.data);
   return {
-    data: page.rows.map((r) => dashboardSummary(r, options(r))),
-    nextCursor: page.hasMore && last ? encodeCursor([last.id]) : null,
+    ...page,
+    data: page.data.map((r) => dashboardSummary(r, options(r))),
   };
 };
 
@@ -451,8 +442,8 @@ const orConflict = async <T>(fn: () => Promise<T>): Promise<T> => {
 export interface CreateDashboardInput {
   name: string;
   description?: string;
-  time_range?: TimeRangeKey | null;
-  refresh_seconds?: number | null;
+  timeRange?: TimeRangeKey | null;
+  refreshSeconds?: number | null;
   theme?: DashboardTheme;
   panels?: PanelInput[];
 }
@@ -466,7 +457,7 @@ export const createDashboard = async (
   const checked = await checkPanels(
     caller,
     access,
-    input.time_range ?? null,
+    input.timeRange ?? null,
     input.panels ?? []
   );
   const created = await withAudit(async (tx, audit) => {
@@ -477,8 +468,8 @@ export const createDashboard = async (
             ownerId: caller.userId,
             name: input.name,
             description: input.description ?? "",
-            timeRange: input.time_range ?? null,
-            refreshSeconds: input.refresh_seconds ?? null,
+            timeRange: input.timeRange ?? null,
+            refreshSeconds: input.refreshSeconds ?? null,
             theme: input.theme,
           },
           tx
@@ -495,7 +486,7 @@ export const createDashboard = async (
       resourceType: "dashboard",
       resourceId: row.id,
       actorId: caller.userId,
-      metadata: { ...auditMetadata(row), panel_count: panels.length },
+      metadata: { ...auditMetadata(row), panelCount: panels.length },
     });
     return row;
   });
@@ -505,8 +496,8 @@ export const createDashboard = async (
 export interface UpdateDashboardInput {
   name?: string;
   description?: string;
-  time_range?: TimeRangeKey | null;
-  refresh_seconds?: number | null;
+  timeRange?: TimeRangeKey | null;
+  refreshSeconds?: number | null;
   theme?: DashboardTheme;
   panels?: PanelReplacement[];
 }
@@ -514,8 +505,8 @@ export interface UpdateDashboardInput {
 const CHANGEABLE = [
   "name",
   "description",
-  "time_range",
-  "refresh_seconds",
+  "timeRange",
+  "refreshSeconds",
   "theme",
   "panels",
 ] as const;
@@ -637,8 +628,8 @@ export const updateDashboard = async (
 ) => {
   const found = await findOwned(caller, id);
   const range =
-    patch.time_range !== undefined
-      ? patch.time_range
+    patch.timeRange !== undefined
+      ? patch.timeRange
       : timeRangeOf(found.timeRange);
   const replacement = patch.panels
     ? await checkReplacement(
@@ -662,11 +653,11 @@ export const updateDashboard = async (
             ...(patch.description !== undefined && {
               description: patch.description,
             }),
-            ...(patch.time_range !== undefined && {
-              timeRange: patch.time_range,
+            ...(patch.timeRange !== undefined && {
+              timeRange: patch.timeRange,
             }),
-            ...(patch.refresh_seconds !== undefined && {
-              refreshSeconds: patch.refresh_seconds,
+            ...(patch.refreshSeconds !== undefined && {
+              refreshSeconds: patch.refreshSeconds,
             }),
             ...(patch.theme !== undefined && { theme: patch.theme }),
           },
@@ -686,10 +677,10 @@ export const updateDashboard = async (
       metadata: {
         ...auditMetadata(updated),
         ...(patch.name !== undefined &&
-          patch.name !== current.name && { previous_name: current.name }),
+          patch.name !== current.name && { previousName: current.name }),
         changed: CHANGEABLE.filter((field) => patch[field] !== undefined),
         ...(replacement && {
-          panel_count: replacement.kept.length + replacement.added.length,
+          panelCount: replacement.kept.length + replacement.added.length,
         }),
       },
     });
@@ -765,8 +756,8 @@ export const copyDashboard = async (
       actorId: caller.userId,
       metadata: {
         ...auditMetadata(row),
-        copied_from: source.id,
-        panel_count: panels.length,
+        copiedFrom: source.id,
+        panelCount: panels.length,
       },
     });
     return row;
@@ -828,7 +819,7 @@ export const addPanel = async (
     const added = await orConflict(() =>
       db.dashboards.addPanel(dashboardId, laid!, tx)
     );
-    audit(panelAudit(caller, current, { panel_added: added.id }));
+    audit(panelAudit(caller, current, { panelAdded: added.id }));
     return added;
   });
   return presentPanel(caller, dashboardId, panel.id);
@@ -836,9 +827,9 @@ export const addPanel = async (
 
 export interface UpdatePanelInput extends Place {
   title?: string | null;
-  saved_query_id?: string;
+  savedQueryId?: string;
   chart?: ChartSettings;
-  time_column?: string | null;
+  timeColumn?: string | null;
 }
 
 const NO_OWN_SETTINGS =
@@ -861,9 +852,9 @@ export const updatePanel = async (
   const panel = panels.find((p) => p.id === panelId);
   if (!panel) throw notFound();
   const changesSettings =
-    patch.saved_query_id !== undefined ||
+    patch.savedQueryId !== undefined ||
     patch.chart !== undefined ||
-    patch.time_column !== undefined;
+    patch.timeColumn !== undefined;
   if (changesSettings && panel.kind === "linked") {
     throw new BadRequestError("invalid_panel", NO_OWN_SETTINGS);
   }
@@ -885,12 +876,10 @@ export const updatePanel = async (
       await loadAccess(caller),
       timeRangeOf(found.timeRange),
       {
-        savedQueryId: patch.saved_query_id ?? panel.savedQueryId,
+        savedQueryId: patch.savedQueryId ?? panel.savedQueryId,
         chart: patch.chart ?? panel.chart,
         timeColumn:
-          patch.time_column !== undefined
-            ? patch.time_column
-            : panel.timeColumn,
+          patch.timeColumn !== undefined ? patch.timeColumn : panel.timeColumn,
       }
     );
   }
@@ -910,18 +899,18 @@ export const updatePanel = async (
         {
           ...cell,
           ...(patch.title !== undefined && { title: patch.title }),
-          ...(patch.saved_query_id !== undefined && {
-            savedQueryId: patch.saved_query_id,
+          ...(patch.savedQueryId !== undefined && {
+            savedQueryId: patch.savedQueryId,
           }),
           ...(patch.chart !== undefined && { chart: asJson(patch.chart) }),
-          ...(patch.time_column !== undefined && {
-            timeColumn: patch.time_column,
+          ...(patch.timeColumn !== undefined && {
+            timeColumn: patch.timeColumn,
           }),
         },
         tx
       )
     );
-    audit(panelAudit(caller, current, { panel_changed: panelId }));
+    audit(panelAudit(caller, current, { panelChanged: panelId }));
   });
   return presentPanel(caller, dashboardId, panelId);
 };
@@ -944,7 +933,7 @@ export const removePanel = async (
       throw notFound();
     }
     await db.dashboards.removePanel(panelId, tx);
-    audit(panelAudit(caller, current, { panel_removed: panelId }));
+    audit(panelAudit(caller, current, { panelRemoved: panelId }));
   });
 };
 
@@ -1005,8 +994,8 @@ export const detachPanel = async (
     );
     audit(
       panelAudit(caller, current, {
-        panel_detached: panelId,
-        saved_panel_id: savedPanel.id,
+        panelDetached: panelId,
+        savedPanelId: savedPanel.id,
       })
     );
   });
@@ -1148,7 +1137,7 @@ export const transferDashboard = async (
         ...auditMetadata(updated),
         from: current.ownerId,
         to: userId,
-        keep_access: keepAccess,
+        keepAccess: keepAccess,
       },
     });
   });

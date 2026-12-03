@@ -41,6 +41,35 @@ const prepareEnv = (input: unknown): unknown => {
   );
 };
 
+/**
+ * `id:base64key,id:base64key`, each key 32 bytes: every key that may still
+ * verify a list cursor. The messages must not echo the values.
+ */
+const keyRing = z.string().transform((val, ctx) => {
+  const keys = new Map<string, Buffer>();
+  for (const entry of val
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)) {
+    const [id, key] = entry.split(":");
+    const bytes = Buffer.from(key ?? "", "base64");
+    if (!id || !/^[a-z0-9-]{1,32}$/i.test(id) || bytes.length !== 32) {
+      ctx.addIssue({
+        code: "custom",
+        message:
+          "Each entry must be <id>:<base64 of 32 bytes>, the id 1 to 32 letters, digits or dashes",
+      });
+      return z.NEVER;
+    }
+    if (keys.has(id)) {
+      ctx.addIssue({ code: "custom", message: `Duplicate key id ${id}` });
+      return z.NEVER;
+    }
+    keys.set(id, bytes);
+  }
+  return keys;
+});
+
 /** Needed to reach tereo; test mode runs without it. */
 const TEREO_CONNECTION = [
   "TEREO_URL",
@@ -212,6 +241,14 @@ const EnvFields = z
     // Wraps the per-source data keys that encrypt source settings. Required
     // outside tests. Generate: node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
     ZETEO_MASTER_KEY: masterKey.optional(),
+    // Signs and verifies list cursors (used for nothing else): every key that
+    // may still verify one, as `id:base64key,id:base64key`, 32 bytes each.
+    // CURSOR_KEY_ID names the one that signs new cursors; rotate by adding a
+    // key, pointing CURSOR_KEY_ID at it, and dropping the old one once its
+    // cursors are no longer wanted. Required outside tests. Generate a key:
+    // node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+    CURSOR_KEYS: keyRing.optional(),
+    CURSOR_KEY_ID: z.string().min(1).optional(),
     // Encrypts what the SDK's request handler stores; 32 or more characters.
     REQUEST_HANDLER_KEY: z.string().min(32).optional(),
     // Accepts the SDK's test tokens instead of tereo's. Refused in production.
@@ -271,6 +308,31 @@ const EnvFields = z
         path: ["ZETEO_MASTER_KEY"],
         message: "ZETEO_MASTER_KEY is required outside NODE_ENV=test",
       });
+    }
+    if (val.NODE_ENV !== "test") {
+      if (!val.CURSOR_KEYS || val.CURSOR_KEYS.size === 0) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["CURSOR_KEYS"],
+          message: "CURSOR_KEYS is required outside NODE_ENV=test",
+        });
+      }
+      if (!val.CURSOR_KEY_ID) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["CURSOR_KEY_ID"],
+          message: "CURSOR_KEY_ID is required outside NODE_ENV=test",
+        });
+      }
+    }
+    if (val.CURSOR_KEYS && val.CURSOR_KEY_ID) {
+      if (!val.CURSOR_KEYS.has(val.CURSOR_KEY_ID)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["CURSOR_KEY_ID"],
+          message: "CURSOR_KEY_ID must name a key in CURSOR_KEYS",
+        });
+      }
     }
     if (
       val.NODE_ENV === "production" &&

@@ -5,16 +5,16 @@ export const runView = (
   savedQuery?: { id: string; name: string }
 ) => ({
   id: row.id,
-  user_id: row.userId,
-  source_id: row.sourceId,
-  entry_point: row.entryPoint,
+  userId: row.userId,
+  sourceId: row.sourceId,
+  entryPoint: row.entryPoint,
   query: row.query,
-  duration_ms: row.durationMs,
-  row_count: row.rowCount,
+  durationMs: row.durationMs,
+  rowCount: row.rowCount,
   outcome: row.outcome,
-  error_code: row.errorCode,
+  errorCode: row.errorCode,
   truncated: row.truncated,
-  created_at: row.createdAt.toISOString(),
+  createdAt: row.createdAt.toISOString(),
   ...(savedQuery && {
     saved_query: { id: savedQuery.id, name: savedQuery.name },
   }),

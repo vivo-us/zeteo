@@ -46,7 +46,7 @@ export const TABLE = { type: "table", version: 1 };
 export const ownPanel = (
   savedQueryId: string,
   fields: Record<string, unknown> = {}
-) => ({ kind: "own", saved_query_id: savedQueryId, chart: BAR, ...fields });
+) => ({ kind: "own", savedQueryId: savedQueryId, chart: BAR, ...fields });
 
 /** Creates a dashboard and returns its id; the create must succeed. */
 export const dashboardOf = async (

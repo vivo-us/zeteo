@@ -1,23 +1,35 @@
+import { createKey, listKeys, valueCounts } from "../../../identity/service.js";
+import { validateBody, validateQuery } from "../../../utils/validateReq.js";
 import { GRANTS_READ } from "../../../definitions/tereoDeclaration.js";
-import { createKey, listKeys } from "../../../identity/service.js";
 import { hasPermission } from "../../../utils/permissions.js";
-import { validateBody } from "../../../utils/validateReq.js";
 import { callerOf } from "../../../middleware/auth.js";
-import { CreateIdentityKeySchema } from "./schemas.js";
 import type { Request, Response } from "express";
 import {
   identityKeyNameView,
   identityKeyView,
 } from "../../../views/identityKey.js";
+import {
+  CreateIdentityKeySchema,
+  identityKeysList,
+  ListIdentityKeysQuerySchema,
+} from "./schemas.js";
 
 export const listIdentityKeys = async (req: Request, res: Response) => {
-  const rows = await listKeys();
+  const query = validateQuery(ListIdentityKeysQuerySchema, req);
+  const { rows, total } = await listKeys(
+    identityKeysList.window(req, query),
+    query.includeTotal
+  );
+  const page = identityKeysList.page(req, query, rows, (row) => row, total);
+  const counts = await valueCounts(page.data.map((row) => row.id));
   const full = hasPermission(callerOf(req).permissions, GRANTS_READ);
   res.status(200).json({
-    data: rows.map((row) =>
-      full ? identityKeyView(row, row.valueCount) : identityKeyNameView(row)
+    ...page,
+    data: page.data.map((row) =>
+      full
+        ? identityKeyView(row, counts.get(row.id) ?? 0)
+        : identityKeyNameView(row)
     ),
-    next_cursor: null,
   });
 };
 

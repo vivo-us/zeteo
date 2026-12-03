@@ -40,12 +40,12 @@ describe("/v1/sources/:sourceId/measures: measures used by metrics", () => {
     ids = await createMeasures(app.url, source.id, editor.token, [
       {
         ...measureBody("revenue", { sum: "total" }),
-        date_column: "created_at",
+        dateColumn: "created_at",
       },
       {
         ...measureBody("spend", { sum: "cost" }),
         table: "ad_spend",
-        date_column: "day",
+        dateColumn: "day",
       },
       measureBody("paid", { measure: "revenue" }, { status: { eq: "paid" } }),
       measureBody("unused", { count: "*" }),
@@ -106,7 +106,7 @@ describe("/v1/sources/:sourceId/measures: measures used by metrics", () => {
       "PATCH",
       `/${source.id}/measures/${ids.spend}`,
       editor.token,
-      { date_column: null }
+      { dateColumn: null }
     );
     expect(res.status).toBe(409);
     expect(res.body.dependents).toEqual([{ kind: "metric", name: "roas" }]);

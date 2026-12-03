@@ -89,7 +89,7 @@ describe("/v1/sources/:sourceId/metrics: upload sources", () => {
     const entry = (await auditRows(source.id)).find(
       (e) => e.payload.metadata?.event === "zeteo.source.table_removed"
     );
-    expect(entry?.payload.metadata.metrics_removed).toEqual([
+    expect(entry?.payload.metadata.metricsRemoved).toEqual([
       { id: expect.any(String), name: "net" },
     ]);
   });

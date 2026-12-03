@@ -45,7 +45,7 @@ describe("MCP list_saved_queries scope available", () => {
     });
     const id = await savedQueryOf(ownerToken, source);
     await savedQueriesCall("PATCH", `/${id}`, ownerToken, {
-      available_for_dashboards: true,
+      availableForDashboards: true,
     });
     session = await connectMcp(
       tokenFor({
@@ -59,7 +59,7 @@ describe("MCP list_saved_queries scope available", () => {
       scope: "available",
     });
     expect(res.isError, res.text).toBe(false);
-    const listed = JSON.parse(res.text).saved_queries as Array<{ id: string }>;
+    const listed = JSON.parse(res.text).savedQueries as Array<{ id: string }>;
     expect(listed.some((s) => s.id === id)).toBe(true);
   });
 });

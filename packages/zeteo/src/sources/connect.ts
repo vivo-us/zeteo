@@ -45,7 +45,7 @@ export const readSettings = (
       openSettings(sealed as Parameters<typeof openSettings>[0], sourceId)
     );
   } catch (err) {
-    logger.error({ err, source_id: sourceId }, "source settings unreadable");
+    logger.error({ err, sourceId: sourceId }, "source settings unreadable");
     throw new Error("source settings cannot be opened", { cause: err });
   }
 };

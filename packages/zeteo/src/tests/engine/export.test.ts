@@ -216,26 +216,26 @@ describeEachEngine("runExport", (engine) => {
 
   beforeAll(async () => {
     await initializeTereo();
-    const exportable = { export_enabled: true, export_row_cap: 1_000_000 };
+    const exportable = { exportEnabled: true, exportRowCap: 1_000_000 };
     source = await seedQuerySource(
       engine,
-      { ...exportable, export_concurrency: 2 },
+      { ...exportable, exportConcurrency: 2 },
       "export"
     );
     single = await seedQuerySource(
       engine,
-      { ...exportable, export_concurrency: 1 },
+      { ...exportable, exportConcurrency: 1 },
       "export"
     );
     capped = await seedQuerySource(
       engine,
-      { export_enabled: true, export_row_cap: 2 },
+      { exportEnabled: true, exportRowCap: 2 },
       "export"
     );
     off = await seedQuerySource(engine, {}, "export");
     zeroCap = await seedQuerySource(
       engine,
-      { export_enabled: true, export_row_cap: 0 },
+      { exportEnabled: true, exportRowCap: 0 },
       "export"
     );
   });
@@ -302,21 +302,21 @@ describeEachEngine("runExport", (engine) => {
       entityType: "query_run",
       entityId: run.id,
       userId: caller.userId,
-      metadata: { source_id: source.id, entry_point: "export" },
+      metadata: { sourceId: source.id, entryPoint: "export" },
     });
     expect(Object.keys(audit[0]!.metadata).sort()).toEqual([
-      "entry_point",
+      "entryPoint",
       "event",
-      "source_id",
+      "sourceId",
     ]);
     expect(audit[1]!.metadata).toEqual({
       event: "zeteo.export.run",
-      source_id: source.id,
-      entry_point: "export",
+      sourceId: source.id,
+      entryPoint: "export",
       outcome: "ok",
-      error_code: null,
-      row_count: 3,
-      duration_ms: run.durationMs,
+      errorCode: null,
+      rowCount: 3,
+      durationMs: run.durationMs,
     });
     expect(JSON.stringify([run, audit])).not.toContain("Acme");
     expect(await leasesHeld(caller, source)).toBe(0);
@@ -477,11 +477,11 @@ describeEachEngine("runExport", (engine) => {
     ]);
   });
 
-  it("runs two exports by one user at once when their own row sets export_concurrency 2", async () => {
+  it("runs two exports by one user at once when their own row sets exportConcurrency 2", async () => {
     const caller = await grantedCaller();
     await setPrincipalLimit(
       { type: "user", id: caller.userId },
-      { export_concurrency: 2 }
+      { exportConcurrency: 2 }
     );
     const gates = [gate(), gate()];
     const running = gates.map((g) =>
@@ -505,7 +505,7 @@ describeEachEngine("runExport", (engine) => {
     expect(runs.map((r) => r.outcome)).toEqual(["ok", "ok"]);
   });
 
-  it("refuses a second export by another user with 429 source_busy on a source with export_concurrency 1", async () => {
+  it("refuses a second export by another user with 429 source_busy on a source with exportConcurrency 1", async () => {
     const holder = await grantedCaller();
     const held = gate();
     const first = runExport(
@@ -540,7 +540,7 @@ describeEachEngine("runExport", (engine) => {
     }
   });
 
-  it("refuses a third export on a source with export_concurrency 2 with 429 source_busy while two run", async () => {
+  it("refuses a third export on a source with exportConcurrency 2 with 429 source_busy while two run", async () => {
     const holders = [await grantedCaller(), await grantedCaller()];
     const gates = holders.map(() => gate());
     const running = holders.map((caller, i) =>

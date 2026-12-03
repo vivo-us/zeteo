@@ -30,7 +30,7 @@ describe("MCP discovery tools", () => {
   beforeAll(async () => {
     source = await seedQuerySource(
       postgres,
-      { row_cap: 2000, description: "Sales orders and customers" },
+      { rowCap: 2000, description: "Sales orders and customers" },
       "mcp-tools"
     );
     const principal = { type: "user" as const, id: userId };
@@ -57,7 +57,7 @@ describe("MCP discovery tools", () => {
         {
           ...measureBody("dated_orders", { count: "*" }),
           description: "Orders by creation",
-          date_column: "created_at",
+          dateColumn: "created_at",
         },
         {
           ...measureBody("customer_total", { count: "*" }),
@@ -103,11 +103,11 @@ describe("MCP discovery tools", () => {
       measures: 3,
       metrics: 1,
       limits: {
-        default_rows: 100,
+        defaultRows: 100,
         // The profile's 5,000, under the source's own cap.
-        max_rows: 2000,
-        timeout_ms: expect.any(Number),
-        max_joins: 4,
+        maxRows: 2000,
+        timeoutMs: expect.any(Number),
+        maxJoins: 4,
       },
     });
   });
@@ -139,9 +139,9 @@ describe("MCP discovery tools", () => {
     });
     expect(
       listed.json.tables.map(
-        (t: { name: string; last_loaded_at: string | null }) => [
+        (t: { name: string; lastLoadedAt: string | null }) => [
           t.name,
-          t.last_loaded_at,
+          t.lastLoadedAt,
         ]
       )
     ).toEqual([
@@ -152,7 +152,7 @@ describe("MCP discovery tools", () => {
       source: source.slug,
       table: "customers",
     });
-    expect(described.json.table.last_loaded_at).toBe(at.toISOString());
+    expect(described.json.table.lastLoadedAt).toBe(at.toISOString());
     await prisma.sourceTable.update({
       where: { id: source.tables.customers!.id },
       data: { lastSyncedAt: null },
@@ -169,25 +169,25 @@ describe("MCP discovery tools", () => {
       tables: [
         {
           name: "customers",
-          schema_name: "sales",
+          schemaName: "sales",
           kind: "table",
           description: null,
           missing: false,
-          last_loaded_at: null,
+          lastLoadedAt: null,
           columns: 2,
           measures: 1,
-          rows_limited: false,
+          rowsLimited: false,
         },
         {
           name: "orders",
-          schema_name: "sales",
+          schemaName: "sales",
           kind: "table",
           description: null,
           missing: false,
-          last_loaded_at: null,
+          lastLoadedAt: null,
           columns: 3,
           measures: 2,
-          rows_limited: false,
+          rowsLimited: false,
         },
       ],
       metrics: [
@@ -213,12 +213,12 @@ describe("MCP discovery tools", () => {
       source: source.slug,
       table: {
         name: "orders",
-        schema_name: "sales",
+        schemaName: "sales",
         kind: "table",
         description: null,
         missing: false,
-        last_loaded_at: null,
-        rows_limited: false,
+        lastLoadedAt: null,
+        rowsLimited: false,
         columns: [
           {
             name: "id",
@@ -246,19 +246,19 @@ describe("MCP discovery tools", () => {
           {
             name: "customers",
             to: "customers",
-            to_many: false,
+            toMany: false,
             missing: false,
           },
         ],
         measures: [
           {
-            // Stored with date_column created_at, which the caller lacks.
+            // Stored with dateColumn created_at, which the caller lacks.
             name: "dated_orders",
             description: "Orders by creation",
             formula: { count: "*" },
             where: null,
             fixed: false,
-            date_column: null,
+            dateColumn: null,
           },
           {
             name: "paid_orders",
@@ -266,7 +266,7 @@ describe("MCP discovery tools", () => {
             formula: { count: "*" },
             where: { status: { eq: "paid" } },
             fixed: false,
-            date_column: null,
+            dateColumn: null,
           },
         ],
       },
@@ -289,7 +289,7 @@ describe("MCP discovery tools", () => {
         formula: { count: "*" },
         where: null,
         fixed: true,
-        date_column: null,
+        dateColumn: null,
       },
     ]);
   });

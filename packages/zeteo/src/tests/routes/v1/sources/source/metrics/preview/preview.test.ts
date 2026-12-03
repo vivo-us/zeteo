@@ -55,7 +55,7 @@ describe("POST /v1/sources/:sourceId/metrics/preview", () => {
     await createMeasures(app.url, source.id, editor.token, [
       {
         ...measureBody("revenue", { sum: "total" }),
-        date_column: "created_at",
+        dateColumn: "created_at",
       },
       {
         ...measureBody(
@@ -63,12 +63,12 @@ describe("POST /v1/sources/:sourceId/metrics/preview", () => {
           { sum: "total" },
           { status: { eq: "paid" } }
         ),
-        date_column: "created_at",
+        dateColumn: "created_at",
       },
       {
         ...measureBody("spend", { sum: "cost" }),
         table: "ad_spend",
-        date_column: "day",
+        dateColumn: "day",
       },
     ]);
     await createMetrics(app.url, source.id, editor.token, [
@@ -92,7 +92,7 @@ describe("POST /v1/sources/:sourceId/metrics/preview", () => {
     expect(Number(res.body.rows[0][0])).toBeCloseTo(revenue / spend, 6);
 
     const run = (await runsOf([editor.id])).find(
-      (r) => r.id === res.body.run_id
+      (r) => r.id === res.body.runId
     );
     expect(run?.entryPoint).toBe("measure_preview");
     expect(run?.outcome).toBe("ok");

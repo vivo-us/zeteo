@@ -1,6 +1,8 @@
+import { enumFilter, idFilter } from "../../../utils/listFilters.js";
 import type { GrantAccess } from "../../../grants/service.js";
 import type { RuleFilter } from "../../../row-rules/types.js";
 import { IdSchema } from "../../../utils/idSchema.js";
+import { defineList } from "../../../utils/cursor.js";
 import { noNul } from "../../../utils/text.js";
 import { z } from "zod";
 import {
@@ -16,56 +18,56 @@ const ColumnIdsSchema = z
   .min(1)
   .max(500)
   .refine((ids) => new Set(ids).size === ids.length, {
-    message: "column_ids must be distinct",
+    message: "columnIds must be distinct",
   });
 
 /** The columns a grant covers: all of them, or a list. A create adds the principal and table to either. */
 export const GrantColumnsShape = {
-  all: { all_columns: z.literal(true) },
-  list: { all_columns: z.literal(false), column_ids: ColumnIdsSchema },
+  all: { allColumns: z.literal(true) },
+  list: { allColumns: z.literal(false), columnIds: ColumnIdsSchema },
 };
 
 /**
- * A grant's rows: `row_access`, and with `rule` (only) its `row_rule` and
- * optional `row_rule_description`. A null rule, and a null or blank
+ * A grant's rows: `rowAccess`, and with `rule` (only) its `rowRule` and
+ * optional `rowRuleDescription`. A null rule, and a null or blank
  * description, are taken as not given.
  */
 export const GrantRowsShape = {
-  row_access: RowAccessSchema.default("unlimited_default"),
-  row_rule: RowRuleInputSchema.nullish().transform((v) => v ?? undefined),
-  row_rule_description: noNul(z.string().trim().max(200))
+  rowAccess: RowAccessSchema.default("unlimited_default"),
+  rowRule: RowRuleInputSchema.nullish().transform((v) => v ?? undefined),
+  rowRuleDescription: noNul(z.string().trim().max(200))
     .nullish()
     .transform((v) => (v ? v : undefined)),
 };
 
 type RowsBody = {
-  row_access: z.infer<typeof RowAccessSchema>;
-  row_rule?: unknown;
-  row_rule_description?: string;
+  rowAccess: z.infer<typeof RowAccessSchema>;
+  rowRule?: unknown;
+  rowRuleDescription?: string;
 };
 
-/** `row_rule` is given exactly when `row_access` is `rule`, and a description only with a rule. */
+/** `rowRule` is given exactly when `rowAccess` is `rule`, and a description only with a rule. */
 export const checkRows = (body: RowsBody, ctx: z.RefinementCtx) => {
-  const rule = body.row_access === "rule";
-  if (rule && body.row_rule === undefined) {
+  const rule = body.rowAccess === "rule";
+  if (rule && body.rowRule === undefined) {
     ctx.addIssue({
       code: "custom",
-      path: ["row_rule"],
-      message: 'row_rule is required when row_access is "rule"',
+      path: ["rowRule"],
+      message: 'rowRule is required when rowAccess is "rule"',
     });
   }
-  if (!rule && body.row_rule !== undefined) {
+  if (!rule && body.rowRule !== undefined) {
     ctx.addIssue({
       code: "custom",
-      path: ["row_rule"],
-      message: 'row_rule is only for row_access "rule"',
+      path: ["rowRule"],
+      message: 'rowRule is only for rowAccess "rule"',
     });
   }
-  if (!rule && body.row_rule_description !== undefined) {
+  if (!rule && body.rowRuleDescription !== undefined) {
     ctx.addIssue({
       code: "custom",
-      path: ["row_rule_description"],
-      message: 'row_rule_description is only for row_access "rule"',
+      path: ["rowRuleDescription"],
+      message: 'rowRuleDescription is only for rowAccess "rule"',
     });
   }
 };
@@ -73,29 +75,29 @@ export const checkRows = (body: RowsBody, ctx: z.RefinementCtx) => {
 /** The service's columns and rows from a checked create or replace body. */
 export const accessOf = (
   body: RowsBody &
-    ({ all_columns: true } | { all_columns: false; column_ids: string[] })
+    ({ allColumns: true } | { allColumns: false; columnIds: string[] })
 ): GrantAccess => ({
-  columns: body.all_columns
+  columns: body.allColumns
     ? { allColumns: true }
-    : { allColumns: false, columnIds: body.column_ids },
+    : { allColumns: false, columnIds: body.columnIds },
   rows:
-    body.row_access === "rule"
+    body.rowAccess === "rule"
       ? {
           access: "rule",
-          rule: body.row_rule as RuleFilter,
-          description: body.row_rule_description,
+          rule: body.rowRule as RuleFilter,
+          description: body.rowRuleDescription,
         }
-      : { access: body.row_access },
+      : { access: body.rowAccess },
 });
 
 const CreateShape = {
-  principal_type: PrincipalTypeSchema,
-  principal_id: IdSchema,
-  table_id: IdSchema,
+  principalType: PrincipalTypeSchema,
+  principalId: IdSchema,
+  tableId: IdSchema,
 };
 
 export const CreateGrantSchema = z
-  .discriminatedUnion("all_columns", [
+  .discriminatedUnion("allColumns", [
     z.strictObject({
       ...CreateShape,
       ...GrantColumnsShape.all,
@@ -109,14 +111,20 @@ export const CreateGrantSchema = z
   ])
   .superRefine(checkRows);
 
-export const ListGrantsQuerySchema = z.strictObject({
-  principal_type: PrincipalTypeSchema.optional(),
-  principal_id: IdSchema.optional(),
-  table_id: IdSchema.optional(),
-  source_id: IdSchema.optional(),
-  cursor: z.string().max(512).optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(50),
+/** Ids are time-ordered, so `createdAt` sorts by id. */
+export const grantsList = defineList({
+  sortFields: { createdAt: "id", updatedAt: "updatedAt" },
+  defaultSort: "createdAt",
+  defaultDir: "asc",
+  total: true,
+  filters: {
+    principalType: enumFilter(["user", "group"]),
+    principalId: idFilter(),
+    tableId: idFilter(),
+    sourceId: idFilter({
+      toWhere: (condition) => ({ table: { sourceId: condition } }),
+    }),
+  },
 });
 
-/** A list cursor's values: the grant's id (ids are time-ordered). */
-export const GrantCursorSchema = z.tuple([IdSchema]);
+export const ListGrantsQuerySchema = grantsList.schema();

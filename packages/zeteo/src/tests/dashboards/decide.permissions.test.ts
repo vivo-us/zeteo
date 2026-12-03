@@ -28,9 +28,9 @@ const QUERY = { from: "orders", select: ["id", "status", "total"] };
 const CHART = { type: "bar", version: 1, x: "status", y: ["total"] };
 const HIDDEN = [
   "chart",
-  "time_column",
-  "saved_query_id",
-  "saved_panel_id",
+  "timeColumn",
+  "savedQueryId",
+  "savedPanelId",
   "problems",
 ];
 

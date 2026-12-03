@@ -101,7 +101,7 @@ describe("MCP measure tools: who may change what", () => {
       source: source.slug,
     });
     expect(listed.isError, listed.text).toBe(false);
-    expect(listed.json.can_edit).toBe(false);
+    expect(listed.json.canEdit).toBe(false);
   });
 
   it("refuses a writer who is not one of the source's editors", async () => {

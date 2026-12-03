@@ -4,7 +4,7 @@ import { ndjsonHead, ndjsonRow, ndjsonTail } from "../../export/ndjson.js";
 import { describe, expect, it } from "vitest";
 
 describe("ndjson lines", () => {
-  it("writes the head as columns, warnings and run_id, on one line", () => {
+  it("writes the head as columns, warnings and runId, on one line", () => {
     const line = ndjsonHead({
       columns: [
         { name: "id", type: "number" },
@@ -26,12 +26,12 @@ describe("ndjson lines", () => {
       warnings: [
         { code: "join_multiplies_rows", message: "m", path: ["join", 0] },
       ],
-      run_id: "run-1",
+      runId: "run-1",
     });
     expect(Object.keys(JSON.parse(line))).toEqual([
       "columns",
       "warnings",
-      "run_id",
+      "runId",
     ]);
   });
 

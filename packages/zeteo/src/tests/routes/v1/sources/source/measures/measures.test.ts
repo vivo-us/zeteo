@@ -60,11 +60,11 @@ describe("/v1/sources/:sourceId/measures", () => {
       formula: { count: "*" },
       where: null,
       fixed: false,
-      date_column: null,
+      dateColumn: null,
       created_at: expect.any(String),
-      updated_at: expect.any(String),
+      updatedAt: expect.any(String),
       usable: true,
-      used_by: { saved_queries: 0, panels: 0 },
+      usedBy: { savedQueries: 0, panels: 0 },
     });
     const row = await prisma.measure.findUniqueOrThrow({
       where: { id: res.body.id },
@@ -73,7 +73,7 @@ describe("/v1/sources/:sourceId/measures", () => {
     expect(row.createdBy).toBe(editor.id);
   });
 
-  it("lists the measures a reader may use in full, without used_by", async () => {
+  it("lists the measures a reader may use in full, without usedBy", async () => {
     await api(
       "POST",
       `/${source.id}/measures`,
@@ -91,11 +91,11 @@ describe("/v1/sources/:sourceId/measures", () => {
       where: { status: { eq: "paid" } },
       usable: true,
     });
-    expect(paid).not.toHaveProperty("used_by");
+    expect(paid).not.toHaveProperty("usedBy");
     expect(paid).not.toHaveProperty("broken");
   });
 
-  it("lists every measure to an admin with used_by and broken", async () => {
+  it("lists every measure to an admin with usedBy and broken", async () => {
     const res = await api(
       "GET",
       `/${source.id}/measures`,
@@ -106,7 +106,7 @@ describe("/v1/sources/:sourceId/measures", () => {
     expect(names).toEqual([...names].sort());
     for (const item of res.body.data) {
       expect(item).toMatchObject({
-        used_by: { saved_queries: 0, panels: 0 },
+        usedBy: { savedQueries: 0, panels: 0 },
         broken: null,
       });
     }
@@ -210,13 +210,13 @@ describe("/v1/sources/:sourceId/measures", () => {
         `/${source.id}/measures/${created.body.id}`,
         editor.token
       );
-      expect(res.body.used_by).toEqual({ saved_queries: 1, panels: 1 });
+      expect(res.body.usedBy).toEqual({ savedQueries: 1, panels: 1 });
       // A saved query naming another measure does not count.
       const other = await api("GET", `/${source.id}/measures`, editor.token);
       const revenue = other.body.data.find(
         (m: { name: string }) => m.name === "revenue_sum"
       );
-      expect(revenue.used_by).toEqual({ saved_queries: 0, panels: 0 });
+      expect(revenue.usedBy).toEqual({ savedQueries: 0, panels: 0 });
     } finally {
       await prisma.dashboard.delete({ where: { id: dashboard.id } });
     }

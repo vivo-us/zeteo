@@ -72,7 +72,7 @@ const BINARY_MAGICS = [
 export interface PreviewColumn {
   index: number;
   name: string;
-  original_name: string;
+  originalName: string;
   type: UploadColumnType;
   samples: string[];
 }
@@ -83,9 +83,9 @@ export interface PreviewTable {
   name: string;
   kind: "csv" | "sheet" | "table";
   /** The 0-based row holding the header, null when the first row looks like data. */
-  header_row: number | null;
+  headerRow: number | null;
   /** Data rows, the header not counted. */
-  row_count: number;
+  rowCount: number;
   columns: PreviewColumn[];
   warnings: string[];
 }
@@ -131,7 +131,7 @@ export const getStaging = async (
 };
 
 /**
- * Deletes stagings past `expires_at` and drops their tables. Returns how many
+ * Deletes stagings past `expiresAt` and drops their tables. Returns how many
  * it deleted.
  */
 export const deleteExpiredStagings = async (
@@ -157,7 +157,7 @@ export const deleteExpiredStagings = async (
 
 /**
  * Refuses, with 429 `too_many_stagings`, a user who already holds
- * `UPLOAD_MAX_STAGINGS` unexpired stagings; `retry_after` is when the
+ * `UPLOAD_MAX_STAGINGS` unexpired stagings; `retryAfter` is when the
  * oldest expires. Checked before an upload is read, and again, under a lock
  * per owner, as its staging row is recorded.
  */
@@ -377,7 +377,7 @@ export const stageTable = async (
     return {
       index,
       name,
-      original_name: headerRow === null ? name : raw,
+      originalName: headerRow === null ? name : raw,
       type,
       samples,
     };
@@ -395,8 +395,8 @@ export const stageTable = async (
       key: meta.key,
       name,
       kind: meta.kind,
-      header_row: headerRow,
-      row_count: total - dataFrom,
+      headerRow: headerRow,
+      rowCount: total - dataFrom,
       columns,
       warnings,
     },

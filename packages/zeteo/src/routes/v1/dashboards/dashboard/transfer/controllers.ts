@@ -13,8 +13,8 @@ export const transferDashboard = async (req: Request, res: Response) => {
   const body = validateBody(TransferDashboardSchema, req);
   res.status(200).json(
     await transfer(callerOf(req), dashboardId, {
-      userId: body.user_id,
-      keepAccess: body.keep_access,
+      userId: body.userId,
+      keepAccess: body.keepAccess,
     })
   );
 };

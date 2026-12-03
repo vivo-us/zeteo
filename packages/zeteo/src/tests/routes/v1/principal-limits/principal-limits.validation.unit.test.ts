@@ -5,17 +5,17 @@ import { CreatePrincipalLimitSchema } from "../../../../routes/v1/principal-limi
 import { describe, expect, it } from "vitest";
 
 const PRINCIPAL = {
-  principal_type: "user",
-  principal_id: "0197d000-0000-7000-8000-000000000001",
+  principalType: "user",
+  principalId: "0197d000-0000-7000-8000-000000000001",
 };
 
 describe("CreatePrincipalLimitSchema", () => {
   it.each([
-    [{ query_concurrency: 1 }],
-    [{ query_concurrency: 100 }],
-    [{ export_concurrency: 1 }],
-    [{ export_concurrency: 10 }],
-    [{ query_concurrency: 5, export_concurrency: 2 }],
+    [{ queryConcurrency: 1 }],
+    [{ queryConcurrency: 100 }],
+    [{ exportConcurrency: 1 }],
+    [{ exportConcurrency: 10 }],
+    [{ queryConcurrency: 5, exportConcurrency: 2 }],
   ])("accepts %j", (limits) => {
     expect(
       CreatePrincipalLimitSchema.safeParse({ ...PRINCIPAL, ...limits }).success
@@ -24,21 +24,21 @@ describe("CreatePrincipalLimitSchema", () => {
 
   it.each([
     ["neither limit", {}],
-    ["a null limit and no other", { query_concurrency: null }],
-    ["query_concurrency 0", { query_concurrency: 0 }],
-    ["query_concurrency 101", { query_concurrency: 101 }],
-    ["export_concurrency 0", { export_concurrency: 0 }],
-    ["export_concurrency 11", { export_concurrency: 11 }],
-    ["a fraction", { query_concurrency: 1.5 }],
-    ["a string", { query_concurrency: "3" }],
-    ["an unknown field", { query_concurrency: 3, burst: 1 }],
+    ["a null limit and no other", { queryConcurrency: null }],
+    ["queryConcurrency 0", { queryConcurrency: 0 }],
+    ["queryConcurrency 101", { queryConcurrency: 101 }],
+    ["exportConcurrency 0", { exportConcurrency: 0 }],
+    ["exportConcurrency 11", { exportConcurrency: 11 }],
+    ["a fraction", { queryConcurrency: 1.5 }],
+    ["a string", { queryConcurrency: "3" }],
+    ["an unknown field", { queryConcurrency: 3, burst: 1 }],
     [
       "a principal type that is neither",
-      { query_concurrency: 3, principal_type: "robot" },
+      { queryConcurrency: 3, principalType: "robot" },
     ],
     [
       "a principal id that is not an id",
-      { query_concurrency: 3, principal_id: "nope" },
+      { queryConcurrency: 3, principalId: "nope" },
     ],
   ])("refuses %s", (_, fields) => {
     expect(
@@ -49,18 +49,18 @@ describe("CreatePrincipalLimitSchema", () => {
 
 describe("UpdatePrincipalLimitSchema", () => {
   it.each([
-    [{ query_concurrency: 2 }],
-    [{ export_concurrency: null }],
-    [{ query_concurrency: null, export_concurrency: 3 }],
+    [{ queryConcurrency: 2 }],
+    [{ exportConcurrency: null }],
+    [{ queryConcurrency: null, exportConcurrency: 3 }],
   ])("accepts %j", (body) => {
     expect(UpdatePrincipalLimitSchema.safeParse(body).success).toBe(true);
   });
 
   it.each([
     ["an empty change", {}],
-    ["query_concurrency 101", { query_concurrency: 101 }],
-    ["export_concurrency 11", { export_concurrency: 11 }],
-    ["a principal", { principal_type: "group" }],
+    ["queryConcurrency 101", { queryConcurrency: 101 }],
+    ["exportConcurrency 11", { exportConcurrency: 11 }],
+    ["a principal", { principalType: "group" }],
   ])("refuses %s", (_, body) => {
     expect(UpdatePrincipalLimitSchema.safeParse(body).success).toBe(false);
   });

@@ -40,7 +40,7 @@ describe("MCP measure previews: limits", () => {
     description: "Units sold",
     table: "sales",
     formula: { sum: "amount" },
-    date_column: "day",
+    dateColumn: "day",
   };
 
   beforeAll(async () => {

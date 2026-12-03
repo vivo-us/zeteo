@@ -60,12 +60,12 @@ describeEachEngine("the query guide", (engine) => {
       ...STANDARD_MEASURES,
       {
         ...measureBody("revenue", { sum: "total" }),
-        date_column: "created_at",
+        dateColumn: "created_at",
       },
       {
         ...measureBody("spend", { sum: "cost" }),
         table: "ad_spend",
-        date_column: "day",
+        dateColumn: "day",
       },
       { ...measureBody("avg_order_total", { avg: "total" }), fixed: true },
     ]);
@@ -111,7 +111,7 @@ describeEachEngine("the query guide", (engine) => {
 
   it("hold an add_panel example that adds its panel once its ids are filled in", async () => {
     const example = (jsonBlocks(QUERY_GUIDE) as Record<string, unknown>[]).find(
-      (block) => "dashboard_id" in block
+      (block) => "dashboardId" in block
     )!;
     expect(example).toBeDefined();
     const query = await callTool(session.client, "create_saved_query", {
@@ -127,18 +127,18 @@ describeEachEngine("the query guide", (engine) => {
     expect(query.isError, query.text).toBe(false);
     const dashboard = await callTool(session.client, "create_dashboard", {
       name: `doc ${randomUUID()}`.slice(0, 60),
-      time_range: "last_30_days",
+      timeRange: "last_30_days",
     });
     const call = await callTool(session.client, "add_panel", {
       ...example,
-      dashboard_id: dashboard.json.id,
-      saved_query_id: query.json.id,
+      dashboardId: dashboard.json.id,
+      savedQueryId: query.json.id,
     });
     expect(call.isError, call.text).toBe(false);
     expect(call.json).toMatchObject({
       state: "ok",
       title: "Revenue by region",
-      time_column: "created_at",
+      timeColumn: "created_at",
     });
   });
 });

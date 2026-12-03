@@ -57,10 +57,10 @@ describe("POST /v1/saved-queries/:savedQueryId/run: six causes of no access", ()
       expect(audit, cause).toHaveLength(1);
       expect(audit[0]!.payload.metadata, cause).toMatchObject({
         event: "zeteo.query.run",
-        saved_query_id: id,
-        source_id: null,
+        savedQueryId: id,
+        sourceId: null,
         outcome: "refused",
-        error_code: "saved_query_not_accessible",
+        errorCode: "saved_query_not_accessible",
       });
     }
     for (const body of bodies) expect(body).toEqual(bodies[0]);
@@ -70,7 +70,7 @@ describe("POST /v1/saved-queries/:savedQueryId/run: six causes of no access", ()
     }
   });
 
-  it("shows the refused run in GET /v1/me/runs as { withheld: true } with source_id null", async () => {
+  it("shows the refused run in GET /v1/me/runs as { withheld: true } with sourceId null", async () => {
     for (const { cause, recipient, id } of cases) {
       const res = await fetchJson(
         "GET",
@@ -80,11 +80,11 @@ describe("POST /v1/saved-queries/:savedQueryId/run: six causes of no access", ()
       expect(res.status, cause).toBe(200);
       const [run] = res.body.data as Array<Record<string, unknown>>;
       expect(run, cause).toMatchObject({
-        user_id: recipient.id,
-        source_id: null,
+        userId: recipient.id,
+        sourceId: null,
         query: { withheld: true },
         outcome: "refused",
-        error_code: "saved_query_not_accessible",
+        errorCode: "saved_query_not_accessible",
       });
       expect(JSON.stringify(res.body), cause).not.toMatch(/"orders"|customers/);
       // Shared with them still, so the saved query's name is attached.

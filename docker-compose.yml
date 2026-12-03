@@ -118,6 +118,9 @@ services:
       # A fixed key for this local stack only (32 bytes of 0x07); set
       # ZETEO_MASTER_KEY to use another. Never reuse it anywhere else.
       ZETEO_MASTER_KEY: ${ZETEO_MASTER_KEY:-BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc}
+      # Signs list cursors (`id:base64 key`, 32 bytes); also local only.
+      CURSOR_KEYS: ${CURSOR_KEYS:-local:CAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg=}
+      CURSOR_KEY_ID: ${CURSOR_KEY_ID:-local}
       # No tereo to reach locally: accept the SDK's test tokens.
       TEREO_TEST_MODE: "true"
       # Sources may reach this stack's own Postgres by its service name.

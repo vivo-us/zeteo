@@ -135,9 +135,9 @@ describe("MCP dashboard tools: seven causes of no access", () => {
       expect(panel.state, cause).toBe("not_accessible");
       for (const key of [
         "chart",
-        "time_column",
-        "saved_query_id",
-        "saved_panel_id",
+        "timeColumn",
+        "savedQueryId",
+        "savedPanelId",
         "problems",
       ]) {
         expect(panel, `${cause} ${key}`).not.toHaveProperty(key);
@@ -147,12 +147,7 @@ describe("MCP dashboard tools: seven causes of no access", () => {
 
       expect(p.isError, cause).toBe(false);
       expect(p.json.state, cause).toBe("not_accessible");
-      for (const key of [
-        "chart",
-        "time_column",
-        "saved_query_id",
-        "problems",
-      ]) {
+      for (const key of ["chart", "timeColumn", "savedQueryId", "problems"]) {
         expect(p.json, `${cause} ${key}`).not.toHaveProperty(key);
       }
       panels.push({ state: p.json.state, message: p.json.message });
@@ -182,7 +177,7 @@ describe("MCP dashboard tools: seven causes of no access", () => {
     const bodies: unknown[] = [];
     for (const { cause, recipient, id } of cases) {
       const call = await as(recipient.id, (client) =>
-        callTool(client, "preview_panel", { saved_query_id: id, chart: CHART })
+        callTool(client, "preview_panel", { savedQueryId: id, chart: CHART })
       );
       expect(call.isError, cause).toBe(true);
       expect(call.json.error, cause).toBe("saved_query_not_accessible");
@@ -238,8 +233,8 @@ describe("MCP update_panel and remove_panel after the owner's access narrows", (
 
     const update = await as(owner.id, (client) =>
       callTool(client, "update_panel", {
-        dashboard_id: dash.id,
-        panel_id: panelId,
+        dashboardId: dash.id,
+        panelId: panelId,
         chart: { type: "table", version: 1, columns: ["id"] },
       })
     );
@@ -251,8 +246,8 @@ describe("MCP update_panel and remove_panel after the owner's access narrows", (
 
     const retitle = await as(owner.id, (client) =>
       callTool(client, "update_panel", {
-        dashboard_id: dash.id,
-        panel_id: panelId,
+        dashboardId: dash.id,
+        panelId: panelId,
         title: "Still mine",
       })
     );
@@ -266,8 +261,8 @@ describe("MCP update_panel and remove_panel after the owner's access narrows", (
 
     const removed = await as(owner.id, (client) =>
       callTool(client, "remove_panel", {
-        dashboard_id: dash.id,
-        panel_id: panelId,
+        dashboardId: dash.id,
+        panelId: panelId,
       })
     );
     expect(removed.isError, removed.text).toBe(false);

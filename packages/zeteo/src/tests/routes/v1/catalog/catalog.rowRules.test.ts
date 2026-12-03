@@ -15,8 +15,8 @@ import {
 
 interface Table {
   name: string;
-  rows_limited: boolean;
-  rows_limited_reason?: string;
+  rowsLimited: boolean;
+  rowsLimitedReason?: string;
 }
 
 // A caller's catalogue says which tables show them only some rows, and why,
@@ -98,38 +98,38 @@ describe("GET /v1/catalog: rows limited", () => {
   it("marks a limited table with its reason, and an unlimited one false with none", async () => {
     const tables = await tablesOf(paid.token);
     expect(tables.get("orders")).toMatchObject({
-      rows_limited: true,
-      rows_limited_reason: "status is one of paid, shipped",
+      rowsLimited: true,
+      rowsLimitedReason: "status is one of paid, shipped",
     });
     const customers = tables.get("customers")!;
-    expect(customers.rows_limited).toBe(false);
-    expect(customers).not.toHaveProperty("rows_limited_reason");
+    expect(customers.rowsLimited).toBe(false);
+    expect(customers).not.toHaveProperty("rowsLimitedReason");
   });
 
   it("never names a column the caller is not granted", async () => {
     const orders = (await tablesOf(hidden.token)).get("orders")!;
-    expect(orders.rows_limited).toBe(true);
-    expect(orders.rows_limited_reason).toBe("some rows only");
-    expect(orders.rows_limited_reason).not.toContain("status");
+    expect(orders.rowsLimited).toBe(true);
+    expect(orders.rowsLimitedReason).toBe("some rows only");
+    expect(orders.rowsLimitedReason).not.toContain("status");
   });
 
   it("gives the grant's own description over the generated sentence", async () => {
     const orders = (await tablesOf(custom.token)).get("orders")!;
-    expect(orders.rows_limited_reason).toBe("Your team's orders");
+    expect(orders.rowsLimitedReason).toBe("Your team's orders");
   });
 
   it("names an identity key by its label, never the caller's values", async () => {
     const orders = (await tablesOf(identity.token)).get("orders")!;
-    expect(orders.rows_limited).toBe(true);
-    expect(orders.rows_limited_reason).toBe("status is your order desk");
-    expect(orders.rows_limited_reason).not.toContain("shipped");
+    expect(orders.rowsLimited).toBe(true);
+    expect(orders.rowsLimitedReason).toBe("status is your order desk");
+    expect(orders.rowsLimitedReason).not.toContain("shipped");
   });
 
   it("says no rows when the caller holds no value for the rule's key", async () => {
     const orders = (await tablesOf(noValue.token)).get("orders")!;
     expect(orders).toMatchObject({
-      rows_limited: true,
-      rows_limited_reason: "no rows",
+      rowsLimited: true,
+      rowsLimitedReason: "no rows",
     });
   });
 });

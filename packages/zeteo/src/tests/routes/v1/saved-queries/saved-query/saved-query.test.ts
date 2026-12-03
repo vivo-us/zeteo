@@ -85,7 +85,7 @@ describe("/v1/saved-queries/:savedQueryId", () => {
       expect(res.status).toBe(200);
       expect(res.body.accessible).toBe(true);
       expect(res.body.query).toEqual(ordersQuery(source));
-      expect(typeof res.body.shared_at).toBe("string");
+      expect(typeof res.body.sharedAt).toBe("string");
     });
 
     it("gives a recipient without access a 200 with no query and no source", async () => {
@@ -127,19 +127,19 @@ describe("/v1/saved-queries/:savedQueryId", () => {
       expect(res.status).toBe(400);
     });
 
-    it("gives share_count to the owner and an admin, and not to a recipient", async () => {
+    it("gives shareCount to the owner and an admin, and not to a recipient", async () => {
       const user = await owner();
       const recipient = await owner();
       const id = await savedQueryOf(user.token, source);
       await shareDirectly(id, recipient.principal, user.id);
       const mine = await savedQueriesCall("GET", `/${id}`, user.token);
-      expect(mine.body.share_count).toBe(1);
+      expect(mine.body.shareCount).toBe(1);
       const admin = tokenFor({ permissions: [DATA_READ, SAVED_QUERIES_WRITE] });
       const theirs = await savedQueriesCall("GET", `/${id}`, admin);
-      expect(theirs.body.share_count).toBe(1);
+      expect(theirs.body.shareCount).toBe(1);
       const shared = await savedQueriesCall("GET", `/${id}`, recipient.token);
       expect(shared.status).toBe(200);
-      expect(shared.body).not.toHaveProperty("share_count");
+      expect(shared.body).not.toHaveProperty("shareCount");
     });
   });
 
@@ -241,7 +241,7 @@ describe("/v1/saved-queries/:savedQueryId", () => {
       expect(
         (
           await savedQueriesCall("PATCH", `/${id}`, user.token, {
-            owner_id: id,
+            ownerId: id,
           })
         ).status
       ).toBe(400);

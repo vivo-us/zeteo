@@ -49,7 +49,7 @@ describe("GET /v1/runs", () => {
         select: ["id"],
       });
       expect(res.status).toBe(200);
-      made.push(res.body.run_id as string);
+      made.push(res.body.runId as string);
     }
     expect(
       (
@@ -69,62 +69,62 @@ describe("GET /v1/runs", () => {
   });
 
   it("lists a user's runs newest first, as views", async () => {
-    const res = await list({ user_id: user.id });
+    const res = await list({ userId: user.id });
     expect(res.status).toBe(200);
     expect(res.body.data.map((r: { id: string }) => r.id)).toEqual(
       [...made].reverse()
     );
-    expect(res.body.next_cursor).toBeNull();
+    expect(res.body.nextCursor).toBeNull();
     expect(res.body.data[0]).toEqual({
       id: made[2],
-      user_id: user.id,
-      source_id: source.id,
-      entry_point: "api",
+      userId: user.id,
+      sourceId: source.id,
+      entryPoint: "api",
       query: { source: source.slug, from: "accounts", select: ["id"] },
-      duration_ms: expect.any(Number),
-      row_count: 2,
+      durationMs: expect.any(Number),
+      rowCount: 2,
       outcome: "ok",
-      error_code: null,
+      errorCode: null,
       truncated: false,
       created_at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T.*Z$/),
     });
   });
 
   it("pages with a cursor", async () => {
-    const first = await list({ user_id: user.id, limit: "2" });
+    const first = await list({ userId: user.id, limit: "2" });
     expect(first.body.data.map((r: { id: string }) => r.id)).toEqual([
       made[2],
       made[1],
     ]);
-    expect(first.body.next_cursor).toEqual(expect.any(String));
+    expect(first.body.nextCursor).toEqual(expect.any(String));
     const second = await list({
-      user_id: user.id,
+      userId: user.id,
       limit: "2",
-      cursor: first.body.next_cursor,
+      cursor: first.body.nextCursor,
     });
     expect(second.body.data.map((r: { id: string }) => r.id)).toEqual([
       made[0],
     ]);
-    expect(second.body.next_cursor).toBeNull();
+    expect(second.body.nextCursor).toBeNull();
   });
 
   it("filters by source and outcome", async () => {
-    const bySource = await list({ source_id: source.id });
+    const bySource = await list({ sourceId: source.id });
     expect(bySource.body.data.map((r: { id: string }) => r.id)).toEqual([
       refusedOther,
       ...[...made].reverse(),
     ]);
-    const refused = await list({ source_id: source.id, outcome: "refused" });
+    const refused = await list({ sourceId: source.id, outcome: "refused" });
     expect(refused.body.data).toEqual([
       expect.objectContaining({
         id: refusedOther,
-        user_id: other.id,
+        userId: other.id,
         outcome: "refused",
-        error_code: "not_found_or_not_accessible",
-        row_count: null,
+        errorCode: "not_found_or_not_accessible",
+        rowCount: null,
       }),
     ]);
-    expect((await list({ user_id: randomUUID() })).body.data).toEqual([]);
+    expect((await list({ userId: randomUUID() })).body.data).toEqual([]);
   });
 
   it("lists an export still running under the running filter", async () => {
@@ -140,14 +140,14 @@ describe("GET /v1/runs", () => {
       },
     });
     try {
-      const res = await list({ user_id: running.id, outcome: "running" });
+      const res = await list({ userId: running.id, outcome: "running" });
       expect(res.status).toBe(200);
       expect(res.body.data).toEqual([
         expect.objectContaining({
           id: row.id,
-          entry_point: "export",
+          entryPoint: "export",
           outcome: "running",
-          row_count: null,
+          rowCount: null,
         }),
       ]);
     } finally {
@@ -178,14 +178,14 @@ describe("GET /v1/runs", () => {
       },
     });
     try {
-      const res = await list({ user_id: owner.id });
+      const res = await list({ userId: owner.id });
       expect(res.body.data).toEqual([
         expect.objectContaining({
           id: run.id,
           saved_query: { id: saved.id, name: saved.name },
         }),
       ]);
-      const plain = await list({ user_id: user.id });
+      const plain = await list({ userId: user.id });
       expect(plain.body.data[0]).not.toHaveProperty("saved_query");
     } finally {
       await removeRunsOf([owner.id]);
@@ -196,7 +196,7 @@ describe("GET /v1/runs", () => {
   it("refuses a bad filter or cursor with 400 invalid_request", async () => {
     const bad: Record<string, string>[] = [
       { outcome: "maybe" },
-      { user_id: "not-a-uuid" },
+      { userId: "not-a-uuid" },
       { cursor: "!!" },
       { limit: "0" },
     ];

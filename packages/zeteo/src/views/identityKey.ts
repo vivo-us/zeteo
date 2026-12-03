@@ -8,10 +8,10 @@ export const identityKeyView = (row: IdentityKey, valueCount: number) => ({
   name: row.name,
   label: row.label,
   description: row.description,
-  value_count: valueCount,
-  created_by: row.createdBy,
-  created_at: row.createdAt.toISOString(),
-  updated_at: row.updatedAt.toISOString(),
+  valueCount: valueCount,
+  createdBy: row.createdBy,
+  createdAt: row.createdAt.toISOString(),
+  updatedAt: row.updatedAt.toISOString(),
 });
 
 /** What a holder of `zeteo.uploads.write` alone sees: enough to name a key, no ids or counts. */
@@ -23,9 +23,9 @@ export const identityKeyNameView = (row: IdentityKey) => ({
 
 export const identityValueView = (row: IdentityValue) => ({
   id: row.id,
-  key_id: row.keyId,
-  user_id: row.userId,
+  keyId: row.keyId,
+  userId: row.userId,
   value: row.value,
-  created_by: row.createdBy,
-  created_at: row.createdAt.toISOString(),
+  createdBy: row.createdBy,
+  createdAt: row.createdAt.toISOString(),
 });

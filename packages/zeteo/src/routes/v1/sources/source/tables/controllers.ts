@@ -1,4 +1,3 @@
-import { encodeCursor, parseCursor } from "../../../../../utils/cursor.js";
 import { addTables as add } from "../../../../../uploads/service.js";
 import { NotFoundError } from "../../../../../utils/errors.js";
 import { callerOf } from "../../../../../middleware/auth.js";
@@ -14,32 +13,30 @@ import {
 import {
   AddTablesSchema,
   ListTablesQuerySchema,
-  TableCursorSchema,
+  tablesList,
 } from "./schemas.js";
 
 export const listTables = async (req: Request, res: Response) => {
   const { sourceId } = validateParams(SourceParamsSchema, req);
-  const query = validateQuery(ListTablesQuerySchema, req);
-  let after: { schemaName: string; name: string } | undefined;
-  if (query.cursor !== undefined) {
-    const [schemaName, name] = parseCursor(query.cursor, TableCursorSchema);
-    after = { schemaName, name };
-  }
+  const parsed = validateQuery(ListTablesQuerySchema, req);
   if (!(await db.sources.findById(sourceId))) {
     throw new NotFoundError("Source not found");
   }
-  const page = await db.catalog.listTablesPage({
-    sourceId,
-    includeMissing: query.include_missing,
-    limit: query.limit,
-    after,
-  });
-  const last = page.rows.at(-1);
-  res.status(200).json({
-    data: page.rows.map(tableView),
-    next_cursor:
-      page.hasMore && last ? encodeCursor([last.schemaName, last.name]) : null,
-  });
+  const query = {
+    ...parsed,
+    filterWhere: {
+      AND: [
+        parsed.filterWhere,
+        { sourceId },
+        ...(parsed.includeMissing ? [] : [{ missingSince: null }]),
+      ],
+    },
+  };
+  const { rows, total } = await db.catalog.listTablesPage(
+    tablesList.window(req, query),
+    query.includeTotal
+  );
+  res.status(200).json(tablesList.page(req, query, rows, tableView, total));
 };
 
 /** An upload source only: adds the staging's tables. */

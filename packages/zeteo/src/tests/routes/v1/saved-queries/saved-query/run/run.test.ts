@@ -34,8 +34,8 @@ describe("POST /v1/saved-queries/:savedQueryId/run", () => {
     const res = await savedQueriesCall("GET", `/${id}`, token);
     expect(res.status).toBe(200);
     return res.body as {
-      last_run_at: string | null;
-      you_last_ran_at: string | null;
+      lastRunAt: string | null;
+      youLastRanAt: string | null;
     };
   };
 
@@ -61,7 +61,7 @@ describe("POST /v1/saved-queries/:savedQueryId/run", () => {
     const runs = await runsOf([owner.id]);
     expect(runs).toHaveLength(1);
     expect(runs[0]).toMatchObject({
-      id: res.body.run_id,
+      id: res.body.runId,
       savedQueryId: id,
       sourceId: source.id,
       outcome: "ok",
@@ -70,9 +70,9 @@ describe("POST /v1/saved-queries/:savedQueryId/run", () => {
 
     const seen = await eventually(async () => {
       const body = await get(id, owner.token);
-      return body.last_run_at && body.you_last_ran_at ? body : undefined;
+      return body.lastRunAt && body.youLastRanAt ? body : undefined;
     });
-    expect(seen.you_last_ran_at).toBe(seen.last_run_at);
+    expect(seen.youLastRanAt).toBe(seen.lastRunAt);
   });
 
   it("stamps a recipient's run as theirs, not the owner's", async () => {
@@ -85,12 +85,12 @@ describe("POST /v1/saved-queries/:savedQueryId/run", () => {
 
     const theirs = await eventually(async () => {
       const body = await get(id, recipient.token);
-      return body.you_last_ran_at ? body : undefined;
+      return body.youLastRanAt ? body : undefined;
     });
-    expect(theirs.last_run_at).not.toBeNull();
+    expect(theirs.lastRunAt).not.toBeNull();
     const ownView = await get(id, owner.token);
-    expect(ownView.last_run_at).toBe(theirs.last_run_at);
-    expect(ownView.you_last_ran_at).toBeNull();
+    expect(ownView.lastRunAt).toBe(theirs.lastRunAt);
+    expect(ownView.youLastRanAt).toBeNull();
     expect((await runsOf([recipient.id]))[0]?.savedQueryId).toBe(id);
   });
 
@@ -133,8 +133,8 @@ describe("POST /v1/saved-queries/:savedQueryId/run", () => {
     // A stamp is written after the response; give one the time it would take.
     await new Promise((resolve) => setTimeout(resolve, 200));
     expect(await get(id, owner.token)).toMatchObject({
-      last_run_at: null,
-      you_last_ran_at: null,
+      lastRunAt: null,
+      youLastRanAt: null,
     });
   });
 

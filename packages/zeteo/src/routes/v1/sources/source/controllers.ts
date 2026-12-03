@@ -39,7 +39,7 @@ export const updateSource = async (req: Request, res: Response) => {
   const caller = callerOf(req);
   const row = await db.sources.findById(sourceId);
   if (!row) throw new NotFoundError("Source not found");
-  const { sync_interval_minutes: syncInterval, ...rest } = body;
+  const { syncIntervalMinutes: syncInterval, ...rest } = body;
   if (
     isUploadSource(row) &&
     Object.keys(rest).every((key) =>
@@ -52,7 +52,7 @@ export const updateSource = async (req: Request, res: Response) => {
         ...(name !== undefined && { name }),
         ...(description !== undefined && { description }),
         ...(syncInterval !== undefined && {
-          sync_interval_minutes: syncInterval,
+          syncIntervalMinutes: syncInterval,
         }),
       })
     );

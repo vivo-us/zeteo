@@ -55,7 +55,7 @@ describe("the dashboard result cache across a change of grants", () => {
       "status",
     ]);
     await runOnDashboard(viewer.id, seeded);
-    expect((await runOnDashboard(viewer.id, seeded)).cached_at).toBeDefined();
+    expect((await runOnDashboard(viewer.id, seeded)).cachedAt).toBeDefined();
 
     await removeGrant(grant);
     const narrower = await grantTo(viewer.principal, source.tables.orders!, [
@@ -65,7 +65,7 @@ describe("the dashboard result cache across a change of grants", () => {
       SavedQueryNotAccessibleError
     );
     // The entry itself is still there for those who may read it.
-    expect((await runOnDashboard(owner.id, seeded)).cached_at).toBeDefined();
+    expect((await runOnDashboard(owner.id, seeded)).cachedAt).toBeDefined();
     await removeGrant(narrower);
   });
 

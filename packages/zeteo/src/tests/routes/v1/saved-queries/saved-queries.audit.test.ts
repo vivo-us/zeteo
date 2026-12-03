@@ -41,8 +41,8 @@ describe("saved query audit entries", () => {
         metadata: {
           event: "zeteo.saved_query.created",
           name,
-          source_id: source.id,
-          owner_id: user.id,
+          sourceId: source.id,
+          ownerId: user.id,
         },
       }),
     ]);
@@ -60,9 +60,9 @@ describe("saved query audit entries", () => {
       metadata: {
         event: "zeteo.saved_query.updated",
         name: renamed,
-        previous_name: name,
-        source_id: source.id,
-        owner_id: user.id,
+        previousName: name,
+        sourceId: source.id,
+        ownerId: user.id,
         changed: ["name", "query"],
       },
     });
@@ -76,8 +76,8 @@ describe("saved query audit entries", () => {
       metadata: {
         event: "zeteo.saved_query.deleted",
         name: renamed,
-        source_id: source.id,
-        owner_id: user.id,
+        sourceId: source.id,
+        ownerId: user.id,
       },
     });
 
@@ -111,9 +111,9 @@ describe("saved query audit entries", () => {
       metadata: {
         event: "zeteo.saved_query.copied",
         name,
-        source_id: source.id,
-        owner_id: recipient.id,
-        copied_from: made.body.id,
+        sourceId: source.id,
+        ownerId: recipient.id,
+        copiedFrom: made.body.id,
       },
     });
     expect(JSON.stringify(rows)).not.toContain('"select"');

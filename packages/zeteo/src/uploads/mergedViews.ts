@@ -142,7 +142,7 @@ const dropViews = async (
 /**
  * Creates one merged table's view from the catalogue, and records what it
  * found: member columns gone or no longer fitting (`warnings`), selected
- * columns no live member has (`missing_since`, cleared when one has it
+ * columns no live member has (`missingSince`, cleared when one has it
  * again), a column back under a new id (`from`), and the row count (the sum
  * of its live members').
  */
@@ -160,7 +160,7 @@ const rebuildOne = async (
   const label = own.get(def.labelColumnId);
   if (!label) {
     logger.error(
-      { source_id: sourceId, table_id: table.id },
+      { sourceId: sourceId, tableId: table.id },
       "a merged table has no label column; its view is not created"
     );
     return;

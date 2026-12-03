@@ -58,7 +58,7 @@ describe("POST /v1/saved-panels/:savedPanelId/copy", () => {
       name,
       description: "d",
       owner: { id: viewer.id },
-      saved_query_id: sq,
+      savedQueryId: sq,
       state: "ok",
     });
     expect(res.body.id).not.toBe(id);

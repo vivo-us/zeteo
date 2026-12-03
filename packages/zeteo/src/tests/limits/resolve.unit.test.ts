@@ -72,7 +72,7 @@ describe("resolveUserLimits", () => {
     ).toEqual({ queryConcurrency: 2, exportConcurrency: 4 });
   });
 
-  it("leaves queries at the group's or default value for a row with only export_concurrency", () => {
+  it("leaves queries at the group's or default value for a row with only exportConcurrency", () => {
     expect(
       resolveUserLimits([row("user", USER, null, 3)], USER, [GROUP_A], DEFAULTS)
     ).toEqual({ queryConcurrency: 5, exportConcurrency: 3 });

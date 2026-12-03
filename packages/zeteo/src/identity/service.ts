@@ -1,4 +1,5 @@
 import { AUDIT_EVENTS } from "../definitions/tereoDeclaration.js";
+import type { ListWindow } from "../utils/cursor.js";
 import { withAudit } from "../utils/transaction.js";
 import type { Prisma } from "../utils/db/prisma.js";
 import { prisma } from "../utils/db/prisma.js";
@@ -85,15 +86,33 @@ export const valuesOfUsers = async (
   return out;
 };
 
-export const listKeys = async (): Promise<
-  Array<IdentityKey & { valueCount: number }>
-> => {
-  const [keys, counts] = await Promise.all([
-    prisma.identityKey.findMany({ orderBy: { name: "asc" } }),
-    prisma.identityValue.groupBy({ by: ["keyId"], _count: { _all: true } }),
+/** The keys a list window reads (one past the page), and the count of those the filters match. */
+export const listKeys = async (
+  window: ListWindow,
+  count = false
+): Promise<{ rows: IdentityKey[]; total?: number }> => {
+  const [rows, total] = await Promise.all([
+    prisma.identityKey.findMany({
+      where: window.where,
+      orderBy: window.orderBy,
+      take: window.take,
+    }),
+    count ? prisma.identityKey.count({ where: window.countWhere }) : undefined,
   ]);
-  const byKey = new Map(counts.map((c) => [c.keyId, c._count._all]));
-  return keys.map((key) => ({ ...key, valueCount: byKey.get(key.id) ?? 0 }));
+  return { rows, total };
+};
+
+/** How many values each of the keys holds. */
+export const valueCounts = async (
+  keyIds: string[]
+): Promise<Map<string, number>> => {
+  if (keyIds.length === 0) return new Map();
+  const counts = await prisma.identityValue.groupBy({
+    by: ["keyId"],
+    where: { keyId: { in: keyIds } },
+    _count: { _all: true },
+  });
+  return new Map(counts.map((c) => [c.keyId, c._count._all]));
 };
 
 export const createKey = async (
@@ -151,7 +170,7 @@ export const updateKey = async (
       metadata: {
         name: updated.name,
         label: updated.label,
-        previous_label: before.label,
+        previousLabel: before.label,
       },
     });
     return updated;
@@ -188,35 +207,34 @@ export const removeKey = async (id: string, actorId: string): Promise<void> => {
       resourceType: KEY_TYPE,
       resourceId: id,
       actorId,
-      metadata: { name: key.name, label: key.label, values_removed: count },
+      metadata: { name: key.name, label: key.label, valuesRemoved: count },
     });
   });
 };
 
-export const listValues = async (input: {
-  keyId: string;
-  userId?: string;
-  cursor?: string;
-  limit: number;
-}): Promise<{ rows: IdentityValue[]; hasMore: boolean }> => {
+export const listValues = async (
+  keyId: string,
+  window: ListWindow,
+  count = false
+): Promise<{ rows: IdentityValue[]; total?: number }> => {
   const key = await prisma.identityKey.findUnique({
-    where: { id: input.keyId },
+    where: { id: keyId },
     select: { id: true },
   });
   if (!key) throw keyNotFound();
-  const rows = await prisma.identityValue.findMany({
-    where: {
-      keyId: input.keyId,
-      ...(input.userId ? { userId: input.userId } : {}),
-      ...(input.cursor ? { id: { gt: input.cursor } } : {}),
-    },
-    orderBy: { id: "asc" },
-    take: input.limit + 1,
-  });
-  return {
-    rows: rows.slice(0, input.limit),
-    hasMore: rows.length > input.limit,
-  };
+  const [rows, total] = await Promise.all([
+    prisma.identityValue.findMany({
+      where: { AND: [{ keyId }, window.where] },
+      orderBy: window.orderBy,
+      take: window.take,
+    }),
+    count
+      ? prisma.identityValue.count({
+          where: { AND: [{ keyId }, window.countWhere] },
+        })
+      : undefined,
+  ]);
+  return { rows, total };
 };
 
 /** A new value close to another user's under the key (see `nearDuplicates`). */
@@ -350,7 +368,7 @@ export const addValues = async (
         // Counts and users only: the values themselves stay out of the log.
         metadata: {
           name: key.name,
-          user_ids: [...new Set(created.map((row) => row.userId))],
+          userIds: [...new Set(created.map((row) => row.userId))],
           count: created.length,
         },
       });
@@ -380,7 +398,7 @@ export const removeValue = async (
       resourceType: KEY_TYPE,
       resourceId: keyId,
       actorId,
-      metadata: { value_id: valueId, user_id: row.userId },
+      metadata: { valueId: valueId, userId: row.userId },
     });
   });
 };

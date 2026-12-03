@@ -110,8 +110,8 @@ describe("POST /v1/uploads", () => {
       key: "csv",
       name: "my_orders",
       kind: "csv",
-      header_row: 0,
-      row_count: 30,
+      headerRow: 0,
+      rowCount: 30,
     });
     expect(
       table.columns.map((c: { name: string; type: string }) => [c.name, c.type])
@@ -125,19 +125,19 @@ describe("POST /v1/uploads", () => {
     ]);
     expect(table.columns[0]).toMatchObject({
       index: 0,
-      original_name: "Order ID",
+      originalName: "Order ID",
     });
     expect(table.columns[0].samples).toEqual(
       Array.from({ length: 10 }, (_, i) => String(i + 1))
     );
     expect(table.columns[5].samples).toEqual([]);
 
-    const expires = new Date(res.body.expires_at).getTime();
+    const expires = new Date(res.body.expiresAt).getTime();
     expect(Math.abs(expires - Date.now() - STAGING_TTL_MS)).toBeLessThan(
       60_000
     );
     // The staging table holds every row, the header included.
-    const staging = await getStaging(res.body.staging_id, owner);
+    const staging = await getStaging(res.body.stagingId, owner);
     expect(staging.tables).toHaveLength(1);
     const [{ count }] = await prisma.$queryRawUnsafe<{ count: number }[]>(
       `SELECT count(*)::int AS count FROM "${STAGING_SCHEMA}"."${staging.tables[0]!.stagingTable}"`
@@ -154,8 +154,8 @@ describe("POST /v1/uploads", () => {
     const res = await upload(ownerToken, "1,2\n3,4\n5,6\n");
     expect(res.status).toBe(201);
     const table = res.body.tables[0];
-    expect(table.header_row).toBeNull();
-    expect(table.row_count).toBe(3);
+    expect(table.headerRow).toBeNull();
+    expect(table.rowCount).toBe(3);
     expect(table.columns.map((c: { name: string }) => c.name)).toEqual([
       "column_1",
       "column_2",
@@ -195,8 +195,8 @@ describe("POST /v1/uploads", () => {
       "number",
       "number",
     ]);
-    expect(orders.row_count).toBe(2);
-    const staging = await getStaging(res.body.staging_id, owner);
+    expect(orders.rowCount).toBe(2);
+    const staging = await getStaging(res.body.stagingId, owner);
     expect(staging.tables).toHaveLength(3);
   });
 
@@ -399,8 +399,8 @@ describe("POST /v1/uploads", () => {
         error_description: expect.stringMatching(
           /^The workbook's content is larger than 2000000 bytes once uncompressed/
         ),
-        max_bytes: 1_000_000,
-        max_uncompressed_bytes: 2_000_000,
+        maxBytes: 1_000_000,
+        maxUncompressedBytes: 2_000_000,
       });
     } finally {
       env.UPLOAD_MAX_BYTES = max;
@@ -427,9 +427,7 @@ describe("POST /v1/uploads", () => {
       const third = await upload(ownerToken, "a,b\n1,2\n");
       expect(third.status).toBe(429);
       expect(third.body).toMatchObject({ error: "too_many_stagings" });
-      expect(third.body.retry_after).toBeGreaterThan(
-        STAGING_TTL_MS / 1000 - 60
-      );
+      expect(third.body.retryAfter).toBeGreaterThan(STAGING_TTL_MS / 1000 - 60);
       // An expired staging no longer counts.
       await prisma.uploadStaging.updateMany({
         where: { ownerId: owner },
@@ -474,7 +472,7 @@ describe("POST /v1/uploads", () => {
           expect(second.status).toBe(429);
           expect(second.body).toMatchObject({
             error: "too_many_uploads",
-            retry_after: expect.any(Number),
+            retryAfter: expect.any(Number),
           });
           expect(second.connection).toBe("close");
         },
@@ -497,7 +495,7 @@ describe("POST /v1/uploads", () => {
 describe("discardStaging", () => {
   it("is safe to run twice, also at once", async () => {
     const res = await upload(ownerToken, "a,b\n1,2\n");
-    const id = res.body.staging_id as string;
+    const id = res.body.stagingId as string;
     await Promise.all([discardStaging(id), discardStaging(id)]);
     await discardStaging(id);
     expect(await prisma.uploadStaging.findUnique({ where: { id } })).toBeNull();
@@ -507,7 +505,7 @@ describe("discardStaging", () => {
 describe("getStaging", () => {
   it("answers only its creator, and not once expired", async () => {
     const res = await upload(ownerToken, "a,b\n1,2\n");
-    const id = res.body.staging_id as string;
+    const id = res.body.stagingId as string;
     expect((await getStaging(id, owner)).id).toBe(id);
     await expect(getStaging(id, randomUUID())).rejects.toMatchObject({
       statusCode: 404,

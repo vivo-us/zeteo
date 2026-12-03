@@ -75,7 +75,7 @@ describe("POST /v1/sources (upload)", () => {
     const staged = await stageFile(ownerId, ORDERS, "My Orders.csv");
     const res = await call("POST", "", owner, {
       type: "upload",
-      staging_id: staged.stagingId,
+      stagingId: staged.stagingId,
       name: "My Orders",
       tables: [{ key: "csv" }],
     });
@@ -85,23 +85,23 @@ describe("POST /v1/sources (upload)", () => {
       slug: expect.stringMatching(/^my-orders/),
       name: "My Orders",
       type: "upload",
-      owner_id: ownerId,
+      ownerId: ownerId,
       created_at: expect.any(String),
-      archived_at: null,
+      archivedAt: null,
       settings: null,
-      size_bytes: expect.any(Number),
-      size_measured_at: null,
-      share_count: 0,
+      sizeBytes: expect.any(Number),
+      sizeMeasuredAt: null,
+      shareCount: 0,
     });
     expect(res.body).not.toHaveProperty("tables");
-    expect(res.body.size_bytes).toBeGreaterThan(0);
+    expect(res.body.sizeBytes).toBeGreaterThan(0);
     expect(await uploadTablesOf(res.body.id)).toEqual([
       {
         id: expect.any(String),
         name: "my_orders",
         description: null,
-        row_count: 2,
-        last_loaded_at: expect.any(String),
+        rowCount: 2,
+        lastLoadedAt: expect.any(String),
         missing: false,
         columns: [
           ["order_id", "Order ID", "number"],
@@ -111,7 +111,7 @@ describe("POST /v1/sources (upload)", () => {
         ].map(([name, original, type]) => ({
           id: expect.any(String),
           name,
-          original_name: original,
+          originalName: original,
           type,
           description: original,
           missing: false,
@@ -128,8 +128,8 @@ describe("POST /v1/sources (upload)", () => {
       expect.objectContaining({
         id: tableId,
         name: "my_orders",
-        row_count: 2,
-        last_loaded_at: expect.any(String),
+        rowCount: 2,
+        lastLoadedAt: expect.any(String),
       }),
     ]);
     const detail = await call(
@@ -139,9 +139,9 @@ describe("POST /v1/sources (upload)", () => {
     );
     expect(detail.status).toBe(200);
     expect(
-      detail.body.columns.map((c: { name: string; original_name: string }) => [
+      detail.body.columns.map((c: { name: string; originalName: string }) => [
         c.name,
-        c.original_name,
+        c.originalName,
       ])
     ).toEqual([
       ["order_id", "Order ID"],
@@ -194,7 +194,7 @@ describe("POST /v1/sources (upload)", () => {
     const staged = await stageFile(ownerId, ORDERS);
     const res = await call("POST", "", owner, {
       type: "upload",
-      staging_id: staged.stagingId,
+      stagingId: staged.stagingId,
       name: "Corrected",
       slug: `corrected-${randomUUID().slice(0, 8)}`,
       tables: [
@@ -234,21 +234,21 @@ describe("POST /v1/sources (upload)", () => {
       ]
     );
     const staged = await stageFile(ownerId, csv);
-    expect(staged.tables[0]!.header_row).toBe(0);
+    expect(staged.tables[0]!.headerRow).toBe(0);
     const res = await call("POST", "", owner, {
       type: "upload",
-      staging_id: staged.stagingId,
+      stagingId: staged.stagingId,
       name: "Titled",
       tables: [
-        { key: "csv", header_row: 1, columns: [{ index: 2, type: "text" }] },
+        { key: "csv", headerRow: 1, columns: [{ index: 2, type: "text" }] },
       ],
     });
     expect(res.status, JSON.stringify(res.body)).toBe(201);
-    expect((await uploadTablesOf(res.body.id))[0]!.row_count).toBe(2);
+    expect((await uploadTablesOf(res.body.id))[0]!.rowCount).toBe(2);
     expect(
       (await uploadTablesOf(res.body.id))[0]!.columns.map((c) => [
         c.name,
-        c.original_name,
+        c.originalName,
         c.type,
       ])
     ).toEqual([
@@ -258,16 +258,16 @@ describe("POST /v1/sources (upload)", () => {
     ]);
   });
 
-  it("with header_row null, names the columns column_<n> and keeps row 0 as data", async () => {
+  it("with headerRow null, names the columns column_<n> and keeps row 0 as data", async () => {
     const staged = await stageFile(ownerId, ORDERS);
     const res = await call("POST", "", owner, {
       type: "upload",
-      staging_id: staged.stagingId,
+      stagingId: staged.stagingId,
       name: "Headless",
-      tables: [{ key: "csv", header_row: null }],
+      tables: [{ key: "csv", headerRow: null }],
     });
     expect(res.status, JSON.stringify(res.body)).toBe(201);
-    expect((await uploadTablesOf(res.body.id))[0]!.row_count).toBe(3);
+    expect((await uploadTablesOf(res.body.id))[0]!.rowCount).toBe(3);
     expect(
       (await uploadTablesOf(res.body.id))[0]!.columns.map((c) => [
         c.name,
@@ -287,7 +287,7 @@ describe("POST /v1/sources (upload)", () => {
     const staged = await stageFile(ownerId, ORDERS);
     const res = await call("POST", "", owner, {
       type: "upload",
-      staging_id: staged.stagingId,
+      stagingId: staged.stagingId,
       name: "Bad cast",
       tables: [{ key: "csv", columns: [{ index: 3, type: "number" }] }],
     });
@@ -313,7 +313,7 @@ describe("POST /v1/sources (upload)", () => {
       const staged = await stageFile(ownerId, ORDERS);
       const res = await call("POST", "", owner, {
         type: "upload",
-        staging_id: staged.stagingId,
+        stagingId: staged.stagingId,
         name: "Over quota",
         tables: [{ key: "csv" }],
       });
@@ -329,14 +329,14 @@ describe("POST /v1/sources (upload)", () => {
   it("answers 409 name_taken for a slug in use", async () => {
     const first = await call("POST", "", owner, {
       type: "upload",
-      staging_id: (await stageFile(ownerId, ORDERS)).stagingId,
+      stagingId: (await stageFile(ownerId, ORDERS)).stagingId,
       name: "Taken",
       tables: [{ key: "csv" }],
     });
     expect(first.status).toBe(201);
     const res = await call("POST", "", owner, {
       type: "upload",
-      staging_id: (await stageFile(ownerId, ORDERS)).stagingId,
+      stagingId: (await stageFile(ownerId, ORDERS)).stagingId,
       name: "Taken again",
       slug: first.body.slug,
       tables: [{ key: "csv" }],
@@ -346,7 +346,7 @@ describe("POST /v1/sources (upload)", () => {
     // A slug made from a name in use gets a suffix instead.
     const derived = await call("POST", "", owner, {
       type: "upload",
-      staging_id: (await stageFile(ownerId, ORDERS)).stagingId,
+      stagingId: (await stageFile(ownerId, ORDERS)).stagingId,
       name: "Taken",
       tables: [{ key: "csv" }],
     });
@@ -362,12 +362,12 @@ describe("POST /v1/sources (upload)", () => {
       "two columns of one name",
       { key: "csv", columns: [{ index: 1, name: "order_id" }] },
     ],
-    ["a header row past the end", { key: "csv", header_row: 50 }],
+    ["a header row past the end", { key: "csv", headerRow: 50 }],
   ])("answers 400 for %s", async (_, table) => {
     const staged = await stageFile(ownerId, ORDERS);
     const res = await call("POST", "", owner, {
       type: "upload",
-      staging_id: staged.stagingId,
+      stagingId: staged.stagingId,
       name: "Invalid",
       tables: [table],
     });
@@ -379,7 +379,7 @@ describe("POST /v1/sources (upload)", () => {
     const staged = await stageFile(ownerId, ORDERS);
     const res = await call("POST", "", other, {
       type: "upload",
-      staging_id: staged.stagingId,
+      stagingId: staged.stagingId,
       name: "Not mine",
       tables: [{ key: "csv" }],
     });
@@ -390,7 +390,7 @@ describe("POST /v1/sources (upload)", () => {
   it("answers 403 without zeteo.uploads.write", async () => {
     const res = await call("POST", "", admin, {
       type: "upload",
-      staging_id: randomUUID(),
+      stagingId: randomUUID(),
       name: "Admin",
       tables: [{ key: "csv" }],
     });
@@ -399,10 +399,10 @@ describe("POST /v1/sources (upload)", () => {
 });
 
 describe("GET /v1/sources (upload)", () => {
-  it("lists an owner's own with owner_id=me, given only zeteo.uploads.write, and every one for an admin", async () => {
+  it("lists an owner's own with ownerId=me, given only zeteo.uploads.write, and every one for an admin", async () => {
     const created = await call("POST", "", other, {
       type: "upload",
-      staging_id: (await stageFile(otherId, ORDERS)).stagingId,
+      stagingId: (await stageFile(otherId, ORDERS)).stagingId,
       name: "Other's",
       tables: [{ key: "csv" }],
     });
@@ -410,26 +410,26 @@ describe("GET /v1/sources (upload)", () => {
     // Someone else's, which the owner must not see.
     const notMine = await call("POST", "", owner, {
       type: "upload",
-      staging_id: (await stageFile(ownerId, ORDERS)).stagingId,
+      stagingId: (await stageFile(ownerId, ORDERS)).stagingId,
       name: "Owner's",
       tables: [{ key: "csv" }],
     });
     expect(notMine.status).toBe(201);
 
-    const mine = await call("GET", "?owner_id=me", other);
+    const mine = await call("GET", "?ownerId=me", other);
     expect(mine.status, JSON.stringify(mine.body)).toBe(200);
     expect(mine.body.data.map((s: { id: string }) => s.id)).toEqual([
       created.body.id,
     ]);
     expect(mine.body.data[0]).toMatchObject({
       type: "upload",
-      owner_id: otherId,
+      ownerId: otherId,
       settings: null,
-      size_measured_at: null,
+      sizeMeasuredAt: null,
     });
-    expect(mine.body.data[0].size_bytes).toBeGreaterThan(0);
+    expect(mine.body.data[0].sizeBytes).toBeGreaterThan(0);
     // Only the owner's own grant: shared with nobody.
-    expect(mine.body.data[0].share_count).toBe(0);
+    expect(mine.body.data[0].shareCount).toBe(0);
 
     // A user and a group on its table, the user twice over: two principals.
     const tableId = (await uploadTablesOf(created.body.id))[0]!.id;
@@ -441,29 +441,29 @@ describe("GET /v1/sources (upload)", () => {
         { principalType: "group" as const, principalId: team, tableId },
       ].map((g) => ({ ...g, allColumns: true, createdBy: otherId })),
     });
-    const shared = await call("GET", "?owner_id=me", other);
-    expect(shared.body.data[0].share_count).toBe(2);
+    const shared = await call("GET", "?ownerId=me", other);
+    expect(shared.body.data[0].shareCount).toBe(2);
     const one = await call("GET", `/${created.body.id}`, other);
-    expect(one.body.share_count).toBe(2);
+    expect(one.body.shareCount).toBe(2);
     await prisma.grant.deleteMany({
       where: { tableId, principalId: { in: [reader, team] } },
     });
 
     // An admin filters by owner and type.
-    const all = await call("GET", `?owner_id=${otherId}&type=upload`, admin);
+    const all = await call("GET", `?ownerId=${otherId}&type=upload`, admin);
     expect(all.status).toBe(200);
     expect(all.body.data.map((s: { id: string }) => s.id)).toEqual([
       created.body.id,
     ]);
     const databases = await call(
       "GET",
-      `?owner_id=${otherId}&type=postgres`,
+      `?ownerId=${otherId}&type=postgres`,
       admin
     );
     expect(databases.body.data).toEqual([]);
 
-    // An owner sees nothing else: no list without owner_id=me, nor another's.
-    for (const query of ["", "?type=upload", `?owner_id=${ownerId}`]) {
+    // An owner sees nothing else: no list without ownerId=me, nor another's.
+    for (const query of ["", "?type=upload", `?ownerId=${ownerId}`]) {
       const refused = await call("GET", query, other);
       expect(refused.status, query).toBe(403);
     }

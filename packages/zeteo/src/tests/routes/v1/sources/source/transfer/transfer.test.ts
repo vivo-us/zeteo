@@ -74,10 +74,10 @@ describe("POST /v1/sources/:sourceId/transfer", () => {
     const source = await createUploadSource(app.url, from.token, from.id, CSV);
     const tableId = source.tables[0]!.id;
     const res = await call("POST", `/${source.id}/transfer`, from.token, {
-      user_id: to.id,
+      userId: to.id,
     });
     expect(res.status, JSON.stringify(res.body)).toBe(200);
-    expect(res.body.owner_id).toBe(to.id);
+    expect(res.body.ownerId).toBe(to.id);
     const grants = await grantsOn(tableId);
     const byId = new Map(
       grants.map((g) => [g.principalId, [g.allColumns, g.ownerGrant]])
@@ -93,13 +93,13 @@ describe("POST /v1/sources/:sourceId/transfer", () => {
     expect((await postQuery(to.token, q, app.url)).status).toBe(200);
   });
 
-  it("with keep_access false, leaves the previous owner nothing", async () => {
+  it("with keepAccess false, leaves the previous owner nothing", async () => {
     const from = await user();
     const to = await user();
     const source = await createUploadSource(app.url, from.token, from.id, CSV);
     const res = await call("POST", `/${source.id}/transfer`, from.token, {
-      user_id: to.id,
-      keep_access: false,
+      userId: to.id,
+      keepAccess: false,
     });
     expect(res.status).toBe(200);
     expect(
@@ -125,7 +125,7 @@ describe("POST /v1/sources/:sourceId/transfer", () => {
       },
     });
     const res = await call("POST", `/${source.id}/transfer`, admin, {
-      user_id: to.id,
+      userId: to.id,
     });
     expect(res.status).toBe(200);
     const mine = (await grantsOn(tableId)).find((g) => g.principalId === to.id);
@@ -152,7 +152,7 @@ describe("POST /v1/sources/:sourceId/transfer", () => {
     const source = await createUploadSource(app.url, from.token, from.id, CSV);
     for (const target of [robot, randomUUID(), from.id]) {
       const res = await call("POST", `/${source.id}/transfer`, from.token, {
-        user_id: target,
+        userId: target,
       });
       expect(res.status).toBe(400);
       expect(res.body.error).toBe("invalid_transfer");
@@ -170,10 +170,10 @@ describe("POST /v1/sources/:sourceId/transfer", () => {
     const source = await createUploadSource(app.url, from.token, from.id, CSV);
     const quota = env.UPLOAD_QUOTA_BYTES;
     // Room for what the recipient has, not for one more.
-    env.UPLOAD_QUOTA_BYTES = theirs.size_bytes + 1;
+    env.UPLOAD_QUOTA_BYTES = theirs.sizeBytes + 1;
     try {
       const res = await call("POST", `/${source.id}/transfer`, admin, {
-        user_id: to.id,
+        userId: to.id,
       });
       expect(res.status).toBe(409);
       expect(res.body.error).toBe("quota_exceeded");
@@ -199,17 +199,17 @@ describe("POST /v1/sources/:sourceId/transfer", () => {
     const tableId = source.tables[0]!.id;
     const [old] = await grantsOn(tableId);
     const res = await call("POST", `/${source.id}/transfer`, from.token, {
-      user_id: to.id,
-      keep_access: false,
+      userId: to.id,
+      keepAccess: false,
     });
     expect(res.status).toBe(200);
     const entry = (await auditRows(source.id)).at(-1)!.payload;
     expect(entry.metadata).toMatchObject({
       event: "zeteo.source.transferred",
       type: "upload",
-      owner_grant: { user_id: to.id, table_ids: [tableId] },
-      grants_removed: [old!.id],
-      row_access_reset: [],
+      ownerGrant: { userId: to.id, tableIds: [tableId] },
+      grantsRemoved: [old!.id],
+      rowAccessReset: [],
     });
   });
 
@@ -234,7 +234,7 @@ describe("POST /v1/sources/:sourceId/transfer", () => {
       },
     });
     const res = await call("POST", `/${source.id}/transfer`, from.token, {
-      user_id: to.id,
+      userId: to.id,
     });
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expect(
@@ -248,7 +248,7 @@ describe("POST /v1/sources/:sourceId/transfer", () => {
     const entry = (await auditRows(source.id)).at(-1)!.payload;
     expect(entry.metadata).toMatchObject({
       event: "zeteo.source.transferred",
-      row_access_reset: [theirs.id],
+      rowAccessReset: [theirs.id],
     });
   });
 
@@ -257,12 +257,12 @@ describe("POST /v1/sources/:sourceId/transfer", () => {
     const stranger = await user();
     const source = await createUploadSource(app.url, from.token, from.id, CSV);
     const res = await call("POST", `/${source.id}/transfer`, stranger.token, {
-      user_id: stranger.id,
+      userId: stranger.id,
     });
     expect(res.status).toBe(403);
     const nobody = tokenFor({ permissions: [] });
     const refused = await call("POST", `/${source.id}/transfer`, nobody, {
-      user_id: stranger.id,
+      userId: stranger.id,
     });
     const { request_id: _a, ...one } = res.body;
     const { request_id: _b, ...two } = refused.body;
@@ -272,7 +272,7 @@ describe("POST /v1/sources/:sourceId/transfer", () => {
   it("answers 409 not_an_upload_source for a database source", async () => {
     const to = await user();
     const res = await call("POST", `/${databaseSourceId}/transfer`, admin, {
-      user_id: to.id,
+      userId: to.id,
     });
     expect(res.status).toBe(409);
     expect(res.body.error).toBe("not_an_upload_source");
@@ -300,7 +300,7 @@ describe("POST /v1/sources/:sourceId/transfer", () => {
     );
     expect(put.status, JSON.stringify(put.body)).toBe(200);
     const res = await call("POST", `/${source.id}/transfer`, from.token, {
-      user_id: to.id,
+      userId: to.id,
     });
     expect(res.status, JSON.stringify(res.body)).toBe(200);
 

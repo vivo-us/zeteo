@@ -68,15 +68,15 @@ const runMetadata = (
   >,
   end: Pick<RunRecord, "outcome" | "errorCode" | "rowCount" | "durationMs">
 ) => ({
-  source_id: run.sourceId,
-  entry_point: run.entryPoint,
+  sourceId: run.sourceId,
+  entryPoint: run.entryPoint,
   outcome: end.outcome,
-  error_code: end.errorCode,
-  row_count: end.rowCount,
-  duration_ms: end.durationMs,
-  ...(run.savedQueryId !== undefined && { saved_query_id: run.savedQueryId }),
+  errorCode: end.errorCode,
+  rowCount: end.rowCount,
+  durationMs: end.durationMs,
+  ...(run.savedQueryId !== undefined && { savedQueryId: run.savedQueryId }),
   ...(run.dashboardId !== undefined && {
-    dashboard_id: run.dashboardId,
+    dashboardId: run.dashboardId,
     cached: run.cached === true,
   }),
 });
@@ -154,10 +154,10 @@ export const recordExportStart = (run: ExportStart): Promise<string> =>
       resourceId: row.id,
       actorId: run.caller.userId,
       metadata: {
-        source_id: run.sourceId,
-        entry_point: "export",
+        sourceId: run.sourceId,
+        entryPoint: "export",
         ...(run.savedQueryId !== undefined && {
-          saved_query_id: run.savedQueryId,
+          savedQueryId: run.savedQueryId,
         }),
       },
     });
@@ -196,7 +196,7 @@ export const recordExportEnd = (
     });
     if (count === 0) {
       logger.warn(
-        { run_id: runId, source_id: run.sourceId },
+        { runId: runId, sourceId: run.sourceId },
         "an export's run was no longer running when it ended; left as it was"
       );
       return false;

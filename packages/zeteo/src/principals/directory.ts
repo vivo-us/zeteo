@@ -36,7 +36,7 @@ export interface PrincipalRef {
  * organization (null or absent: global), for a user their type.
  */
 export type TestDirectoryEntry = Principal & {
-  organization_id?: string | null;
+  organizationId?: string | null;
   user_type?: AuthServiceUser["userType"];
 };
 
@@ -549,7 +549,7 @@ const readSeam = async <T>(command: Promise<T>, refs: number): Promise<T> => {
 /** A seam entry as the directory gives it: without the seam's own fields. */
 const asPrincipal = (json: string): Principal => {
   const {
-    organization_id: _organization,
+    organizationId: _organization,
     user_type: _userType,
     ...principal
   } = JSON.parse(json) as TestDirectoryEntry;
@@ -592,8 +592,8 @@ const searchSeam = async (
         [p.name, p.email].some((v) => v?.toLowerCase().includes(needle)) &&
         (type === "user" ||
           scope === undefined ||
-          (p.organization_id ?? null) === null ||
-          p.organization_id === scope.organizationId) &&
+          (p.organizationId ?? null) === null ||
+          p.organizationId === scope.organizationId) &&
         (type === "group" || p.user_type !== "service_account")
     )
     .sort((a, b) => a.id.localeCompare(b.id))
@@ -637,8 +637,8 @@ const listSeam = async (
       (scope === undefined ||
         (p.type === "user"
           ? p.user_type !== "service_account"
-          : (p.organization_id ?? null) === null ||
-            p.organization_id === scope.organizationId))
+          : (p.organizationId ?? null) === null ||
+            p.organizationId === scope.organizationId))
   );
   const ofType = (type: PrincipalType) =>
     listed
@@ -702,7 +702,7 @@ export const groupOrganizationOf = async (
 ): Promise<string | null | undefined> => {
   if (!env.TEREO_TEST_MODE) return groupOrganizationFromTereo(id);
   const entry = await seamEntry({ type: "group", id });
-  return entry === undefined ? undefined : (entry.organization_id ?? null);
+  return entry === undefined ? undefined : (entry.organizationId ?? null);
 };
 
 /**
@@ -743,7 +743,7 @@ export const groupMemberIdsFromTereo = async (
         );
         if (truncated) {
           logger.warn(
-            { group_id: id, cap: MAX_DIRECTORY },
+            { groupId: id, cap: MAX_DIRECTORY },
             "a group has more members than are read; the rest are left out"
           );
         }

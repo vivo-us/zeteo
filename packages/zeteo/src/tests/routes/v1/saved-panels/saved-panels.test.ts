@@ -55,7 +55,7 @@ describe("/v1/saved-panels", () => {
     const res = await savedPanelsCall("POST", "", owner.token, {
       name,
       description: "Revenue",
-      saved_query_id: sq,
+      savedQueryId: sq,
       chart: BAR,
     });
     expect(res.status, JSON.stringify(res.body)).toBe(201);
@@ -65,11 +65,11 @@ describe("/v1/saved-panels", () => {
       owner: { id: owner.id },
       state: "ok",
       chart: BAR,
-      saved_query_id: sq,
-      used_by: { dashboards: 0 },
-      share_count: 0,
+      savedQueryId: sq,
+      usedBy: { dashboards: 0 },
+      shareCount: 0,
     });
-    expect(res.body).not.toHaveProperty("time_column");
+    expect(res.body).not.toHaveProperty("timeColumn");
   });
 
   it("takes a time column that exists, and refuses one that does not", async () => {
@@ -77,9 +77,9 @@ describe("/v1/saved-panels", () => {
     const sq = await savedQuery(owner.token);
     const missing = await savedPanelsCall("POST", "", owner.token, {
       name: uniqueName(),
-      saved_query_id: sq,
+      savedQueryId: sq,
       chart: BAR,
-      time_column: "no_such_column",
+      timeColumn: "no_such_column",
     });
     expect(missing.status).toBe(400);
     expect(missing.body.error).toBe("invalid_panel");
@@ -91,12 +91,12 @@ describe("/v1/saved-panels", () => {
     });
     const ok = await savedPanelsCall("POST", "", owner.token, {
       name: uniqueName(),
-      saved_query_id: timed,
+      savedQueryId: timed,
       chart: BAR,
-      time_column: "created_at",
+      timeColumn: "created_at",
     });
     expect(ok.status, JSON.stringify(ok.body)).toBe(201);
-    expect(ok.body.time_column).toBe("created_at");
+    expect(ok.body.timeColumn).toBe("created_at");
   });
 
   it("refuses a chart that does not fit the saved query, with the problems", async () => {
@@ -104,7 +104,7 @@ describe("/v1/saved-panels", () => {
     const sq = await savedQuery(owner.token);
     const res = await savedPanelsCall("POST", "", owner.token, {
       name: uniqueName(),
-      saved_query_id: sq,
+      savedQueryId: sq,
       chart: { type: "bar", version: 1, x: "nope", y: ["total"] },
     });
     expect(res.status).toBe(400);
@@ -118,7 +118,7 @@ describe("/v1/saved-panels", () => {
     const sq = await savedQuery(other.token);
     const res = await savedPanelsCall("POST", "", owner.token, {
       name: uniqueName(),
-      saved_query_id: sq,
+      savedQueryId: sq,
       chart: BAR,
     });
     expect(res.status).toBe(404);
@@ -131,7 +131,7 @@ describe("/v1/saved-panels", () => {
     await savedPanelOf(owner.token, sq, { name });
     const res = await savedPanelsCall("POST", "", owner.token, {
       name: name.toUpperCase(),
-      saved_query_id: sq,
+      savedQueryId: sq,
       chart: TABLE,
     });
     expect(res.status).toBe(409);
@@ -153,12 +153,12 @@ describe("/v1/saved-panels", () => {
     );
     expect(ids(shared)).toEqual([mine]);
     expect(shared.body.data[0]).toMatchObject({
-      shared_at: expect.any(String),
+      sharedAt: expect.any(String),
     });
-    expect(shared.body.data[0]).not.toHaveProperty("share_count");
-    expect(shared.body.data[0]).not.toHaveProperty("used_by");
+    expect(shared.body.data[0]).not.toHaveProperty("shareCount");
+    expect(shared.body.data[0]).not.toHaveProperty("usedBy");
     const own = await savedPanelsCall("GET", "", owner.token);
-    expect(own.body.data[0]).toMatchObject({ share_count: 1 });
+    expect(own.body.data[0]).toMatchObject({ shareCount: 1 });
   });
 
   it("pages and filters by name", async () => {
@@ -172,7 +172,7 @@ describe("/v1/saved-panels", () => {
     expect(ids(first)).toEqual([b]);
     const second = await savedPanelsCall(
       "GET",
-      `?limit=1&cursor=${encodeURIComponent(first.body.next_cursor)}`,
+      `?limit=1&cursor=${encodeURIComponent(first.body.nextCursor)}`,
       owner.token
     );
     expect(ids(second)).toEqual([a]);

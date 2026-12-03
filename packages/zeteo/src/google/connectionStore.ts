@@ -29,7 +29,7 @@ const SettingsSchema = z.object({
  */
 export const StoredConnectionSchema = z.object({
   sealed: z.object({}).loose(),
-  service_account_email: z.string(),
+  serviceAccountEmail: z.string(),
 });
 export type StoredConnection = z.infer<typeof StoredConnectionSchema>;
 
@@ -54,7 +54,7 @@ export const readGoogleConnectionView =
     const stored = StoredConnectionSchema.safeParse(row.sealedSettings);
     if (!stored.success) return null;
     return {
-      serviceAccountEmail: stored.data.service_account_email,
+      serviceAccountEmail: stored.data.serviceAccountEmail,
       updatedAt: row.updatedAt,
       updatedBy: row.updatedBy,
     };

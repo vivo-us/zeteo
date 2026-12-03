@@ -123,6 +123,8 @@ services:
       # database is not published, so its public password is fine here.
       UPLOADS_READER_URL: postgresql://zeteo_uploads_reader:zeteo-uploads-reader-local-only@zeteo-postgres:5432/zeteo
       ZETEO_MASTER_KEY: ${E2E_ZETEO_MASTER_KEY:?}
+      CURSOR_KEYS: e2e:${E2E_CURSOR_KEY:?}
+      CURSOR_KEY_ID: e2e
       TEREO_URL: http://tereo:4001
       TEREO_CLIENT_ID: zeteo
       TEREO_CLIENT_SECRET: ${E2E_ZETEO_CLIENT_SECRET:?}

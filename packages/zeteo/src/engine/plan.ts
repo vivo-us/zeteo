@@ -30,9 +30,9 @@ const checkReferences = (
     if (access.allows(ref.tableId, ref.columnId)) continue;
     logger.error(
       {
-        source_id: catalog.source.id,
-        table_id: ref.tableId,
-        column_id: ref.columnId,
+        sourceId: catalog.source.id,
+        tableId: ref.tableId,
+        columnId: ref.columnId,
       },
       "a query plan references a column outside the caller's grants"
     );

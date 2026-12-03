@@ -60,7 +60,7 @@ export const seedDirectory = async (principals: Principal[]) => {
   await redis.expire(TEST_DIRECTORY_KEY, 600);
 };
 
-/** Adds to the test-mode directory, keeping what is there; an entry may carry a group's `organization_id` or a user's `user_type`. */
+/** Adds to the test-mode directory, keeping what is there; an entry may carry a group's `organizationId` or a user's `user_type`. */
 export const addToDirectory = async (entries: TestDirectoryEntry[]) => {
   if (entries.length === 0) return;
   await redis.hset(

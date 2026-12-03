@@ -51,11 +51,11 @@ export interface TableSyncError {
 }
 
 export interface SyncSummary {
-  synced_at: string;
+  syncedAt: string;
   tables: {
     id: string;
     name: string;
-    row_count: number;
+    rowCount: number;
     missing: boolean;
     error: TableSyncError | null;
   }[];
@@ -101,7 +101,7 @@ const recordTableFailure = async (
   at: Date
 ) => {
   logger.warn(
-    { source_id: table.sourceId, table_id: table.id, code: error.code },
+    { sourceId: table.sourceId, tableId: table.id, code: error.code },
     "a Google Sheets table's sync failed"
   );
   await prisma.sourceTable
@@ -111,7 +111,7 @@ const recordTableFailure = async (
     })
     .catch((recordErr: unknown) => {
       logger.error(
-        { err: recordErr, source_id: table.sourceId, table_id: table.id },
+        { err: recordErr, sourceId: table.sourceId, tableId: table.id },
         "recording a failed table sync failed"
       );
     });
@@ -238,7 +238,7 @@ const syncTable = async (
       };
       planned = await planTable(
         staging,
-        { key, header_row: locator.headerRow },
+        { key, headerRow: locator.headerRow },
         "",
         table.name
       );
@@ -248,7 +248,7 @@ const syncTable = async (
     const columns = matchColumns(
       table.columns,
       planned.columns,
-      "original_name"
+      "originalName"
     );
     const loaded = await loadTables(sourceId, [planned]);
     const rowCount = loaded[0]!.rowCount;
@@ -378,7 +378,7 @@ const syncSpreadsheet = async (
       // A missing table that cannot be brought back simply stays missing.
       if (revived) {
         logger.warn(
-          { err, source_id: sourceId, table_id: table.id },
+          { err, sourceId: sourceId, tableId: table.id },
           "a missing Google Sheets table could not be brought back"
         );
         continue;
@@ -398,7 +398,7 @@ const syncSpreadsheet = async (
 const recordRun = async (sourceId: string, outcomes: Outcome[], now: Date) => {
   const failing = outcomes.flatMap((o) =>
     o.kind === "failed"
-      ? [{ table_id: o.table.id, name: o.table.name, ...o.error }]
+      ? [{ tableId: o.table.id, name: o.table.name, ...o.error }]
       : []
   );
   const live = await prisma.sourceTable.findMany({
@@ -426,7 +426,7 @@ const recordRun = async (sourceId: string, outcomes: Outcome[], now: Date) => {
       },
     })
     .catch((err: unknown) => {
-      logger.error({ err, source_id: sourceId }, "recording a sync failed");
+      logger.error({ err, sourceId: sourceId }, "recording a sync failed");
     });
 };
 
@@ -451,8 +451,8 @@ const sync = async (
   const failures = outcomes.filter((o) => o.kind === "failed");
   logger.info(
     {
-      source_id: sourceId,
-      actor_id: actorId,
+      sourceId: sourceId,
+      actorId: actorId,
       tables: outcomes.filter((o) => o.kind === "synced").length,
       revived: outcomes.filter(
         (o) => o.kind === "synced" && o.table.missingSince !== null
@@ -467,12 +467,12 @@ const sync = async (
     throw failures[0]!.err;
   }
   return {
-    synced_at: now.toISOString(),
+    syncedAt: now.toISOString(),
     tables: outcomes
       .map((o) => ({
         id: o.table.id,
         name: o.table.name,
-        row_count:
+        rowCount:
           o.kind === "synced" ? o.rowCount : Number(o.table.rowCount ?? 0),
         missing: o.kind === "missing",
         error: o.kind === "failed" ? o.error : null,
@@ -485,7 +485,7 @@ const sync = async (
  * Syncs an upload source's Google Sheets tables under its load lock (its file
  * tables are left as they are). Each spreadsheet its tables come from is read
  * once; then each live table is loaded again (columns matched to the sheet's
- * headers by `original_name`, then name, keeping their ids, grants and types;
+ * headers by `originalName`, then name, keeping their ids, grants and types;
  * new headers added, removed ones marked missing) and swapped in in its own
  * transaction that checks the owner's quota; a missing table whose tab has
  * returned is brought back (keeping its id and grants), never one its owner
@@ -541,7 +541,7 @@ export const syncNow = async (
     if (err instanceof UploadSourceBusyError) {
       await withinRedisTimeout(redis.del(key)).catch((delErr: unknown) => {
         logger.warn(
-          { err: delErr, source_id: sourceId },
+          { err: delErr, sourceId: sourceId },
           "freeing the Sync now window failed"
         );
       });

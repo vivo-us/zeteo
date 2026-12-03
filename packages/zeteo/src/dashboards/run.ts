@@ -21,7 +21,7 @@ import {
 
 /** One panel's line of a dashboard's run. Never its chart or its query. */
 export interface PanelLine {
-  panel_id: string;
+  panelId: string;
   state: PanelState;
   message?: string;
   /** Only for an `ok` panel that ran. */
@@ -29,14 +29,14 @@ export interface PanelLine {
     columns: DashboardRunResult["columns"];
     rows: unknown[][];
     truncated: boolean;
-    truncated_by?: "rows" | "bytes";
+    truncatedBy?: "rows" | "bytes";
     /** When rows were left out for the row cap: what the viewer is told. */
     notice?: string;
   };
   /** Only with `result`: a row rule of the viewer's limited the rows it read. */
-  rows_limited?: boolean;
+  rowsLimited?: boolean;
   /** When the result came from the cache. */
-  cached_at?: string;
+  cachedAt?: string;
   /** An `ok` panel whose run failed. */
   error?: { error: string; error_description: string };
 }
@@ -70,8 +70,8 @@ const resultOf = (r: DashboardRunResult): PanelLine["result"] => ({
   columns: r.columns,
   rows: r.rows,
   truncated: r.truncated,
-  ...(r.truncated_by && { truncated_by: r.truncated_by }),
-  ...(r.capped_by_dashboard && { notice: truncatedNotice(r.rows.length) }),
+  ...(r.truncatedBy && { truncatedBy: r.truncatedBy }),
+  ...(r.cappedByDashboard && { notice: truncatedNotice(r.rows.length) }),
 });
 
 /**
@@ -117,7 +117,7 @@ export const runDashboard = async (
     const decision = decisions.get(panel.id)!;
     if (decision.state !== "ok") {
       await emit({
-        panel_id: panel.id,
+        panelId: panel.id,
         state: decision.state,
         message: decision.message,
       });
@@ -137,7 +137,7 @@ export const runDashboard = async (
 
   const runGroup = async ({ decision, timeColumn, panelIds }: RunGroup) => {
     const { savedQuery } = decision;
-    let line: Omit<PanelLine, "panel_id">;
+    let line: Omit<PanelLine, "panelId">;
     try {
       const result = await runQuery({
         caller,
@@ -154,8 +154,8 @@ export const runDashboard = async (
       line = {
         state: "ok",
         result: resultOf(result),
-        rows_limited: result.rows_limited,
-        ...(result.cached_at && { cached_at: result.cached_at }),
+        rowsLimited: result.rowsLimited,
+        ...(result.cachedAt && { cachedAt: result.cachedAt }),
       };
     } catch (err) {
       if (signal.aborted) throw err;
@@ -171,7 +171,7 @@ export const runDashboard = async (
         };
       } else {
         logger.error(
-          { err, dashboard_id: dashboard.id, saved_query_id: savedQuery.id },
+          { err, dashboardId: dashboard.id, savedQueryId: savedQuery.id },
           "a dashboard panel's run failed"
         );
         line = {
@@ -183,7 +183,7 @@ export const runDashboard = async (
         };
       }
     }
-    for (const panelId of panelIds) await emit({ panel_id: panelId, ...line });
+    for (const panelId of panelIds) await emit({ panelId: panelId, ...line });
   };
 
   const queue = [...groups.values()];

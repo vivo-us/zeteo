@@ -184,18 +184,18 @@ export const mergedColumns = async (sourceId: string, memberIds: string[]) => {
 /** What saving a merged table takes (`POST …/merged-tables`, `PUT …/tables/:id/merged`). */
 export interface MergedTableInput {
   name: string;
-  label_column: string;
-  members: { table_id: string; label: string }[];
-  /** Union columns by `from_name`; those included are the merged table's, named `name`. */
-  columns: { name: string; from_name: string; include: boolean }[];
+  labelColumn: string;
+  members: { tableId: string; label: string }[];
+  /** Union columns by `fromName`; those included are the merged table's, named `name`. */
+  columns: { name: string; fromName: string; include: boolean }[];
 }
 
 /** The checks that need no database; the labels trimmed. */
 const checkInput = (input: MergedTableInput) => {
   checkTableName(input.name, "name");
-  if (!NAME.test(input.label_column)) {
+  if (!NAME.test(input.labelColumn)) {
     throw invalid(
-      "label_column",
+      "labelColumn",
       "A name is a lowercase letter, then lowercase letters, digits or _, at most 63"
     );
   }
@@ -205,10 +205,10 @@ const checkInput = (input: MergedTableInput) => {
   const ids = new Set<string>();
   const labels = new Set<string>();
   const members = input.members.map((m, i) => {
-    if (ids.has(m.table_id)) {
-      throw invalid(`members.${i}.table_id`, "A table is a member once");
+    if (ids.has(m.tableId)) {
+      throw invalid(`members.${i}.tableId`, "A table is a member once");
     }
-    ids.add(m.table_id);
+    ids.add(m.tableId);
     const label = m.label.trim();
     if (label === "" || label.includes("\0")) {
       throw invalid(`members.${i}.label`, "Give the member a label");
@@ -223,16 +223,16 @@ const checkInput = (input: MergedTableInput) => {
       throw invalid(`members.${i}.label`, "Each member needs its own label");
     }
     labels.add(label);
-    return { tableId: m.table_id, label };
+    return { tableId: m.tableId, label };
   });
   const froms = new Set<string>();
-  const names = new Set<string>([input.label_column]);
+  const names = new Set<string>([input.labelColumn]);
   const included: { name: string; fromName: string; at: number }[] = [];
   input.columns.forEach((c, i) => {
-    if (froms.has(c.from_name)) {
-      throw invalid(`columns.${i}.from_name`, "A column is given twice");
+    if (froms.has(c.fromName)) {
+      throw invalid(`columns.${i}.fromName`, "A column is given twice");
     }
-    froms.add(c.from_name);
+    froms.add(c.fromName);
     if (!c.include) return;
     if (!NAME.test(c.name)) {
       throw invalid(
@@ -244,7 +244,7 @@ const checkInput = (input: MergedTableInput) => {
       throw invalid(`columns.${i}.name`, "Another column has this name");
     }
     names.add(c.name);
-    included.push({ name: c.name, fromName: c.from_name, at: i });
+    included.push({ name: c.name, fromName: c.fromName, at: i });
   });
   if (included.length === 0) {
     throw invalid("columns", "Include at least one column");
@@ -294,7 +294,7 @@ export const saveMergedTable = async (
           tx,
           sourceId,
           members.map((m) => m.tableId),
-          (i) => `members.${i}.table_id`
+          (i) => `members.${i}.tableId`
         );
         tables.forEach((t, i) => {
           if (
@@ -302,7 +302,7 @@ export const saveMergedTable = async (
             !oldDef?.members.some((m) => m.tableId === t.id)
           ) {
             throw invalid(
-              `members.${i}.table_id`,
+              `members.${i}.tableId`,
               "Not a table of the source that can be merged"
             );
           }
@@ -322,7 +322,7 @@ export const saveMergedTable = async (
           const kept = old.get(c.fromName);
           if (!u && !kept) {
             throw invalid(
-              `columns.${c.at}.from_name`,
+              `columns.${c.at}.fromName`,
               "No member has this column"
             );
           }
@@ -374,7 +374,7 @@ export const saveMergedTable = async (
         WHERE "table_id" = ${table.id}::uuid`;
         const labelRow = oldDef ? ownById.get(oldDef.labelColumnId) : undefined;
         const labelData = {
-          name: input.label_column,
+          name: input.labelColumn,
           type: "text" as const,
           nativeType: NATIVE_TYPE.text,
           position: 1,
@@ -410,7 +410,7 @@ export const saveMergedTable = async (
           };
           const match = byFrom.get(s.fromName);
           byFrom.delete(s.fromName);
-          // A kept column keeps its `missing_since`: the view's rebuild clears
+          // A kept column keeps its `missingSince`: the view's rebuild clears
           // it when a member has the column, and leaves it when none does.
           const column = match
             ? await tx.sourceColumn.update({ where: { id: match.id }, data })
@@ -427,7 +427,7 @@ export const saveMergedTable = async (
         }
         // Columns no longer included keep their name where it is free.
         const taken = new Set([
-          input.label_column,
+          input.labelColumn,
           ...selected.map((s) => s.name),
         ]);
         let position = selected.length + 2;
@@ -472,7 +472,7 @@ export const saveMergedTable = async (
             members: members.map((m) => m.tableId),
             columns: selected.length,
             ...(!existing && {
-              owner_grant: { user_id: row.ownerId, table_ids: [table.id] },
+              ownerGrant: { userId: row.ownerId, tableIds: [table.id] },
             }),
           },
         });
@@ -516,7 +516,7 @@ export const mergedDetail = async (sourceId: string, tableId: string) => {
       {
         id: catalog.id,
         name: catalog.name,
-        from_name: fromNameOf(catalog),
+        fromName: fromNameOf(catalog),
         type: c.type,
         // The live members that have it, fitting or not.
         members: live
@@ -534,13 +534,13 @@ export const mergedDetail = async (sourceId: string, tableId: string) => {
       },
     ];
   });
-  const carried = new Set(columns.map((c) => c.from_name));
+  const carried = new Set(columns.map((c) => c.fromName));
   return {
-    label_column: own.get(def.labelColumnId)?.name ?? "",
+    labelColumn: own.get(def.labelColumnId)?.name ?? "",
     members: def.members.map((m) => {
       const t = byId.get(m.tableId);
       return {
-        table_id: m.tableId,
+        tableId: m.tableId,
         name: t?.name ?? "",
         label: m.label,
         missing: !isLiveMember(t),
@@ -551,8 +551,8 @@ export const mergedDetail = async (sourceId: string, tableId: string) => {
       .filter((u) => !carried.has(u.name))
       .map((u) => ({ name: u.name, type: u.type, members: u.inMembers })),
     warnings: (def.warnings ?? []).map((w) => ({
-      column_id: w.columnId,
-      table_id: w.tableId,
+      columnId: w.columnId,
+      tableId: w.tableId,
     })),
   };
 };

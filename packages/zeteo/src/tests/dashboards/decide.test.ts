@@ -100,8 +100,8 @@ describe("decidePanels", () => {
       title: "Mine",
       state: "ok",
       chart: CHART,
-      time_column: "created_at",
-      saved_query_id: sq.id,
+      timeColumn: "created_at",
+      savedQueryId: sq.id,
     });
   });
 
@@ -112,7 +112,7 @@ describe("decidePanels", () => {
     ]);
     const { view } = await one(dash, full.id);
     expect(view.title).toBe(sq.name);
-    expect(view).not.toHaveProperty("time_column");
+    expect(view).not.toHaveProperty("timeColumn");
   });
 
   it("is saved_query_deleted for an own panel whose saved query was deleted", async () => {
@@ -127,9 +127,9 @@ describe("decidePanels", () => {
     expect(view.message).toBe(QUERY_DELETED);
     for (const key of [
       "chart",
-      "time_column",
-      "saved_query_id",
-      "saved_panel_id",
+      "timeColumn",
+      "savedQueryId",
+      "savedPanelId",
       "problems",
     ]) {
       expect(view).not.toHaveProperty(key);
@@ -147,7 +147,7 @@ describe("decidePanels", () => {
     const { view } = await one(fresh, owner.id);
     expect(view.state).toBe("saved_panel_deleted");
     expect(view.message).toBe(PANEL_DELETED);
-    expect(view).not.toHaveProperty("saved_panel_id");
+    expect(view).not.toHaveProperty("savedPanelId");
   });
 
   it("is saved_query_deleted for a linked panel whose saved panel's saved query was deleted", async () => {
@@ -173,9 +173,9 @@ describe("decidePanels", () => {
       state: "ok",
       title: sp.name,
       chart: CHART,
-      time_column: "created_at",
-      saved_query_id: sq.id,
-      saved_panel_id: sp.id,
+      timeColumn: "created_at",
+      savedQueryId: sq.id,
+      savedPanelId: sp.id,
     });
   });
 
@@ -234,7 +234,7 @@ describe("decidePanels", () => {
     const off = await one(dash, full.id);
     expect(off.view.state).toBe("not_available");
     expect(off.view.message).toBe(NOT_AVAILABLE);
-    expect(off.view).not.toHaveProperty("saved_query_id");
+    expect(off.view).not.toHaveProperty("savedQueryId");
     await prisma.savedQuery.update({
       where: { id: sq.id },
       data: { availableForDashboards: true, availableOrganizationId: null },
@@ -250,7 +250,7 @@ describe("decidePanels", () => {
     const { view } = await one(dash, narrow.id);
     expect(view.state).toBe("not_accessible");
     expect(view.message).toBe(NO_ACCESS);
-    for (const key of ["chart", "time_column", "saved_query_id", "problems"]) {
+    for (const key of ["chart", "timeColumn", "savedQueryId", "problems"]) {
       expect(view).not.toHaveProperty(key);
     }
   });
@@ -304,7 +304,7 @@ describe("decidePanels", () => {
     const mine = await one(broken, owner.id);
     expect(mine.view.state).toBe("needs_update");
     expect(mine.view.problems).toEqual([
-      { setting: "time_column", problem: "missing_column" },
+      { setting: "timeColumn", problem: "missing_column" },
     ]);
     const theirs = await one(broken, full.id);
     expect(theirs.view.state).toBe("not_accessible");

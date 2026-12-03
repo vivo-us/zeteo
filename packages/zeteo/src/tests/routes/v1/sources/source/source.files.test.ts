@@ -94,11 +94,11 @@ describe("/v1/sources/:sourceId (upload)", () => {
     expect(res.body).toMatchObject({
       id: seededId,
       type: "upload",
-      owner_id: ownerId,
+      ownerId: ownerId,
       settings: null,
-      size_bytes: 0,
-      size_measured_at: null,
-      share_count: 0,
+      sizeBytes: 0,
+      sizeMeasuredAt: null,
+      shareCount: 0,
     });
     expect(res.body).not.toHaveProperty("sealed_settings");
     expect(res.body).not.toHaveProperty("sealedSettings");
@@ -106,14 +106,14 @@ describe("/v1/sources/:sourceId (upload)", () => {
 
   it("GET reports an upload's last load as its last refresh, null before any", async () => {
     const empty = await call("GET", `/${seededId}`, owner);
-    expect(empty.body.last_refreshed_at).toBeNull();
+    expect(empty.body.lastRefreshedAt).toBeNull();
     const created = await make();
     const res = await call("GET", `/${created.id}`, owner);
     const tables = await call("GET", `/${created.id}/tables`, owner);
-    const loads = (tables.body.data as { last_loaded_at: string }[]).map(
-      (t) => t.last_loaded_at
+    const loads = (tables.body.data as { lastLoadedAt: string }[]).map(
+      (t) => t.lastLoadedAt
     );
-    expect(res.body.last_refreshed_at).toBe(loads.sort().at(-1));
+    expect(res.body.lastRefreshedAt).toBe(loads.sort().at(-1));
   });
 
   it("GET shows the source to its owner and to an admin alike", async () => {
@@ -194,7 +194,7 @@ describe("/v1/sources/:sourceId (upload)", () => {
     const staged = await stageFile(ownerId, CSV);
     const created = await call("POST", "", owner, {
       type: "upload",
-      staging_id: staged.stagingId,
+      stagingId: staged.stagingId,
       name: "Described",
       description: "Orders exported from the shop",
       tables: [{ key: "csv", name: "data" }],
@@ -215,17 +215,17 @@ describe("/v1/sources/:sourceId (upload)", () => {
     });
     const byAdmin = await call("PATCH", `/${created.body.id}`, admin, {
       description: "",
-      row_cap: 5,
+      rowCap: 5,
     });
     expect(byAdmin.status).toBe(200);
-    expect(byAdmin.body).toMatchObject({ description: "", row_cap: 5 });
+    expect(byAdmin.body).toMatchObject({ description: "", rowCap: 5 });
 
     const updates = (await auditRows(created.body.id)).filter(
       (r) => r.payload.metadata.event === "zeteo.source.updated"
     );
     expect(updates.map((r) => r.payload.metadata.changed)).toEqual([
       ["name", "description"],
-      ["description", "row_cap"],
+      ["description", "rowCap"],
     ]);
 
     const without = await make();
@@ -234,19 +234,19 @@ describe("/v1/sources/:sourceId (upload)", () => {
 
   it("PATCH refuses the owner its limits, which are an admin's", async () => {
     const source = await make();
-    const res = await call("PATCH", `/${source.id}`, owner, { row_cap: 5 });
+    const res = await call("PATCH", `/${source.id}`, owner, { rowCap: 5 });
     expect(res.status).toBe(403);
     const both = await call("PATCH", `/${source.id}`, owner, {
       name: "Capped",
-      row_cap: 5,
+      rowCap: 5,
     });
     expect(both.status).toBe(403);
     const byAdmin = await call("PATCH", `/${source.id}`, admin, {
       name: "Capped",
-      row_cap: 5,
+      rowCap: 5,
     });
     expect(byAdmin.status).toBe(200);
-    expect(byAdmin.body).toMatchObject({ name: "Capped", row_cap: 5 });
+    expect(byAdmin.body).toMatchObject({ name: "Capped", rowCap: 5 });
   });
 
   it("DELETE archives it, drops its schema, and marks its tables missing", async () => {
@@ -288,14 +288,14 @@ describe("/v1/sources/:sourceId (upload)", () => {
 
     const view = await call("GET", `/${source.id}`, owner);
     expect(view.status).toBe(200);
-    expect(view.body.archived_at).toEqual(expect.any(String));
-    expect(view.body.size_bytes).toBe(0);
+    expect(view.body.archivedAt).toEqual(expect.any(String));
+    expect(view.body.sizeBytes).toBe(0);
     expect((await uploadTablesOf(source.id))[0]!.missing).toBe(true);
     const again = await call("DELETE", `/${source.id}`, owner);
     expect(again.status).toBe(409);
     expect(again.body.error).toBe("source_archived");
     // An archived one is not listed.
-    const list = await call("GET", "?owner_id=me", owner);
+    const list = await call("GET", "?ownerId=me", owner);
     expect(list.body.data.map((s: { id: string }) => s.id)).not.toContain(
       source.id
     );

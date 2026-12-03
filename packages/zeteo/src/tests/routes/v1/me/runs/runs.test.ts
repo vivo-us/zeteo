@@ -56,10 +56,10 @@ describe("GET /v1/me/runs", () => {
     const res = await myRuns(owner.token);
     expect(res.status).toBe(200);
     const runs = res.body.data as Array<Record<string, unknown>>;
-    expect(runs.map((r) => r.id)).toEqual([mine.body.run_id]);
+    expect(runs.map((r) => r.id)).toEqual([mine.body.runId]);
     expect(runs[0]!.query).toEqual(query);
     expect(runs[0]).not.toHaveProperty("saved_query");
-    expect(res.body.next_cursor).toBeNull();
+    expect(res.body.nextCursor).toBeNull();
     expect((await myRuns(owner.token, "?outcome=failed")).body.data).toEqual(
       []
     );
@@ -105,18 +105,16 @@ describe("GET /v1/me/runs", () => {
     );
     expect(ran.status).toBe(200);
 
-    const res = await myRuns(owner.token, `?saved_query_id=${savedId}`);
+    const res = await myRuns(owner.token, `?savedQueryId=${savedId}`);
     expect(res.status).toBe(200);
     expect(res.body.data.map((r: { id: string }) => r.id)).toEqual([
-      ran.body.run_id,
+      ran.body.runId,
     ]);
     // Another user's runs of it stay theirs.
     expect(
-      (await myRuns(other.token, `?saved_query_id=${savedId}`)).body.data
+      (await myRuns(other.token, `?savedQueryId=${savedId}`)).body.data
     ).toEqual([]);
-    expect((await myRuns(owner.token, "?saved_query_id=nope")).status).toBe(
-      400
-    );
+    expect((await myRuns(owner.token, "?savedQueryId=nope")).status).toBe(400);
   });
 
   it("pages with a cursor", async () => {
@@ -124,10 +122,10 @@ describe("GET /v1/me/runs", () => {
     for (let i = 0; i < 2; i++) await postQuery(other.token, query);
     const first = await myRuns(other.token, "?limit=2");
     expect(first.body.data).toHaveLength(2);
-    expect(first.body.next_cursor).not.toBeNull();
+    expect(first.body.nextCursor).not.toBeNull();
     const next = await myRuns(
       other.token,
-      `?limit=2&cursor=${encodeURIComponent(first.body.next_cursor)}`
+      `?limit=2&cursor=${encodeURIComponent(first.body.nextCursor)}`
     );
     expect(next.body.data).toHaveLength(1);
   });

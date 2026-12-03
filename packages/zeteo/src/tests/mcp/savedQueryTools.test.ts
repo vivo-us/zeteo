@@ -69,10 +69,10 @@ describe("MCP saved query tools", () => {
 
     const listed = await callTool(session.client, "list_saved_queries");
     expect(listed.isError).toBe(false);
-    expect(
-      listed.json.saved_queries.map((s: { id: string }) => s.id)
-    ).toContain(created.json.id);
-    for (const view of listed.json.saved_queries) {
+    expect(listed.json.savedQueries.map((s: { id: string }) => s.id)).toContain(
+      created.json.id
+    );
+    for (const view of listed.json.savedQueries) {
       expect(view.owner).not.toHaveProperty("id");
     }
 
@@ -109,12 +109,12 @@ describe("MCP saved query tools", () => {
     expect(gone.json.error).toBe("not_found");
   });
 
-  it("run_saved_query returns rows and stamps you_last_ran_at", async () => {
+  it("run_saved_query returns rows and stamps youLastRanAt", async () => {
     const created = await callTool(session.client, "create_saved_query", {
       name: uniqueName("run"),
       query: ordersQuery(source),
     });
-    expect(created.json.you_last_ran_at).toBeNull();
+    expect(created.json.youLastRanAt).toBeNull();
     const run = await callTool(session.client, "run_saved_query", {
       id: created.json.id,
       limit: 2,
@@ -125,11 +125,11 @@ describe("MCP saved query tools", () => {
       "status",
     ]);
     expect(run.json.rows).toHaveLength(2);
-    expect(run.json.run_id).toEqual(expect.any(String));
+    expect(run.json.runId).toEqual(expect.any(String));
     const got = await callTool(session.client, "get_saved_query", {
       id: created.json.id,
     });
-    expect(got.json.you_last_ran_at).toEqual(expect.any(String));
+    expect(got.json.youLastRanAt).toEqual(expect.any(String));
   });
 
   it("run_saved_query refuses an offset past the language's bound as invalid arguments, recording nothing", async () => {
@@ -184,7 +184,7 @@ describe("MCP saved query tools", () => {
     const listed = await callTool(session.client, "list_saved_queries", {
       scope: "shared",
     });
-    expect(listed.json).toEqual({ saved_queries: [], truncated: false });
+    expect(listed.json).toEqual({ savedQueries: [], truncated: false });
   });
 
   it("refuses a token without zeteo.data.read like the other tools, and annotates the tools", async () => {

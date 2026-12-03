@@ -25,12 +25,12 @@ describe("/v1/principal-limits", () => {
   /** Limits for a fresh user unless overridden. */
   const create = (overrides: Record<string, unknown> = {}) => {
     const body = {
-      principal_type: "user",
-      principal_id: randomUUID(),
-      query_concurrency: 3,
+      principalType: "user",
+      principalId: randomUUID(),
+      queryConcurrency: 3,
       ...overrides,
     };
-    principals.push(body.principal_id as string);
+    principals.push(body.principalId as string);
     return call("POST", "", grantsWriteToken(), body);
   };
 
@@ -48,50 +48,50 @@ describe("/v1/principal-limits", () => {
     it("creates limits and answers 201 with the view", async () => {
       const principalId = randomUUID();
       const res = await create({
-        principal_id: principalId,
-        query_concurrency: 7,
-        export_concurrency: 2,
+        principalId: principalId,
+        queryConcurrency: 7,
+        exportConcurrency: 2,
       });
       expect(res.status).toBe(201);
       expect(res.body).toEqual({
         id: expect.any(String),
-        principal_type: "user",
-        principal_id: principalId,
-        principal_status: "active",
-        query_concurrency: 7,
-        export_concurrency: 2,
-        created_by: expect.any(String),
+        principalType: "user",
+        principalId: principalId,
+        principalStatus: "active",
+        queryConcurrency: 7,
+        exportConcurrency: 2,
+        createdBy: expect.any(String),
         created_at: expect.any(String),
-        updated_at: expect.any(String),
+        updatedAt: expect.any(String),
       });
     });
 
     it("takes either limit alone, the other shown as null", async () => {
-      const queries = await create({ principal_type: "group" });
+      const queries = await create({ principalType: "group" });
       expect(queries.status).toBe(201);
       expect(queries.body).toMatchObject({
-        principal_type: "group",
-        query_concurrency: 3,
-        export_concurrency: null,
+        principalType: "group",
+        queryConcurrency: 3,
+        exportConcurrency: null,
       });
       const exports = await create({
-        query_concurrency: undefined,
-        export_concurrency: 10,
+        queryConcurrency: undefined,
+        exportConcurrency: 10,
       });
       expect(exports.status).toBe(201);
       expect(exports.body).toMatchObject({
-        query_concurrency: null,
-        export_concurrency: 10,
+        queryConcurrency: null,
+        exportConcurrency: 10,
       });
     });
 
     it("answers 400 invalid_request when neither limit is given or one is out of range", async () => {
       for (const limits of [
-        { query_concurrency: undefined },
-        { query_concurrency: 0 },
-        { query_concurrency: 101 },
-        { export_concurrency: 11 },
-        { query_concurrency: 2.5 },
+        { queryConcurrency: undefined },
+        { queryConcurrency: 0 },
+        { queryConcurrency: 101 },
+        { exportConcurrency: 11 },
+        { queryConcurrency: 2.5 },
       ]) {
         const res = await create(limits);
         expect(res.status, JSON.stringify(limits)).toBe(400);
@@ -101,14 +101,14 @@ describe("/v1/principal-limits", () => {
 
     it("answers 409 conflict when the principal already has limits", async () => {
       const principalId = randomUUID();
-      expect((await create({ principal_id: principalId })).status).toBe(201);
-      const again = await create({ principal_id: principalId });
+      expect((await create({ principalId: principalId })).status).toBe(201);
+      const again = await create({ principalId: principalId });
       expect(again.status).toBe(409);
       expect(again.body.error).toBe("conflict");
       // The same id as a group is another principal.
       const asGroup = await create({
-        principal_id: principalId,
-        principal_type: "group",
+        principalId: principalId,
+        principalType: "group",
       });
       expect(asGroup.status).toBe(201);
     });
@@ -140,11 +140,11 @@ describe("/v1/principal-limits", () => {
 
     it("reports a user Tereo no longer knows as orphaned", async () => {
       const principalId = randomUUID();
-      const made = await create({ principal_id: principalId });
+      const made = await create({ principalId: principalId });
       await markOrphaned(principalId);
       try {
         const res = await call("GET", `/${made.body.id}`, grantsReadToken());
-        expect(res.body.principal_status).toBe("orphaned");
+        expect(res.body.principalStatus).toBe("orphaned");
       } finally {
         await clearOrphaned(principalId);
       }
@@ -154,50 +154,50 @@ describe("/v1/principal-limits", () => {
   describe("PATCH /:id", () => {
     it("changes either limit, keeps the other, and clears one with null", async () => {
       const made = await create({
-        query_concurrency: 3,
-        export_concurrency: 1,
+        queryConcurrency: 3,
+        exportConcurrency: 1,
       });
       const path = `/${made.body.id}`;
       const raised = await call("PATCH", path, grantsWriteToken(), {
-        export_concurrency: 4,
+        exportConcurrency: 4,
       });
       expect(raised.status).toBe(200);
       expect(raised.body).toMatchObject({
         id: made.body.id,
-        query_concurrency: 3,
-        export_concurrency: 4,
+        queryConcurrency: 3,
+        exportConcurrency: 4,
       });
       const cleared = await call("PATCH", path, grantsWriteToken(), {
-        query_concurrency: null,
+        queryConcurrency: null,
       });
       expect(cleared.status).toBe(200);
       expect(cleared.body).toMatchObject({
-        query_concurrency: null,
-        export_concurrency: 4,
+        queryConcurrency: null,
+        exportConcurrency: 4,
       });
     });
 
     it("answers 400 for a change that would clear both limits, and keeps the row", async () => {
-      const made = await create({ query_concurrency: 3 });
+      const made = await create({ queryConcurrency: 3 });
       const path = `/${made.body.id}`;
       for (const body of [
-        { query_concurrency: null },
-        { query_concurrency: null, export_concurrency: null },
+        { queryConcurrency: null },
+        { queryConcurrency: null, exportConcurrency: null },
       ]) {
         const res = await call("PATCH", path, grantsWriteToken(), body);
         expect(res.status, JSON.stringify(body)).toBe(400);
         expect(res.body.error).toBe("invalid_request");
       }
       const kept = await call("GET", path, grantsReadToken());
-      expect(kept.body.query_concurrency).toBe(3);
+      expect(kept.body.queryConcurrency).toBe(3);
     });
 
     it("answers 400 for an empty or out-of-range change", async () => {
       const made = await create();
       for (const body of [
         {},
-        { export_concurrency: 0 },
-        { principal_id: randomUUID() },
+        { exportConcurrency: 0 },
+        { principalId: randomUUID() },
       ]) {
         const res = await call(
           "PATCH",
@@ -210,7 +210,7 @@ describe("/v1/principal-limits", () => {
     });
 
     it("answers 404 for unknown limits, 403 to a read-only caller", async () => {
-      const body = { query_concurrency: 2 };
+      const body = { queryConcurrency: 2 };
       expect(
         (await call("PATCH", `/${randomUUID()}`, grantsWriteToken(), body))
           .status
@@ -250,8 +250,8 @@ describe("/v1/principal-limits", () => {
     beforeAll(async () => {
       // One id as a user and as a group, then another user.
       for (const body of [
-        { principal_id: principalId },
-        { principal_id: principalId, principal_type: "group" },
+        { principalId: principalId },
+        { principalId: principalId, principalType: "group" },
         {},
       ]) {
         const res = await create(body);
@@ -265,36 +265,34 @@ describe("/v1/principal-limits", () => {
       body.data.map((l) => l.id);
 
     it("filters by principal id and type", async () => {
-      const byId = await list(`principal_id=${principalId}`);
+      const byId = await list(`principalId=${principalId}`);
       expect(byId.status).toBe(200);
       expect(idsOf(byId.body)).toEqual(ids.slice(0, 2));
-      expect(byId.body.next_cursor).toBeNull();
+      expect(byId.body.nextCursor).toBeNull();
       const asGroup = await list(
-        `principal_type=group&principal_id=${principalId}`
+        `principalType=group&principalId=${principalId}`
       );
       expect(idsOf(asGroup.body)).toEqual([ids[1]]);
     });
 
     it("pages in creation order with a cursor", async () => {
-      const first = await list(`principal_id=${principalId}&limit=1`);
+      const first = await list(`principalId=${principalId}&limit=1`);
       expect(idsOf(first.body)).toEqual([ids[0]]);
-      expect(first.body.next_cursor).toEqual(expect.any(String));
+      expect(first.body.nextCursor).toEqual(expect.any(String));
       const second = await list(
-        `principal_id=${principalId}&limit=1&cursor=${first.body.next_cursor}`
+        `principalId=${principalId}&limit=1&cursor=${first.body.nextCursor}`
       );
       expect(idsOf(second.body)).toEqual([ids[1]]);
-      expect(second.body.next_cursor).toBeNull();
+      expect(second.body.nextCursor).toBeNull();
     });
 
     it("marks an orphaned principal's limits", async () => {
       await markOrphaned(principalId);
       try {
-        const res = await list(
-          `principal_type=user&principal_id=${principalId}`
-        );
+        const res = await list(`principalType=user&principalId=${principalId}`);
         expect(
           res.body.data.map(
-            (l: { principal_status: string }) => l.principal_status
+            (l: { principalStatus: string }) => l.principalStatus
           )
         ).toEqual(["orphaned"]);
       } finally {
@@ -304,8 +302,8 @@ describe("/v1/principal-limits", () => {
 
     it("answers 400 for a bad filter, limit or cursor, 403 without permission", async () => {
       for (const query of [
-        "principal_type=robot",
-        "principal_id=nope",
+        "principalType=robot",
+        "principalId=nope",
         "limit=0",
         "limit=101",
         "cursor=!!",

@@ -163,7 +163,7 @@ describeEachEngine("runQuery: metric queries", (engine) => {
     await initializeTereo();
     source = await seedQuerySource(
       engine,
-      { export_enabled: true, export_row_cap: 1000 },
+      { exportEnabled: true, exportRowCap: 1000 },
       "metrics"
     );
     for (const table of ["orders", "order_lines"]) {
@@ -503,10 +503,10 @@ describeEachEngine("runQuery: metric queries", (engine) => {
         `${BASE_URL}/v1/calendar`,
         calendarWriteToken(),
         {
-          working_days: [1, 2, 3, 4, 5],
+          workingDays: [1, 2, 3, 4, 5],
           holidays: [],
-          fiscal_year_start_month: 1,
-          time_zone: "Asia/Tokyo",
+          fiscalYearStartMonth: 1,
+          timeZone: "Asia/Tokyo",
         }
       );
       expect(res.status).toBe(200);

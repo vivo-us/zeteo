@@ -55,8 +55,8 @@ describe("/v1/dashboards", () => {
     const res = await createDashboard(owner.token, {
       name: uniqueName("dash"),
       description: "Sales",
-      time_range: "last_7_days",
-      refresh_seconds: 60,
+      timeRange: "last_7_days",
+      refreshSeconds: 60,
       theme: "dark",
       panels: [
         ownPanel(sq),
@@ -68,8 +68,8 @@ describe("/v1/dashboards", () => {
     expect(res.body).toMatchObject({
       description: "Sales",
       owner: { id: owner.id },
-      time_range: "last_7_days",
-      refresh_seconds: 60,
+      timeRange: "last_7_days",
+      refreshSeconds: 60,
       theme: "dark",
     });
     const cells = res.body.panels.map(
@@ -96,7 +96,7 @@ describe("/v1/dashboards", () => {
       ["ok", "table"],
     ]);
     expect(res.body.panels[1].title).toBe("Second");
-    expect(res.body.panels[0]).toMatchObject({ saved_query_id: sq });
+    expect(res.body.panels[0]).toMatchObject({ savedQueryId: sq });
   });
 
   it("defaults the fields of a dashboard with no panels", async () => {
@@ -105,8 +105,8 @@ describe("/v1/dashboards", () => {
     expect(res.status).toBe(201);
     expect(res.body).toMatchObject({
       description: "",
-      time_range: null,
-      refresh_seconds: null,
+      timeRange: null,
+      refreshSeconds: null,
       theme: "auto",
       panels: [],
     });
@@ -130,11 +130,11 @@ describe("/v1/dashboards", () => {
     const page = await dashboardsCall("GET", "?scope=shared", recipient.token);
     expect(page.body.data[0]).toMatchObject({
       id: mine,
-      shared_at: expect.any(String),
+      sharedAt: expect.any(String),
     });
-    expect(page.body.data[0]).not.toHaveProperty("share_count");
+    expect(page.body.data[0]).not.toHaveProperty("shareCount");
     const own = await dashboardsCall("GET", "", owner.token);
-    expect(own.body.data[0]).toMatchObject({ share_count: 1 });
+    expect(own.body.data[0]).toMatchObject({ shareCount: 1 });
   });
 
   it("pages and filters by name", async () => {
@@ -143,10 +143,10 @@ describe("/v1/dashboards", () => {
     const b = await dashboardOf(owner.token, { name: uniqueName("beta") });
     const first = await dashboardsCall("GET", "?limit=1", owner.token);
     expect(first.body.data.map((d: { id: string }) => d.id)).toEqual([b]);
-    expect(first.body.next_cursor).toEqual(expect.any(String));
+    expect(first.body.nextCursor).toEqual(expect.any(String));
     const second = await dashboardsCall(
       "GET",
-      `?limit=1&cursor=${encodeURIComponent(first.body.next_cursor)}`,
+      `?limit=1&cursor=${encodeURIComponent(first.body.nextCursor)}`,
       owner.token
     );
     expect(second.body.data.map((d: { id: string }) => d.id)).toEqual([a]);
@@ -181,13 +181,13 @@ describe("/v1/dashboards", () => {
     const owner = await user();
     const low = await createDashboard(owner.token, {
       name: uniqueName(),
-      refresh_seconds: 30,
+      refreshSeconds: 30,
     });
     expect(low.status).toBe(400);
     expect(low.body.error).toBe("invalid_request");
     const none = await createDashboard(owner.token, {
       name: uniqueName(),
-      refresh_seconds: null,
+      refreshSeconds: null,
     });
     expect(none.status).toBe(201);
   });

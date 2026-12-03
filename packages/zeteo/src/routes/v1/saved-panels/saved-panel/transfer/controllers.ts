@@ -13,8 +13,8 @@ export const transferSavedPanel = async (req: Request, res: Response) => {
   const body = validateBody(TransferSavedPanelSchema, req);
   res.status(200).json(
     await transfer(callerOf(req), savedPanelId, {
-      userId: body.user_id,
-      keepAccess: body.keep_access,
+      userId: body.userId,
+      keepAccess: body.keepAccess,
     })
   );
 };

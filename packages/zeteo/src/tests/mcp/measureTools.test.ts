@@ -72,7 +72,7 @@ describe("MCP measure and metric tools", () => {
       formula: { sum: "total" },
       where: { status: { eq: "paid" } },
       fixed: false,
-      date_column: null,
+      dateColumn: null,
     });
     expect(created.json).not.toHaveProperty("id");
 
@@ -86,11 +86,11 @@ describe("MCP measure and metric tools", () => {
 
     const listed = await call("list_measures", {});
     expect(listed.isError, listed.text).toBe(false);
-    expect(listed.json.can_edit).toBe(true);
+    expect(listed.json.canEdit).toBe(true);
     expect(listed.json.measures).toContainEqual(
       expect.objectContaining({
         name: "paid_total",
-        used_by: { saved_queries: 0, panels: 0 },
+        usedBy: { savedQueries: 0, panels: 0 },
       })
     );
 
@@ -98,13 +98,13 @@ describe("MCP measure and metric tools", () => {
       measure: "paid_total",
       name: "order_total",
       where: null,
-      date_column: "created_at",
+      dateColumn: "created_at",
     });
     expect(changed.isError, changed.text).toBe(false);
     expect(changed.json).toMatchObject({
       name: "order_total",
       where: null,
-      date_column: "created_at",
+      dateColumn: "created_at",
     });
 
     const deleted = await call("delete_measure", { measure: "order_total" });
@@ -122,14 +122,14 @@ describe("MCP measure and metric tools", () => {
         description: "Order totals",
         table: "orders",
         formula: { sum: "total" },
-        date_column: "created_at",
+        dateColumn: "created_at",
       },
       {
         name: "spend",
         description: "Ad spend",
         table: "ad_spend",
         formula: { sum: "cost" },
-        date_column: "day",
+        dateColumn: "day",
       },
     ]) {
       const res = await call("create_measure", measure);
@@ -153,7 +153,7 @@ describe("MCP measure and metric tools", () => {
     expect(created.json).not.toHaveProperty("id");
 
     const listed = await call("list_metrics", {});
-    expect(listed.json.can_edit).toBe(true);
+    expect(listed.json.canEdit).toBe(true);
     expect(listed.json.metrics.map((m: { name: string }) => m.name)).toEqual([
       "roas",
     ]);

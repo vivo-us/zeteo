@@ -29,10 +29,10 @@ describe("PUT /v1/calendar validation", () => {
   }));
 
   it.each([
-    ["empty working_days", { working_days: [] }],
-    ["a weekday of 0", { working_days: [0, 1] }],
-    ["a weekday of 8", { working_days: [1, 8] }],
-    ["a repeated weekday", { working_days: [1, 1] }],
+    ["empty workingDays", { workingDays: [] }],
+    ["a weekday of 0", { workingDays: [0, 1] }],
+    ["a weekday of 8", { workingDays: [1, 8] }],
+    ["a repeated weekday", { workingDays: [1, 1] }],
     [
       "duplicate holiday dates",
       {
@@ -46,11 +46,11 @@ describe("PUT /v1/calendar validation", () => {
     ["an invalid date", { holidays: [{ date: "2026-02-30", name: "A" }] }],
     ["a malformed date", { holidays: [{ date: "25/12/2026", name: "A" }] }],
     ["an empty holiday name", { holidays: [{ date: "2026-12-25", name: "" }] }],
-    ["month 0", { fiscal_year_start_month: 0 }],
-    ["month 13", { fiscal_year_start_month: 13 }],
-    ["an unknown time zone", { time_zone: "Mars/Olympus" }],
-    ["a garbage time zone", { time_zone: "not a zone!" }],
-    ["an offset for a time zone", { time_zone: "+05:00" }],
+    ["month 0", { fiscalYearStartMonth: 0 }],
+    ["month 13", { fiscalYearStartMonth: 13 }],
+    ["an unknown time zone", { timeZone: "Mars/Olympus" }],
+    ["a garbage time zone", { timeZone: "not a zone!" }],
+    ["an offset for a time zone", { timeZone: "+05:00" }],
     // Names Postgres may read as fixed-offset abbreviations, with no summer time.
     ...[
       "CET",
@@ -64,7 +64,7 @@ describe("PUT /v1/calendar validation", () => {
       "PST8PDT",
     ].map((zone): [string, Record<string, unknown>] => [
       `the zone name ${zone}, which has no "/"`,
-      { time_zone: zone },
+      { timeZone: zone },
     ]),
     ["an unknown field", { extra: true }],
   ])("refuses %s with invalid_request and issues", async (_name, change) => {
@@ -78,15 +78,15 @@ describe("PUT /v1/calendar validation", () => {
   it.each(["Asia/Kolkata", "Europe/Kyiv", "Etc/UTC", "Etc/GMT+5"])(
     "accepts the current IANA name %s and keeps it as given",
     async (zone) => {
-      const res = await put(validCalendar({ time_zone: zone }));
+      const res = await put(validCalendar({ timeZone: zone }));
       expect(res.status).toBe(200);
-      expect(res.body.time_zone).toBe(zone);
+      expect(res.body.timeZone).toBe(zone);
     }
   );
 
   it("accepts UTC and 5,000 holidays", async () => {
     const res = await put(
-      validCalendar({ time_zone: "UTC", holidays: many.slice(0, 5000) })
+      validCalendar({ timeZone: "UTC", holidays: many.slice(0, 5000) })
     );
     expect(res.status).toBe(200);
   });

@@ -1,4 +1,5 @@
 import type { Source } from "../../../prisma/generated/client/index.js";
+import type { ListWindow } from "../cursor.js";
 import { prisma } from "./prisma.js";
 import env from "../../env.js";
 
@@ -8,31 +9,20 @@ export const findById = (id: string): Promise<Source | null> =>
 export const findBySlug = (slug: string): Promise<Source | null> =>
   prisma.source.findUnique({ where: { slug } });
 
-/** One page in creation order (`created_at`, then `id`), starting after `after`; `hasMore` says whether another page follows. */
-export const listPage = async (options: {
-  includeArchived: boolean;
-  limit: number;
-  after?: { createdAt: Date; id: string };
-  type?: Source["type"];
-  ownerId?: string;
-}): Promise<{ rows: Source[]; hasMore: boolean }> => {
-  const { includeArchived, limit, after, type, ownerId } = options;
-  const rows = await prisma.source.findMany({
-    where: {
-      ...(includeArchived ? {} : { archivedAt: null }),
-      ...(type !== undefined && { type }),
-      ...(ownerId !== undefined && { ownerId }),
-      ...(after && {
-        OR: [
-          { createdAt: { gt: after.createdAt } },
-          { createdAt: after.createdAt, id: { gt: after.id } },
-        ],
-      }),
-    },
-    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-    take: limit + 1,
-  });
-  return { rows: rows.slice(0, limit), hasMore: rows.length > limit };
+/** The sources a list window reads (one past the page), and the count of those the filters match. */
+export const listPage = async (
+  window: ListWindow,
+  count = false
+): Promise<{ rows: Source[]; total?: number }> => {
+  const [rows, total] = await Promise.all([
+    prisma.source.findMany({
+      where: window.where,
+      orderBy: window.orderBy,
+      take: window.take,
+    }),
+    count ? prisma.source.count({ where: window.countWhere }) : undefined,
+  ]);
+  return { rows, total };
 };
 
 /**

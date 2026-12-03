@@ -63,13 +63,13 @@ describe("/v1/sources/:sourceId/measure-editors", () => {
         id: userId,
         name: "Ada Editor",
         email: "ada@example.com",
-        added_at: expect.any(String),
+        addedAt: expect.any(String),
       },
       {
         type: "group",
         id: groupId,
         name: "Analysts",
-        added_at: expect.any(String),
+        addedAt: expect.any(String),
       },
     ]);
 

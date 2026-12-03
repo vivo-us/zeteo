@@ -43,7 +43,7 @@ const checkTarget = async (caller: Caller, id: string): Promise<void> => {
 
 /**
  * `POST /v1/uploads/links`: stages every tab of a Google spreadsheet named
- * by `url` (a link or an id), for a new source or, with `source_id`, to add
+ * by `url` (a link or an id), for a new source or, with `sourceId`, to add
  * tables to that upload source. A spreadsheet another source claims is 409
  * `sheet_in_use` (the source's own claim is fine). Counts against
  * `UPLOAD_MAX_STAGINGS` and the caller's upload slots like a file.
@@ -54,7 +54,7 @@ export const postLink = async (req: Request, res: Response) => {
   await checkStagingRoom(caller.userId);
   const release = await acquireUploadSlot(caller.userId);
   try {
-    const sourceId = "source_id" in body ? body.source_id : undefined;
+    const sourceId = "sourceId" in body ? body.sourceId : undefined;
     if (sourceId !== undefined) await checkTarget(caller, sourceId);
     const spreadsheetId = parseSheetLink(body.url);
     await assertSheetUnclaimed(spreadsheetId, sourceId);
@@ -78,8 +78,8 @@ export const postLink = async (req: Request, res: Response) => {
       }
     })();
     res.status(201).json({
-      staging_id: result.staged.stagingId,
-      expires_at: result.staged.expiresAt.toISOString(),
+      stagingId: result.staged.stagingId,
+      expiresAt: result.staged.expiresAt.toISOString(),
       tables:
         sourceId === undefined
           ? result.staged.tables

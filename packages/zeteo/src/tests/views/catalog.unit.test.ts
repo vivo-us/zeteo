@@ -17,10 +17,10 @@ describe("originView", () => {
       })
     ).toEqual({
       kind: "google-sheets",
-      spreadsheet_id: "abc",
-      spreadsheet_title: "Budget",
+      spreadsheetId: "abc",
+      spreadsheetTitle: "Budget",
       url: "https://docs.google.com/spreadsheets/d/abc/edit#gid=7",
-      tab_id: 7,
+      tabId: 7,
     });
   });
 
@@ -36,7 +36,7 @@ describe("originView", () => {
           tabTitle: "FBA Inventory Master",
         },
       })
-    ).toMatchObject({ tab_id: 7, tab_title: "FBA Inventory Master" });
+    ).toMatchObject({ tabId: 7, tabTitle: "FBA Inventory Master" });
   });
 
   it("gives a file's origin as it is and a merged one as its member count", () => {
@@ -61,10 +61,10 @@ describe("originView", () => {
     expect(originView({ origin: null })).toBeNull();
   });
 
-  it("gives a file's worksheet as tab_title, only when it is known", () => {
+  it("gives a file's worksheet as tabTitle, only when it is known", () => {
     expect(
       originView({ origin: { kind: "file", filename: "a.xlsx", sheet: "S" } })
-    ).toEqual({ kind: "file", filename: "a.xlsx", tab_title: "S" });
+    ).toEqual({ kind: "file", filename: "a.xlsx", tabTitle: "S" });
     expect(originView({ origin: { kind: "file", filename: "a.csv" } })).toEqual(
       { kind: "file", filename: "a.csv" }
     );

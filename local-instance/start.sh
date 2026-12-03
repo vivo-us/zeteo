@@ -167,6 +167,7 @@ EOF
 fi
 # Added after the first version of start.sh: the setup client that registers
 # the demo, and the demo database's read-only login.
+ensure_env CURSOR_KEY "$(b64url 32)"
 ensure_env SETUP_CLIENT_SECRET "tereo_sk_$(b64url 32)"
 ensure_env DEMO_READER_PASSWORD "$(hex 16)"
 if [[ $DEMO_FLAG -eq 1 ]] && ! demo_on; then

@@ -63,7 +63,7 @@ describeEachEngine("POST /v1/query: the run record", (engine) => {
 
   beforeAll(async () => {
     source = await seedQuerySource(engine);
-    quick = await seedQuerySource(engine, { timeout_ms: 1000 });
+    quick = await seedQuerySource(engine, { timeoutMs: 1000 });
   });
   afterAll(async () => {
     await removeRunsOf(users);
@@ -84,7 +84,7 @@ describeEachEngine("POST /v1/query: the run record", (engine) => {
 
     const { run, audit } = await onlyRunOf(user.id);
     expect(run).toMatchObject({
-      id: res.body.run_id,
+      id: res.body.runId,
       userId: user.id,
       sourceId: source.id,
       entryPoint: "api",
@@ -102,22 +102,22 @@ describeEachEngine("POST /v1/query: the run record", (engine) => {
       userId: user.id,
       metadata: {
         event: "zeteo.query.run",
-        source_id: source.id,
-        entry_point: "api",
+        sourceId: source.id,
+        entryPoint: "api",
         outcome: "ok",
-        error_code: null,
-        row_count: 1,
-        duration_ms: run.durationMs,
+        errorCode: null,
+        rowCount: 1,
+        durationMs: run.durationMs,
       },
     });
     expect(Object.keys(audit.metadata).sort()).toEqual([
-      "duration_ms",
-      "entry_point",
-      "error_code",
+      "durationMs",
+      "entryPoint",
+      "errorCode",
       "event",
       "outcome",
-      "row_count",
-      "source_id",
+      "rowCount",
+      "sourceId",
     ]);
     expect(JSON.stringify([run, audit])).not.toContain("Northwind");
   });
@@ -140,8 +140,8 @@ describeEachEngine("POST /v1/query: the run record", (engine) => {
     });
     expect(audit.metadata).toMatchObject({
       outcome: "refused",
-      error_code: "not_found_or_not_accessible",
-      row_count: null,
+      errorCode: "not_found_or_not_accessible",
+      rowCount: null,
     });
   });
 
@@ -156,7 +156,7 @@ describeEachEngine("POST /v1/query: the run record", (engine) => {
       outcome: "refused",
       errorCode: "not_found_or_not_accessible",
     });
-    expect(audit.metadata).toMatchObject({ source_id: null });
+    expect(audit.metadata).toMatchObject({ sourceId: null });
   });
 
   it("records a timeout", async () => {
@@ -175,7 +175,7 @@ describeEachEngine("POST /v1/query: the run record", (engine) => {
     });
     expect(audit.metadata).toMatchObject({
       outcome: "timeout",
-      error_code: "query_timeout",
+      errorCode: "query_timeout",
     });
   });
 
@@ -281,12 +281,12 @@ describeEachEngine("POST /v1/query: the run record", (engine) => {
       expect(res.body.rows).toEqual([[1], [2]]);
       const { run, audit } = await onlyRunOf(user.id);
       expect(run).toMatchObject({
-        id: res.body.run_id,
+        id: res.body.runId,
         query: { unrecordable: true },
         outcome: "ok",
         rowCount: 2,
       });
-      expect(audit.metadata).toMatchObject({ outcome: "ok", row_count: 2 });
+      expect(audit.metadata).toMatchObject({ outcome: "ok", rowCount: 2 });
     });
 
     it("fails a successful query with 500 and sends none of its rows when it cannot be recorded at all", async () => {
@@ -324,7 +324,7 @@ describeEachEngine("POST /v1/query: the run record", (engine) => {
       });
       expect(audit.metadata).toMatchObject({
         outcome: "refused",
-        error_code: "not_found_or_not_accessible",
+        errorCode: "not_found_or_not_accessible",
       });
     });
 
@@ -349,7 +349,7 @@ describeEachEngine("POST /v1/query: the run record", (engine) => {
         app.url
       );
       expect(res.status).toBe(200);
-      expect((await onlyRunOf(user.id)).run.id).toBe(res.body.run_id);
+      expect((await onlyRunOf(user.id)).run.id).toBe(res.body.runId);
     });
   });
 });

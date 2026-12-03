@@ -1,5 +1,5 @@
 import type { PrincipalLimit } from "../../../prisma/generated/client/index.js";
-import type { PrincipalType } from "../../../prisma/generated/client/index.js";
+import type { ListWindow } from "../cursor.js";
 import type { Principal } from "./grants.js";
 import { prisma } from "./prisma.js";
 
@@ -21,22 +21,20 @@ export const listForPrincipals = (
         },
       });
 
-/** One page in `id` order (creation order), starting after the `cursor` id; `hasMore` says whether another page follows. */
-export const listPage = async (options: {
-  principalType?: PrincipalType;
-  principalId?: string;
-  cursor?: string;
-  limit: number;
-}): Promise<{ rows: PrincipalLimit[]; hasMore: boolean }> => {
-  const { principalType, principalId, cursor, limit } = options;
-  const rows = await prisma.principalLimit.findMany({
-    where: {
-      ...(principalType && { principalType }),
-      ...(principalId && { principalId }),
-      ...(cursor && { id: { gt: cursor } }),
-    },
-    orderBy: { id: "asc" },
-    take: limit + 1,
-  });
-  return { rows: rows.slice(0, limit), hasMore: rows.length > limit };
+/** The limits a list window reads (one past the page, to tell whether another follows), and the count of those the filters match. */
+export const listPage = async (
+  window: ListWindow,
+  count = false
+): Promise<{ rows: PrincipalLimit[]; total?: number }> => {
+  const [rows, total] = await Promise.all([
+    prisma.principalLimit.findMany({
+      where: window.where,
+      orderBy: window.orderBy,
+      take: window.take,
+    }),
+    count
+      ? prisma.principalLimit.count({ where: window.countWhere })
+      : undefined,
+  ]);
+  return { rows, total };
 };

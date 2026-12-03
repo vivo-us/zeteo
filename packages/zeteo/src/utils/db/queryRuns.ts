@@ -1,42 +1,14 @@
+import type { QueryRun } from "../../../prisma/generated/client/index.js";
+import type { ListWindow } from "../cursor.js";
 import { prisma } from "./prisma.js";
-import type {
-  QueryRun,
-  RunOutcome,
-} from "../../../prisma/generated/client/index.js";
 
-/** One page newest first (ids are time-ordered), starting after the `cursor` id; `hasMore` says whether another page follows. */
-export const listPage = async (options: {
-  userId?: string;
-  sourceId?: string;
-  savedQueryId?: string;
-  dashboardId?: string;
-  outcome?: RunOutcome;
-  cursor?: string;
-  limit: number;
-}): Promise<{ rows: QueryRun[]; hasMore: boolean }> => {
-  const {
-    userId,
-    sourceId,
-    savedQueryId,
-    dashboardId,
-    outcome,
-    cursor,
-    limit,
-  } = options;
-  const rows = await prisma.queryRun.findMany({
-    where: {
-      ...(userId && { userId }),
-      ...(sourceId && { sourceId }),
-      ...(savedQueryId && { savedQueryId }),
-      ...(dashboardId && { dashboardId }),
-      ...(outcome && { outcome }),
-      ...(cursor && { id: { lt: cursor } }),
-    },
-    orderBy: { id: "desc" },
-    take: limit + 1,
+/** The runs a list window reads (one past the page, to tell whether another follows). */
+export const listPage = (window: ListWindow): Promise<QueryRun[]> =>
+  prisma.queryRun.findMany({
+    where: window.where,
+    orderBy: window.orderBy,
+    take: window.take,
   });
-  return { rows: rows.slice(0, limit), hasMore: rows.length > limit };
-};
 
 /** Exports still `running` that started before `cutoff`, oldest first, after the `after` id. */
 export const listRunningExportsBefore = (

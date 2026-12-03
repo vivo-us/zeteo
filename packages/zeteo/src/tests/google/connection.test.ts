@@ -53,9 +53,9 @@ describe("the Google connection", () => {
     });
     expect(view).toEqual({
       provider: "google",
-      service_account_email: "sa@proj.iam.gserviceaccount.com",
-      updated_at: expect.any(String),
-      updated_by: who.userId,
+      serviceAccountEmail: "sa@proj.iam.gserviceaccount.com",
+      updatedAt: expect.any(String),
+      updatedBy: who.userId,
     });
     const row = await prisma.connection.findUniqueOrThrow({
       where: { provider: "google" },

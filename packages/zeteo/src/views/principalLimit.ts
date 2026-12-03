@@ -6,14 +6,14 @@ export const principalLimitView = (
   principalStatus: PrincipalStatus
 ) => ({
   id: row.id,
-  principal_type: row.principalType,
-  principal_id: row.principalId,
-  principal_status: principalStatus,
-  query_concurrency: row.queryConcurrency,
-  export_concurrency: row.exportConcurrency,
-  created_by: row.createdBy,
-  created_at: row.createdAt.toISOString(),
-  updated_at: row.updatedAt.toISOString(),
+  principalType: row.principalType,
+  principalId: row.principalId,
+  principalStatus: principalStatus,
+  queryConcurrency: row.queryConcurrency,
+  exportConcurrency: row.exportConcurrency,
+  createdBy: row.createdBy,
+  createdAt: row.createdAt.toISOString(),
+  updatedAt: row.updatedAt.toISOString(),
 });
 
 export type PrincipalLimitView = ReturnType<typeof principalLimitView>;

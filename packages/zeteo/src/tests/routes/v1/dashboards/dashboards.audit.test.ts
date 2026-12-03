@@ -86,7 +86,7 @@ describe("dashboard audit entries", () => {
       name: uniqueName("copy"),
     });
     await dashboardsCall("POST", `/${id}/transfer`, owner.token, {
-      user_id: next.id,
+      userId: next.id,
     });
     await dashboardsCall("DELETE", `/${id}`, next.token);
 
@@ -106,24 +106,24 @@ describe("dashboard audit entries", () => {
       action: "CREATE",
       entityType: "dashboard",
       userId: owner.id,
-      metadata: { name, owner_id: owner.id, panel_count: 1 },
+      metadata: { name, ownerId: owner.id, panelCount: 1 },
     });
     expect(rows[1]!.payload.metadata).toMatchObject({
       name: `${name} v2`,
-      previous_name: name,
+      previousName: name,
       changed: ["name", "theme"],
     });
     expect(rows[2]!.payload.metadata).toMatchObject({
       changed: ["panels"],
-      panel_added: added.body.id,
+      panelAdded: added.body.id,
     });
     expect(rows[3]!.payload.metadata).toMatchObject({
       changed: ["panels"],
-      panel_changed: added.body.id,
+      panelChanged: added.body.id,
     });
     expect(rows[4]!.payload.metadata).toMatchObject({
       changed: ["panels"],
-      panel_removed: added.body.id,
+      panelRemoved: added.body.id,
     });
     expect(rows[5]!.payload.metadata).toMatchObject({
       added: [{ type: "user", id: other.id }],
@@ -131,7 +131,7 @@ describe("dashboard audit entries", () => {
     });
     expect(rows[6]!.payload).toMatchObject({
       userId: owner.id,
-      metadata: { from: owner.id, to: next.id, keep_access: true },
+      metadata: { from: owner.id, to: next.id, keepAccess: true },
     });
     expect(rows[7]!.payload).toMatchObject({ userId: next.id });
     expect((await auditRows(copy.body.id as string))[0]!.payload).toMatchObject(
@@ -141,8 +141,8 @@ describe("dashboard audit entries", () => {
         userId: other.id,
         metadata: {
           event: "zeteo.dashboard.copied",
-          copied_from: id,
-          owner_id: other.id,
+          copiedFrom: id,
+          ownerId: other.id,
         },
       }
     );

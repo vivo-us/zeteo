@@ -148,7 +148,7 @@ describe("/v1/sources/:sourceId/measure-editors: who may read and replace them",
         id: foreign,
         name: "Elsewhere",
         status: "active",
-        organization_id: randomUUID(),
+        organizationId: randomUUID(),
       },
     ]);
     const res = await api("PUT", `/${upload.id}/measure-editors`, me.token, {

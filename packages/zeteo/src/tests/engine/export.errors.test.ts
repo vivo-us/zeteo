@@ -82,7 +82,7 @@ describeEachEngine("runExport: recording the end", (engine) => {
     await initializeTereo();
     source = await seedQuerySource(
       engine,
-      { export_enabled: true, export_row_cap: 1_000_000 },
+      { exportEnabled: true, exportRowCap: 1_000_000 },
       "export"
     );
   });

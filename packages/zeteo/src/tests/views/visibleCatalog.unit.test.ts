@@ -75,7 +75,7 @@ describe("visibleCatalogView", () => {
 });
 
 describe("visibleCatalogView upload sources", () => {
-  it("shows last_loaded_at for an upload table, null for a database table, and the source kind", () => {
+  it("shows lastLoadedAt for an upload table, null for a database table, and the source kind", () => {
     const at = new Date("2026-11-17T10:00:00.000Z");
     const upload = visibleCatalogView(
       catalog({
@@ -86,19 +86,19 @@ describe("visibleCatalogView upload sources", () => {
       {}
     );
     expect(upload.kind).toBe("upload");
-    expect(upload.tables[0]?.last_loaded_at).toBe(at.toISOString());
+    expect(upload.tables[0]?.lastLoadedAt).toBe(at.toISOString());
     const db = visibleCatalogView(catalog(), {});
     expect(db.kind).toBe("database");
-    expect(db.tables.every((t) => t.last_loaded_at === null)).toBe(true);
+    expect(db.tables.every((t) => t.lastLoadedAt === null)).toBe(true);
   });
 });
 
 describe("visibleCatalogView limits", () => {
   it.each([
-    [false, 0, { enabled: false, max_rows: 0 }],
-    [false, 500, { enabled: false, max_rows: 0 }],
-    [true, 0, { enabled: false, max_rows: 0 }],
-    [true, 500, { enabled: true, max_rows: 500 }],
+    [false, 0, { enabled: false, maxRows: 0 }],
+    [false, 500, { enabled: false, maxRows: 0 }],
+    [true, 0, { enabled: false, maxRows: 0 }],
+    [true, 500, { enabled: true, maxRows: 500 }],
   ])(
     "shows exports on %s with a cap of %i as %j",
     (exportEnabled, exportRowCap, expected) => {

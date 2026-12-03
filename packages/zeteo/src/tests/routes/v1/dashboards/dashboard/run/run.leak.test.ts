@@ -101,14 +101,14 @@ describe("POST /v1/dashboards/:dashboardId/run: causes of no access look the sam
       );
       const res = await postExport({
         token,
-        body: { time_range: "last_30_days" },
+        body: { timeRange: "last_30_days" },
         path: `/v1/dashboards/${dash.id}/run`,
       });
       expect(res.status, cause).toBe(200);
       const lines = ndjsonLines(res.text) as Array<Record<string, unknown>>;
       expect(lines, cause).toHaveLength(2);
       expect(lines[1]).toEqual({ done: true });
-      const { panel_id: panelId, ...line } = lines[0]!;
+      const { panelId: panelId, ...line } = lines[0]!;
       expect(panelId, cause).toBe(dash.panels[0]!.id);
       expect(line, cause).toEqual({
         state: "not_accessible",
@@ -121,11 +121,11 @@ describe("POST /v1/dashboards/:dashboardId/run: causes of no access look the sam
       expect(runs.status, cause).toBe(200);
       expect(runs.body.data, cause).toHaveLength(1);
       expect(runs.body.data[0], cause).toMatchObject({
-        source_id: null,
-        entry_point: "dashboard",
+        sourceId: null,
+        entryPoint: "dashboard",
         query: { withheld: true },
         outcome: "refused",
-        error_code: "saved_query_not_accessible",
+        errorCode: "saved_query_not_accessible",
       });
     }
     expect(seen).toHaveLength(7);

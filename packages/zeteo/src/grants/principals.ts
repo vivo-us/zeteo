@@ -58,7 +58,7 @@ export const resolveGroupsWith = async (
   try {
     groups = await fetch(userId);
   } catch (err) {
-    logger.error({ err, user_id: userId }, "listing a user's groups failed");
+    logger.error({ err, userId: userId }, "listing a user's groups failed");
     throw unavailable();
   }
   try {
@@ -121,7 +121,7 @@ export const namedGroupsOf = async (userId: string): Promise<NamedGroup[]> => {
   try {
     groups = await getTereo().auth.listUserGroups(userId);
   } catch (err) {
-    logger.error({ err, user_id: userId }, "listing a user's groups failed");
+    logger.error({ err, userId: userId }, "listing a user's groups failed");
     throw unavailable();
   }
   return (groups ?? []).map((g) => ({
@@ -164,7 +164,7 @@ export const statusFromTereo = async (
       : "active";
   } catch (err) {
     if (type === "user" && httpStatusOf(err) === 404) return "orphaned";
-    logger.error({ err, principal_id: id }, "reading a principal failed");
+    logger.error({ err, principalId: id }, "reading a principal failed");
     throw unavailable();
   }
 };

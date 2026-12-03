@@ -80,13 +80,13 @@ describe("/v1/sources/:sourceId/relations/:relationId", () => {
       expect(res.body).toEqual({
         id: found.id,
         name: "buyer",
-        from_table_id: found.fromTableId,
-        from_columns: found.fromColumns,
-        to_table_id: found.toTableId,
-        to_columns: found.toColumns,
-        to_many: false,
+        fromTableId: found.fromTableId,
+        fromColumns: found.fromColumns,
+        toTableId: found.toTableId,
+        toColumns: found.toColumns,
+        toMany: false,
         origin: "discovered",
-        missing_since: null,
+        missingSince: null,
       });
       expect(
         (await prisma.relation.findUniqueOrThrow({ where: { id: found.id } }))
@@ -98,9 +98,9 @@ describe("/v1/sources/:sourceId/relations/:relationId", () => {
         entityType: "relation",
         metadata: {
           event: "zeteo.relation.renamed",
-          source_id: sourceId,
+          sourceId: sourceId,
           name: "buyer",
-          previous_name: "customers",
+          previousName: "customers",
         },
       });
       await removeAuditRows([found.id]);
@@ -109,11 +109,11 @@ describe("/v1/sources/:sourceId/relations/:relationId", () => {
     it("renames a declared relation", async () => {
       const made = await call("POST", `/${sourceId}/relations`, writeToken(), {
         name: "by_region",
-        from_table_id: await tableId(sourceId, "orders"),
-        from_columns: ["status"],
-        to_table_id: await tableId(sourceId, "customers"),
-        to_columns: ["region"],
-        to_many: false,
+        fromTableId: await tableId(sourceId, "orders"),
+        fromColumns: ["status"],
+        toTableId: await tableId(sourceId, "customers"),
+        toColumns: ["region"],
+        toMany: false,
       });
       expect(made.status).toBe(201);
       declared.push(made.body.id);

@@ -29,7 +29,7 @@ describe("CreateSavedQuerySchema", () => {
     ["a description with NUL", { description: "a\u0000" }],
     ["a query that is not an object", { query: "select 1" }],
     ["a query that is a list", { query: [] }],
-    ["an unknown key", { owner_id: "x" }],
+    ["an unknown key", { ownerId: "x" }],
   ])("refuses %s", (_, fields) => {
     expect(create(fields).success).toBe(false);
   });
@@ -63,7 +63,7 @@ describe("UpdateSavedQuerySchema", () => {
     ["an empty name", { name: "" }],
     ["a null description", { description: null }],
     ["a name with NUL", { name: "a\u0000" }],
-    ["an unknown key", { name: "n", source_id: "x" }],
+    ["an unknown key", { name: "n", sourceId: "x" }],
   ])("refuses %s", (_, body) => {
     expect(UpdateSavedQuerySchema.safeParse(body).success).toBe(false);
   });
@@ -89,29 +89,29 @@ describe("ListSavedQueriesQuerySchema", () => {
   it("defaults to mine, 50 a page", () => {
     expect(list({}).data).toMatchObject({ scope: "mine", limit: 50 });
   });
-  it("accepts source_id and owner_id with all", () => {
-    expect(list({ scope: "all", source_id: ID, owner_id: ID }).success).toBe(
+  it("accepts sourceId and ownerId with all", () => {
+    expect(list({ scope: "all", sourceId: ID, ownerId: ID }).success).toBe(
       true
     );
   });
-  it("accepts shared_with_type and shared_with_id together with all", () => {
+  it("accepts sharedWithType and sharedWithId together with all", () => {
     expect(
-      list({ scope: "all", shared_with_type: "group", shared_with_id: ID }).data
-    ).toMatchObject({ shared_with_type: "group", shared_with_id: ID });
+      list({ scope: "all", sharedWithType: "group", sharedWithId: ID }).data
+    ).toMatchObject({ sharedWithType: "group", sharedWithId: ID });
   });
   it.each([
-    ["source_id without all", { source_id: ID }],
-    ["shared_with_type alone", { scope: "all", shared_with_type: "user" }],
-    ["shared_with_id alone", { scope: "all", shared_with_id: ID }],
+    ["sourceId without all", { sourceId: ID }],
+    ["sharedWithType alone", { scope: "all", sharedWithType: "user" }],
+    ["sharedWithId alone", { scope: "all", sharedWithId: ID }],
     [
       "shared_with_* without all",
-      { scope: "mine", shared_with_type: "user", shared_with_id: ID },
+      { scope: "mine", sharedWithType: "user", sharedWithId: ID },
     ],
     [
-      "an unknown shared_with_type",
-      { scope: "all", shared_with_type: "role", shared_with_id: ID },
+      "an unknown sharedWithType",
+      { scope: "all", sharedWithType: "role", sharedWithId: ID },
     ],
-    ["owner_id with shared", { scope: "shared", owner_id: ID }],
+    ["ownerId with shared", { scope: "shared", ownerId: ID }],
     ["an unknown scope", { scope: "x" }],
     ["limit 0", { limit: 0 }],
     ["limit 101", { limit: 101 }],

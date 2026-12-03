@@ -62,7 +62,7 @@ describe("/v1/sources/:sourceId/metrics/:metricId", () => {
     );
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ name: "aov", usable: true });
-    expect(res.body).not.toHaveProperty("used_by");
+    expect(res.body).not.toHaveProperty("usedBy");
   });
 
   it("answers an admin with broken", async () => {
@@ -73,7 +73,7 @@ describe("/v1/sources/:sourceId/metrics/:metricId", () => {
     );
     expect(res.body).toMatchObject({
       broken: null,
-      used_by: expect.any(Object),
+      usedBy: expect.any(Object),
     });
   });
 

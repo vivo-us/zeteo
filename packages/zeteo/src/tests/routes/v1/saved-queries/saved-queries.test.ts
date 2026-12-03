@@ -60,13 +60,13 @@ describe("/v1/saved-queries", () => {
         accessible: true,
         query,
         source: { id: source.id, slug: source.slug },
-        last_run_at: null,
-        you_last_ran_at: null,
+        lastRunAt: null,
+        youLastRanAt: null,
       });
-      expect(res.body).not.toHaveProperty("shared_at");
+      expect(res.body).not.toHaveProperty("sharedAt");
       expect(typeof res.body.id).toBe("string");
       expect(typeof res.body.created_at).toBe("string");
-      expect(typeof res.body.updated_at).toBe("string");
+      expect(typeof res.body.updatedAt).toBe("string");
     });
 
     it("defaults the description to an empty string", async () => {
@@ -197,14 +197,14 @@ describe("/v1/saved-queries", () => {
         third,
         second,
       ]);
-      expect(typeof page.body.next_cursor).toBe("string");
+      expect(typeof page.body.nextCursor).toBe("string");
       const rest = await savedQueriesCall(
         "GET",
-        `?scope=mine&limit=2&cursor=${page.body.next_cursor}`,
+        `?scope=mine&limit=2&cursor=${page.body.nextCursor}`,
         user.token
       );
       expect(rest.body.data.map((s: { id: string }) => s.id)).toEqual([first]);
-      expect(rest.body.next_cursor).toBeNull();
+      expect(rest.body.nextCursor).toBeNull();
     });
 
     it("filters by name with q", async () => {
@@ -237,11 +237,11 @@ describe("/v1/saved-queries", () => {
         accessible: true,
         owner: { id: sharer.id },
       });
-      expect(typeof shared.body.data[0].shared_at).toBe("string");
+      expect(typeof shared.body.data[0].sharedAt).toBe("string");
 
       const mine = await savedQueriesCall("GET", "", recipient.token);
       expect(mine.body.data.map((s: { id: string }) => s.id)).toEqual([own]);
-      expect(mine.body.data[0]).not.toHaveProperty("shared_at");
+      expect(mine.body.data[0]).not.toHaveProperty("sharedAt");
     });
 
     it("withholds the query and source of a saved query the viewer cannot run", async () => {
@@ -272,7 +272,7 @@ describe("/v1/saved-queries", () => {
       const admin = tokenFor({ permissions: [DATA_READ, SAVED_QUERIES_READ] });
       const res = await savedQueriesCall(
         "GET",
-        `?scope=all&owner_id=${user.id}`,
+        `?scope=all&ownerId=${user.id}`,
         admin
       );
       expect(res.status).toBe(200);
@@ -291,7 +291,7 @@ describe("/v1/saved-queries", () => {
       });
       const res = await savedQueriesCall(
         "GET",
-        `?scope=all&source_id=${source.id}&owner_id=${user.id}`,
+        `?scope=all&sourceId=${source.id}&ownerId=${user.id}`,
         reader
       );
       expect(res.status).toBe(200);
@@ -307,23 +307,23 @@ describe("/v1/saved-queries", () => {
       });
       const refused = await savedQueriesCall(
         "GET",
-        `?scope=all&source_id=${source.id}`,
+        `?scope=all&sourceId=${source.id}`,
         noSources
       );
       expect(refused.status).toBe(403);
     });
 
-    it("refuses source_id and owner_id outside scope=all", async () => {
+    it("refuses sourceId and ownerId outside scope=all", async () => {
       const user = await owner();
       const res = await savedQueriesCall(
         "GET",
-        `?source_id=${source.id}`,
+        `?sourceId=${source.id}`,
         user.token
       );
       expect(res.status).toBe(400);
       const res2 = await savedQueriesCall(
         "GET",
-        `?scope=shared&owner_id=${user.id}`,
+        `?scope=shared&ownerId=${user.id}`,
         user.token
       );
       expect(res2.status).toBe(400);
@@ -337,26 +337,26 @@ describe("/v1/saved-queries", () => {
       await shareDirectly(id, recipient.principal, user.id);
       await shareDirectly(id, other.principal, user.id);
       const mine = await savedQueriesCall("GET", "", user.token);
-      expect(mine.body.data[0]).toMatchObject({ id, share_count: 2 });
+      expect(mine.body.data[0]).toMatchObject({ id, shareCount: 2 });
       const admin = tokenFor({ permissions: [DATA_READ, SAVED_QUERIES_READ] });
       const all = await savedQueriesCall(
         "GET",
-        `?scope=all&owner_id=${user.id}`,
+        `?scope=all&ownerId=${user.id}`,
         admin
       );
-      expect(all.body.data[0]).toMatchObject({ id, share_count: 2 });
+      expect(all.body.data[0]).toMatchObject({ id, shareCount: 2 });
       const shared = await savedQueriesCall(
         "GET",
         "?scope=shared",
         recipient.token
       );
       expect(shared.body.data.map((s: { id: string }) => s.id)).toEqual([id]);
-      expect(shared.body.data[0]).not.toHaveProperty("share_count");
+      expect(shared.body.data[0]).not.toHaveProperty("shareCount");
       const unshared = await savedQueryOf(user.token, source);
       const again = await savedQueriesCall("GET", "", user.token);
       expect(
         again.body.data.find((s: { id: string }) => s.id === unshared)
-      ).toMatchObject({ share_count: 0 });
+      ).toMatchObject({ shareCount: 0 });
     });
 
     it("lists under all what is shared with one user or group", async () => {
@@ -371,7 +371,7 @@ describe("/v1/saved-queries", () => {
       const admin = tokenFor({ permissions: [DATA_READ, SAVED_QUERIES_READ] });
       const byUser = await savedQueriesCall(
         "GET",
-        `?scope=all&shared_with_type=user&shared_with_id=${recipient.id}`,
+        `?scope=all&sharedWithType=user&sharedWithId=${recipient.id}`,
         admin
       );
       expect(byUser.status).toBe(200);
@@ -380,7 +380,7 @@ describe("/v1/saved-queries", () => {
       ]);
       const byGroup = await savedQueriesCall(
         "GET",
-        `?scope=all&shared_with_type=group&shared_with_id=${group}`,
+        `?scope=all&sharedWithType=group&sharedWithId=${group}`,
         admin
       );
       expect(byGroup.body.data.map((s: { id: string }) => s.id)).toEqual([
@@ -388,7 +388,7 @@ describe("/v1/saved-queries", () => {
       ]);
       const half = await savedQueriesCall(
         "GET",
-        `?scope=all&shared_with_id=${group}`,
+        `?scope=all&sharedWithId=${group}`,
         admin
       );
       expect(half.status).toBe(400);

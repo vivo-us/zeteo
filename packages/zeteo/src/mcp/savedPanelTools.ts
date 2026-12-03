@@ -1,6 +1,7 @@
 import { TimeColumnSchema } from "../routes/v1/dashboards/dashboard/panels/schemas.js";
 import { RANGE_TIME_COLUMN, withTimeFilter } from "../dashboards/timeRange.js";
 import { TimeRangeSchema } from "../routes/v1/dashboards/schemas.js";
+import { ListSavedPanelsQuerySchema } from "../saved-panels/list.js";
 import { chartProblems, chartSchema } from "../dashboards/chart.js";
 import { NotFoundError, ValidationError } from "../utils/errors.js";
 import { QUERY_TOOL_TIMEOUT_MS, QueryInput } from "./queryTool.js";
@@ -12,6 +13,7 @@ import { PANEL_CARD_URI, withCardNote } from "./card.js";
 import { LIMIT_PROFILES } from "../engine/limits.js";
 import type { Caller } from "../middleware/auth.js";
 import { CHART_SUMMARY } from "./reference.js";
+import { mcpListAt } from "../utils/cursor.js";
 import { runQuery } from "../engine/index.js";
 import type { TereoMcp } from "@tereo-io/mcp";
 import { requireDataRead } from "./caller.js";
@@ -54,37 +56,37 @@ export interface PreviewRun {
 }
 
 /**
- * The run of a preview of `saved_query_id` (run as `run_saved_query` would)
+ * The run of a preview of `savedQueryId` (run as `run_saved_query` would)
  * or of `query` (run as the `query` tool would, recorded with no saved query),
- * filtered by `time_column` over `time_range` when both are given.
+ * filtered by `timeColumn` over `timeRange` when both are given.
  */
 export const previewRun = async (
   caller: Caller,
   input: {
-    saved_query_id?: string;
+    savedQueryId?: string;
     query?: Record<string, unknown>;
-    time_column?: string;
-    time_range?: TimeRangeKey;
+    timeColumn?: string;
+    timeRange?: TimeRangeKey;
   }
 ): Promise<PreviewRun> => {
   let run: PreviewRun;
   if (input.query !== undefined) {
     run = { body: input.query };
   } else {
-    const found = await savedQueryToRun(caller, input.saved_query_id!, {});
+    const found = await savedQueryToRun(caller, input.savedQueryId!, {});
     run = { body: found.body, savedQuery: found.savedQuery };
   }
-  if (input.time_column !== undefined && input.time_range !== undefined) {
+  if (input.timeColumn !== undefined && input.timeRange !== undefined) {
     // "range" is the metric range for a metric query only; a table query
     // reads it as a column like any other.
-    if (isMetricBody(run.body) && input.time_column !== RANGE_TIME_COLUMN) {
+    if (isMetricBody(run.body) && input.timeColumn !== RANGE_TIME_COLUMN) {
       run.wrongTimeColumn = true;
       return run;
     }
     run.body = withTimeFilter(
       run.body,
-      input.time_column,
-      input.time_range
+      input.timeColumn,
+      input.timeRange
     ) as Record<string, unknown>;
   }
   return run;
@@ -96,20 +98,24 @@ export const defineSavedPanelTools = (mcp: TereoMcp, cards: boolean): void => {
     name: "list_saved_panels",
     title: "List saved panels",
     description:
-      'List the saved panels (a saved query with its chart, reusable on many dashboards) you own ("mine", the default) or others shared with you ("shared"). Returns { saved_panels: [{ id, name, description, owner, state, chart?, time_column?, saved_query_id? }], truncated }. A saved panel whose state is not ok carries no chart, time column or ids.',
+      'List the saved panels (a saved query with its chart, reusable on many dashboards) you own ("mine", the default) or others shared with you ("shared"). Returns { savedPanels: [{ id, name, description, owner, state, chart?, timeColumn?, savedQueryId? }], truncated }. A saved panel whose state is not ok carries no chart, time column or ids.',
     permission: MCP_USE,
     readOnly: true,
     input: z.strictObject({ scope: z.enum(["mine", "shared"]).optional() }),
     handler: (input, ctx) =>
       inToolCall(ctx, async () => {
         const caller = requireDataRead(ctx.auth);
-        const page = await listSavedPanels(caller, {
-          scope: input.scope ?? "mine",
-          limit: LIST_LIMIT,
-        });
+        const page = await listSavedPanels(
+          caller,
+          ListSavedPanelsQuerySchema.parse({
+            scope: input.scope ?? "mine",
+            limit: LIST_LIMIT,
+          }),
+          mcpListAt("list_saved_panels")
+        );
         return {
-          saved_panels: page.data.map(forModel),
-          truncated: page.nextCursor !== null,
+          savedPanels: page.data.map(forModel),
+          truncated: page.hasMore,
         };
       }),
   });
@@ -121,7 +127,7 @@ export const defineSavedPanelTools = (mcp: TereoMcp, cards: boolean): void => {
     description: withCardNote(
       cards,
       "panel",
-      "Read one saved panel by id: its name, description, owner and, when you can run it, its chart, time_column and saved_query_id."
+      "Read one saved panel by id: its name, description, owner and, when you can run it, its chart, timeColumn and savedQueryId."
     ),
     permission: MCP_USE,
     readOnly: true,
@@ -140,7 +146,7 @@ export const defineSavedPanelTools = (mcp: TereoMcp, cards: boolean): void => {
     description: withCardNote(
       cards,
       "panel",
-      "Save a chart over a saved query under a name, to reuse on dashboards with link_saved_panel. Call it only when the user asks. The chart and time_column are checked as add_panel checks them."
+      "Save a chart over a saved query under a name, to reuse on dashboards with link_saved_panel. Call it only when the user asks. The chart and timeColumn are checked as add_panel checks them."
     ),
     permission: MCP_USE,
     readOnly: false,
@@ -148,9 +154,9 @@ export const defineSavedPanelTools = (mcp: TereoMcp, cards: boolean): void => {
     input: z.strictObject({
       name: SavedPanelNameSchema.describe("A name, unique among your own"),
       description: SavedPanelDescriptionSchema.optional(),
-      saved_query_id: Id("The saved query to show"),
+      savedQueryId: Id("The saved query to show"),
       chart: chartSchema,
-      time_column: TimeColumnSchema.optional(),
+      timeColumn: TimeColumnSchema.optional(),
     }),
     handler: (input, ctx) =>
       inToolCall(ctx, async () => {
@@ -159,9 +165,9 @@ export const defineSavedPanelTools = (mcp: TereoMcp, cards: boolean): void => {
           await createSavedPanel(caller, {
             name: input.name,
             description: input.description ?? "",
-            savedQueryId: input.saved_query_id,
+            savedQueryId: input.savedQueryId,
             chart: input.chart,
-            timeColumn: input.time_column,
+            timeColumn: input.timeColumn,
           })
         );
       }),
@@ -184,9 +190,9 @@ export const defineSavedPanelTools = (mcp: TereoMcp, cards: boolean): void => {
       id: Id("The saved panel's id"),
       name: SavedPanelNameSchema.optional(),
       description: SavedPanelDescriptionSchema.optional(),
-      saved_query_id: Id("The saved query to show").optional(),
+      savedQueryId: Id("The saved query to show").optional(),
       chart: chartSchema.optional(),
-      time_column: TimeColumnSchema.optional(),
+      timeColumn: TimeColumnSchema.optional(),
     }),
     handler: (input, ctx) =>
       inToolCall(ctx, async () => {
@@ -227,29 +233,29 @@ export const defineSavedPanelTools = (mcp: TereoMcp, cards: boolean): void => {
     description: withCardNote(
       cards,
       "panel",
-      `Check a chart against a query's result: give saved_query_id or query (the query tool's JSON, not saved), never both. To show the user a chart, preview it with query; save it only when they want to keep it. ${CHART_SUMMARY} Give time_range with time_column to see it filtered as a dashboard would. Returns { columns, row_count, truncated, rows_limited, rows (the first ${PREVIEW_ROWS}), problems }; each problem names the chart setting at fault (for example y.0) and is missing_column, wrong_type or needs_order. Empty problems means the chart fits. A query without its own limit reads at most ${LIMIT_PROFILES.mcp.defaultRows} rows here, so row_count stops at ${LIMIT_PROFILES.mcp.defaultRows} and truncated is true when there are more. That is the preview's limit, not the saved query's or the dashboard's: on a dashboard the same panel reads up to ${LIMIT_PROFILES.dashboard.defaultRows.toLocaleString("en-US")} rows, or the saved query's own limit up to ${LIMIT_PROFILES.dashboard.maxRows.toLocaleString("en-US")}. Call query_guide for the language, chart and placement rules.`
+      `Check a chart against a query's result: give savedQueryId or query (the query tool's JSON, not saved), never both. To show the user a chart, preview it with query; save it only when they want to keep it. ${CHART_SUMMARY} Give timeRange with timeColumn to see it filtered as a dashboard would. Returns { columns, rowCount, truncated, rowsLimited, rows (the first ${PREVIEW_ROWS}), problems }; each problem names the chart setting at fault (for example y.0) and is missing_column, wrong_type or needs_order. Empty problems means the chart fits. A query without its own limit reads at most ${LIMIT_PROFILES.mcp.defaultRows} rows here, so rowCount stops at ${LIMIT_PROFILES.mcp.defaultRows} and truncated is true when there are more. That is the preview's limit, not the saved query's or the dashboard's: on a dashboard the same panel reads up to ${LIMIT_PROFILES.dashboard.defaultRows.toLocaleString("en-US")} rows, or the saved query's own limit up to ${LIMIT_PROFILES.dashboard.maxRows.toLocaleString("en-US")}. Call query_guide for the language, chart and placement rules.`
     ),
     permission: MCP_USE,
     readOnly: true,
     timeoutMs: QUERY_TOOL_TIMEOUT_MS,
     input: z.strictObject({
-      saved_query_id: Id("The saved query to run").optional(),
+      savedQueryId: Id("The saved query to run").optional(),
       query: QueryInput.optional().describe(
         "A query to run as the query tool would, without saving it"
       ),
       chart: chartSchema,
-      time_column: TimeColumnSchema.optional(),
-      time_range: TimeRangeSchema.optional(),
+      timeColumn: TimeColumnSchema.optional(),
+      timeRange: TimeRangeSchema.optional(),
     }),
     handler: (input, ctx) =>
       inToolCall(ctx, async () => {
         const caller = requireDataRead(ctx.auth);
-        if (input.saved_query_id !== undefined && input.query !== undefined) {
-          throw new ValidationError("Give saved_query_id or query, not both");
+        if (input.savedQueryId !== undefined && input.query !== undefined) {
+          throw new ValidationError("Give savedQueryId or query, not both");
         }
-        if (input.saved_query_id === undefined && input.query === undefined) {
+        if (input.savedQueryId === undefined && input.query === undefined) {
           throw new ValidationError(
-            "Give either saved_query_id or query, exactly one"
+            "Give either savedQueryId or query, exactly one"
           );
         }
         const run = await previewRun(caller, input);
@@ -262,13 +268,13 @@ export const defineSavedPanelTools = (mcp: TereoMcp, cards: boolean): void => {
         });
         return {
           columns: result.columns,
-          row_count: result.rows.length,
+          rowCount: result.rows.length,
           truncated: result.truncated,
-          rows_limited: result.rows_limited,
+          rowsLimited: result.rowsLimited,
           rows: result.rows.slice(0, PREVIEW_ROWS),
           problems: [
             ...(run.wrongTimeColumn
-              ? [{ setting: "time_column", problem: "wrong_type" as const }]
+              ? [{ setting: "timeColumn", problem: "wrong_type" as const }]
               : []),
             ...chartProblems(input.chart, result.columns, run.body),
           ],

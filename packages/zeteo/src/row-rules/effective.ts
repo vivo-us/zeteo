@@ -25,27 +25,27 @@ import type {
 // every column, so the rule is described with all of them named.
 
 export type EffectiveWarning =
-  | { code: "all_rows_overrides"; grant_id: string }
+  | { code: "all_rows_overrides"; grantId: string }
   | { code: "missing_identity_value"; key: string }
   | { code: "row_rule_unavailable"; reason: string }
-  | { code: "merged_members_limited"; member_table_ids: string[] }
+  | { code: "merged_members_limited"; memberTableIds: string[] }
   | {
       code: "org_scoped_rule_inactive";
-      group_id: string;
-      group_name: string | null;
-      organization_id: string;
-      organization_name: string | null;
+      groupId: string;
+      groupName: string | null;
+      organizationId: string;
+      organizationName: string | null;
     };
 
 export interface EffectiveAccess {
   columns: "all" | string[];
   rows: "all" | "limited" | "none";
-  rule_summary: string | null;
+  ruleSummary: string | null;
   grants: Array<{
-    grant_id: string;
-    principal_type: "user" | "group";
-    principal_id: string;
-    row_access: RowAccess;
+    grantId: string;
+    principalType: "user" | "group";
+    principalId: string;
+    rowAccess: RowAccess;
   }>;
   warnings: EffectiveWarning[];
   /** The organizations of the user's groups, to ask again as signed in to one. */
@@ -236,7 +236,7 @@ export const effectiveAccess = async (
   if (grants.some((g) => g.rowAccess === "rule")) {
     for (const g of grants) {
       if (g.rowAccess === "all") {
-        warnings.push({ code: "all_rows_overrides", grant_id: g.id });
+        warnings.push({ code: "all_rows_overrides", grantId: g.id });
       }
     }
   }
@@ -271,10 +271,10 @@ export const effectiveAccess = async (
       if (!ruledIds.has(g.id)) continue;
       warnings.push({
         code: "org_scoped_rule_inactive",
-        group_id: g.id,
-        group_name: g.name,
-        organization_id: g.organizationId!,
-        organization_name: g.organizationName,
+        groupId: g.id,
+        groupName: g.name,
+        organizationId: g.organizationId!,
+        organizationName: g.organizationName,
       });
     }
   }
@@ -355,7 +355,7 @@ export const effectiveAccess = async (
     if (limited.length > 0) {
       warnings.push({
         code: "merged_members_limited",
-        member_table_ids: limited,
+        memberTableIds: limited,
       });
     }
   }
@@ -363,12 +363,12 @@ export const effectiveAccess = async (
   return {
     columns,
     rows,
-    rule_summary: ruleSummary,
+    ruleSummary: ruleSummary,
     grants: grants.map((g) => ({
-      grant_id: g.id,
-      principal_type: g.principalType,
-      principal_id: g.principalId,
-      row_access: g.rowAccess,
+      grantId: g.id,
+      principalType: g.principalType,
+      principalId: g.principalId,
+      rowAccess: g.rowAccess,
     })),
     warnings,
     organizations: [

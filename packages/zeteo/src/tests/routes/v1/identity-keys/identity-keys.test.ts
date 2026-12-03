@@ -57,7 +57,7 @@ describe("/v1/identity-keys", () => {
     });
     expect(made.status).toBe(201);
     keyIds.push(made.body.id);
-    expect(made.body).toMatchObject({ name, label: "Rep", value_count: 0 });
+    expect(made.body).toMatchObject({ name, label: "Rep", valueCount: 0 });
 
     expect(
       (await call("POST", "", grantsWriteToken(), { name, label: "x" })).status
@@ -75,7 +75,7 @@ describe("/v1/identity-keys", () => {
     expect(list.status).toBe(200);
     expect(
       list.body.data.find((k: { name: string }) => k.name === name)
-    ).toMatchObject({ id: made.body.id, value_count: 0 });
+    ).toMatchObject({ id: made.body.id, valueCount: 0 });
 
     const patched = await call(
       "PATCH",
@@ -128,9 +128,9 @@ describe("/v1/identity-keys", () => {
     const b = randomUUID();
     const add = await call("POST", `/${key.id}/values`, grantsWriteToken(), {
       values: [
-        { user_id: a, value: "101" },
-        { user_id: a, value: "Éric 102" },
-        { user_id: b, value: "201" },
+        { userId: a, value: "101" },
+        { userId: a, value: "Éric 102" },
+        { userId: b, value: "201" },
       ],
     });
     expect(add.status).toBe(201);
@@ -139,7 +139,7 @@ describe("/v1/identity-keys", () => {
 
     const mine = await call(
       "GET",
-      `/${key.id}/values?user_id=${a}`,
+      `/${key.id}/values?userId=${a}`,
       grantsReadToken()
     );
     expect(mine.body.data.map((v: { value: string }) => v.value)).toEqual([
@@ -154,18 +154,18 @@ describe("/v1/identity-keys", () => {
     expect(page1.body.data).toHaveLength(2);
     const page2 = await call(
       "GET",
-      `/${key.id}/values?limit=2&cursor=${page1.body.next_cursor}`,
+      `/${key.id}/values?limit=2&cursor=${page1.body.nextCursor}`,
       grantsReadToken()
     );
     expect(page2.body.data).toHaveLength(1);
-    expect(page2.body.next_cursor).toBeNull();
+    expect(page2.body.nextCursor).toBeNull();
 
     // Same user, same value: kept, not an error. Another user's value: refused, nothing written.
     const c = randomUUID();
     const clash = await call("POST", `/${key.id}/values`, grantsWriteToken(), {
       values: [
-        { user_id: c, value: "301" },
-        { user_id: c, value: "201" },
+        { userId: c, value: "301" },
+        { userId: c, value: "201" },
       ],
     });
     expect(clash.status).toBe(409);
@@ -177,7 +177,7 @@ describe("/v1/identity-keys", () => {
     expect(
       (
         await call("POST", `/${key.id}/values`, grantsWriteToken(), {
-          values: [{ user_id: a, value: "101" }],
+          values: [{ userId: a, value: "101" }],
         })
       ).status
     ).toBe(201);
@@ -190,8 +190,8 @@ describe("/v1/identity-keys", () => {
       (
         await call("POST", `/${key.id}/values`, grantsWriteToken(), {
           values: [
-            { user_id: b, value: "ABC" },
-            { user_id: c, value: "abc" },
+            { userId: b, value: "ABC" },
+            { userId: c, value: "abc" },
           ],
         })
       ).status
@@ -199,10 +199,10 @@ describe("/v1/identity-keys", () => {
 
     for (const bad of [
       [],
-      [{ user_id: "nope", value: "x" }],
-      [{ user_id: a, value: "" }],
-      [{ user_id: a, value: "x".repeat(501) }],
-      [{ user_id: a, value: "a\u0000b" }],
+      [{ userId: "nope", value: "x" }],
+      [{ userId: a, value: "" }],
+      [{ userId: a, value: "x".repeat(501) }],
+      [{ userId: a, value: "a\u0000b" }],
     ]) {
       expect(
         (
@@ -219,7 +219,7 @@ describe("/v1/identity-keys", () => {
     const list = await call("GET", "", grantsReadToken());
     expect(
       list.body.data.find((k: { name: string }) => k.name === key.name)
-        .value_count
+        .valueCount
     ).toBe(4);
   });
 
@@ -230,21 +230,21 @@ describe("/v1/identity-keys", () => {
     const c = randomUUID();
     const first = await call("POST", `/${key.id}/values`, grantsWriteToken(), {
       values: [
-        { user_id: a, value: "EU" },
-        { user_id: a, value: "8" },
-        { user_id: a, value: "rep-1" },
+        { userId: a, value: "EU" },
+        { userId: a, value: "8" },
+        { userId: a, value: "rep-1" },
       ],
     });
     expect(first.body.warnings).toEqual([]);
     const added = await call("POST", `/${key.id}/values`, grantsWriteToken(), {
       values: [
-        { user_id: b, value: " eu " },
-        { user_id: b, value: "08.0" },
-        { user_id: b, value: "rep-2" },
+        { userId: b, value: " eu " },
+        { userId: b, value: "08.0" },
+        { userId: b, value: "rep-2" },
         // The same user's own near value is no warning.
-        { user_id: a, value: "Rep-1 " },
-        { user_id: c, value: "-0" },
-        { user_id: b, value: "0.00" },
+        { userId: a, value: "Rep-1 " },
+        { userId: c, value: "-0" },
+        { userId: b, value: "0.00" },
       ],
     });
     expect(added.status).toBe(201);
@@ -254,10 +254,10 @@ describe("/v1/identity-keys", () => {
           x.value.localeCompare(y.value)
       )
     ).toEqual([
-      { code: "near_duplicate", value: " eu ", user_id: a },
-      { code: "near_duplicate", value: "-0", user_id: b },
-      { code: "near_duplicate", value: "0.00", user_id: c },
-      { code: "near_duplicate", value: "08.0", user_id: a },
+      { code: "near_duplicate", value: " eu ", userId: a },
+      { code: "near_duplicate", value: "-0", userId: b },
+      { code: "near_duplicate", value: "0.00", userId: c },
+      { code: "near_duplicate", value: "08.0", userId: a },
     ]);
   });
 
@@ -283,7 +283,7 @@ describe("/v1/identity-keys", () => {
     expect(res.status).toBe(409);
     expect(res.body).toMatchObject({
       error: "identity_key_in_use",
-      grant_ids: [grant.id],
+      grantIds: [grant.id],
     });
     await prisma.grant.delete({ where: { id: grant.id } });
     expect((await call("DELETE", `/${key.id}`)).status).toBe(204);
@@ -298,7 +298,7 @@ describe("/v1/identity-keys", () => {
     const secret = `secret-${randomUUID()}`;
     await call("PATCH", `/${key.id}`, grantsWriteToken(), { label: "New" });
     const added = await call("POST", `/${key.id}/values`, grantsWriteToken(), {
-      values: [{ user_id: user, value: secret }],
+      values: [{ userId: user, value: secret }],
     });
     await call("DELETE", `/${key.id}/values/${added.body.data[0].id}`);
     await call("DELETE", `/${key.id}`);
@@ -314,7 +314,7 @@ describe("/v1/identity-keys", () => {
     ]);
     expect(JSON.stringify(rows)).not.toContain(secret);
     expect(rows[2]!.payload.metadata).toMatchObject({
-      user_ids: [user],
+      userIds: [user],
       count: 1,
     });
   });
@@ -322,7 +322,7 @@ describe("/v1/identity-keys", () => {
   it("emits no audit entry when every value is already held", async () => {
     const key = await makeKey();
     const user = randomUUID();
-    const body = { values: [{ user_id: user, value: "again" }] };
+    const body = { values: [{ userId: user, value: "again" }] };
     await call("POST", `/${key.id}/values`, grantsWriteToken(), body);
     await call("POST", `/${key.id}/values`, grantsWriteToken(), body);
     const rows = await (
@@ -339,7 +339,7 @@ describe("/v1/identity-keys", () => {
     const key = await makeKey();
     const post = (user: string) =>
       call("POST", `/${key.id}/values`, grantsWriteToken(), {
-        values: [{ user_id: user, value: "contested" }],
+        values: [{ userId: user, value: "contested" }],
       });
     const results = await Promise.all([post(randomUUID()), post(randomUUID())]);
     expect(results.map((r) => r.status).sort()).toEqual([201, 409]);

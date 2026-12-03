@@ -142,7 +142,7 @@ const build = async (ctx: InstructionsContext): Promise<string> => {
         tables: view.tables.length,
         measures: view.tables.reduce((sum, t) => sum + t.measures.length, 0),
         metrics: view.metrics.length,
-        rowsLimited: view.tables.some((t) => t.rows_limited),
+        rowsLimited: view.tables.some((t) => t.rowsLimited),
       }))
     )
   );

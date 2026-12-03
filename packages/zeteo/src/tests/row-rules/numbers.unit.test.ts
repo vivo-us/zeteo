@@ -41,12 +41,12 @@ describe("writtenExactly", () => {
 describe("parseRuleBody", () => {
   it("marks each number a double rounded, with the text written, and keeps the others", () => {
     const body = parseRuleBody(
-      '{"row_rule": {"and": [{"total": {"in": [1.5, 0.10000000000000001]}}]}, "n": 2}'
+      '{"rowRule": {"and": [{"total": {"in": [1.5, 0.10000000000000001]}}]}, "n": 2}'
     ) as {
-      row_rule: { and: [{ total: { in: unknown[] } }] };
+      rowRule: { and: [{ total: { in: unknown[] } }] };
       n: number;
     };
-    const [exact, rounded] = body.row_rule.and[0].total.in;
+    const [exact, rounded] = body.rowRule.and[0].total.in;
     expect(exact).toBe(1.5);
     expect(rounded).toBeInstanceOf(RoundedNumber);
     expect((rounded as RoundedNumber).source).toBe("0.10000000000000001");

@@ -192,7 +192,7 @@ const recordStart = async (start: ExportStart): Promise<string> => {
     return await recordExportStart(start);
   } catch (err) {
     logger.error(
-      { err, source_id: start.sourceId },
+      { err, sourceId: start.sourceId },
       "recording an export's start failed; recording it without its query"
     );
     return recordExportStart({ ...start, query: UNRECORDABLE_QUERY });
@@ -214,7 +214,7 @@ const recordEnd = async (
   start: ExportStart,
   end: ExportEnd
 ): Promise<void> => {
-  const context = { run_id: runId, source_id: start.sourceId };
+  const context = { runId: runId, sourceId: start.sourceId };
   const attempt = async (n: number): Promise<boolean> => {
     try {
       await recordExportEnd(runId, start, end);
@@ -467,7 +467,7 @@ export const runExport = async (
       });
     } catch (recordErr) {
       logger.error(
-        { err: recordErr, source_id: progress.sourceId },
+        { err: recordErr, sourceId: progress.sourceId },
         "a refused or failed export could not be recorded, even without its query"
       );
     }

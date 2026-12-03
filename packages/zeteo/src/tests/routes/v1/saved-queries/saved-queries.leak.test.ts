@@ -17,10 +17,10 @@ const stripped = (body: Record<string, unknown>) => {
     id: _id,
     name: _name,
     created_at: _c,
-    updated_at: _u,
-    shared_at: _s,
-    last_run_at: _l,
-    you_last_ran_at: _y,
+    updatedAt: _u,
+    sharedAt: _s,
+    lastRunAt: _l,
+    youLastRanAt: _y,
     request_id: _r,
     ...rest
   } = body;

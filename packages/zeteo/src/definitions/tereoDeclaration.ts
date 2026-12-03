@@ -69,7 +69,7 @@ export const AUDIT_EVENTS = {
   sourceRefreshed: "zeteo.source.refreshed",
   sourceDeleted: "zeteo.source.deleted",
   sourceTransferred: "zeteo.source.transferred",
-  sourceTablesAdded: "zeteo.source.tables_added",
+  sourceTablesAdded: "zeteo.source.tablesAdded",
   sourceTableReuploaded: "zeteo.source.table_reuploaded",
   sourceTableRemoved: "zeteo.source.table_removed",
   sourceMergedTableSaved: "zeteo.source.merged_table_saved",

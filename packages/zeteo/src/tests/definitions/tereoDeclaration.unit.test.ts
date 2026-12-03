@@ -296,7 +296,7 @@ describe("buildTereoDocument", () => {
       "zeteo.source.refreshed",
       "zeteo.source.table_removed",
       "zeteo.source.table_reuploaded",
-      "zeteo.source.tables_added",
+      "zeteo.source.tablesAdded",
       "zeteo.source.transferred",
       "zeteo.source.updated",
     ]);
@@ -331,7 +331,7 @@ describe("upload sources declaration", () => {
   it("declares the upload source audit events under zeteo.source, with descriptions", () => {
     expect(AUDIT_EVENTS.sourceDeleted).toBe("zeteo.source.deleted");
     expect(AUDIT_EVENTS.sourceTransferred).toBe("zeteo.source.transferred");
-    expect(AUDIT_EVENTS.sourceTablesAdded).toBe("zeteo.source.tables_added");
+    expect(AUDIT_EVENTS.sourceTablesAdded).toBe("zeteo.source.tablesAdded");
     expect(AUDIT_EVENTS.sourceTableReuploaded).toBe(
       "zeteo.source.table_reuploaded"
     );
@@ -339,7 +339,7 @@ describe("upload sources declaration", () => {
     for (const name of [
       "deleted",
       "transferred",
-      "tables_added",
+      "tablesAdded",
       "table_reuploaded",
       "table_removed",
     ]) {

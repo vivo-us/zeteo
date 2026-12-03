@@ -61,10 +61,10 @@ describe("/v1/sources/:sourceId", () => {
     try {
       const res = await call("PATCH", `/${source.id}`, {
         name: "Renamed",
-        timeout_ms: 5000,
+        timeoutMs: 5000,
       });
       expect(res.status).toBe(200);
-      expect(res.body).toMatchObject({ name: "Renamed", timeout_ms: 5000 });
+      expect(res.body).toMatchObject({ name: "Renamed", timeoutMs: 5000 });
       expect(connect).not.toHaveBeenCalled();
     } finally {
       connect.mockRestore();
@@ -76,7 +76,7 @@ describe("/v1/sources/:sourceId", () => {
     });
   });
 
-  it("PATCH changes query_concurrency and export_concurrency without contacting the source, records the limits, and retires the open pool", async () => {
+  it("PATCH changes queryConcurrency and exportConcurrency without contacting the source, records the limits, and retires the open pool", async () => {
     const source = await create();
     await withSourceConnection(source.id, (c) => c.checkLogin());
     expect(isSourcePoolOpen(source.id)).toBe(true);
@@ -84,8 +84,8 @@ describe("/v1/sources/:sourceId", () => {
     let res;
     try {
       res = await call("PATCH", `/${source.id}`, {
-        query_concurrency: 1,
-        export_concurrency: 10,
+        queryConcurrency: 1,
+        exportConcurrency: 10,
       });
       expect(connect).not.toHaveBeenCalled();
     } finally {
@@ -93,34 +93,34 @@ describe("/v1/sources/:sourceId", () => {
     }
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
-      query_concurrency: 1,
-      export_concurrency: 10,
+      queryConcurrency: 1,
+      exportConcurrency: 10,
     });
     expect(isSourcePoolOpen(source.id)).toBe(false);
     const entry = (await auditRows(source.id)).at(-1)?.payload;
     expect(entry?.metadata).toMatchObject({
       event: "zeteo.source.updated",
-      changed: ["query_concurrency", "export_concurrency"],
+      changed: ["queryConcurrency", "exportConcurrency"],
       limits: {
-        timeout_ms: 30_000,
-        row_cap: 50_000,
-        max_joins: 4,
-        export_enabled: false,
-        export_row_cap: 0,
-        query_concurrency: 1,
-        export_concurrency: 10,
+        timeoutMs: 30_000,
+        rowCap: 50_000,
+        maxJoins: 4,
+        exportEnabled: false,
+        exportRowCap: 0,
+        queryConcurrency: 1,
+        exportConcurrency: 10,
       },
     });
   });
 
-  it("PATCH changes max_joins and keeps it when the body omits it", async () => {
+  it("PATCH changes maxJoins and keeps it when the body omits it", async () => {
     const source = await create();
-    const res = await call("PATCH", `/${source.id}`, { max_joins: 2 });
+    const res = await call("PATCH", `/${source.id}`, { maxJoins: 2 });
     expect(res.status).toBe(200);
-    expect(res.body.max_joins).toBe(2);
+    expect(res.body.maxJoins).toBe(2);
     const kept = await call("PATCH", `/${source.id}`, { name: "Renamed" });
-    expect(kept.body.max_joins).toBe(2);
-    const refused = await call("PATCH", `/${source.id}`, { max_joins: 9 });
+    expect(kept.body.maxJoins).toBe(2);
+    const refused = await call("PATCH", `/${source.id}`, { maxJoins: 9 });
     expect(refused.status).toBe(400);
   });
 
@@ -129,25 +129,25 @@ describe("/v1/sources/:sourceId", () => {
     await withSourceConnection(source.id, (c) => c.checkLogin());
     const res = await call("PATCH", `/${source.id}`, {
       name: "Renamed",
-      query_concurrency: 5,
+      queryConcurrency: 5,
     });
     expect(res.status).toBe(200);
     expect(isSourcePoolOpen(source.id)).toBe(true);
   });
 
   it.each([
-    { query_concurrency: 0 },
-    { query_concurrency: 51 },
-    { export_concurrency: 0 },
-    { export_concurrency: 11 },
+    { queryConcurrency: 0 },
+    { queryConcurrency: 51 },
+    { exportConcurrency: 0 },
+    { exportConcurrency: 11 },
   ])("PATCH refuses %o with 400 invalid_request", async (limit) => {
     const source = await create();
     const res = await call("PATCH", `/${source.id}`, limit);
     expect(res.status).toBe(400);
     expect(res.body.error).toBe("invalid_request");
     expect((await call("GET", `/${source.id}`)).body).toMatchObject({
-      query_concurrency: 5,
-      export_concurrency: 2,
+      queryConcurrency: 5,
+      exportConcurrency: 2,
     });
   });
 
@@ -173,11 +173,11 @@ describe("/v1/sources/:sourceId", () => {
 
     const allowed = await call("PATCH", `/${source.id}`, {
       settings: sourceSettings("rw"),
-      allow_writable_login: true,
+      allowWritableLogin: true,
     });
     expect(allowed.status).toBe(200);
     expect(allowed.body.settings.user).toBe("zeteo_rw");
-    expect(allowed.body.writable_login_allowed).toBe(true);
+    expect(allowed.body.writableLoginAllowed).toBe(true);
     expect(JSON.stringify(allowed.body)).not.toContain("rw-test-password");
     const entries = await auditRows(source.id);
     expect(JSON.stringify(entries)).not.toContain("rw-test-password");
@@ -235,13 +235,10 @@ describe("/v1/sources/:sourceId", () => {
     expect(patched.status).toBe(200);
     expect(patched.body.schemas).toEqual(["hr"]);
     expect((await call("GET", `/${res.body.id}/tables`)).body.data).toEqual([]);
-    const all = await call(
-      "GET",
-      `/${res.body.id}/tables?include_missing=true`
-    );
+    const all = await call("GET", `/${res.body.id}/tables?includeMissing=true`);
     expect(all.body.data).toHaveLength(13);
     for (const table of all.body.data) {
-      expect(table.missing_since).toEqual(expect.any(String));
+      expect(table.missingSince).toEqual(expect.any(String));
     }
   });
 
@@ -296,10 +293,10 @@ describe("/v1/sources/:sourceId", () => {
     expect(close).toHaveBeenCalledTimes(1);
   });
 
-  it("answers 400 to allow_writable_login without settings, and to slug or type", async () => {
+  it("answers 400 to allowWritableLogin without settings, and to slug or type", async () => {
     const source = await create();
     for (const body of [
-      { allow_writable_login: true },
+      { allowWritableLogin: true },
       { slug: "other-slug" },
       { type: "postgres" },
       {},
@@ -332,7 +329,7 @@ describe("/v1/sources/:sourceId", () => {
     ).rejects.toMatchObject({ code: "source_archived" });
 
     const view = await call("GET", `/${source.id}`);
-    expect(view.body.archived_at).toEqual(expect.any(String));
+    expect(view.body.archivedAt).toEqual(expect.any(String));
     const entries = await auditRows(source.id);
     expect(entries.at(-1)?.payload).toMatchObject({
       action: "ARCHIVE",
@@ -350,10 +347,10 @@ describe("/v1/sources/:sourceId", () => {
     created.push(source.id);
     const res = await call("GET", `/${source.id}`);
     expect(res.status).toBe(200);
-    expect(res.body.size_bytes).toEqual(expect.any(Number));
-    expect(res.body.size_bytes).toBeGreaterThan(0);
-    expect(new Date(res.body.size_measured_at).toISOString()).toBe(
-      res.body.size_measured_at
+    expect(res.body.sizeBytes).toEqual(expect.any(Number));
+    expect(res.body.sizeBytes).toBeGreaterThan(0);
+    expect(new Date(res.body.sizeMeasuredAt).toISOString()).toBe(
+      res.body.sizeMeasuredAt
     );
   });
 
@@ -373,25 +370,25 @@ describe("/v1/sources/:sourceId", () => {
       expect(res.body).toMatchObject({
         type: "upload",
         settings: null,
-        owner_id: ownerId,
+        ownerId: ownerId,
       });
     });
 
     it("GET shows an upload source's stored bytes as its size, never measured", async () => {
       const res = await call("GET", `/${fileId}`);
       expect(res.body).toMatchObject({
-        size_bytes: 0,
-        size_measured_at: null,
-        share_count: 0,
+        sizeBytes: 0,
+        sizeMeasuredAt: null,
+        shareCount: 0,
       });
     });
 
-    it("GET shows owner_id null for a database source", async () => {
+    it("GET shows ownerId null for a database source", async () => {
       const source = await create();
-      expect((await call("GET", `/${source.id}`)).body.owner_id).toBeNull();
+      expect((await call("GET", `/${source.id}`)).body.ownerId).toBeNull();
     });
 
-    it("GET shows a database source's share_count: the people and groups its tables are granted to", async () => {
+    it("GET shows a database source's shareCount: the people and groups its tables are granted to", async () => {
       const posted = await call(
         "POST",
         "",
@@ -404,7 +401,7 @@ describe("/v1/sources/:sourceId", () => {
         take: 2,
       });
       expect(tables).toHaveLength(2);
-      expect((await call("GET", `/${source.id}`)).body.share_count).toBe(0);
+      expect((await call("GET", `/${source.id}`)).body.shareCount).toBe(0);
       const user = randomUUID();
       const group = randomUUID();
       // The user on two tables, the group on one: two principals.
@@ -428,7 +425,7 @@ describe("/v1/sources/:sourceId", () => {
         ].map((g) => ({ ...g, allColumns: true, createdBy: user })),
       });
       try {
-        expect((await call("GET", `/${source.id}`)).body.share_count).toBe(2);
+        expect((await call("GET", `/${source.id}`)).body.shareCount).toBe(2);
       } finally {
         await prisma.grant.deleteMany({
           where: { principalId: { in: [user, group] } },
@@ -438,13 +435,13 @@ describe("/v1/sources/:sourceId", () => {
 
     it("PATCH changes only its limits, and records the change", async () => {
       const limits = {
-        timeout_ms: 5000,
-        row_cap: 10,
-        max_joins: 2,
-        export_enabled: true,
-        export_row_cap: 100,
-        query_concurrency: 3,
-        export_concurrency: 1,
+        timeoutMs: 5000,
+        rowCap: 10,
+        maxJoins: 2,
+        exportEnabled: true,
+        exportRowCap: 100,
+        queryConcurrency: 3,
+        exportConcurrency: 1,
       };
       const res = await call("PATCH", `/${fileId}`, limits);
       expect(res.status, JSON.stringify(res.body)).toBe(200);

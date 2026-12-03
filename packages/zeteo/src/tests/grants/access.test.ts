@@ -109,7 +109,7 @@ describe("loadAccess", () => {
     );
   });
 
-  it("lets an all_columns grant win over lists", async () => {
+  it("lets an allColumns grant win over lists", async () => {
     const { table, columns } = await newSource("all");
     const caller = newCaller();
     const groupId = randomUUID();

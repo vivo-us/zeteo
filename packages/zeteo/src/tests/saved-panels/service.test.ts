@@ -62,7 +62,7 @@ describe("saveFromPanel", () => {
       owner: { id: owner.id },
       state: "ok",
       chart: BAR,
-      saved_query_id: sq,
+      savedQueryId: sq,
     });
   });
 

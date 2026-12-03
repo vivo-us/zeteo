@@ -7,8 +7,8 @@ import { prisma } from "../utils/db/prisma.js";
 const GROUPS_IN_FLIGHT = 4;
 
 export interface MissingUser {
-  user_id: string;
-  via_grant_ids: string[];
+  userId: string;
+  viaGrantIds: string[];
 }
 
 /**
@@ -73,7 +73,7 @@ export const missingValues = async (keyId: string): Promise<MissingUser[]> => {
     .filter(([userId]) => !held.has(userId))
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([userId, grantIds]) => ({
-      user_id: userId,
-      via_grant_ids: [...grantIds].sort(),
+      userId: userId,
+      viaGrantIds: [...grantIds].sort(),
     }));
 };

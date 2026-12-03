@@ -127,7 +127,7 @@ describe("buildVisibleCatalog", () => {
     });
   });
 
-  it("hides a column added after an explicit grant, but shows it under all_columns", () => {
+  it("hides a column added after an explicit grant, but shows it under allColumns", () => {
     const added = [...columns, column("o4", "orders", "discount", 4)];
     const listed = buildVisibleCatalog(
       source,

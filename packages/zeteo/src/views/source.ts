@@ -15,7 +15,7 @@ const settingsView = (row: Source): Record<string, unknown> | null => {
     const adapter = adapterFor(typeOf(row));
     return adapter.redact(readSettings(adapter, row.id, row.sealedSettings));
   } catch (err) {
-    logger.error({ err, source_id: row.id }, "source settings cannot be shown");
+    logger.error({ err, sourceId: row.id }, "source settings cannot be shown");
     return null;
   }
 };
@@ -37,7 +37,7 @@ export interface SourceViewExtras {
 
 /** A failing Google Sheets table, as the source's sync state lists it. */
 export interface FailingTable {
-  table_id: string;
+  tableId: string;
   name: string;
   code: string;
   message: string;
@@ -74,8 +74,8 @@ export const tableSyncError = (
  */
 const syncBlock = (row: Source, state: SheetsSyncState) => ({
   sync: {
-    interval_minutes: row.syncIntervalMinutes,
-    last_attempt_at: row.lastSyncAttemptAt?.toISOString() ?? null,
+    intervalMinutes: row.syncIntervalMinutes,
+    lastAttemptAt: row.lastSyncAttemptAt?.toISOString() ?? null,
     failing: state.failing,
     stale: state.stale,
   },
@@ -90,20 +90,20 @@ export const sourceView = (row: Source, extras: SourceViewExtras) => ({
   type: typeOf(row),
   settings: settingsView(row),
   schemas: row.schemas,
-  timeout_ms: row.timeoutMs,
-  row_cap: row.rowCap,
-  max_joins: row.maxJoins,
-  export_enabled: row.exportEnabled,
-  export_row_cap: row.exportRowCap,
-  query_concurrency: row.queryConcurrency,
-  export_concurrency: row.exportConcurrency,
-  writable_login_allowed: row.writableLoginAllowed,
+  timeoutMs: row.timeoutMs,
+  rowCap: row.rowCap,
+  maxJoins: row.maxJoins,
+  exportEnabled: row.exportEnabled,
+  exportRowCap: row.exportRowCap,
+  queryConcurrency: row.queryConcurrency,
+  exportConcurrency: row.exportConcurrency,
+  writableLoginAllowed: row.writableLoginAllowed,
   /** An upload source's owner; null for a database source. */
-  owner_id: row.ownerId,
+  ownerId: row.ownerId,
   status: row.status,
   // A database source's last catalogue refresh; an upload source's last load,
   // or with live Google Sheets tables the oldest good sync among them.
-  last_refreshed_at:
+  lastRefreshedAt:
     (extras.lastLoadedAt !== undefined
       ? extras.lastLoadedAt
       : row.lastRefreshedAt
@@ -113,18 +113,18 @@ export const sourceView = (row: Source, extras: SourceViewExtras) => ({
    * refresh, null when the source would not tell. An upload source: the bytes
    * it stores now.
    */
-  size_bytes: isUploadSource(row)
+  sizeBytes: isUploadSource(row)
     ? extras.storedBytes
     : row.sizeBytes === null
       ? null
       : Number(row.sizeBytes),
   /** When a database source's size was measured; null for an upload source. */
-  size_measured_at: isUploadSource(row)
+  sizeMeasuredAt: isUploadSource(row)
     ? null
     : (row.sizeMeasuredAt?.toISOString() ?? null),
-  share_count: extras.shareCount,
-  created_at: row.createdAt.toISOString(),
-  archived_at: row.archivedAt?.toISOString() ?? null,
+  shareCount: extras.shareCount,
+  createdAt: row.createdAt.toISOString(),
+  archivedAt: row.archivedAt?.toISOString() ?? null,
   ...(extras.sheetsSync && syncBlock(row, extras.sheetsSync)),
 });
 

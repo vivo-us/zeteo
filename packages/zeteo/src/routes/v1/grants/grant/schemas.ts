@@ -7,12 +7,12 @@ export const GrantParamsSchema = z.object({ grantId: IdSchema });
 
 /**
  * The whole of a grant's columns and rows: the principal and table are fixed.
- * `row_access` is required, so a body of columns only cannot drop a rule.
+ * `rowAccess` is required, so a body of columns only cannot drop a rule.
  */
-const ReplaceRowsShape = { ...GrantRowsShape, row_access: RowAccessSchema };
+const ReplaceRowsShape = { ...GrantRowsShape, rowAccess: RowAccessSchema };
 
 export const ReplaceGrantSchema = z
-  .discriminatedUnion("all_columns", [
+  .discriminatedUnion("allColumns", [
     z.strictObject({ ...GrantColumnsShape.all, ...ReplaceRowsShape }),
     z.strictObject({ ...GrantColumnsShape.list, ...ReplaceRowsShape }),
   ])

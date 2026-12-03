@@ -110,7 +110,7 @@ describe("grants and query runs", () => {
     await newGrant("group", principal, tableA.id);
   });
 
-  it("refuses row_rule without row_access rule", async () => {
+  it("refuses rowRule without rowAccess rule", async () => {
     await expect(
       newGrant("user", randomUUID(), tableA.id, {
         rowAccess: "all",
@@ -119,7 +119,7 @@ describe("grants and query runs", () => {
     ).rejects.toThrow(/grants_row_rule_check/);
   });
 
-  it("refuses row_access rule without row_rule", async () => {
+  it("refuses rowAccess rule without rowRule", async () => {
     await expect(
       newGrant("user", randomUUID(), tableA.id, { rowAccess: "rule" })
     ).rejects.toThrow(/grants_row_rule_check/);

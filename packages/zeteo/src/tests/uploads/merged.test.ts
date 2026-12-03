@@ -122,14 +122,14 @@ const makeSource = async (tabs: FakeTab[], titles?: string[]) => {
       id = (
         await createUploadSource(owner, {
           type: "upload",
-          staging_id: staged.stagingId,
+          stagingId: staged.stagingId,
           name: "Inventory",
           tables: [table],
         })
       ).id;
     } else {
       await addTables(owner, id, {
-        staging_id: staged.stagingId,
+        stagingId: staged.stagingId,
         tables: [table],
       });
     }
@@ -148,7 +148,7 @@ const viewRows = async (sourceId: string, view: string, order: string) =>
   ).map((x) => x.r);
 
 const columnsBody = (names: string[], include = names) =>
-  names.map((n) => ({ name: n, from_name: n, include: include.includes(n) }));
+  names.map((n) => ({ name: n, fromName: n, include: include.includes(n) }));
 
 const merge = (
   sourceId: string,
@@ -159,8 +159,8 @@ const merge = (
 ) =>
   saveMergedTable(owner, sourceId, {
     name: "all_inventory",
-    label_column: "brand",
-    members: members.map((m, i) => ({ table_id: m.id, label: labels[i]! })),
+    labelColumn: "brand",
+    members: members.map((m, i) => ({ tableId: m.id, label: labels[i]! })),
     columns: columnsBody(columns, include),
   });
 
@@ -228,7 +228,7 @@ describe("merged tables", () => {
     expect(view).toMatchObject({
       name: "all_inventory",
       kind: "view",
-      row_count: 5,
+      rowCount: 5,
       origin: { kind: "merged", members: 5 },
     });
 
@@ -271,7 +271,7 @@ describe("merged tables", () => {
       { brand: "B", sku: "b" },
       { brand: "B", sku: "c" },
     ]);
-    expect((await mergedTable(id)).row_count).toBe(3);
+    expect((await mergedTable(id)).rowCount).toBe(3);
   });
 
   it("number vs text members give a text column holding both", async () => {
@@ -321,7 +321,7 @@ describe("merged tables", () => {
       { brand: "C", sku: "c" },
     ]);
     const merged = await mergedTable(id);
-    expect(merged.row_count).toBe(2);
+    expect(merged.rowCount).toBe(2);
     const detail = await detailOf(id, merged.id);
     expect(detail.members.map((m) => [m.label, m.missing])).toEqual([
       ["A", false],
@@ -366,7 +366,7 @@ describe("merged tables", () => {
     expect(await viewRows(id, "all_inventory", "sku")).toEqual([
       { brand: "A", sku: "a" },
     ]);
-    expect((await mergedTable(id)).row_count).toBe(1);
+    expect((await mergedTable(id)).rowCount).toBe(1);
   });
 
   it("retyping a member column to text under a number merged column gives NULL for that member and a warning", async () => {
@@ -388,7 +388,7 @@ describe("merged tables", () => {
     expect(mergedQty).toMatchObject({ type: "number", missing: false });
     const detail = await detailOf(id, merged.id);
     expect(detail.warnings).toEqual([
-      { column_id: mergedQty.id, table_id: tables[1]!.id },
+      { columnId: mergedQty.id, tableId: tables[1]!.id },
     ]);
     expect(detail.columns.find((c) => c.name === "qty")!.members).toEqual([
       tables[0]!.id,
@@ -437,13 +437,13 @@ describe("merged tables", () => {
     const file = await stageFile(ownerId, csvOf(["sku", "note"], [["a", "x"]]));
     const created = await createUploadSource(owner, {
       type: "upload",
-      staging_id: file.stagingId,
+      stagingId: file.stagingId,
       name: "Files",
       tables: [{ key: "csv", name: "f0" }],
     });
     const second = await stageFile(ownerId, csvOf(["sku"], [["b"]]));
     await addTables(owner, created.id, {
-      staging_id: second.stagingId,
+      stagingId: second.stagingId,
       tables: [{ key: "csv", name: "f1" }],
     });
     const files = await uploadTablesOf(created.id);
@@ -453,7 +453,7 @@ describe("merged tables", () => {
       csvOf(["sku", "note"], [["b", "y"]])
     );
     await reuploadTable(owner, created.id, files[1]!.id, {
-      staging_id: again.stagingId,
+      stagingId: again.stagingId,
       key: "csv",
     });
 
@@ -505,11 +505,11 @@ describe("merged tables", () => {
       id,
       {
         name: "all_inventory",
-        label_column: "brand",
-        members: tables.map((t, i) => ({ table_id: t.id, label: "AB"[i]! })),
+        labelColumn: "brand",
+        members: tables.map((t, i) => ({ tableId: t.id, label: "AB"[i]! })),
         columns: [
-          { name: "sku", from_name: "sku", include: true },
-          { name: "note", from_name: "note", include: true },
+          { name: "sku", fromName: "sku", include: true },
+          { name: "note", fromName: "note", include: true },
         ],
       },
       (await mergedTable(id)).id
@@ -569,14 +569,14 @@ describe("merged tables", () => {
       id,
       {
         name: "stock",
-        label_column: "store",
+        labelColumn: "store",
         members: [
-          { table_id: tables[0]!.id, label: "First" },
-          { table_id: tables[1]!.id, label: "Second" },
+          { tableId: tables[0]!.id, label: "First" },
+          { tableId: tables[1]!.id, label: "Second" },
         ],
         columns: [
-          { name: "item", from_name: "sku", include: true },
-          { name: "qty", from_name: "qty", include: false },
+          { name: "item", fromName: "sku", include: true },
+          { name: "qty", fromName: "qty", include: false },
         ],
       },
       created.id
@@ -616,10 +616,10 @@ describe("merged tables", () => {
     await expect(
       saveMergedTable(owner, id, {
         name: "again",
-        label_column: "brand",
+        labelColumn: "brand",
         members: [
-          { table_id: view.id, label: "M" },
-          { table_id: tables[0]!.id, label: "A" },
+          { tableId: view.id, label: "M" },
+          { tableId: tables[0]!.id, label: "A" },
         ],
         columns: columnsBody(["sku"]),
       })

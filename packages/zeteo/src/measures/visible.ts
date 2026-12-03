@@ -157,7 +157,7 @@ export const resolveDateColumn = (
   catalog: Omit<VisibleCatalog, "metrics">,
   home: VisibleCatalog["tables"][number],
   dateColumn: string,
-  at: (string | number)[] = ["date_column"]
+  at: (string | number)[] = ["dateColumn"]
 ): string => {
   const planner = new Planner(
     { ...catalog, metrics: [] },

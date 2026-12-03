@@ -59,11 +59,11 @@ describe("/v1/sources/:sourceId/relations (upload sources)", () => {
     fetchJson(method, `${app.url}/v1/sources${path}`, token, body);
   const declare = (source: typeof own, name = "customer") => ({
     name,
-    from_table_id: source.tables.orders!.id,
-    from_columns: ["customer_id"],
-    to_table_id: source.tables.customers!.id,
-    to_columns: ["id"],
-    to_many: false,
+    fromTableId: source.tables.orders!.id,
+    fromColumns: ["customer_id"],
+    toTableId: source.tables.customers!.id,
+    toColumns: ["id"],
+    toMany: false,
   });
 
   beforeAll(async () => {
@@ -125,7 +125,7 @@ describe("/v1/sources/:sourceId/relations (upload sources)", () => {
   it("keeps a relation within one source", async () => {
     const res = await call("POST", `/${own.id}/relations`, owner, {
       ...declare(own),
-      to_table_id: others.tables.customers!.id,
+      toTableId: others.tables.customers!.id,
     });
     expect(res.status).toBe(422);
   });
@@ -142,11 +142,11 @@ describe("/v1/sources/:sourceId/relations (upload sources)", () => {
         id: databaseSourceId,
         body: {
           name: "by_region",
-          from_table_id: dbOrders.id,
-          from_columns: ["status"],
-          to_table_id: dbCustomers.id,
-          to_columns: ["region"],
-          to_many: false,
+          fromTableId: dbOrders.id,
+          fromColumns: ["status"],
+          toTableId: dbCustomers.id,
+          toColumns: ["region"],
+          toMany: false,
         },
       },
       { id: others.id, body: declare(others) },

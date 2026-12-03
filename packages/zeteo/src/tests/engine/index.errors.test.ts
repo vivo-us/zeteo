@@ -48,7 +48,7 @@ describeEachEngine("row rules, errors on hidden rows", (engine) => {
   beforeAll(async () => {
     source = await seedQuerySource(
       engine,
-      { export_enabled: true, export_row_cap: 1000 },
+      { exportEnabled: true, exportRowCap: 1000 },
       "rrerrors"
     );
     const { orders, customers } = source.tables;

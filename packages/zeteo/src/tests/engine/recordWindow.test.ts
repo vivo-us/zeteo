@@ -128,22 +128,22 @@ describe("the recording window of dashboard runs", () => {
 
   it("records a display left running once per window per query: at 0, not at 30, again at 61 minutes", async () => {
     const first = await runOnDashboard(owner.id, seeded);
-    expect(first.run_id).toBeDefined();
-    expect(first.cached_at).toBeUndefined();
+    expect(first.runId).toBeDefined();
+    expect(first.cachedAt).toBeUndefined();
 
     await advanceTo(30);
     const inside = await runOnDashboard(owner.id, seeded);
-    expect(inside.run_id).toBeUndefined();
+    expect(inside.runId).toBeUndefined();
     expect(inside.rows).toEqual(first.rows);
 
     await advanceTo(61);
     // Redis's own clock has not moved, so this one comes from the cache.
     const next = await runOnDashboard(owner.id, seeded);
-    expect(next.run_id).toBeDefined();
-    expect(next.cached_at).toBeDefined();
+    expect(next.runId).toBeDefined();
+    expect(next.cachedAt).toBeDefined();
 
     const runs = await runsOf([owner.id]);
-    expect(runs.map((r) => r.id)).toEqual([first.run_id, next.run_id]);
+    expect(runs.map((r) => r.id)).toEqual([first.runId, next.runId]);
     for (const run of runs) {
       expect(run).toMatchObject({
         entryPoint: "dashboard",
@@ -152,13 +152,13 @@ describe("the recording window of dashboard runs", () => {
         outcome: "ok",
       });
     }
-    expect(await auditMetadataOf(first.run_id!)).toMatchObject({
-      entry_point: "dashboard",
-      dashboard_id: seeded.dashboardId,
-      saved_query_id: seeded.savedQuery.id,
+    expect(await auditMetadataOf(first.runId!)).toMatchObject({
+      entryPoint: "dashboard",
+      dashboardId: seeded.dashboardId,
+      savedQueryId: seeded.savedQuery.id,
       cached: false,
     });
-    expect(await auditMetadataOf(next.run_id!)).toMatchObject({
+    expect(await auditMetadataOf(next.runId!)).toMatchObject({
       cached: true,
     });
   });
@@ -169,7 +169,7 @@ describe("the recording window of dashboard runs", () => {
       ...seeded.query,
       limit: 5,
     });
-    expect(other.run_id).toBeDefined();
+    expect(other.runId).toBeDefined();
     expect(await runsOf([owner.id])).toHaveLength(2);
   });
 
@@ -180,7 +180,7 @@ describe("the recording window of dashboard runs", () => {
     for (const minutes of [0, 1, 2, 30]) {
       await advanceTo(minutes);
       const result = await runOnDashboard(owner.id, timed, lastDay("aware"));
-      recorded.push(result.run_id);
+      recorded.push(result.runId);
     }
     expect(recorded[0]).toBeDefined();
     expect(recorded.slice(1)).toEqual([undefined, undefined, undefined]);
@@ -188,7 +188,7 @@ describe("the recording window of dashboard runs", () => {
 
     // Another time column is another query, in its own window.
     const other = await runOnDashboard(owner.id, timed, lastDay("naive"));
-    expect(other.run_id).toBeDefined();
+    expect(other.runId).toBeDefined();
     expect(await runsOf([owner.id])).toHaveLength(2);
   });
 
@@ -222,13 +222,13 @@ describe("the recording window of dashboard runs", () => {
       runOnDashboard(owner.id, seeded, seeded.query, closedTab())
     ).rejects.toThrow("the client went away");
     const ok = await runOnDashboard(owner.id, seeded);
-    expect(ok.run_id).toBeDefined();
+    expect(ok.runId).toBeDefined();
     const runs = await runsOf([owner.id]);
     expect(runs.map((r) => [r.outcome, r.errorCode])).toEqual([
       ["failed", "client_closed"],
       ["ok", null],
     ]);
-    expect(runs[1]!.id).toBe(ok.run_id);
+    expect(runs[1]!.id).toBe(ok.runId);
   });
 
   it("withholds the rows of a run whose record failed, and records the next run", async () => {
@@ -239,7 +239,7 @@ describe("the recording window of dashboard runs", () => {
     );
     expect(await runsOf([owner.id])).toHaveLength(0);
     const retry = await runOnDashboard(owner.id, seeded);
-    expect(retry.run_id).toBeDefined();
+    expect(retry.runId).toBeDefined();
     expect(await runsOf([owner.id])).toHaveLength(1);
   });
 

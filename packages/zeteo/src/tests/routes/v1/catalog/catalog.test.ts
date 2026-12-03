@@ -23,7 +23,7 @@ import {
 
 interface Table {
   name: string;
-  schema_name: string;
+  schemaName: string;
   columns: Array<{ name: string }>;
   relations: Array<{ name: string; to: string }>;
   measures: Array<{
@@ -32,7 +32,7 @@ interface Table {
     formula: unknown;
     where: unknown;
     fixed: boolean;
-    date_column: string | null;
+    dateColumn: string | null;
   }>;
 }
 interface Listed {
@@ -89,11 +89,11 @@ describeEachEngine("GET /v1/catalog", (engine) => {
         {
           ...measureBody("dated_orders", { count: "*" }),
           description: "Orders by their creation",
-          date_column: "created_at",
+          dateColumn: "created_at",
         },
         {
           ...measureBody("dated_revenue", { sum: "total" }),
-          date_column: "created_at",
+          dateColumn: "created_at",
         },
         {
           ...measureBody("all_customers", { count: "*" }),
@@ -138,17 +138,17 @@ describeEachEngine("GET /v1/catalog", (engine) => {
       description: "Orders placed in the shop",
       type: engine.type,
       limits: {
-        default_rows: 1000,
-        max_rows: 50000,
-        export: { enabled: false, max_rows: 0 },
+        defaultRows: 1000,
+        maxRows: 50000,
+        export: { enabled: false, maxRows: 0 },
       },
     });
-    expect(entry.limits.timeout_ms).toBeGreaterThan(0);
+    expect(entry.limits.timeoutMs).toBeGreaterThan(0);
     expect(entry.tables.map((t: Table) => t.name)).toEqual([
       "customers",
       "orders",
     ]);
-    expect(entry.tables.every((t: Table) => t.schema_name === "sales")).toBe(
+    expect(entry.tables.every((t: Table) => t.schemaName === "sales")).toBe(
       true
     );
     const orders = tableOf(res.body, source.slug, "orders");
@@ -165,11 +165,11 @@ describeEachEngine("GET /v1/catalog", (engine) => {
       missing: false,
     });
     expect(orders.relations).toEqual([
-      { name: "customers", to: "customers", to_many: false, missing: false },
+      { name: "customers", to: "customers", toMany: false, missing: false },
     ]);
     // The reverse of the foreign key, listed under the table it starts from.
     expect(tableOf(res.body, source.slug, "customers").relations).toEqual([
-      { name: "orders", to: "orders", to_many: true, missing: false },
+      { name: "orders", to: "orders", toMany: true, missing: false },
     ]);
   });
 
@@ -184,16 +184,16 @@ describeEachEngine("GET /v1/catalog", (engine) => {
           formula: { count: "*" },
           where: null,
           fixed: false,
-          date_column: null,
+          dateColumn: null,
         },
         {
-          // Stored with date_column created_at, which neither user is granted.
+          // Stored with dateColumn created_at, which neither user is granted.
           name: "dated_orders",
           description: "Orders by their creation",
           formula: { count: "*" },
           where: null,
           fixed: false,
-          date_column: null,
+          dateColumn: null,
         },
         {
           name: "paid_orders",
@@ -201,7 +201,7 @@ describeEachEngine("GET /v1/catalog", (engine) => {
           formula: { count: "*" },
           where: { status: { eq: "paid" } },
           fixed: false,
-          date_column: null,
+          dateColumn: null,
         },
       ]);
       // total_revenue reads `total`, which neither user is granted.
@@ -220,7 +220,7 @@ describeEachEngine("GET /v1/catalog", (engine) => {
   it("shows a measure's date column to a caller who can read it, and whether it is fixed", async () => {
     const res = await catalog(dated.token, `?source=${source.slug}`);
     const measures = tableOf(res.body, source.slug, "orders").measures;
-    expect(measures.map((m) => [m.name, m.fixed, m.date_column])).toEqual([
+    expect(measures.map((m) => [m.name, m.fixed, m.dateColumn])).toEqual([
       ["a_order_count", false, null],
       ["dated_orders", false, "created_at"],
       ["dated_revenue", false, "created_at"],
@@ -233,7 +233,7 @@ describeEachEngine("GET /v1/catalog", (engine) => {
     const wideRes = await catalog(wide.token, `?source=${source.slug}`);
     const customers = tableOf(wideRes.body, source.slug, "customers");
     expect(customers.measures).toMatchObject([
-      { name: "all_customers", fixed: true, date_column: null },
+      { name: "all_customers", fixed: true, dateColumn: null },
     ]);
     // narrow has no customers table: no all_customers, and no metric using it.
     const narrowRes = await catalog(narrow.token, `?source=${source.slug}`);
@@ -333,7 +333,7 @@ describeEachEngine("GET /v1/catalog", (engine) => {
       "timestamp with time zone",
       "settings",
       "host",
-      "native_type",
+      "nativeType",
     ]) {
       expect(text).not.toContain(hidden);
     }
@@ -350,12 +350,12 @@ describeEachEngine("GET /v1/catalog", (engine) => {
     ]);
   });
 
-  it("shows the kind of the source and null last_loaded_at for a database table", async () => {
+  it("shows the kind of the source and null lastLoadedAt for a database table", async () => {
     const res = await catalog(wide.token, `?source=${source.slug}`);
     expect(res.body.sources[0].kind).toBe("database");
     expect(
       res.body.sources[0].tables.every(
-        (t: { last_loaded_at: unknown }) => t.last_loaded_at === null
+        (t: { lastLoadedAt: unknown }) => t.lastLoadedAt === null
       )
     ).toBe(true);
   });
@@ -397,7 +397,7 @@ describeEachEngine("GET /v1/catalog", (engine) => {
   it("shows whether a source exports, and up to how many rows", async () => {
     const exporting = await seedQuerySource(
       engine,
-      { export_enabled: true, export_row_cap: 500 },
+      { exportEnabled: true, exportRowCap: 500 },
       "catalog-export"
     );
     try {
@@ -405,7 +405,7 @@ describeEachEngine("GET /v1/catalog", (engine) => {
       const res = await catalog(narrow.token, `?source=${exporting.slug}`);
       expect(res.body.sources[0].limits.export).toEqual({
         enabled: true,
-        max_rows: 500,
+        maxRows: 500,
       });
     } finally {
       await removeSources([exporting.id]);

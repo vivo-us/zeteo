@@ -49,7 +49,7 @@ const upload = async (token: string, content: string) => {
   });
   return {
     status: res.status,
-    body: (await res.json()) as { staging_id: string },
+    body: (await res.json()) as { stagingId: string },
   };
 };
 
@@ -72,7 +72,7 @@ describe("DELETE /v1/uploads/:uploadId", () => {
     try {
       const first = await upload(owner, CSV);
       expect(first.status).toBe(201);
-      const id = first.body.staging_id as string;
+      const id = first.body.stagingId as string;
       const row = await prisma.uploadStaging.findUniqueOrThrow({
         where: { id },
       });

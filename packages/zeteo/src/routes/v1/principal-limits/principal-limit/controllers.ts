@@ -34,8 +34,8 @@ export const updatePrincipalLimit = async (req: Request, res: Response) => {
   const row = await update(
     principalLimitId,
     {
-      queryConcurrency: body.query_concurrency,
-      exportConcurrency: body.export_concurrency,
+      queryConcurrency: body.queryConcurrency,
+      exportConcurrency: body.exportConcurrency,
     },
     callerOf(req).userId
   );

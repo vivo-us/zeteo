@@ -214,7 +214,7 @@ export class WritableLoginError extends AppError {
     super(
       422,
       "writable_login",
-      "The login can write or reach beyond the database; use a read-only login or set allow_writable_login",
+      "The login can write or reach beyond the database; use a read-only login or set allowWritableLogin",
       { details: findingsBody(findings) }
     );
     this.name = "WritableLoginError";
@@ -263,7 +263,7 @@ export class QuotaExceededError extends AppError {
       409,
       "quota_exceeded",
       `This would store more than the ${quotaBytes} bytes allowed for your upload sources`,
-      { details: { quota_bytes: quotaBytes } }
+      { details: { quotaBytes: quotaBytes } }
     );
     this.name = "QuotaExceededError";
   }
@@ -317,8 +317,8 @@ export class UploadsMisconfiguredError extends AppError {
 }
 
 /**
- * An upload over `UPLOAD_MAX_BYTES` (`max_bytes`), or an xlsx workbook
- * whose content inflates past `max_uncompressed_bytes` (twice the limit).
+ * An upload over `UPLOAD_MAX_BYTES` (`maxBytes`), or an xlsx workbook
+ * whose content inflates past `maxUncompressedBytes` (twice the limit).
  */
 export class FileTooLargeError extends AppError {
   constructor(maxBytes: number, maxUncompressedBytes?: number) {
@@ -330,9 +330,9 @@ export class FileTooLargeError extends AppError {
         : `The workbook's content is larger than ${maxUncompressedBytes} bytes once uncompressed (uploads are limited to ${maxBytes} bytes, and a workbook's content to twice that)`,
       {
         details: {
-          max_bytes: maxBytes,
+          maxBytes: maxBytes,
           ...(maxUncompressedBytes !== undefined && {
-            max_uncompressed_bytes: maxUncompressedBytes,
+            maxUncompressedBytes: maxUncompressedBytes,
           }),
         },
       }
@@ -425,7 +425,7 @@ export class TableInMergedTableError extends AppError {
       409,
       "table_in_merged_table",
       `The merged table ${mergedTable} uses this table; edit the merged table first.`,
-      { details: { merged_table: mergedTable } }
+      { details: { mergedTable: mergedTable } }
     );
     this.name = "TableInMergedTableError";
   }
@@ -477,7 +477,7 @@ export class InvalidGrantError extends AppError {
 
 /**
  * A grant's row rule that cannot be saved as written: `path` points into the
- * request body, starting at `"row_rule"`.
+ * request body, starting at `"rowRule"`.
  */
 export class InvalidRowRuleError extends AppError {
   constructor(message: string, path: (string | number)[]) {
@@ -556,7 +556,7 @@ export class ConflictError extends AppError {
 /**
  * Every rate-limit refusal, `too_many_requests` unless a narrower code says
  * which limit, with the seconds to wait in both the `Retry-After` header and
- * the body's `retry_after`.
+ * the body's `retryAfter`.
  */
 export class TooManyRequestsError extends AppError {
   constructor(
@@ -565,7 +565,7 @@ export class TooManyRequestsError extends AppError {
     code = "too_many_requests"
   ) {
     super(429, code, message, {
-      details: { retry_after: retryAfter },
+      details: { retryAfter: retryAfter },
       headers: { "Retry-After": retryAfter },
     });
     this.name = "TooManyRequestsError";
@@ -908,14 +908,14 @@ export class GoogleSignInFailedError extends AppError {
   }
 }
 
-/** A key a grant still lists cannot be removed; `grant_ids` says which. */
+/** A key a grant still lists cannot be removed; `grantIds` says which. */
 export class IdentityKeyInUseError extends AppError {
   constructor(grantIds: string[]) {
     super(
       409,
       "identity_key_in_use",
       "A grant still uses this identity key; remove it from those grants first",
-      { details: { grant_ids: grantIds } }
+      { details: { grantIds: grantIds } }
     );
     this.name = "IdentityKeyInUseError";
   }

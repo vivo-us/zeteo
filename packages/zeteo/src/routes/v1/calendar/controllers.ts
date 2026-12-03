@@ -16,7 +16,7 @@ export const getCalendar = async (_req: Request, res: Response) => {
 export const putCalendar = async (req: Request, res: Response) => {
   const body = validateBody(PutCalendarSchema, req);
   await replaceCalendar(
-    { ...body, working_days: body.working_days as Weekday[] },
+    { ...body, workingDays: body.workingDays as Weekday[] },
     callerOf(req).userId
   );
   res.status(200).json(calendarView(await loadStoredCalendar()));

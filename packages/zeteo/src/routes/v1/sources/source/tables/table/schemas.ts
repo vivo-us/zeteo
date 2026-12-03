@@ -41,8 +41,8 @@ export const PatchTableSchema = z
 
 /** An upload source's table, loaded again from a staging. */
 export const ReuploadTableSchema = z.strictObject({
-  staging_id: IdSchema,
+  stagingId: IdSchema,
   key: TableKeySchema,
-  header_row: HeaderRowSchema.optional(),
+  headerRow: HeaderRowSchema.optional(),
   columns: z.array(ColumnCorrectionSchema).max(1600).optional(),
 });

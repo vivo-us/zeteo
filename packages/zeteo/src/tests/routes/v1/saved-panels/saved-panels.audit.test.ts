@@ -56,7 +56,7 @@ describe("saved panel audit entries", () => {
     const name = uniqueName("audited");
     const created = await savedPanelsCall("POST", "", owner.token, {
       name,
-      saved_query_id: sq,
+      savedQueryId: sq,
       chart: BAR,
     });
     expect(created.status).toBe(201);
@@ -72,7 +72,7 @@ describe("saved panel audit entries", () => {
       name: uniqueName("copy"),
     });
     await savedPanelsCall("POST", `/${id}/transfer`, owner.token, {
-      user_id: next.id,
+      userId: next.id,
     });
     await savedPanelsCall("DELETE", `/${id}`, next.token);
 
@@ -88,11 +88,11 @@ describe("saved panel audit entries", () => {
       action: "CREATE",
       entityType: "saved_panel",
       userId: owner.id,
-      metadata: { name, owner_id: owner.id },
+      metadata: { name, ownerId: owner.id },
     });
     expect(rows[1]!.payload.metadata).toMatchObject({
       name: `${name} v2`,
-      previous_name: name,
+      previousName: name,
       changed: ["name", "chart"],
     });
     expect(rows[2]!.payload.metadata).toMatchObject({
@@ -102,7 +102,7 @@ describe("saved panel audit entries", () => {
     expect(rows[3]!.payload.metadata).toMatchObject({
       from: owner.id,
       to: next.id,
-      keep_access: true,
+      keepAccess: true,
     });
     expect(rows[4]!.payload).toMatchObject({ userId: next.id });
     expect(copy.status, JSON.stringify(copy.body)).toBe(201);
@@ -111,8 +111,8 @@ describe("saved panel audit entries", () => {
       userId: other.id,
       metadata: {
         event: "zeteo.saved_panel.copied",
-        copied_from: id,
-        owner_id: other.id,
+        copiedFrom: id,
+        ownerId: other.id,
       },
     });
     const everything = JSON.stringify(rows);

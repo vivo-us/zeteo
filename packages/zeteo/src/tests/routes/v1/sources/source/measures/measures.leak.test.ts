@@ -150,7 +150,7 @@ describe("/v1/sources/:sourceId/measures: a date column the caller lacks", () =>
       name: _n,
       description: _d,
       created_at: _c,
-      updated_at: _u,
+      updatedAt: _u,
       ...rest
     } = body;
     return rest;
@@ -168,7 +168,7 @@ describe("/v1/sources/:sourceId/measures: a date column the caller lacks", () =>
     }
     await setEditors(app.url, source.id, [author.principal, editor.principal]);
     ids = await createMeasures(app.url, source.id, author.token, [
-      { ...measureBody("dated", { sum: "total" }), date_column: "created_at" },
+      { ...measureBody("dated", { sum: "total" }), dateColumn: "created_at" },
       measureBody("undated", { sum: "total" }),
     ]);
   });
@@ -188,15 +188,15 @@ describe("/v1/sources/:sourceId/measures: a date column the caller lacks", () =>
       const dated = await get(ids.dated!);
       const undated = await get(ids.undated!);
       expect(dated.status).toBe(200);
-      expect(dated.body.date_column).toBeNull();
+      expect(dated.body.dateColumn).toBeNull();
       expect(shape(dated.body)).toEqual(shape(undated.body));
       const list = await api("GET", `/${source.id}/measures`, token());
       const listed = list.body.data.find(
         (m: { name: string }) => m.name === "dated"
       );
-      expect(listed.date_column).toBeNull();
+      expect(listed.dateColumn).toBeNull();
       expect(JSON.stringify(list.body)).not.toContain(
-        '"date_column":"created_at"'
+        '"dateColumn":"created_at"'
       );
     }
   );
@@ -207,7 +207,7 @@ describe("/v1/sources/:sourceId/measures: a date column the caller lacks", () =>
       `/${source.id}/measures/${ids.dated}`,
       measuresAdminToken()
     );
-    expect(res.body.date_column).toBe("created_at");
+    expect(res.body.dateColumn).toBe("created_at");
   });
 
   it("lets the editor change the measure, keeping the date column they cannot see", async () => {
@@ -216,19 +216,19 @@ describe("/v1/sources/:sourceId/measures: a date column the caller lacks", () =>
       description: "Changed by an editor without the date column",
     });
     expect(res.status, JSON.stringify(res.body)).toBe(200);
-    expect(res.body.date_column).toBeNull();
+    expect(res.body.dateColumn).toBeNull();
     const row = await prisma.measure.findUniqueOrThrow({
       where: { id: ids.dated },
     });
     expect(row.dateColumn).toBe("created_at");
 
     const set = await api("PATCH", path, editor.token, {
-      date_column: "created_at",
+      dateColumn: "created_at",
     });
     expect(set.status).toBe(400);
     expect(set.body).toMatchObject({
       error: "not_found_or_not_accessible",
-      path: ["date_column"],
+      path: ["dateColumn"],
     });
   });
 
@@ -236,7 +236,7 @@ describe("/v1/sources/:sourceId/measures: a date column the caller lacks", () =>
     const made = await createMeasures(app.url, source.id, author.token, [
       {
         ...measureBody("same_table_patch", { sum: "total" }),
-        date_column: "created_at",
+        dateColumn: "created_at",
       },
     ]);
     const res = await api(
@@ -248,7 +248,7 @@ describe("/v1/sources/:sourceId/measures: a date column the caller lacks", () =>
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     // The view's own timestamp key aside, the hidden column is named nowhere.
     const { created_at: _created, ...view } = res.body;
-    expect(res.body.date_column).toBeNull();
+    expect(res.body.dateColumn).toBeNull();
     expect(JSON.stringify(view)).not.toContain("created_at");
     const row = await prisma.measure.findUniqueOrThrow({
       where: { id: made.same_table_patch },
@@ -260,7 +260,7 @@ describe("/v1/sources/:sourceId/measures: a date column the caller lacks", () =>
     const made = await createMeasures(app.url, source.id, author.token, [
       {
         ...measureBody("moved_by_editor", { sum: "total" }),
-        date_column: "created_at",
+        dateColumn: "created_at",
       },
     ]);
     const path = `/${source.id}/measures/${made.moved_by_editor}`;
@@ -269,7 +269,7 @@ describe("/v1/sources/:sourceId/measures: a date column the caller lacks", () =>
       formula: { count: "*" },
     });
     expect(res.status, JSON.stringify(res.body)).toBe(200);
-    expect(res.body.date_column).toBeNull();
+    expect(res.body.dateColumn).toBeNull();
     const row = await prisma.measure.findUniqueOrThrow({
       where: { id: made.moved_by_editor },
     });
@@ -280,7 +280,7 @@ describe("/v1/sources/:sourceId/measures: a date column the caller lacks", () =>
     const made = await createMeasures(app.url, source.id, author.token, [
       {
         ...measureBody("moved_by_author", { sum: "total" }),
-        date_column: "created_at",
+        dateColumn: "created_at",
       },
     ]);
     const path = `/${source.id}/measures/${made.moved_by_author}`;
@@ -289,7 +289,7 @@ describe("/v1/sources/:sourceId/measures: a date column the caller lacks", () =>
       formula: { count: "*" },
     });
     expect(res.status, JSON.stringify(res.body)).toBe(200);
-    expect(res.body.date_column).toBeNull();
+    expect(res.body.dateColumn).toBeNull();
     const row = await prisma.measure.findUniqueOrThrow({
       where: { id: made.moved_by_author },
     });

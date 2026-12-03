@@ -49,7 +49,7 @@ describe("/v1/dashboards/:dashboardId/shares", () => {
         id,
         name: `Group ${id.slice(0, 6)}`,
         status: "active",
-        organization_id: org,
+        organizationId: org,
       },
     ]);
     return id;
@@ -90,7 +90,7 @@ describe("/v1/dashboards/:dashboardId/shares", () => {
           id: recipient.id,
           name: "Rita",
           email: "rita@example.com",
-          shared_at: expect.any(String),
+          sharedAt: expect.any(String),
         },
       ],
     });

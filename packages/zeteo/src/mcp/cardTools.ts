@@ -44,47 +44,44 @@ export const defineCardTools = (mcp: TereoMcp): void => {
     name: "card_panel_rows",
     ui: { resourceUri: PANEL_CARD_URI, visibility: ["app"] },
     title: "A panel's rows for the preview card",
-    description: `${CARD_ONLY} Give saved_panel_id alone, or saved_query_id or query (not saved) with chart, and optionally time_column with time_range. Returns { title, chart, columns, rows, truncated, rows_limited, problems }.`,
+    description: `${CARD_ONLY} Give savedPanelId alone, or savedQueryId or query (not saved) with chart, and optionally timeColumn with timeRange. Returns { title, chart, columns, rows, truncated, rowsLimited, problems }.`,
     permission: MCP_USE,
     readOnly: true,
     timeoutMs: QUERY_TOOL_TIMEOUT_MS,
     input: z.strictObject({
-      saved_panel_id: Id("The saved panel to draw").optional(),
-      saved_query_id: Id("The saved query to run").optional(),
+      savedPanelId: Id("The saved panel to draw").optional(),
+      savedQueryId: Id("The saved query to run").optional(),
       query: QueryInput.optional().describe("A query that is not saved"),
       chart: chartSchema.optional(),
-      time_column: TimeColumnSchema.optional(),
-      time_range: TimeRangeSchema.optional(),
+      timeColumn: TimeColumnSchema.optional(),
+      timeRange: TimeRangeSchema.optional(),
     }),
     handler: (input, ctx) =>
       inToolCall(ctx, async () => {
         const caller = requireDataRead(ctx.auth);
-        const byPanel = input.saved_panel_id !== undefined;
-        const bySavedQuery = input.saved_query_id !== undefined;
+        const byPanel = input.savedPanelId !== undefined;
+        const bySavedQuery = input.savedQueryId !== undefined;
         const byQuery = input.query !== undefined;
         const extra =
           bySavedQuery ||
           byQuery ||
           input.chart !== undefined ||
-          input.time_column !== undefined ||
-          input.time_range !== undefined;
+          input.timeColumn !== undefined ||
+          input.timeRange !== undefined;
         const preview = bySavedQuery !== byQuery && input.chart !== undefined;
         if (byPanel ? extra : !preview) {
           throw new ValidationError(
-            "Give saved_panel_id alone, or saved_query_id or query with chart"
+            "Give savedPanelId alone, or savedQueryId or query with chart"
           );
         }
 
         let title: string | null = null;
         let chart;
         let run: PreviewRun;
-        if (input.saved_panel_id !== undefined) {
+        if (input.savedPanelId !== undefined) {
           // Decided as a panel is: the saved query a shared saved panel reaches
           // need not be shared with the viewer itself.
-          const row = await findSavedPanelForViewer(
-            caller,
-            input.saved_panel_id
-          );
+          const row = await findSavedPanelForViewer(caller, input.savedPanelId);
           const decision = await decideSavedPanel(caller, row, null);
           if (decision.state !== "ok") throw refusalOf(decision);
           title = row.name;
@@ -115,7 +112,7 @@ export const defineCardTools = (mcp: TereoMcp): void => {
           columns: result.columns,
           rows: result.rows,
           truncated: result.truncated,
-          rows_limited: result.rows_limited,
+          rowsLimited: result.rowsLimited,
           problems: chartProblems(chart, result.columns, run.body),
         };
       }),
@@ -125,13 +122,13 @@ export const defineCardTools = (mcp: TereoMcp): void => {
     name: "card_dashboard",
     ui: { resourceUri: DASHBOARD_CARD_URI, visibility: ["app"] },
     title: "A dashboard for the preview card",
-    description: `${CARD_ONLY} Without panel_ids, returns the dashboard's layout { id, name, url, time_range, panels } and runs nothing. With panel_ids (1-${CARD_PANELS_PER_CALL} of its panels), runs them and returns { panels } with one line each.`,
+    description: `${CARD_ONLY} Without panelIds, returns the dashboard's layout { id, name, url, timeRange, panels } and runs nothing. With panelIds (1-${CARD_PANELS_PER_CALL} of its panels), runs them and returns { panels } with one line each.`,
     permission: MCP_USE,
     readOnly: true,
     timeoutMs: QUERY_TOOL_TIMEOUT_MS,
     input: z.strictObject({
-      dashboard_id: Id("The dashboard's id"),
-      panel_ids: z
+      dashboardId: Id("The dashboard's id"),
+      panelIds: z
         .array(Id("A panel's id"))
         .optional()
         .describe(`1-${CARD_PANELS_PER_CALL} of the dashboard's panels to run`),
@@ -139,14 +136,14 @@ export const defineCardTools = (mcp: TereoMcp): void => {
     handler: (input, ctx) =>
       inToolCall(ctx, async () => {
         const caller = requireDataRead(ctx.auth);
-        const ids = input.panel_ids;
+        const ids = input.panelIds;
         if (ids === undefined) {
-          const view = await getDashboard(caller, input.dashboard_id);
+          const view = await getDashboard(caller, input.dashboardId);
           return {
             id: view.id,
             name: view.name,
             url: view.url ?? null,
-            time_range: view.time_range,
+            timeRange: view.timeRange,
             panels: view.panels.map((p) => ({
               id: p.id,
               x: p.x,
@@ -162,7 +159,7 @@ export const defineCardTools = (mcp: TereoMcp): void => {
         }
         if (ids.length < 1 || ids.length > CARD_PANELS_PER_CALL) {
           throw new ValidationError(
-            `Give 1 to ${CARD_PANELS_PER_CALL} panel_ids`
+            `Give 1 to ${CARD_PANELS_PER_CALL} panelIds`
           );
         }
         if (new Set(ids).size !== ids.length) {
@@ -170,7 +167,7 @@ export const defineCardTools = (mcp: TereoMcp): void => {
         }
         const dashboard = await findDashboardForViewer(
           caller,
-          input.dashboard_id
+          input.dashboardId
         );
         const panels: Array<PanelLine | TooLargeLine> = [];
         // `{"panels":[]}`, then each line and its comma.
@@ -184,7 +181,7 @@ export const defineCardTools = (mcp: TereoMcp): void => {
             const size = Buffer.byteLength(JSON.stringify(line), "utf8") + 1;
             if (bytes + size > CARD_RESULT_BYTES) {
               const tooLarge: TooLargeLine = {
-                id: line.panel_id,
+                id: line.panelId,
                 state: "too_large",
               };
               bytes += Buffer.byteLength(JSON.stringify(tooLarge), "utf8") + 1;

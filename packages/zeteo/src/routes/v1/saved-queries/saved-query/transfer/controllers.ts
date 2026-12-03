@@ -13,8 +13,8 @@ export const transferSavedQuery = async (req: Request, res: Response) => {
   const body = validateBody(TransferSavedQuerySchema, req);
   res.status(200).json(
     await transfer(callerOf(req), savedQueryId, {
-      userId: body.user_id,
-      keepAccess: body.keep_access,
+      userId: body.userId,
+      keepAccess: body.keepAccess,
     })
   );
 };

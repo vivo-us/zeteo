@@ -97,7 +97,7 @@ describe("groupOrganizationOf in test mode", () => {
   it("is the seeded organization, null for a global group, undefined for none", async () => {
     const org = randomUUID();
     const scoped = randomUUID();
-    await addToDirectory([{ ...analysts, id: scoped, organization_id: org }]);
+    await addToDirectory([{ ...analysts, id: scoped, organizationId: org }]);
     expect(await groupOrganizationOf(scoped)).toBe(org);
     expect(await groupOrganizationOf(analysts.id)).toBeNull();
     expect(await groupOrganizationOf(randomUUID())).toBeUndefined();
@@ -127,7 +127,7 @@ describe("isServiceAccountUser in test mode", () => {
     const service = randomUUID();
     await addToDirectory([
       { ...ada, id: service, user_type: "service_account" },
-      { ...analysts, organization_id: randomUUID() },
+      { ...analysts, organizationId: randomUUID() },
     ]);
     expect(
       await lookupPrincipals([

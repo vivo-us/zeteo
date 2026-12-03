@@ -40,14 +40,14 @@ describe("GET /v1/me/principals/all", () => {
         id: IN_A,
         name: `c ${tag}`,
         status: "active",
-        organization_id: ORG_A,
+        organizationId: ORG_A,
       },
       {
         type: "group",
         id: IN_B,
         name: `d ${tag}`,
         status: "active",
-        organization_id: ORG_B,
+        organizationId: ORG_B,
       },
       {
         type: "user",

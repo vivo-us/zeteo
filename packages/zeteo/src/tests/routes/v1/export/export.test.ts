@@ -61,20 +61,20 @@ describeEachEngine("POST /v1/export", (engine) => {
   beforeAll(async () => {
     source = await seedQuerySource(
       engine,
-      { export_enabled: true, export_row_cap: 1_000_000 },
+      { exportEnabled: true, exportRowCap: 1_000_000 },
       "export"
     );
     capped = await seedQuerySource(
       engine,
-      { export_enabled: true, export_row_cap: 2 },
+      { exportEnabled: true, exportRowCap: 2 },
       "export"
     );
     off = await seedQuerySource(engine, {}, "export");
     probe = await seedQuerySource(
       engine,
       {
-        export_enabled: true,
-        export_row_cap: 1_000_000,
+        exportEnabled: true,
+        exportRowCap: 1_000_000,
         schemas: ["sales", "probe"],
       },
       "export"
@@ -99,15 +99,15 @@ describeEachEngine("POST /v1/export", (engine) => {
     expect(res.headers["content-encoding"]).toBeUndefined();
     expect(res.headers["content-length"]).toBeUndefined();
     const lines = ndjsonLines(res.text);
-    const head = lines[0] as { run_id: string };
+    const head = lines[0] as { runId: string };
     expect(head).toEqual({
       columns: expected.columns,
       warnings: [],
-      run_id: expect.any(String),
+      runId: expect.any(String),
     });
-    expect(res.headers["x-zeteo-run-id"]).toBe(head.run_id);
+    expect(res.headers["x-zeteo-run-id"]).toBe(head.runId);
     expect(res.headers["content-disposition"]).toBe(
-      `attachment; filename="zeteo-export-${head.run_id}.ndjson"`
+      `attachment; filename="zeteo-export-${head.runId}.ndjson"`
     );
     expect(lines.slice(1, -1)).toEqual(expected.rows);
     expect(lines.at(-1)).toEqual({ status: "complete", rows: 12 });
@@ -116,7 +116,7 @@ describeEachEngine("POST /v1/export", (engine) => {
 
     // Recorded once the response has finished, so after the client has it.
     const run = await eventually(async () => {
-      const found = (await runsOf([user.id])).find((r) => r.id === head.run_id);
+      const found = (await runsOf([user.id])).find((r) => r.id === head.runId);
       return found?.outcome === "running" ? undefined : found;
     });
     expect(run).toMatchObject({

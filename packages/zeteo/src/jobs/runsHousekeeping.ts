@@ -54,7 +54,7 @@ export const closeInterruptedExports = async (
         if (done) closed += 1;
       } catch (err) {
         logger.error(
-          { err, run_id: row.id },
+          { err, runId: row.id },
           "closing an interrupted export failed"
         );
       }

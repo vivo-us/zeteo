@@ -35,7 +35,7 @@ export const putGoogleConnection = async (
       { serviceAccountEmail: key.client_email, privateKey: key.private_key },
       SEAL_ID
     ) as unknown as object,
-    service_account_email: key.client_email,
+    serviceAccountEmail: key.client_email,
   } satisfies Record<keyof StoredConnection, unknown>;
   const row = await withAudit(async (tx, audit) => {
     const saved = await tx.connection.upsert({
@@ -52,7 +52,7 @@ export const putGoogleConnection = async (
       resourceType: "connection",
       resourceId: PROVIDER,
       actorId: caller.userId,
-      metadata: { provider: PROVIDER, service_account_email: key.client_email },
+      metadata: { provider: PROVIDER, serviceAccountEmail: key.client_email },
     });
     return saved;
   });

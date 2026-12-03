@@ -24,7 +24,7 @@ import {
 
 const postgres = ENGINES.find((e) => e.type === "postgres")!;
 
-// preview_panel over a metric query: time_column "range" replaces its range;
+// preview_panel over a metric query: timeColumn "range" replaces its range;
 // over a table query, "range" is a column like any other.
 describe("MCP preview_panel over a metric query", () => {
   let source: SeededSource;
@@ -40,7 +40,7 @@ describe("MCP preview_panel over a metric query", () => {
       [
         {
           ...measureBody("revenue", { sum: "total" }),
-          date_column: "created_at",
+          dateColumn: "created_at",
         },
       ],
       [metricBody("double_revenue", { mul: [{ measure: "revenue" }, 2] })]
@@ -55,7 +55,7 @@ describe("MCP preview_panel over a metric query", () => {
     await removeUploadSourcesOf([userId]);
   });
 
-  it("cuts the metrics to the time range with time_column range, and refuses any other column", async () => {
+  it("cuts the metrics to the time range with timeColumn range, and refuses any other column", async () => {
     const query = {
       source: source.slug,
       metrics: ["double_revenue"],
@@ -72,29 +72,29 @@ describe("MCP preview_panel over a metric query", () => {
       chart,
     });
     expect(whole.isError, whole.text).toBe(false);
-    expect(whole.json).toMatchObject({ row_count: 6, problems: [] });
+    expect(whole.json).toMatchObject({ rowCount: 6, problems: [] });
     // The fixture's orders are January to June 2026.
     const none = await callTool(session.client, "preview_panel", {
       query,
       chart,
-      time_column: "range",
-      time_range: "previous_month",
+      timeColumn: "range",
+      timeRange: "previous_month",
     });
     expect(none.isError, none.text).toBe(false);
-    expect(none.json).toMatchObject({ row_count: 0, rows: [], problems: [] });
+    expect(none.json).toMatchObject({ rowCount: 0, rows: [], problems: [] });
     const wrong = await callTool(session.client, "preview_panel", {
       query,
       chart,
-      time_column: "created_at",
-      time_range: "previous_month",
+      timeColumn: "created_at",
+      timeRange: "previous_month",
     });
     expect(wrong.isError, wrong.text).toBe(false);
     expect(wrong.json).toMatchObject({
-      problems: [{ setting: "time_column", problem: "wrong_type" }],
+      problems: [{ setting: "timeColumn", problem: "wrong_type" }],
     });
   });
 
-  it("reads time_column range on a table query as its own column named range", async () => {
+  it("reads timeColumn range on a table query as its own column named range", async () => {
     const day = (daysAgo: number) =>
       new Date(Date.now() - daysAgo * 86_400_000).toISOString().slice(0, 10);
     const upload = await seedUploadSource({
@@ -116,11 +116,11 @@ describe("MCP preview_panel over a metric query", () => {
     const preview = await callTool(session.client, "preview_panel", {
       query: { source: upload.slug, from: "bookings", select: ["id", "range"] },
       chart: { type: "table", version: 1 },
-      time_column: "range",
-      time_range: "last_30_days",
+      timeColumn: "range",
+      timeRange: "last_30_days",
     });
     expect(preview.isError, preview.text).toBe(false);
-    expect(preview.json).toMatchObject({ row_count: 1, problems: [] });
+    expect(preview.json).toMatchObject({ rowCount: 1, problems: [] });
     expect(Number(preview.json.rows[0][0])).toBe(1);
   });
 });

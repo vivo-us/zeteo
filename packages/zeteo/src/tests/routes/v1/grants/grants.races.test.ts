@@ -45,20 +45,20 @@ describe("PUT /v1/grants/:id", () => {
     ];
     for (let round = 0; round < 5; round++) {
       const made = await call("POST", "", {
-        principal_type: "user",
-        principal_id: randomUUID(),
-        table_id: tableId,
-        all_columns: false,
-        column_ids: columnIds.slice(0, 2),
+        principalType: "user",
+        principalId: randomUUID(),
+        tableId: tableId,
+        allColumns: false,
+        columnIds: columnIds.slice(0, 2),
       });
       expect(made.status).toBe(201);
 
       const answers = await Promise.all(
-        lists.map((column_ids) =>
+        lists.map((columnIds) =>
           call("PUT", `/${made.body.id}`, {
-            row_access: "unlimited_default",
-            all_columns: false,
-            column_ids,
+            rowAccess: "unlimited_default",
+            allColumns: false,
+            columnIds,
           })
         )
       );
@@ -95,10 +95,10 @@ describe("DELETE /v1/grants/:id", () => {
   it("answers one 204 and 404 to the rest when one grant is removed at once by several", async () => {
     for (let round = 0; round < 5; round++) {
       const made = await call("POST", "", {
-        principal_type: "user",
-        principal_id: randomUUID(),
-        table_id: tableId,
-        all_columns: true,
+        principalType: "user",
+        principalId: randomUUID(),
+        tableId: tableId,
+        allColumns: true,
       });
       expect(made.status).toBe(201);
 
@@ -118,10 +118,10 @@ describe("DELETE /v1/grants/:id", () => {
 
   it("refuses a removal that waited on a change flagging the grant as an owner grant", async () => {
     const made = await call("POST", "", {
-      principal_type: "user",
-      principal_id: randomUUID(),
-      table_id: tableId,
-      all_columns: true,
+      principalType: "user",
+      principalId: randomUUID(),
+      tableId: tableId,
+      allColumns: true,
     });
     expect(made.status).toBe(201);
     const id = made.body.id as string;

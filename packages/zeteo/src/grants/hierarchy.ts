@@ -61,11 +61,11 @@ export const usersBelowFromTereo = async (
     if (err instanceof RequestError && err.httpStatus === 422) {
       throw new HierarchyTooLargeError();
     }
-    logger.error({ err, user_id: userId }, "listing a user's reports failed");
+    logger.error({ err, userId: userId }, "listing a user's reports failed");
     throw new HierarchyUnavailableError();
   }
   if (reports === null) {
-    logger.error({ user_id: userId }, "tereo has no reporting lines for user");
+    logger.error({ userId: userId }, "tereo has no reporting lines for user");
     throw new HierarchyUnavailableError();
   }
   const ids = reports.map((r) => r.id);

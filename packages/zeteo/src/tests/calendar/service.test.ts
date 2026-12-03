@@ -12,10 +12,10 @@ import {
 } from "../../calendar/service.js";
 
 const input = (overrides = {}) => ({
-  working_days: [1, 2, 3, 4, 5, 6] as (1 | 2 | 3 | 4 | 5 | 6 | 7)[],
+  workingDays: [1, 2, 3, 4, 5, 6] as (1 | 2 | 3 | 4 | 5 | 6 | 7)[],
   holidays: [{ date: "2026-12-25", name: "Christmas Day" }],
-  fiscal_year_start_month: 10,
-  time_zone: "America/Chicago",
+  fiscalYearStartMonth: 10,
+  timeZone: "America/Chicago",
   ...overrides,
 });
 

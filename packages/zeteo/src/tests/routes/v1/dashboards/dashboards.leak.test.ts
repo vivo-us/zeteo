@@ -115,9 +115,9 @@ describe("a recipient's GET of a dashboard: causes of no access look the same", 
       expect(panel.state, cause).toBe("not_accessible");
       for (const key of [
         "chart",
-        "time_column",
-        "saved_query_id",
-        "saved_panel_id",
+        "timeColumn",
+        "savedQueryId",
+        "savedPanelId",
         "problems",
       ]) {
         expect(panel, cause).not.toHaveProperty(key);

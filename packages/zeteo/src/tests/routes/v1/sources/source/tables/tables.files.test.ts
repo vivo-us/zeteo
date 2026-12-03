@@ -98,13 +98,13 @@ describe("/v1/sources/:sourceId/tables (upload sources)", () => {
     expect(one.status).toBe(200);
     expect(one.body).toMatchObject({
       name: "customers",
-      row_count: 1,
-      last_loaded_at: expect.any(String),
+      rowCount: 1,
+      lastLoadedAt: expect.any(String),
     });
     expect(
-      one.body.columns.map((c: { name: string; original_name: string }) => [
+      one.body.columns.map((c: { name: string; originalName: string }) => [
         c.name,
-        c.original_name,
+        c.originalName,
       ])
     ).toEqual([
       ["id", "id"],
@@ -112,19 +112,19 @@ describe("/v1/sources/:sourceId/tables (upload sources)", () => {
     ]);
   });
 
-  it("shows last_loaded_at and original_name null on a database source's tables, and row_count null where the database has no estimate (a view)", async () => {
+  it("shows lastLoadedAt and originalName null on a database source's tables, and rowCount null where the database has no estimate (a view)", async () => {
     const list = await get(`/${databaseSourceId}/tables`, admin);
     expect(list.status).toBe(200);
     const tables = list.body.data as { name: string; id: string }[];
     const view = tables.find((t) => t.name === "paid_orders")!;
-    expect(view).toMatchObject({ row_count: null, last_loaded_at: null });
+    expect(view).toMatchObject({ rowCount: null, lastLoadedAt: null });
     const customers = tables.find((t) => t.name === "customers")!;
-    expect(customers).toMatchObject({ last_loaded_at: null });
+    expect(customers).toMatchObject({ lastLoadedAt: null });
     const one = await get(`/${databaseSourceId}/tables/${customers.id}`, admin);
-    expect(one.body).toMatchObject({ last_loaded_at: null });
+    expect(one.body).toMatchObject({ lastLoadedAt: null });
     expect(
-      (one.body.columns as { original_name: string | null }[]).every(
-        (c) => c.original_name === null
+      (one.body.columns as { originalName: string | null }[]).every(
+        (c) => c.originalName === null
       )
     ).toBe(true);
   });
@@ -218,7 +218,7 @@ describe("POST /v1/sources/:sourceId/tables", () => {
     const source = await createUploadSource(app.url, owner, ownerId, CSV);
     const staged = await stageFile(ownerId, MORE);
     const res = await call("POST", `/${source.id}/tables`, owner, {
-      staging_id: staged.stagingId,
+      stagingId: staged.stagingId,
       tables: [{ key: "csv", name: "codes" }],
     });
     expect(res.status, JSON.stringify(res.body)).toBe(201);
@@ -226,7 +226,7 @@ describe("POST /v1/sources/:sourceId/tables", () => {
     const tables = await uploadTablesOf(source.id);
     expect(tables.map((t) => t.name)).toEqual(["codes", "data"]);
     const codes = tables.find((t) => t.name === "codes")!;
-    expect(codes.row_count).toBe(2);
+    expect(codes.rowCount).toBe(2);
     expect(await storedTables(source.id)).toEqual(["codes", "data"]);
     expect(
       await prisma.grant.findMany({ where: { tableId: codes.id } })
@@ -249,7 +249,7 @@ describe("POST /v1/sources/:sourceId/tables", () => {
   it("gives an admin's added table to the owner, not the admin", async () => {
     const source = await createUploadSource(app.url, owner, ownerId, CSV);
     const res = await call("POST", `/${source.id}/tables`, admin, {
-      staging_id: (await stageFile(adminId, MORE)).stagingId,
+      stagingId: (await stageFile(adminId, MORE)).stagingId,
       tables: [{ key: "csv", name: "codes" }],
     });
     expect(res.status, JSON.stringify(res.body)).toBe(201);
@@ -266,7 +266,7 @@ describe("POST /v1/sources/:sourceId/tables", () => {
   it("answers 409 name_taken for a table name the source has", async () => {
     const source = await createUploadSource(app.url, owner, ownerId, CSV);
     const res = await call("POST", `/${source.id}/tables`, owner, {
-      staging_id: (await stageFile(ownerId, MORE)).stagingId,
+      stagingId: (await stageFile(ownerId, MORE)).stagingId,
       tables: [{ key: "csv", name: "data" }],
     });
     expect(res.status).toBe(409);
@@ -277,7 +277,7 @@ describe("POST /v1/sources/:sourceId/tables", () => {
   it("answers someone else as it answers anyone without the permission", async () => {
     const source = await createUploadSource(app.url, owner, ownerId, CSV);
     const body = {
-      staging_id: (await stageFile(otherId, MORE)).stagingId,
+      stagingId: (await stageFile(otherId, MORE)).stagingId,
       tables: [{ key: "csv", name: "codes" }],
     };
     const res = await call("POST", `/${source.id}/tables`, other, body);
@@ -290,7 +290,7 @@ describe("POST /v1/sources/:sourceId/tables", () => {
 
   it("answers 409 not_an_upload_source on a database source", async () => {
     const res = await call("POST", `/${databaseSourceId}/tables`, admin, {
-      staging_id: (await stageFile(adminId, MORE)).stagingId,
+      stagingId: (await stageFile(adminId, MORE)).stagingId,
       tables: [{ key: "csv", name: "codes" }],
     });
     expect(res.status).toBe(409);

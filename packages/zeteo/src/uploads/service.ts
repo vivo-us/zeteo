@@ -196,7 +196,7 @@ const freeSlug = async (name: string): Promise<string> => {
 };
 
 /**
- * An owner grant of `tableId` to `ownerId`: their row becomes `all_columns`,
+ * An owner grant of `tableId` to `ownerId`: their row becomes `allColumns`,
  * without row access of its own, and flagged, or is created so. Returns the
  * grant's id when it had row access of its own (`all` or a rule) that this
  * reset, else null; the row is locked first, so what it says is what was reset.
@@ -329,7 +329,7 @@ const tableMetadata = (
 ) => ({
   id: t.id,
   name: t.name,
-  row_count: t.rowCount === null ? null : Number(t.rowCount),
+  rowCount: t.rowCount === null ? null : Number(t.rowCount),
   columns,
 });
 
@@ -343,7 +343,7 @@ const checkDistinctNames = (planned: PlannedTable[]) => {
 
 export interface CreateUploadSourceInput {
   type: "upload";
-  staging_id: string;
+  stagingId: string;
   name: string;
   description?: string;
   slug?: string;
@@ -352,7 +352,7 @@ export interface CreateUploadSourceInput {
    * Minutes between syncs of its Sheets tables, kept from a file's staging too
    * (used once it has Sheets tables); 60 for a Sheets staging when not given.
    */
-  sync_interval_minutes?: number;
+  syncIntervalMinutes?: number;
 }
 
 /**
@@ -368,7 +368,7 @@ export const createUploadSource = async (
   input: CreateUploadSourceInput
 ): Promise<SourceView> => {
   assertUploadsOn();
-  const staging = await getStaging(input.staging_id, caller.userId);
+  const staging = await getStaging(input.stagingId, caller.userId);
   const vendorFileId = spreadsheetOf(staging);
   const sheets = vendorFileId !== null;
   if (vendorFileId) await assertSheetUnclaimed(vendorFileId);
@@ -416,12 +416,12 @@ export const createUploadSource = async (
                 createdBy: caller.userId,
                 ...(sheets
                   ? {
-                      syncIntervalMinutes: input.sync_interval_minutes ?? 60,
+                      syncIntervalMinutes: input.syncIntervalMinutes ?? 60,
                       lastRefreshedAt: now,
                       lastSyncAttemptAt: now,
                     }
-                  : input.sync_interval_minutes !== undefined && {
-                      syncIntervalMinutes: input.sync_interval_minutes,
+                  : input.syncIntervalMinutes !== undefined && {
+                      syncIntervalMinutes: input.syncIntervalMinutes,
                     }),
               },
             }),
@@ -454,12 +454,12 @@ export const createUploadSource = async (
             slug,
             type: input.type,
             name: input.name,
-            ...(vendorFileId && { vendor_file_id: vendorFileId }),
-            owner_id: caller.userId,
+            ...(vendorFileId && { vendorFileId: vendorFileId }),
+            ownerId: caller.userId,
             tables,
-            owner_grant: {
-              user_id: caller.userId,
-              table_ids: tables.map((t) => t.id),
+            ownerGrant: {
+              userId: caller.userId,
+              tableIds: tables.map((t) => t.id),
             },
           },
         });
@@ -467,7 +467,7 @@ export const createUploadSource = async (
     } catch (err) {
       await dropSourceSchema(id).catch((dropErr: unknown) => {
         logger.error(
-          { err: dropErr, source_id: id },
+          { err: dropErr, sourceId: id },
           "dropping the schema of a source not created failed"
         );
       });
@@ -485,7 +485,7 @@ export const createUploadSource = async (
 
 const discardQuietly = async (stagingId: string) => {
   await discardStaging(stagingId).catch((err: unknown) => {
-    logger.warn({ err, staging_id: stagingId }, "discarding a staging failed");
+    logger.warn({ err, stagingId: stagingId }, "discarding a staging failed");
   });
 };
 
@@ -494,7 +494,7 @@ export interface UploadSourceDetails {
   name?: string;
   description?: string;
   /** Minutes between syncs, used while it has Google Sheets tables. */
-  sync_interval_minutes?: number;
+  syncIntervalMinutes?: number;
 }
 
 /** Renames an upload source or changes its description, for its owner or an admin. */
@@ -509,8 +509,8 @@ export const changeUploadSource = async (
     await tx.source.update({
       where: { id },
       data: {
-        ...(change.sync_interval_minutes !== undefined && {
-          syncIntervalMinutes: change.sync_interval_minutes,
+        ...(change.syncIntervalMinutes !== undefined && {
+          syncIntervalMinutes: change.syncIntervalMinutes,
         }),
         ...(change.name !== undefined && { name: change.name }),
         ...(change.description !== undefined && {
@@ -548,7 +548,7 @@ export const inDrop = <T>(
  * Deletes an upload source: archives it, drops its schema (waiting for queries
  * reading it, up to the swap's lock timeout) and marks its tables and columns
  * missing. Grants and saved queries keep their references; the owner grants
- * lose their `owner_grant` flag, so an admin may remove them. Its claims are
+ * lose their `ownerGrant` flag, so an admin may remove them. Its claims are
  * released (archiving never fires their foreign key's cascade).
  */
 export const deleteUploadSource = async (
@@ -591,9 +591,9 @@ export const deleteUploadSource = async (
           slug: row.slug,
           type: typeOf(row),
           name: row.name,
-          owner_id: row.ownerId,
-          measures_removed: measures.count,
-          metrics_removed: metrics.count,
+          ownerId: row.ownerId,
+          measuresRemoved: measures.count,
+          metricsRemoved: metrics.count,
         },
       });
     })
@@ -609,28 +609,28 @@ const tabKey = (origin: TableOrigin | null): string | null =>
 
 /**
  * Marks the previews of a spreadsheet's tabs (`sheet:<sheetId>` keys) that are
- * already live tables of the source with `already_added`; a missing table's tab
+ * already live tables of the source with `alreadyAdded`; a missing table's tab
  * is not marked.
  */
 export const markTabsAlreadyAdded = async <T extends { key: string }>(
   sourceId: string,
   spreadsheetId: string,
   previews: T[]
-): Promise<(T & { already_added?: { table_id: string; name: string } })[]> => {
+): Promise<(T & { alreadyAdded?: { tableId: string; name: string } })[]> => {
   const tables = await prisma.sourceTable.findMany({
     where: { sourceId, missingSince: null },
     select: { id: true, name: true, origin: true },
   });
-  const byTab = new Map<string, { table_id: string; name: string }>();
+  const byTab = new Map<string, { tableId: string; name: string }>();
   for (const t of tables) {
     const key = tabKey(originOf(t));
-    if (key !== null) byTab.set(key, { table_id: t.id, name: t.name });
+    if (key !== null) byTab.set(key, { tableId: t.id, name: t.name });
   }
   return previews.map((p) => {
     const existing = byTab.get(
       `${spreadsheetId}:${p.key.replace("sheet:", "")}`
     );
-    return existing ? { ...p, already_added: existing } : p;
+    return existing ? { ...p, alreadyAdded: existing } : p;
   });
 };
 
@@ -658,10 +658,10 @@ const assertTabsFree = async (
 export const addTables = async (
   caller: Caller,
   id: string,
-  input: { staging_id: string; tables: TableCorrection[] }
+  input: { stagingId: string; tables: TableCorrection[] }
 ): Promise<SourceView> => {
   await findChangeable(caller, id);
-  const staging = await getStaging(input.staging_id, caller.userId);
+  const staging = await getStaging(input.stagingId, caller.userId);
   const vendorFileId = spreadsheetOf(staging);
   if (vendorFileId) await assertSheetUnclaimed(vendorFileId, id);
   const planned: PlannedTable[] = [];
@@ -729,10 +729,10 @@ export const addTables = async (
           slug: row.slug,
           type: typeOf(row),
           changed: ["tables"],
-          tables_added: tables,
-          owner_grant: {
-            user_id: row.ownerId,
-            table_ids: tables.map((t) => t.id),
+          tablesAdded: tables,
+          ownerGrant: {
+            userId: row.ownerId,
+            tableIds: tables.map((t) => t.id),
           },
         },
       });
@@ -767,7 +767,7 @@ export interface ColumnMatches<C extends CatalogColumn = CatalogColumn> {
 /**
  * Matches a load's planned columns to a table's catalogue columns (live ones
  * first, then missing ones, so a column back again is restored): by `name`, or, for a
- * sync, by the header it was read from (`original_name`), falling back to the
+ * sync, by the header it was read from (`originalName`), falling back to the
  * name, so a column renamed in Zeteo still matches its sheet header. A
  * matched planned column takes the column's name and, unless the caller set
  * a type, its type (`typeGiven` then holds). A new column whose name a
@@ -777,7 +777,7 @@ export interface ColumnMatches<C extends CatalogColumn = CatalogColumn> {
 export const matchColumns = <C extends CatalogColumn>(
   existing: C[],
   planned: PlannedColumn[],
-  by: "name" | "original_name"
+  by: "name" | "originalName"
 ): ColumnMatches<C> => {
   // Every pass over the live columns runs before any over the missing ones,
   // so a missing column never takes a header a live one still answers to.
@@ -785,7 +785,7 @@ export const matchColumns = <C extends CatalogColumn>(
   const missing = existing.filter((c) => c.missingSince !== null);
   const matched: (C | undefined)[] = planned.map(() => undefined);
   const tests: ((c: C, p: PlannedColumn) => boolean)[] = [
-    ...(by === "original_name"
+    ...(by === "originalName"
       ? [
           (c: C, p: PlannedColumn) =>
             c.originalName === p.originalName && c.name === p.name,
@@ -879,13 +879,13 @@ export const reuploadTable = async (
   caller: Caller,
   id: string,
   tableId: string,
-  input: { staging_id: string } & Omit<TableCorrection, "name">
+  input: { stagingId: string } & Omit<TableCorrection, "name">
 ): Promise<SourceView> => {
   await findChangeable(caller, id);
   const table = await findTable(id, tableId);
   // Only a file's table is re-uploaded; a Sheets table follows its tab.
   if (!isFileTable(table)) throw new NotAFileUploadError();
-  const staging = await getStaging(input.staging_id, caller.userId);
+  const staging = await getStaging(input.stagingId, caller.userId);
   if (staging.kind === "google-sheets") {
     throw new NotAFileUploadError(
       "A file's table is re-uploaded from a file, not a Google Sheet."
@@ -894,7 +894,7 @@ export const reuploadTable = async (
   const filename = staging.tables.find((t) => t.key === input.key)?.filename;
   const planned = await planTable(
     staging,
-    { key: input.key, header_row: input.header_row, columns: input.columns },
+    { key: input.key, headerRow: input.headerRow, columns: input.columns },
     "",
     table.name
   );
@@ -949,10 +949,10 @@ export const reuploadTable = async (
           table: {
             id: tableId,
             name: planned.name,
-            row_count: loaded!.rowCount,
+            rowCount: loaded!.rowCount,
           },
-          columns_added: added,
-          columns_missing: missing,
+          columnsAdded: added,
+          columnsMissing: missing,
         },
       });
     });
@@ -1063,9 +1063,9 @@ export const removeTable = async (
       }
       // Each one gone is recorded as its own delete would be, saying why.
       const withTable = {
-        source_id: id,
+        sourceId: id,
         slug: row.slug,
-        removed_with_table: { id: tableId, name: table.name },
+        removedWithTable: { id: tableId, name: table.name },
       };
       for (const m of measuresRemoved) {
         audit({
@@ -1094,9 +1094,9 @@ export const removeTable = async (
           slug: row.slug,
           type: typeOf(row),
           changed: ["tables"],
-          tables_removed: [{ id: tableId, name: table.name }],
-          measures_removed: measuresRemoved,
-          metrics_removed: metricsRemoved,
+          tablesRemoved: [{ id: tableId, name: table.name }],
+          measuresRemoved: measuresRemoved,
+          metricsRemoved: metricsRemoved,
         },
       });
     })
@@ -1213,7 +1213,7 @@ export const changeColumn = async (
         changed: ["columns"],
         column: {
           id: columnId,
-          table_id: tableId,
+          tableId: tableId,
           changed,
           ...(retype && { type: { from: fresh.type, to: change.type } }),
           ...(rename && { name: { from: fresh.name, to: change.name } }),
@@ -1291,7 +1291,7 @@ export const changeColumn = async (
 /**
  * Hands the source to another user (not a service account): the owner grants
  * move to them (a grant they had becomes the owner grant), and the previous
- * owner keeps an ordinary `all_columns` grant unless `keepAccess` is false.
+ * owner keeps an ordinary `allColumns` grant unless `keepAccess` is false.
  */
 export const transferUploadSource = async (
   caller: Caller,
@@ -1346,11 +1346,11 @@ export const transferUploadSource = async (
           type: typeOf(row),
           from: row.ownerId,
           to: userId,
-          keep_access: keepAccess,
-          owner_grant: { user_id: userId, table_ids: tableIds },
-          grants_removed: removed.map((g) => g.id),
+          keepAccess: keepAccess,
+          ownerGrant: { userId: userId, tableIds: tableIds },
+          grantsRemoved: removed.map((g) => g.id),
           // The recipient's own grants whose row access (all or a rule) became the owner grant's default.
-          row_access_reset: rowAccessReset,
+          rowAccessReset: rowAccessReset,
         },
       });
     });
