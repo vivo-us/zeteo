@@ -1,7 +1,11 @@
 import { validateBody, validateQuery } from "../../../utils/validateReq.js";
 import { presentSource, presentSources } from "../../../sources/present.js";
 import { mayActAsOwner, lacking } from "../../../uploads/ownership.js";
-import { createSource as create } from "../../../sources/service.js";
+import { withTransaction } from "../../../utils/transaction.js";
+import {
+  createSource as create,
+  prepareCreateSource,
+} from "../../../sources/service.js";
 import { refreshAfterChange } from "../../../catalog/refresh.js";
 import { hasPermission } from "../../../utils/permissions.js";
 import { callerOf } from "../../../middleware/auth.js";
@@ -84,7 +88,10 @@ export const createSource = async (req: Request, res: Response) => {
     throw lacking(SOURCES_WRITE);
   }
   const body = validateBody(CreateSourceSchema, req);
-  const created = await create(body, caller.userId);
+  const prepared = await prepareCreateSource(body);
+  const created = await withTransaction((tx) =>
+    create(tx, prepared, body, caller.userId)
+  );
   await refreshAfterChange(created.id, caller.userId);
   const row = (await db.sources.findById(created.id)) ?? created;
   res.status(201).json(await presentSource(row));

@@ -9,7 +9,10 @@ import { lacking } from "../../../../uploads/ownership.js";
 import { callerOf } from "../../../../middleware/auth.js";
 import { db } from "../../../../utils/db/index.js";
 import type { Request, Response } from "express";
+import { withTransaction } from "../../../../utils/transaction.js";
 import {
+  prepareUpdateSource,
+  retirePoolAfterUpdate,
   UPLOAD_SOURCE_FIELDS,
   updateSource as update,
 } from "../../../../sources/service.js";
@@ -63,7 +66,11 @@ export const updateSource = async (req: Request, res: Response) => {
   }
   // A Sheets source's interval is changed with its limits, in one entry;
   // any other source answers `not_synced`.
-  const updated = await update(sourceId, body, caller.userId);
+  const prepared = await prepareUpdateSource(sourceId, body);
+  const updated = await withTransaction((tx) =>
+    update(tx, prepared, sourceId, body, caller.userId)
+  );
+  await retirePoolAfterUpdate(prepared, updated);
   // New settings or schemas describe another target: the catalogue follows now,
   // not at the next daily refresh. The change stands whether or not this works.
   if (body.settings === undefined && body.schemas === undefined) {
