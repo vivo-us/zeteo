@@ -12,6 +12,9 @@ const e2e = inject("e2e");
 
 const UI = CLIENTS.ui.clientId;
 
+const escapeRegExp = (text: string): string =>
+  text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 // zeteo's admin UI is a page on zeteo's origin: the browser signs in at
 // Tereo, the page exchanges the code and refreshes from its own origin, and
 // holds the tokens in memory. Tereo has to answer that origin's CORS and give
@@ -130,7 +133,7 @@ describe("zeteo with the admin UI configured", () => {
       expect(csp).toContain("default-src 'self'");
       expect(csp).toContain("frame-ancestors 'none'");
       expect(csp).toMatch(
-        new RegExp(`connect-src [^;]*${tereoOrigin.replace(/\./g, "\\.")}`)
+        new RegExp(`connect-src [^;]*${escapeRegExp(tereoOrigin)}`)
       );
     }
   });

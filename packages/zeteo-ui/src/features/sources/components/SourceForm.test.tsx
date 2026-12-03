@@ -17,9 +17,12 @@ vi.mock("@tereo-io/react", async () =>
   })
 );
 
+const escapeRegExp = (text: string): string =>
+  text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 // Required fields carry a visually hidden-from-AT " *" in their label text.
 const labelPattern = (label: string) =>
-  new RegExp(`^${label.replace(/[()]/g, "\\$&")}( \\*)?$`);
+  new RegExp(`^${escapeRegExp(label)}( \\*)?$`);
 const field = (label: string) => screen.getByLabelText(labelPattern(label));
 const maybeField = (label: string) =>
   screen.queryByLabelText(labelPattern(label));
