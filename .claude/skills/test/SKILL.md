@@ -93,6 +93,7 @@ The int suite runs against a real Tereo (the released image, `docker/test/tereo`
 `docker/test/`, and for a local run `globalSetup` starts it itself on first use, port 4231, compose project
 `zeteo-test-tereo`; override with `TEST_TEREO_PORT` / `TEST_TEREO_PROJECT`; `npm run test:tereo:up|down` in
 `packages/zeteo`). Tokens are Tereo's:
+
 - `serviceCaller(permissions)` (`support/callers.ts`) is the default caller: a service account of its own
   with a custom role holding exactly those permissions, token from `client_credentials`; returns `{ token, userId }`.
   `sharedCaller`/`sharedToken` are one per permission set per file, for callers whose identity does not matter
