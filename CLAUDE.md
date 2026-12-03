@@ -53,6 +53,20 @@ Tereo's reporting lines (`src/grants/hierarchy.ts`: read only when a rule uses i
 user, deactivated users kept in the chain; Tereo unavailable is `503 row_rule_unavailable`, never a
 fallback; a service account gets only its own values). Rules do not follow relations.
 
+Retries and concurrent edits (`packages/zeteo/docs/concurrency.md`, standard 5.13 and 5.15):
+every `POST` that changes something takes an optional `Idempotency-Key` (`src/middleware/idempotency.ts`,
+mounted after the route's body parser; the response kept in Redis 24 h, replayed with
+`Idempotent-Replayed`), every single-resource `GET` sends a strong `ETag` (`withEtag`/`withEtagOf` in
+`src/middleware/conditional.ts`; `src/middleware/versions.ts` leaves out fields that change without
+an edit) and every update takes an optional `If-Match` (`ifMatch(readHandler, version, { lockOn })`:
+the resource is read by the route's own `GET` handler, `412 precondition_failed`, a Redis lock per
+resource, the new `ETag` on the response; a sub-resource names its parent's `GET`). Both are
+optional, not required (no `428`). `conventions/conditionalRequests.unit.test.ts` holds every `/v1`
+route and the OpenAPI document to this, with the exempt operations and why listed in it: a new
+`POST` or update needs the middleware and the spec's `IdempotencyKeyParam`/`IfMatchParam`, `412` and
+`ETagHeader`. The SDK keys every changing `POST` and has `version`, `ifMatch` and `modify`; the UI
+(`lib/api/conditional.ts`) sends the `ETag` it read and a key with creates.
+
 Read [README.md](README.md) first. The design and the plans are in `docs/superpowers/` (kept out of
 version control): the design spec is `docs/superpowers/specs/2026-11-12-zeteo-design.md`, and the
 plans are beside it in `docs/superpowers/plans/`.

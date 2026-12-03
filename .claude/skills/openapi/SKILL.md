@@ -150,3 +150,7 @@ Then `npm run openapi:build`, and update the SDK (`packages/zeteo-sdk`) if apps 
 - **Route files** (`src/routes/**/index.ts`) define which paths and methods exist and their
   permission gates.
 - The spec must match all of them: change it in the same PR as the route.
+
+## Idempotency-Key, If-Match and ETag
+
+A covered `POST` lists `components/parameters.yaml#/IdempotencyKeyParam` and a `409`; a covered update lists `IfMatchParam` and `"412": PreconditionFailedResponse`; a resource's `GET` and its updates' `200` carry `headers: ETag: ETagHeader` (`components/headers.yaml`). The conventions test `conditionalRequests.unit.test.ts` checks them against the routes.

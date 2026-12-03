@@ -94,3 +94,7 @@ A new route also needs an OpenAPI path (`packages/zeteo/openapi/`; `npm run open
 commit the bundle), the area's `docs/<area>.md`, and, for a new error code, `docs/errors.md`.
 
 Related: `backend` (validation, errors, auth, db, runtime), `outbox` (transactions and audit).
+
+## Idempotency and If-Match
+
+A `POST` that changes something puts `idempotent` (`middleware/idempotency.ts`) after its body parser; an update (`PATCH`, `PUT`, `DELETE`) puts `ifMatch(getHandler, version?, { lockOn? })` after its guards and parser, and the resource's `GET` takes `withEtag`/`withEtagOf(version)`. Reads, previews, exports and streams take no key. `conventions/conditionalRequests.unit.test.ts` fails for a route that has neither the middleware nor an entry (with the reason) in its exempt lists; the OpenAPI operation needs `IdempotencyKeyParam` or `IfMatchParam` with a `412`, or `ETagHeader` on a GET.

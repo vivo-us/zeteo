@@ -1,0 +1,5 @@
+---
+"@zeteo-io/sdk": minor
+---
+
+Every `POST` that changes something now carries an automatic `Idempotency-Key` (a UUID made before the first attempt), so it is repeated after a 5xx or a dropped connection like a GET and zeteo runs it once. **Breaking in types:** `get` of a source, table, grant, principal limit, saved query, saved panel, dashboard, measure, metric, the calendar and the Google connection, `listShares` and `measures.editors`, and `update`, `replace` and `put`, return `WithVersion<T>` (the resource plus `version`, its `ETag`). Updates, `replace`, `delete`, `updatePanel`, `removePanel` and `replaceShares` take an optional last argument `{ ifMatch: version }`; a stale one is `ZeteoError` status 412, code `precondition_failed` (`isStale(error)`). New `modify(id, change, { attempts? })` on `sources`, `sources.tables`, `grants`, `principalLimits`, `savedQueries`, `savedPanels`, `dashboards`, `measures`, `metrics` and `calendar` reads, changes and writes under `If-Match`, reading again on a 412; `readModifyWrite` is exported.

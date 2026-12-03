@@ -180,3 +180,7 @@ to `zeteo` needs a version plan (`npm run version-plan`).
 - Never use `git stash` here (shared across worktrees)
 
 Related skills: `routes`, `outbox`.
+
+## Retries and concurrent edits
+
+`Idempotency-Key` on `POST`s (Redis, 24 h) and `ETag`/`If-Match` on resources are in `middleware/idempotency.ts`, `conditional.ts` and `versions.ts`; see `docs/concurrency.md`. A new resource whose `GET` shows fields that change without an edit adds a version function in `versions.ts`. A service or MCP tool that updates directly sends neither header.
