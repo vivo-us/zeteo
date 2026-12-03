@@ -11,7 +11,7 @@ import {
   PrincipalLabel,
   PrincipalPicker,
   type PrincipalRef,
-} from "@/features/principals";
+} from "@/components/principals";
 
 type Key = (typeof LIMIT_FIELDS)[number]["key"];
 

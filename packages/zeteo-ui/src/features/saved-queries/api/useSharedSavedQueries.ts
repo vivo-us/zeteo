@@ -1,4 +1,4 @@
-import type { SavedQuery } from "./types";
+import type { SavedQuery } from "@/types/savedQueries";
 import { useCursorList } from "@/lib/api";
 
 /** The saved queries others shared with the person, newest first. */

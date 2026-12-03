@@ -1,8 +1,9 @@
-import { isUploadType, sourceTypeName, tlsName } from "./sourceLabels";
+import { isUploadType, sourceTypeName, tlsName } from "@/utils/sourceLabels";
 import { UploadOverview } from "../upload/components/UploadPages";
-import { Facts, LimitSections, When, type Row } from "./Facts";
+import { Facts, When, type Row } from "@/components/Facts";
 import { Alert, BorderedSection } from "@kosmeo-ui/react";
 import { formatBytes } from "@/utils/formatBytes";
+import { LimitSections } from "./LimitSections";
 import { useSourceContext } from "./context";
 import "./styles.css";
 

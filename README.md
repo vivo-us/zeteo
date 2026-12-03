@@ -18,6 +18,7 @@ npm, and, for the end-to-end run, Tereo's published Docker image.
 | `packages/zeteo`     | The service: an Express app on port 4201 with Prisma + Postgres and Redis                                  | As the image `ghcr.io/vivo-us/zeteo` |
 | `packages/zeteo-sdk` | `@zeteo-io/sdk`: the TypeScript client for Zeteo's API ([README](packages/zeteo-sdk/README.md))            | To npm                               |
 | `packages/zeteo-ui`  | The admin UI, a Vite + React app; its build ships in Zeteo's image ([README](packages/zeteo-ui/README.md)) | In the image                         |
+| `packages/zeteo-e2e` | The end-to-end workspace: Playwright and Vitest against a real Tereo, run in CI ([README](packages/zeteo-e2e/README.md)) | Not published |
 
 Outside `packages/`:
 
@@ -26,7 +27,6 @@ Outside `packages/`:
 | `plugins/zeteo/`  | A Claude Code plugin: the Zeteo MCP server and two skills (querying and dashboards) whose `reference.md` files are generated from the service's query reference ([docs/mcp.md](packages/zeteo/docs/mcp.md#the-claude-code-plugin)) |
 | `.claude-plugin/` | The plugin marketplace file that lists `plugins/zeteo/`                                                                                                                                                                            |
 | `local-instance/` | Your own local Zeteo with a real Tereo, the admin UI and MCP, started by one script ([local-instance/README.md](local-instance/README.md))                                                                                         |
-| `e2e/`            | A local end-to-end run against a real Tereo, not run by CI ([e2e/README.md](e2e/README.md))                                                                                                                                        |
 | `docker/`         | The image's Dockerfile, the migrate script and the test stacks                                                                                                                                                                     |
 
 ## Getting started
@@ -68,8 +68,8 @@ npm run format && npm run sort-imports && npm run lint && npm run check
 ```
 
 The tests: `npm run test:unit` and `npm run test:int` in `packages/zeteo` (the int suite needs the
-containers above), `docker/test/run.sh` for the whole suite in isolated stacks, as CI runs
-it, and `e2e/run.sh` for the end-to-end run against a released Tereo image, which CI does not run
+three containers above), `docker/test/run.sh` for the whole suite in isolated stacks, as CI runs
+it, and `npm run test:e2e` for the end-to-end run against a released tereo image, which CI runs in its `e2e` job
 (it ends with a Playwright test of the admin UI in Chromium; `npx playwright install chromium` once).
 
 Conventions for contributors and for Claude Code are in [CONTRIBUTING.md](CONTRIBUTING.md) and

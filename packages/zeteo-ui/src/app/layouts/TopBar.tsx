@@ -1,9 +1,9 @@
 import { AppTopBar, AppTopBarLink } from "@kosmeo-ui/react";
 import { ThemeToggleButton } from "./ThemeToggleButton";
 import { USER_SECTIONS, isListed } from "../sections";
-import { NavLink } from "react-router-dom";
 import { useAuth } from "@tereo-io/react";
 import { AdminMenu } from "./AdminMenu";
+import { NavLink } from "react-router";
 import { UserMenu } from "./UserMenu";
 
 export const TopBar = () => {

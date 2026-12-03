@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toApiError, useZeteoApi, type ApiError } from "@/lib/api";
-import type { Source } from "../../api/types";
+import type { Source } from "@/types/sources";
 import { useCallback } from "react";
 import type {
   CreateUploadSource,

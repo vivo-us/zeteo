@@ -1,4 +1,4 @@
-import type { SavedQuery } from "./types";
+import type { SavedQuery } from "@/types/savedQueries";
 import { useCursorList } from "@/lib/api";
 
 export interface AllSavedQueryFilters {

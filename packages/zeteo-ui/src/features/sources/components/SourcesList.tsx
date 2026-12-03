@@ -1,15 +1,15 @@
-import { sourceHref, sourceTypeName } from "./sourceLabels";
+import { sourceHref, sourceTypeName } from "@/utils/sourceLabels";
 import { fromPage, type SourceBack } from "./sourceBack";
+import { PrincipalLabel } from "@/components/principals";
 import { formatRelative } from "@/utils/formatRelative";
 import { ErrorNotice } from "@/components/ErrorNotice";
-import { PrincipalLabel } from "@/features/principals";
 import { formatBytes } from "@/utils/formatBytes";
 import { useState, type ReactNode } from "react";
 import { formatDate } from "@/utils/formatDate";
 import { SourceStatus } from "./SourceStatus";
-import type { Source } from "../api/types";
+import type { Source } from "@/types/sources";
 import type { ApiError } from "@/lib/api";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import "./styles.css";
 import {
   EmptyState,

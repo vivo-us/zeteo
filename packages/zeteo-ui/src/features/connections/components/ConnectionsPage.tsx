@@ -1,10 +1,10 @@
+import { useGoogleConnection } from "@/hooks/connections/useGoogleConnection";
 import { BorderedSection, Button, Spinner } from "@kosmeo-ui/react";
-import { Facts, When } from "@/features/sources/components/Facts";
-import { useGoogleConnection } from "../api/useGoogleConnection";
+import { PrincipalLabel } from "@/components/principals";
 import { ErrorNotice } from "@/components/ErrorNotice";
-import { PrincipalLabel } from "@/features/principals";
 import { PageHeader } from "@/components/PageHeader";
 import { GoogleKeyDialog } from "./GoogleKeyDialog";
+import { Facts, When } from "@/components/Facts";
 import { useAuth } from "@tereo-io/react";
 import { useState } from "react";
 import "./styles.css";

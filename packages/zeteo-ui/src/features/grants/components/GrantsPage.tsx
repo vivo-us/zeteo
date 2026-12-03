@@ -1,7 +1,8 @@
 import { faTrash, faUserCheck } from "@fortawesome/free-solid-svg-icons";
+import { tableLabel, useAllTables } from "@/hooks/tables/useAllTables";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { EffectiveAccessDialog } from "./EffectiveAccessDialog";
-import { tableLabel, useAllTables } from "@/features/tables";
+import { useAllSources } from "@/hooks/sources/useAllSources";
 import { GrantDeleteButton } from "./GrantDeleteButton";
 import type { Grant, GrantFilters } from "../api/types";
 import { ErrorNotice } from "@/components/ErrorNotice";
@@ -10,11 +11,10 @@ import { PageHeader } from "@/components/PageHeader";
 import { EditButton } from "@/components/EditButton";
 import { useEffect, useMemo, useState } from "react";
 import { useUrlFilters } from "@/lib/useUrlFilters";
-import { useAllSources } from "@/features/sources";
 import { useGrants } from "../api/useGrants";
 import { GrantDialog } from "./GrantDialog";
 import { useAuth } from "@tereo-io/react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import "./styles.css";
 import {
   PrincipalCell,
@@ -24,7 +24,7 @@ import {
   whoFilter,
   whoId,
   type PrincipalRef,
-} from "@/features/principals";
+} from "@/components/principals";
 import {
   Alert,
   Badge,

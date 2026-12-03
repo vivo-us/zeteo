@@ -1,5 +1,5 @@
+import { useSetGoogleKey } from "@/hooks/connections/useGoogleConnection";
 import { Button, FileDropZone, Modal, TextArea } from "@kosmeo-ui/react";
-import { useSetGoogleKey } from "../api/useGoogleConnection";
 import { ErrorNotice } from "@/components/ErrorNotice";
 import { useState } from "react";
 import "./styles.css";

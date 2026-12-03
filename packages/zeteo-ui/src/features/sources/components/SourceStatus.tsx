@@ -1,5 +1,5 @@
-import { isUploadType } from "./sourceLabels";
-import type { Source } from "../api/types";
+import { isUploadType } from "@/utils/sourceLabels";
+import type { Source } from "@/types/sources";
 import { Badge } from "@kosmeo-ui/react";
 
 /**

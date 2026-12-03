@@ -1,5 +1,5 @@
-import { formatCount } from "@/features/sources/components/sourceLabels";
-import { OUTCOME_LABEL, OutcomeBadge } from "./OutcomeBadge";
+import { OUTCOME_LABEL, OutcomeBadge } from "@/components/OutcomeBadge";
+import { useAllSources } from "@/hooks/sources/useAllSources";
 import { formatDuration } from "@/utils/formatDuration";
 import { formatRelative } from "@/utils/formatRelative";
 import { ErrorNotice } from "@/components/ErrorNotice";
@@ -7,12 +7,12 @@ import { PageHeader } from "@/components/PageHeader";
 import { FilterChip } from "@/components/FilterChip";
 import { useEffect, useMemo, useState } from "react";
 import { useUrlFilters } from "@/lib/useUrlFilters";
-import { useAllSources } from "@/features/sources";
+import { formatCount } from "@/utils/sourceLabels";
 import { formatDate } from "@/utils/formatDate";
 import { useAuth } from "@tereo-io/react";
 import { useRuns } from "../api/useRuns";
-import { Link } from "react-router-dom";
 import { RunDetail } from "./RunDetail";
+import { Link } from "react-router";
 import "./styles.css";
 import {
   PrincipalCell,
@@ -21,7 +21,7 @@ import {
   useDirectory,
   whoFilter,
   whoId,
-} from "@/features/principals";
+} from "@/components/principals";
 import {
   Alert,
   Button,
@@ -37,7 +37,7 @@ import {
   type Run,
   type RunFilters,
   type RunOutcome,
-} from "../api/types";
+} from "@/types/runs";
 
 const ENTRY_LABEL: Record<Run["entry_point"], string> = {
   api: "API",

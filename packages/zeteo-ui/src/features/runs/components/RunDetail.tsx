@@ -1,11 +1,11 @@
-import { formatCount } from "@/features/sources/components/sourceLabels";
+import { PrincipalLabel } from "@/components/principals";
+import { OutcomeBadge } from "@/components/OutcomeBadge";
 import { Badge, Button, Modal } from "@kosmeo-ui/react";
 import { formatDuration } from "@/utils/formatDuration";
-import { PrincipalLabel } from "@/features/principals";
 import { useEffect, useRef, useState } from "react";
+import { formatCount } from "@/utils/sourceLabels";
 import { formatDate } from "@/utils/formatDate";
-import { OutcomeBadge } from "./OutcomeBadge";
-import type { Run } from "../api/types";
+import type { Run } from "@/types/runs";
 import "./styles.css";
 
 const ENTRY_LABEL = {

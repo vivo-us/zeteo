@@ -14,7 +14,7 @@ import {
   parseWho,
   useDirectory,
   whoFilter,
-} from "@/features/principals";
+} from "@/components/principals";
 import {
   Badge,
   Button,

@@ -1,7 +1,7 @@
 import { Button, Input, SearchSelect, Switch } from "@kosmeo-ui/react";
 import { faPlus, faTrash } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import type { IdentityKey } from "@/features/identity";
+import type { IdentityKey } from "@/types/identity";
 import { useState } from "react";
 import "./styles.css";
 import {

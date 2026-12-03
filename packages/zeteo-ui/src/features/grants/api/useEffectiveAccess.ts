@@ -1,5 +1,5 @@
 import { toApiError, useZeteoApi, type ApiError } from "@/lib/api";
-import type { PrincipalType } from "@/features/principals";
+import type { PrincipalType } from "@/components/principals";
 import { useQuery } from "@tanstack/react-query";
 import type { RowAccess } from "./types";
 

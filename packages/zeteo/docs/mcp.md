@@ -82,7 +82,7 @@ Redirect URIs must match exactly; copy ChatGPT's from its connector form. Zeteo 
 scopes and advertises none. Then, in the AI client, add a custom connector with the URL
 `${PUBLIC_URL}/mcp` and the client id, with no client secret, and sign in through Tereo. Tereo's
 own guide, `packages/tereo-mcp/docs/connecting.md` in the Tereo repository, covers the clients'
-forms. The end-to-end run in `e2e/` uses a client of this shape (`e2e/provisioning/`).
+forms. The end-to-end run in `packages/zeteo-e2e/` uses a client of this shape (`packages/zeteo-e2e/provisioning/`).
 
 ## Enabling people
 

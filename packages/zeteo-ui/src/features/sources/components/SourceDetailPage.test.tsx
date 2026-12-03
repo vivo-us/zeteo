@@ -1,11 +1,11 @@
 import { screen, waitFor, within } from "@testing-library/react";
+import { makeSource, SOURCE_ID } from "@/test/fixtures/sources";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makeSource, SOURCE_ID } from "../testFixtures";
 import { SourceDetailPage } from "./SourceDetailPage";
 import { renderWithProviders } from "@/test/render";
 import userEvent from "@testing-library/user-event";
-import { Route, Routes } from "react-router-dom";
 import { SourceLayout } from "./SourceLayout";
+import { Route, Routes } from "react-router";
 
 const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());

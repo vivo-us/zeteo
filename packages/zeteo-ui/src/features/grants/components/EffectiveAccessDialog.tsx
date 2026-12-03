@@ -1,7 +1,7 @@
 import { Alert, Button, Modal, SearchSelect, Spinner } from "@kosmeo-ui/react";
-import { tableLabel, useAllTables } from "@/features/tables";
+import { tableLabel, useAllTables } from "@/hooks/tables/useAllTables";
+import { useIdentityKeys } from "@/hooks/identity/useIdentityKeys";
 import { ErrorNotice } from "@/components/ErrorNotice";
-import { useIdentityKeys } from "@/features/identity";
 import type { Grant } from "../api/types";
 import { useState } from "react";
 import "./styles.css";
@@ -14,7 +14,7 @@ import {
   PrincipalPicker,
   usePrincipalNames,
   type PrincipalRef,
-} from "@/features/principals";
+} from "@/components/principals";
 
 const ROWS = {
   all: "Every row",

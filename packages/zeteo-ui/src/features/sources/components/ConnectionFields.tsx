@@ -1,6 +1,6 @@
 import { FormGrid, Input, SearchSelect, TextArea } from "@kosmeo-ui/react";
-import type { DatabaseType } from "../api/types";
-import { tlsName } from "./sourceLabels";
+import type { DatabaseType } from "@/types/sources";
+import { tlsName } from "@/utils/sourceLabels";
 
 export interface ConnectionState {
   host: string;

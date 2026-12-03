@@ -1,6 +1,6 @@
-import { GOOGLE_CONNECTION, ROBOT_EMAIL } from "../testFixtures";
+import { GOOGLE_CONNECTION, ROBOT_EMAIL } from "@/test/fixtures/upload";
+import { makeSheetStaging, SHEET_ID } from "@/test/fixtures/upload";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makeSheetStaging, SHEET_ID } from "../testFixtures";
 import { screen, waitFor } from "@testing-library/react";
 import { renderWithProviders } from "@/test/render";
 import userEvent from "@testing-library/user-event";

@@ -1,4 +1,4 @@
-import type { Run, RunFilters } from "./types";
+import type { Run, RunFilters } from "@/types/runs";
 import { useCursorList } from "@/lib/api";
 
 /** Runs as the API returns them, newest first, narrowed by the filters. */

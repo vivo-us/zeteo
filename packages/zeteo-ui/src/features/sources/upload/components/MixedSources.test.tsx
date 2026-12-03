@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, within } from "@testing-library/react";
+import { SourceTestRoutes } from "@/test/sourceRoutes";
 import { renderWithProviders } from "@/test/render";
 import userEvent from "@testing-library/user-event";
-import { SourceTestRoutes } from "../testRoutes";
 import {
   FS_ID,
   makeSheetsSource,
@@ -12,7 +12,7 @@ import {
   sheetsOrders,
   uploadGet,
   type UploadTable,
-} from "../testFixtures";
+} from "@/test/fixtures/upload";
 
 const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());

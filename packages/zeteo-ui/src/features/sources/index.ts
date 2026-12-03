@@ -1,9 +1,15 @@
-export { SourcesPage } from "./components/SourcesPage";
-export type { Source } from "./api/types";
-export { useSource } from "./api/useSource";
-export { useAllSources } from "./api/useAllSources";
-export { useUpdateSource } from "./api/useUpdateSource";
-export { NUMBER_FIELDS, type NumberField } from "./components/SourceForm";
+import { lazy } from "react";
+
+export { createSourceRoutes } from "./routes";
+export { useSourceContext } from "./components/context";
 export { UPLOADS_WRITE } from "./components/access";
-export { sourceHref } from "./components/sourceLabels";
-export { MyDataPanel } from "./upload/components/MyDataPanel";
+
+/** Lazy, so importing this barrel for the routes does not load the pages. */
+export const SourcesPage = lazy(() =>
+  import("./components/SourcesPage").then((m) => ({ default: m.SourcesPage }))
+);
+export const MyDataPanel = lazy(() =>
+  import("./upload/components/MyDataPanel").then((m) => ({
+    default: m.MyDataPanel,
+  }))
+);

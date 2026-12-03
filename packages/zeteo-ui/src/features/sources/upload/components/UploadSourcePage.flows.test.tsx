@@ -1,10 +1,10 @@
-import { makeGrant, USER_ID } from "@/features/grants/testFixtures";
 import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { makeGrant, USER_ID } from "@/test/fixtures/grants";
+import { SourceTestRoutes } from "@/test/sourceRoutes";
 import { renderWithProviders } from "@/test/render";
 import userEvent from "@testing-library/user-event";
 import { optionTexts } from "@/test/searchSelect";
-import { SourceTestRoutes } from "../testRoutes";
 import {
   AMOUNT_ID,
   FS_ID,
@@ -14,7 +14,7 @@ import {
   makeUploadSource,
   ordersTable,
   type UploadTable,
-} from "../testFixtures";
+} from "@/test/fixtures/upload";
 
 const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());

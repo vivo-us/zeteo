@@ -3,9 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "@/test/render";
 import userEvent from "@testing-library/user-event";
 import { pickOption } from "@/test/searchSelect";
-import { Route, Routes } from "react-router-dom";
 import { DashboardView } from "./DashboardView";
 import type { Dashboard } from "../api/types";
+import { Route, Routes } from "react-router";
 import {
   DASHBOARD_ID,
   PANEL_A,

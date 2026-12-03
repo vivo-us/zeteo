@@ -11,8 +11,8 @@ vi.mock("@tereo-io/react", async () =>
   (await import("@/test/authMock")).mockTereo({ api: { post, patch } })
 );
 // Searching is not under test: a picker that chooses the user on one click.
-vi.mock("@/features/principals", async () => {
-  const actual = await vi.importActual<object>("@/features/principals");
+vi.mock("@/components/principals", async () => {
+  const actual = await vi.importActual<object>("@/components/principals");
   return {
     ...actual,
     PrincipalPicker: ({

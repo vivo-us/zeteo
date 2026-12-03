@@ -1,9 +1,9 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makeGrant } from "@/features/grants/testFixtures";
+import { SourceTestRoutes } from "@/test/sourceRoutes";
 import { renderWithProviders } from "@/test/render";
 import userEvent from "@testing-library/user-event";
-import { SourceTestRoutes } from "../testRoutes";
+import { makeGrant } from "@/test/fixtures/grants";
 import { pickOption } from "@/test/searchSelect";
 import { formatDate } from "@/utils/formatDate";
 import { RETYPE_WARNING } from "./labels";
@@ -14,7 +14,7 @@ import {
   TABLE_ID,
   uploadGet,
   makeUploadSource,
-} from "../testFixtures";
+} from "@/test/fixtures/upload";
 
 const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());

@@ -21,7 +21,7 @@ import {
   whoFilter,
   whoId,
   type PrincipalRef,
-} from "@/features/principals";
+} from "@/components/principals";
 import {
   Button,
   EmptyState,

@@ -1,6 +1,6 @@
 import { toApiError, useZeteoApi, type ApiError } from "@/lib/api";
 import { useMutation } from "@tanstack/react-query";
-import type { TestResult } from "./types";
+import type { TestResult } from "@/types/sources";
 
 /** Changes nothing on the server, so nothing is invalidated. */
 export const useTestSource = (sourceId: string) => {

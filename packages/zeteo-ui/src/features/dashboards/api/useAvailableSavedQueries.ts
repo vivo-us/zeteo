@@ -1,4 +1,4 @@
-import type { SavedQuery } from "@/features/saved-queries";
+import type { SavedQuery } from "@/types/savedQueries";
 import { useCursorList } from "@/lib/api";
 
 /** Other people's saved queries made available for dashboards. */

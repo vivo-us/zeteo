@@ -1,7 +1,7 @@
 import { faChevronDown } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { NavLink, useLocation } from "react-router-dom";
 import { ADMIN_SECTIONS, isListed } from "../sections";
+import { NavLink, useLocation } from "react-router";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@tereo-io/react";
 import "./AdminMenu.css";

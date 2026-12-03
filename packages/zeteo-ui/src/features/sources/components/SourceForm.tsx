@@ -4,11 +4,11 @@ import { syncIntervalProblem } from "@/utils/syncInterval";
 import { useCreateSource } from "../api/useCreateSource";
 import { useUpdateSource } from "../api/useUpdateSource";
 import { ErrorNotice } from "@/components/ErrorNotice";
+import { sourceTypeName } from "@/utils/sourceLabels";
 import { PageHeader } from "@/components/PageHeader";
 import { issueFor, type ApiError } from "@/lib/api";
 import { useEffect, useRef, useState } from "react";
-import { sourceTypeName } from "./sourceLabels";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { slugify } from "@/utils/slugify";
 import "./styles.css";
 import {
@@ -35,7 +35,7 @@ import type {
   SourceSettings,
   DatabaseType,
   UpdateSource,
-} from "../api/types";
+} from "@/types/sources";
 
 const SLUG = /^[a-z][a-z0-9-]{1,62}$/;
 

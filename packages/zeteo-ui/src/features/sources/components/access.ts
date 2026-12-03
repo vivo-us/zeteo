@@ -1,5 +1,5 @@
-import { isUploadType } from "./sourceLabels";
-import type { Source } from "../api/types";
+import { isUploadType } from "@/utils/sourceLabels";
+import type { Source } from "@/types/sources";
 import { useAuth } from "@tereo-io/react";
 import type { Me } from "@/lib/auth";
 

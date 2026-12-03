@@ -1,5 +1,5 @@
 import { toApiError, useZeteoApi, type ApiError } from "@/lib/api";
-import type { PrincipalRef } from "@/features/principals";
+import type { PrincipalRef } from "@/components/principals";
 import { ErrorNotice } from "@/components/ErrorNotice";
 import { Alert, Button } from "@kosmeo-ui/react";
 import { useQuery } from "@tanstack/react-query";

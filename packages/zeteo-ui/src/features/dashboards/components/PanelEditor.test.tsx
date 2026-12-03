@@ -1,3 +1,4 @@
+import { makeSavedQuery, SAVED_ID } from "@/test/fixtures/savedQueries";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import { renderWithProviders } from "@/test/render";
@@ -5,10 +6,6 @@ import userEvent from "@testing-library/user-event";
 import { pickOption } from "@/test/searchSelect";
 import { PanelEditor } from "./PanelEditor";
 import { problemText } from "../editing";
-import {
-  makeSavedQuery,
-  SAVED_ID,
-} from "@/features/saved-queries/testFixtures";
 
 const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());

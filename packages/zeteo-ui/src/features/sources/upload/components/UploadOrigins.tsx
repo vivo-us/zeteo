@@ -1,9 +1,10 @@
-import { useAllTables, type Table } from "@/features/tables";
 import { useSourceContext } from "../../components/context";
-import { sourceHref } from "../../components/sourceLabels";
+import { useAllTables } from "@/hooks/tables/useAllTables";
 import { ErrorNotice } from "@/components/ErrorNotice";
-import { When } from "../../components/Facts";
-import { Link } from "react-router-dom";
+import { sourceHref } from "@/utils/sourceLabels";
+import { type Table } from "@/types/tables";
+import { When } from "@/components/Facts";
+import { Link } from "react-router";
 import "./styles.css";
 import {
   Badge,
