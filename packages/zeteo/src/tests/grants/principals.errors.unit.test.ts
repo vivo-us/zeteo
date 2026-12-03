@@ -13,7 +13,6 @@ import {
   groupIdsOf,
   principalStatus,
   resolveGroupsWith,
-  principalStatus,
 } from "../../grants/principals.js";
 
 const auth = vi.hoisted(() => ({
@@ -29,7 +28,6 @@ vi.mock("../../utils/tereo.js", async (importOriginal) => ({
 const redis = vi.hoisted(() => ({
   get: vi.fn(),
   set: vi.fn(),
-  sismember: vi.fn(),
 }));
 vi.mock("../../utils/redis.js", () => ({ redis }));
 vi.mock("@tereo-io/sdk/handler", async (importOriginal) => ({
@@ -170,30 +168,18 @@ describe("Redis that never answers", () => {
     expect(fetch).toHaveBeenCalledOnce();
   });
 
-  it("answers 503 for the test-mode group seam rather than waiting", async () => {
+  it("answers 503 rather than waiting when Redis never answers and tereo fails", async () => {
     redis.get.mockImplementation(never);
+    auth.listUserGroups.mockRejectedValue(failing(500));
     const { error, ms } = await timed(() => groupIdsOf(caller));
     expect(error).toBeInstanceOf(ServiceUnavailableError);
     expect(ms).toBeLessThan(WITHIN_MS);
   });
 
-  it("answers 503 for the test-mode group seam when Redis fails", async () => {
+  it("answers 503 when Redis fails and tereo fails", async () => {
     redis.get.mockRejectedValue(new Error("Connection is closed"));
+    auth.listUserGroups.mockRejectedValue(failing(500));
     await expect(groupIdsOf(caller)).rejects.toBeInstanceOf(
-      ServiceUnavailableError
-    );
-  });
-
-  it("answers 503 for the test-mode principalStatus seam rather than waiting", async () => {
-    redis.sismember.mockImplementation(never);
-    const { error, ms } = await timed(() => principalStatus("user", "u"));
-    expect(error).toBeInstanceOf(ServiceUnavailableError);
-    expect(ms).toBeLessThan(WITHIN_MS);
-  });
-
-  it("answers 503 for the test-mode principalStatus seam when Redis fails", async () => {
-    redis.sismember.mockRejectedValue(new Error("Connection is closed"));
-    await expect(principalStatus("group", "g")).rejects.toBeInstanceOf(
       ServiceUnavailableError
     );
   });

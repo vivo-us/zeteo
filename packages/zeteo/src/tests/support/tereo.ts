@@ -418,7 +418,10 @@ export const setReportsTo = async (userId: string, managerId: string) =>
   );
 
 /** An organization of Tereo's, for groups and tokens of an organization. */
-export const createOrganization = async (): Promise<{ id: string }> => {
+export const createOrganization = async (): Promise<{
+  id: string;
+  name: string;
+}> => {
   const tag = unique();
   const body = expectStatus(
     201,
@@ -432,8 +435,22 @@ export const createOrganization = async (): Promise<{ id: string }> => {
       },
     })
   );
-  return { id: body.id as string };
+  return { id: body.id as string, name: `Org ${tag}` };
 };
+
+/** Makes the user a member of the organization (a group of an organization takes only members of it). */
+export const addOrganizationMember = async (
+  organizationId: string,
+  userId: string
+) =>
+  expectStatus(
+    201,
+    `add ${userId} to organization ${organizationId}`,
+    await call("POST", `/v1/admin/organizations/${organizationId}/members`, {
+      token: await admin(),
+      body: { userId },
+    })
+  );
 
 /** An id Tereo has no user or group for: a principal that is gone. */
 export const absentId = (): string => randomUUID();

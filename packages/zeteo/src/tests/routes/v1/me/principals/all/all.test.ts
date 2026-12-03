@@ -1,31 +1,35 @@
 // @module-tag int
 // @module-tag platform
 import { DATA_READ } from "../../../../../../definitions/tereoDeclaration.js";
+import { orgCaller, serviceCaller } from "../../../../../support/callers.js";
 import type { Principal } from "../../../../../../principals/directory.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startV1Routes } from "../../../../../support/v1App.js";
-import { tokenFor } from "../../../../../support/tokens.js";
 import { fetchJson } from "../../../../../support/http.js";
-import { randomUUID } from "crypto";
 import {
-  clearDirectory,
-  addToDirectory,
-} from "../../../../../support/principals.js";
+  adminGet,
+  createGroup,
+  createOrganization,
+  createUser,
+  unique,
+} from "../../../../../support/tereo.js";
 
-const tag = randomUUID().slice(0, 8);
-const ORG_A = randomUUID();
-const ORG_B = randomUUID();
-const GLOBAL = randomUUID();
-const IN_A = randomUUID();
-const IN_B = randomUUID();
-const ADA = randomUUID();
-const BOT = randomUUID();
+const tag = `Zq${unique()}`;
 
 describe("GET /v1/me/principals/all", () => {
   let app: Awaited<ReturnType<typeof startV1Routes>>;
-  const token = tokenFor({ permissions: [DATA_READ], org: ORG_A });
-  const list = (t: string | null = token, query = "") =>
-    fetchJson("GET", `${app.url}/v1/me/principals/all${query}`, t);
+  let token: string;
+  let tokenWithoutOrg: string;
+  let GLOBAL: string;
+  let IN_A: string;
+  let IN_B: string;
+  let ADA: string;
+  let BOT: string;
+  let botName: string;
+  const list = (
+    t: string | null = token,
+    query = `?filter[name]=${tag}&filter[name_op]=contains`
+  ) => fetchJson("GET", `${app.url}/v1/me/principals/all${query}`, t);
   const ours = (data: Principal[]) =>
     data
       .map((p) => p.id)
@@ -33,42 +37,27 @@ describe("GET /v1/me/principals/all", () => {
 
   beforeAll(async () => {
     app = await startV1Routes();
-    await addToDirectory([
-      { type: "group", id: GLOBAL, name: `b ${tag}`, status: "active" },
-      {
-        type: "group",
-        id: IN_A,
-        name: `c ${tag}`,
-        status: "active",
-        organizationId: ORG_A,
-      },
-      {
-        type: "group",
-        id: IN_B,
-        name: `d ${tag}`,
-        status: "active",
-        organizationId: ORG_B,
-      },
-      {
-        type: "user",
-        id: ADA,
+    const orgA = await createOrganization();
+    const orgB = await createOrganization();
+    token = (await orgCaller([DATA_READ], orgA.id)).token;
+    tokenWithoutOrg = (await serviceCaller([DATA_READ])).token;
+    GLOBAL = (await createGroup({ name: `b ${tag}` })).id;
+    IN_A = (await createGroup({ name: `c ${tag}`, organizationId: orgA.id }))
+      .id;
+    IN_B = (await createGroup({ name: `d ${tag}`, organizationId: orgB.id }))
+      .id;
+    ADA = (
+      await createUser({
         name: `a ${tag}`,
-        email: `ada-${tag}@example.test`,
-        status: "active",
-      },
-      {
-        type: "user",
-        id: BOT,
-        name: `e ${tag}`,
-        status: "active",
-        user_type: "service_account",
-      },
-    ]);
+        email: `ada-${tag}@example.test`.toLowerCase(),
+        password: false,
+      })
+    ).id;
+    const bot = await serviceCaller([]);
+    BOT = bot.userId;
+    botName = (await adminGet(`/v1/admin/users/${BOT}`)).body.name as string;
   });
-  afterAll(async () => {
-    await clearDirectory();
-    await app.close();
-  });
+  afterAll(() => app.close());
 
   it("lists human users, global groups and the caller's organization's, by name", async () => {
     const res = await list();
@@ -77,8 +66,17 @@ describe("GET /v1/me/principals/all", () => {
   });
 
   it("lists a caller with no organization only the global groups", async () => {
-    const res = await list(tokenFor({ permissions: [DATA_READ] }));
+    const res = await list(tokenWithoutOrg);
     expect(ours(res.body.data)).toEqual([ADA, GLOBAL]);
+  });
+
+  it("leaves out service accounts", async () => {
+    const res = await list(
+      token,
+      `?filter[name]=${botName}&filter[name_op]=contains`
+    );
+    expect(res.status).toBe(200);
+    expect(ours(res.body.data)).toEqual([]);
   });
 
   it("answers with Cache-Control no-store", async () => {
@@ -89,7 +87,7 @@ describe("GET /v1/me/principals/all", () => {
   });
 
   it("answers 403 without zeteo.data.read, 401 without a token, 400 to a query parameter", async () => {
-    expect((await list(tokenFor({ permissions: [] }))).status).toBe(403);
+    expect((await list((await serviceCaller([])).token)).status).toBe(403);
     expect((await list(null)).status).toBe(401);
     expect((await list(token, "?type=user")).status).toBe(400);
   });

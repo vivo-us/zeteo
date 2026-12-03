@@ -1,19 +1,24 @@
 // @module-tag int
 // @module-tag platform
-import { clearDirectory, seedDirectory } from "../../../support/principals.js";
 import type { Principal } from "../../../../principals/directory.js";
 import { grantsReadToken } from "../../../support/grants.js";
+import { serviceCaller } from "../../../support/callers.js";
 import { startV1Routes } from "../../../support/v1App.js";
-import { tokenFor } from "../../../support/tokens.js";
 import { fetchJson } from "../../../support/http.js";
-import { redis } from "../../../../utils/redis.js";
-import { randomUUID } from "crypto";
 import {
   DATA_READ,
   UPLOADS_WRITE,
   GRANTS_READ,
   RUNS_READ,
 } from "../../../../definitions/tereoDeclaration.js";
+import {
+  absentId,
+  createGroup,
+  createUser,
+  unique,
+  type TestGroup,
+  type TestUser,
+} from "../../../support/tereo.js";
 import {
   afterAll,
   afterEach,
@@ -24,46 +29,90 @@ import {
   vi,
 } from "vitest";
 
-const tag = randomUUID().slice(0, 8);
-const ADA = randomUUID();
-const GROUP = randomUUID();
-const GONE = randomUUID();
+// Tereo's requests, passed through unless a test makes one fail or answer.
+const tereoRequests = vi.hoisted(() => ({
+  override: {} as Record<
+    string,
+    ((...args: never[]) => Promise<unknown>) | undefined
+  >,
+}));
+vi.mock("@tereo-io/sdk/handler", async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import("@tereo-io/sdk/handler")>();
+  const auth: Record<string, unknown> = { ...original.requests.auth };
+  return {
+    ...original,
+    requests: {
+      ...original.requests,
+      auth: new Proxy(auth, {
+        get: (target, name: string) =>
+          tereoRequests.override[name] ?? target[name],
+      }),
+    },
+  };
+});
 
-const seeded: Principal[] = [
-  {
-    type: "user",
-    id: ADA,
-    name: `Ada ${tag}`,
-    email: `ada-${tag}@example.test`,
-    status: "active",
-  },
-  { type: "group", id: GROUP, name: `Analysts ${tag}`, status: "active" },
-];
+const tag = `Zq${unique()}`;
+let ADA: string;
+let GROUP: string;
+let GONE: string;
+let ada: Principal;
+let analysts: Principal;
 
 describe("/v1/principals", () => {
   let app: Awaited<ReturnType<typeof startV1Routes>>;
 
-  const search = (query: string, token: string | null = grantsReadToken()) =>
+  let readToken: string;
+
+  const search = (query: string, token: string | null = readToken) =>
     fetchJson("GET", `${app.url}/v1/principals${query}`, token);
-  const lookup = (body: unknown, token: string | null = grantsReadToken()) =>
+  const lookup = (body: unknown, token: string | null = readToken) =>
     fetchJson("POST", `${app.url}/v1/principals/lookup`, token, body);
+  const asPrincipal = (u: TestUser): Principal => ({
+    type: "user",
+    id: u.id,
+    name: u.name,
+    email: u.email,
+    status: "active",
+  });
+  const asGroupPrincipal = (g: TestGroup): Principal => ({
+    type: "group",
+    id: g.id,
+    name: g.name,
+    status: "active",
+  });
+  const pagerGroups = (letters: string[]) =>
+    Promise.all(
+      letters.map((letter) => createGroup({ name: `Pg-${tag}-${letter}` }))
+    );
 
   beforeAll(async () => {
     app = await startV1Routes();
-    await seedDirectory(seeded);
+    readToken = await grantsReadToken();
+    const user = await createUser({
+      name: `Ada ${tag}`,
+      email: `ada-${tag}@example.test`.toLowerCase(),
+      password: false,
+    });
+    const group = await createGroup({ name: `Analysts ${tag}` });
+    ADA = user.id;
+    GROUP = group.id;
+    GONE = absentId();
+    ada = asPrincipal(user);
+    analysts = asGroupPrincipal(group);
   });
-  afterEach(() => vi.restoreAllMocks());
-  afterAll(async () => {
-    await clearDirectory();
-    await app.close();
+  afterEach(() => {
+    vi.restoreAllMocks();
+    tereoRequests.override = {};
   });
+  afterAll(() => app.close());
 
   describe("GET /", () => {
     it("answers with Cache-Control no-store", async () => {
       const res = await fetch(
         `${app.url}/v1/principals?filter[type]=user&filter[name]=ada&filter[name_op]=contains`,
         {
-          headers: { Authorization: `Bearer ${grantsReadToken()}` },
+          headers: { Authorization: `Bearer ${readToken}` },
         }
       );
       expect(res.headers.get("cache-control")).toBe("no-store");
@@ -75,7 +124,7 @@ describe("/v1/principals", () => {
       );
       expect(users.status).toBe(200);
       expect(users.body).toEqual({
-        data: [seeded[0]],
+        data: [ada],
         hasMore: false,
         limit: 50,
         nextCursor: null,
@@ -84,18 +133,12 @@ describe("/v1/principals", () => {
       const groups = await search(
         `?filter[type]=group&filter[name]=analysts ${tag}&filter[name_op]=contains`
       );
-      expect(groups.body.data).toEqual([seeded[1]]);
+      expect(groups.body.data).toEqual([analysts]);
       expect(groups.body.data[0]).not.toHaveProperty("email");
     });
 
     it("pages by name with signed cursors, forward and back", async () => {
-      const pagers = ["A", "B", "C"].map((letter) => ({
-        type: "group" as const,
-        id: randomUUID(),
-        name: `Pg-${tag}-${letter}`,
-        status: "active" as const,
-      }));
-      await seedDirectory([...seeded, ...pagers]);
+      const pagers = await pagerGroups(["A", "B", "C"]);
       const query = `filter[type]=group&filter[name]=pg-${tag}&filter[name_op]=contains`;
       const first = await search(`?${query}&limit=2`);
       expect(first.body.data.map((p: Principal) => p.id)).toEqual([
@@ -123,19 +166,10 @@ describe("/v1/principals", () => {
       ]);
       const desc = await search(`?${query}&sortDir=desc&limit=1`);
       expect(desc.body.data[0].id).toBe(pagers[2].id);
-      await seedDirectory(seeded);
     });
 
     it("refuses a cursor read with other filters, and a search without its terms", async () => {
-      await seedDirectory([
-        ...seeded,
-        ...["A", "B"].map((letter) => ({
-          type: "group" as const,
-          id: randomUUID(),
-          name: `Pg-${tag}-${letter}`,
-          status: "active" as const,
-        })),
-      ]);
+      await pagerGroups(["A", "B"]);
       const base = `filter[type]=group&filter[name_op]=contains`;
       const first = await search(`?${base}&filter[name]=pg-${tag}&limit=1`);
       expect(first.body.nextCursor).toBeTruthy();
@@ -149,13 +183,12 @@ describe("/v1/principals", () => {
       expect((await search(`?${base}&filter[name]=ada&limit=201`)).status).toBe(
         400
       );
-      await seedDirectory(seeded);
     });
 
     it("answers 403 to a holder of only zeteo.data.read", async () => {
       const res = await search(
         `?filter[type]=user&filter[name]=ada&filter[name_op]=contains`,
-        tokenFor({ permissions: [DATA_READ] })
+        (await serviceCaller([DATA_READ])).token
       );
       expect(res.status).toBe(403);
     });
@@ -163,7 +196,7 @@ describe("/v1/principals", () => {
     it("answers 403 to a holder of only zeteo.runs.read", async () => {
       const res = await search(
         `?filter[type]=user&filter[name]=ada&filter[name_op]=contains`,
-        tokenFor({ permissions: [RUNS_READ] })
+        (await serviceCaller([RUNS_READ])).token
       );
       expect(res.status).toBe(403);
     });
@@ -171,7 +204,7 @@ describe("/v1/principals", () => {
     it("answers 200 to a service account holding zeteo.grants.read", async () => {
       const res = await search(
         `?filter[type]=user&filter[name]=ada ${tag}&filter[name_op]=contains`,
-        tokenFor({ permissions: [GRANTS_READ], client: "svc" })
+        (await serviceCaller([GRANTS_READ])).token
       );
       expect(res.status).toBe(200);
     });
@@ -188,9 +221,11 @@ describe("/v1/principals", () => {
     });
 
     it("answers 502 tereo_unreachable when the directory fails", async () => {
-      vi.spyOn(redis, "hgetall").mockRejectedValue(new Error("redis down"));
+      tereoRequests.override.listGroups = async () => {
+        throw new Error("tereo down");
+      };
       const res = await search(
-        `?filter[type]=user&filter[name]=ada&filter[name_op]=contains`
+        `?filter[type]=group&filter[name]=ada&filter[name_op]=contains`
       );
       expect(res.status).toBe(502);
       expect(res.body.error).toBe("tereo_unreachable");
@@ -202,7 +237,7 @@ describe("/v1/principals", () => {
       const res = await fetch(`${app.url}/v1/principals/lookup`, {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${grantsReadToken()}`,
+          Authorization: `Bearer ${readToken}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ principals: [{ type: "user", id: ADA }] }),
@@ -220,26 +255,26 @@ describe("/v1/principals", () => {
       });
       expect(res.status).toBe(200);
       expect(res.body.data).toEqual([
-        seeded[1],
+        analysts,
         { type: "user", id: GONE, name: null, email: null, status: "orphaned" },
-        seeded[0],
+        ada,
       ]);
     });
 
     it("lets a holder of only zeteo.runs.read look up", async () => {
       const res = await lookup(
         { principals: [{ type: "user", id: ADA }] },
-        tokenFor({ permissions: [RUNS_READ] })
+        (await serviceCaller([RUNS_READ])).token
       );
       expect(res.status).toBe(200);
-      expect(res.body.data).toEqual([seeded[0]]);
+      expect(res.body.data).toEqual([ada]);
     });
 
     it("answers 403 naming the permissions to a holder of none", async () => {
       for (const permissions of [[DATA_READ], [UPLOADS_WRITE]]) {
         const res = await lookup(
           { principals: [{ type: "user", id: ADA }] },
-          tokenFor({ permissions })
+          (await serviceCaller(permissions)).token
         );
         expect(res.status).toBe(403);
         expect(res.body.error_description).toBe(
@@ -251,7 +286,7 @@ describe("/v1/principals", () => {
     it("answers 200 to a service account holding zeteo.grants.read", async () => {
       const res = await lookup(
         { principals: [{ type: "user", id: ADA }] },
-        tokenFor({ permissions: [GRANTS_READ], client: "svc" })
+        (await serviceCaller([GRANTS_READ])).token
       );
       expect(res.status).toBe(200);
     });
@@ -265,7 +300,9 @@ describe("/v1/principals", () => {
     });
 
     it("answers 502 tereo_unreachable when the directory fails", async () => {
-      vi.spyOn(redis, "hmget").mockRejectedValue(new Error("redis down"));
+      tereoRequests.override.getUsersByIds = async () => {
+        throw new Error("tereo down");
+      };
       const res = await lookup({ principals: [{ type: "user", id: ADA }] });
       expect(res.status).toBe(502);
       expect(res.body.error).toBe("tereo_unreachable");

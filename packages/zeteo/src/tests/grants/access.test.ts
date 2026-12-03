@@ -1,17 +1,42 @@
 // @module-tag int
 // @module-tag platform
-import { clearTestGroups, setTestGroups } from "../support/principals.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { initializeTereo, stopTereo } from "../../utils/tereo.js";
 import { loadAccess, loadAccessAs } from "../../grants/access.js";
+import { groupsKey } from "../../grants/principals.js";
 import type { Caller } from "../../middleware/auth.js";
 import { removeSources } from "../support/sources.js";
 import { prisma } from "../../utils/db/prisma.js";
+import { redis } from "../../utils/redis.js";
 import { randomUUID } from "crypto";
+import {
+  addOrganizationMember,
+  createGroup,
+  createOrganization,
+  createUser,
+} from "../support/tereo.js";
 
 const actor = randomUUID();
 const suffix = randomUUID().slice(0, 8);
 const sourceIds: string[] = [];
-const userIds: string[] = [];
+
+beforeAll(() => initializeTereo());
+afterAll(() => stopTereo());
+
+/** A new group of Tereo's (of the organization when given) the user belongs to. */
+const memberOf = async (
+  userId: string,
+  organizationId: string | null = null
+): Promise<string> => {
+  if (organizationId) await addOrganizationMember(organizationId, userId);
+  const group = await createGroup({
+    ...(organizationId && { organizationId }),
+    members: [userId],
+  });
+  // The user's groups are kept 30 s; a group made later must show at once.
+  await redis.del(groupsKey(userId));
+  return group.id;
+};
 
 const newSource = async (name: string, archived = false) => {
   const source = await prisma.source.create({
@@ -72,11 +97,10 @@ const grant = (
     },
   });
 
-const newCaller = (over: Partial<Caller> = {}): Caller => {
-  const userId = randomUUID();
-  userIds.push(userId);
+const newCaller = async (over: Partial<Caller> = {}): Promise<Caller> => {
+  const user = await createUser({ password: false });
   return {
-    userId,
+    userId: user.id,
     organizationId: null,
     permissions: [],
     isServiceAccount: false,
@@ -86,16 +110,14 @@ const newCaller = (over: Partial<Caller> = {}): Caller => {
 
 describe("loadAccess", () => {
   afterAll(async () => {
-    for (const u of userIds) await clearTestGroups(u);
     await removeSources(sourceIds);
   });
   beforeAll(() => undefined);
 
   it("is the union of the user's grants and a counted group's", async () => {
     const { source, table, columns } = await newSource("union");
-    const caller = newCaller();
-    const groupId = randomUUID();
-    await setTestGroups(caller.userId, [{ id: groupId, organizationId: null }]);
+    const caller = await newCaller();
+    const groupId = await memberOf(caller.userId);
     await grant("user", caller.userId, table.id, [columns[0].id]);
     await grant("group", groupId, table.id, [columns[1].id]);
 
@@ -111,9 +133,8 @@ describe("loadAccess", () => {
 
   it("lets an allColumns grant win over lists", async () => {
     const { table, columns } = await newSource("all");
-    const caller = newCaller();
-    const groupId = randomUUID();
-    await setTestGroups(caller.userId, [{ id: groupId, organizationId: null }]);
+    const caller = await newCaller();
+    const groupId = await memberOf(caller.userId);
     await grant("user", caller.userId, table.id, [columns[0].id]);
     await grant("group", groupId, table.id, "all");
 
@@ -124,11 +145,13 @@ describe("loadAccess", () => {
 
   it("does not count a group of another organization", async () => {
     const { table, columns } = await newSource("org");
-    const caller = newCaller({ organizationId: randomUUID() });
-    const foreign = randomUUID();
-    await setTestGroups(caller.userId, [
-      { id: foreign, organizationId: randomUUID() },
-    ]);
+    const caller = await newCaller({
+      organizationId: (await createOrganization()).id,
+    });
+    const foreign = await memberOf(
+      caller.userId,
+      (await createOrganization()).id
+    );
     await grant("group", foreign, table.id, "all");
 
     const access = await loadAccess(caller);
@@ -139,16 +162,15 @@ describe("loadAccess", () => {
 
   it("gives a service account only its own grants", async () => {
     const { table } = await newSource("svc");
-    const caller = newCaller({ isServiceAccount: true });
-    const groupId = randomUUID();
-    await setTestGroups(caller.userId, [{ id: groupId, organizationId: null }]);
+    const caller = await newCaller({ isServiceAccount: true });
+    const groupId = await memberOf(caller.userId);
     await grant("group", groupId, table.id, "all");
     expect((await loadAccess(caller)).sourceIds.size).toBe(0);
   });
 
   it("gets nothing from an archived source", async () => {
     const { table } = await newSource("archived", true);
-    const caller = newCaller();
+    const caller = await newCaller();
     await grant("user", caller.userId, table.id, "all");
     const access = await loadAccess(caller);
     expect(access.sourceIds.size).toBe(0);
@@ -157,7 +179,7 @@ describe("loadAccess", () => {
 
   it("sees a removed grant on the next load", async () => {
     const { table, columns } = await newSource("removed");
-    const caller = newCaller();
+    const caller = await newCaller();
     const row = await grant("user", caller.userId, table.id, [columns[0].id]);
     expect((await loadAccess(caller)).allows(table.id, columns[0].id)).toBe(
       true
@@ -170,7 +192,7 @@ describe("loadAccess", () => {
 
   it("ignores a grant that lists no columns", async () => {
     const { table } = await newSource("empty");
-    const caller = newCaller();
+    const caller = await newCaller();
     await grant("user", caller.userId, table.id, []);
     expect((await loadAccess(caller)).sourceIds.size).toBe(0);
   });
@@ -179,7 +201,6 @@ describe("loadAccess", () => {
 describe("loadAccess row rules", () => {
   const keyIds: string[] = [];
   afterAll(async () => {
-    for (const u of userIds) await clearTestGroups(u);
     await removeSources(sourceIds);
     await prisma.identityValue.deleteMany({ where: { keyId: { in: keyIds } } });
     await prisma.identityKey.deleteMany({ where: { id: { in: keyIds } } });
@@ -225,9 +246,8 @@ describe("loadAccess row rules", () => {
 
   it("unions columns and limits rows to the rule; an all grant lifts the limit", async () => {
     const { table, columns } = await newSource("rule-union");
-    const caller = newCaller();
-    const groupId = randomUUID();
-    await setTestGroups(caller.userId, [{ id: groupId, organizationId: null }]);
+    const caller = await newCaller();
+    const groupId = await memberOf(caller.userId);
     const stored = { [columns[0].id]: { eq: "paid" } };
     const userGrant = await ruleGrant(
       "user",
@@ -261,27 +281,22 @@ describe("loadAccess row rules", () => {
       descriptions: [{ grantId: userGrant.id, custom: "Paid only", stored }],
     });
 
-    const otherGroup = randomUUID();
-    await setTestGroups(caller.userId, [
-      { id: groupId, organizationId: null },
-      { id: otherGroup, organizationId: null },
-    ]);
+    const otherGroup = await memberOf(caller.userId);
     await ruleGrant("group", otherGroup, table.id, [columns[0].id], "all");
     expect((await loadAccess(caller)).rowRule(table.id)).toBeUndefined();
   });
 
   it("gives no limit when no grant has a rule", async () => {
     const { table } = await newSource("rule-none");
-    const caller = newCaller();
+    const caller = await newCaller();
     await grant("user", caller.userId, table.id, "all");
     expect((await loadAccess(caller)).rowRule(table.id)).toBeUndefined();
   });
 
   it("ORs the rules of several grants, with the caller's identity values", async () => {
     const { table, columns } = await newSource("rule-or");
-    const caller = newCaller();
-    const groupId = randomUUID();
-    await setTestGroups(caller.userId, [{ id: groupId, organizationId: null }]);
+    const caller = await newCaller();
+    const groupId = await memberOf(caller.userId);
     const keyId = await newKey();
     await prisma.identityValue.createMany({
       data: ["Jane", "Joe"].map((value) => ({
@@ -321,7 +336,7 @@ describe("loadAccess row rules", () => {
 
   it("matches no rows when the caller has no value under the rule's key", async () => {
     const { table, columns } = await newSource("rule-empty");
-    const caller = newCaller();
+    const caller = await newCaller();
     const keyId = await newKey();
     await ruleGrant(
       "user",
@@ -339,10 +354,9 @@ describe("loadAccess row rules", () => {
 
   it("drops a grant whose rule matches nothing from the OR", async () => {
     const { table, columns } = await newSource("rule-drop");
-    const caller = newCaller();
+    const caller = await newCaller();
     const keyId = await newKey();
-    const groupId = randomUUID();
-    await setTestGroups(caller.userId, [{ id: groupId, organizationId: null }]);
+    const groupId = await memberOf(caller.userId);
     await ruleGrant(
       "user",
       caller.userId,
@@ -365,7 +379,7 @@ describe("loadAccess row rules", () => {
 
   it("is unavailable when a rule's column has gone missing", async () => {
     const { table, columns } = await newSource("rule-missing");
-    const caller = newCaller();
+    const caller = await newCaller();
     await ruleGrant("user", caller.userId, table.id, "all", "rule", {
       [columns[2].id]: { eq: "x" },
     });
@@ -381,7 +395,7 @@ describe("loadAccess row rules", () => {
 
   it("is unavailable when a rule's column no longer exists", async () => {
     const { table } = await newSource("rule-gone");
-    const caller = newCaller();
+    const caller = await newCaller();
     await ruleGrant("user", caller.userId, table.id, "all", "rule", {
       [randomUUID()]: { eq: "x" },
     });
@@ -393,7 +407,7 @@ describe("loadAccess row rules", () => {
 
   it("is unavailable when the values put in exceed 50,000", async () => {
     const { table, columns } = await newSource("rule-many");
-    const caller = newCaller();
+    const caller = await newCaller();
     const keyId = await newKey();
     await prisma.identityValue.createMany({
       data: Array.from({ length: 50_001 }, (_, i) => ({
@@ -421,22 +435,16 @@ describe("loadAccess row rules", () => {
 
 describe("loadAccessAs", () => {
   afterAll(async () => {
-    for (const u of userIds) await clearTestGroups(u);
     await removeSources(sourceIds);
   });
 
   it("counts the user's global groups and those of the organization given, not another's", async () => {
     const { table, columns } = await newSource("as");
-    const { userId } = newCaller();
-    const orgA = randomUUID();
-    const ofA = randomUUID();
-    const global = randomUUID();
-    const ofB = randomUUID();
-    await setTestGroups(userId, [
-      { id: ofA, organizationId: orgA },
-      { id: global, organizationId: null },
-      { id: ofB, organizationId: randomUUID() },
-    ]);
+    const { userId } = await newCaller();
+    const orgA = (await createOrganization()).id;
+    const ofA = await memberOf(userId, orgA);
+    const global = await memberOf(userId);
+    const ofB = await memberOf(userId, (await createOrganization()).id);
     await grant("group", ofA, table.id, [columns[0].id]);
     await grant("group", global, table.id, [columns[1].id]);
     await grant("group", ofB, table.id, [columns[2].id]);
@@ -450,12 +458,9 @@ describe("loadAccessAs", () => {
   });
 
   it("counts only global groups for no organization", async () => {
-    const { userId } = newCaller();
-    const global = randomUUID();
-    await setTestGroups(userId, [
-      { id: global, organizationId: null },
-      { id: randomUUID(), organizationId: randomUUID() },
-    ]);
+    const { userId } = await newCaller();
+    const global = await memberOf(userId);
+    await memberOf(userId, (await createOrganization()).id);
     expect((await loadAccessAs(userId, null)).groupIds).toEqual([global]);
   });
 });
