@@ -69,8 +69,9 @@ Folders mirror the URL; each `index.ts` only wires routes; `controllers.ts`, `sc
 
 ## Step 5: Transaction and Audit
 
-- [ ] Each mutation runs in `withAudit(async (tx, audit) => …)` (`utils/transaction.ts`), which
-      writes its audit entries to `core.outbox`; call `audit({ … })` inside it
+- [ ] The controller (or MCP tool) opens `withTransaction(async (tx) => …)` (`utils/transaction.ts`),
+      which writes its audit entries to `core.outbox`; the service's write takes `tx` and calls
+      `audit(tx, { … })`
 - [ ] No network call (Tereo lookups, source reads) inside the transaction; read from a source
       outside any transaction
 - [ ] A new periodic job lives in `src/jobs/`, is safe on many processes (a Redis lock per unit

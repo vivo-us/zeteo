@@ -91,12 +91,13 @@ prevCursor }`. Cursors are signed (`CURSOR_KEYS`, `CURSOR_KEY_ID`) and a changed
 ## Database Layer
 
 - Prisma lives in `prisma/schema.prisma`, client generated to `prisma/generated/client`, exported
-  by `utils/db/prisma.ts`. Table access is **not** confined to `utils/db/`: `utils/db/<table>.ts`
-  (gathered as `db.sources`, `db.grants`, ... in `utils/db/index.ts`) holds the shared queries, but
-  domain modules (`uploads/`, `catalog/`, `measures/`, `row-rules/`, `identity/`) and route
-  `middleware.ts` files also call `prisma` directly. Put a query used in more than one place in
+  by `utils/db/prisma.ts`. Table access **is** confined to `utils/db/`: `utils/db/<table>.ts` (gathered as `db.sources`,
+  `db.grants`, ... in `utils/db/index.ts`) holds every Prisma call and every raw SQL statement, with an
+  optional `tx?: Prisma.TransactionClient` on writes. Domain modules, services, middleware and controllers
+  never import the client, call `$transaction` or write SQL (`tests/conventions/dbBoundary.unit.test.ts`, no
+  allowlist). Put a query used in more than one place in
   `utils/db/`.
-- Audited transactions use `withAudit` (`outbox` skill); nothing calls tereo, an HTTP API or Redis
+- Transactions open in controllers through `withTransaction` and services take `tx` (`outbox` skill); nothing outside `utils/db/` calls Prisma (`tests/conventions/dbBoundary.unit.test.ts`); nothing calls tereo, an HTTP API or Redis
   inside a transaction. Reading from a user's source (`sources/pools.ts`, `adapters/`) happens
   outside any transaction, and a user query on Postgres runs in `BEGIN TRANSACTION READ ONLY`.
 - Raw SQL names the schema on every table: `"sources"."source_tables"`, `"core"."core_outbox"`.
@@ -158,14 +159,14 @@ draining` while `drainRequests` runs (`utils/health.ts`). There is no `GET /heal
 ## Adding a Resource
 
 Declaration (permission, audit events; `npm run tereo:provisioning`) -> Prisma model and
-migration -> `src/<area>/service.ts` with `withAudit` -> route folders (`routes` skill) -> OpenAPI
+migration -> `src/<area>/service.ts` taking `tx` -> route folders (`routes` skill) -> OpenAPI
 (`npm run openapi:build`, commit the bundle) -> tests mirroring `src/` -> `docs/<area>.md`. A change
 to `zeteo` needs a version plan (`npm run version-plan`).
 
 ## DO
 
 - Validate every input with `validateBody/Params/Query`; throw error classes for every failure
-- `requirePermission()` on every protected route; audit every mutation in `withAudit`
+- `requirePermission()` on every protected route; open the transaction in the controller with `withTransaction` and audit every mutation in it
 - `.js` on every relative import, directory imports included (`./health/index.js`)
 - Run `npm run format && npm run sort-imports && npm run lint && npm run check` before committing
 

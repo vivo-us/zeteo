@@ -96,9 +96,9 @@ stub the auth middleware or mock Tereo. A real Tereo is exercised only by `packa
 
 ## Side Effects
 
-- **Audit**: a change runs in `withAudit` (`utils/transaction.ts`) and writes entries to `core.outbox`. One
+- **Audit**: a change runs in `withTransaction` (`utils/transaction.ts`) and writes entries to `core.outbox`. One
   test per mutation asserts its audit entry, in the main file or its `.audit` file; a rolled-back mutation
-  leaves none. Nothing calls Tereo over the network inside `withAudit`.
+  leaves none. Nothing calls Tereo over the network inside `withTransaction`.
 - **Jobs**: call the job's exported function directly, then check the rows (`jobs/<job>.test.ts`).
 - **Leaks**: what a caller may not see must fail exactly like what does not exist
   (`not_found_or_not_accessible`); the `.leak` and `.injection` files pin this.

@@ -44,7 +44,7 @@ pages have; typically:
 3. **Behaviour**: rules a caller or maintainer cannot read off a route list: who sees what, what a
    caller who lacks access is told, limits, caches and their lifetimes.
 4. **Side effects of a change**: the audit events a mutation writes in its transaction
-   (`withAudit`) and anything that happens after commit.
+   (`withTransaction`) and anything that happens after commit.
 5. **Jobs**, where the area has one (`src/jobs/`), and why it is safe on several processes.
 
 ### `docs/configuration.md`: every environment variable
