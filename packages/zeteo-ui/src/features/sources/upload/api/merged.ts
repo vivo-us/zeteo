@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toApiError, useZeteoApi, type ApiError } from "@/lib/api";
-import type { Table } from "@/features/tables";
+import type { Table } from "@/types/tables";
 
 /** The body of `POST /v1/sources/:id/merged-tables` and `PUT …/tables/:tableId/merged`. */
 export interface MergedTableBody {

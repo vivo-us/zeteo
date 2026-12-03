@@ -44,7 +44,7 @@ Conventions for contributors and for Claude Code are in [CONTRIBUTING.md](CONTRI
 | `packages/zeteo` | The service: an Express app on port 4201 with Prisma + Postgres and Redis |
 | `packages/zeteo-sdk` | `@zeteo-io/sdk`: the TypeScript client for zeteo's API, published to npm ([README](packages/zeteo-sdk/README.md)) |
 | `packages/zeteo-ui` | The admin UI, a Vite + React app; its build ships in zeteo's image ([README](packages/zeteo-ui/README.md)) |
-| `e2e/` | Not a package: a local end-to-end run against a real tereo ([e2e/README.md](e2e/README.md)) |
+| `packages/zeteo-e2e/` | The end-to-end workspace: Playwright and Vitest against a real Tereo, run in CI ([README](packages/zeteo-e2e/README.md)) |
 | `local-instance/` | Not a package: your own local Zeteo with a real Tereo, the admin UI and MCP ([local-instance/README.md](local-instance/README.md)) |
 
 ## Try it
@@ -86,7 +86,7 @@ npm run format && npm run sort-imports && npm run lint && npm run check
 
 The tests: `npm run test:unit` and `npm run test:int` in `packages/zeteo` (the int suite needs the
 three containers above), `docker/test/run.sh` for the whole suite in isolated stacks, as CI runs
-it, and `e2e/run.sh` for the end-to-end run against a released tereo image, which CI does not run
+it, and `npm run test:e2e` for the end-to-end run against a released tereo image, which CI runs in its `e2e` job
 (it ends with a Playwright test of the admin UI in Chromium; `npx playwright install chromium` once).
 
 ## Current state

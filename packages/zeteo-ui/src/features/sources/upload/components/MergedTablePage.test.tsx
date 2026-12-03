@@ -1,11 +1,11 @@
-import { makeTable, makeTableDetail } from "@/features/tables/testFixtures";
+import { FS_ID, makeUploadSource, sheetOrigin } from "@/test/fixtures/upload";
 import { MergedTableEditPage, MergedTableNewPage } from "./MergedTablePage";
-import { FS_ID, makeUploadSource, sheetOrigin } from "../testFixtures";
+import { makeTable, makeTableDetail } from "@/test/fixtures/tables";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "@/test/render";
 import userEvent from "@testing-library/user-event";
-import { Route, Routes } from "react-router-dom";
+import { Route, Routes } from "react-router";
 
 const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());

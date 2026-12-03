@@ -1,8 +1,8 @@
-import { ShareDialog, TransferDialog } from "@/features/saved-queries";
+import { TransferDialog } from "@/components/sharing/TransferDialog";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { ShareDialog } from "@/components/sharing/ShareDialog";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { formatRelative } from "@/utils/formatRelative";
-import "@/features/saved-queries/components/styles.css";
 import { ErrorNotice } from "@/components/ErrorNotice";
 import { PageHeader } from "@/components/PageHeader";
 import { FilterChip } from "@/components/FilterChip";
@@ -11,7 +11,7 @@ import { formatDate } from "@/utils/formatDate";
 import type { ApiError } from "@/lib/api";
 import { useAuth } from "@tereo-io/react";
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import {
   faRightLeft,
   faShareNodes,
@@ -24,7 +24,7 @@ import {
   useDirectory,
   whoFilter,
   whoId,
-} from "@/features/principals";
+} from "@/components/principals";
 import {
   Alert,
   Button,

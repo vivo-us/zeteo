@@ -1,11 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { RouterProvider, createMemoryRouter } from "react-router-dom";
+import { RouterProvider, createMemoryRouter } from "react-router";
+import { makeSource, SOURCE_ID } from "@/test/fixtures/sources";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { FS_ID, uploadGet } from "./upload/testFixtures";
+import { FS_ID, uploadGet } from "@/test/fixtures/upload";
 import { render, screen } from "@testing-library/react";
-import { makeSource, SOURCE_ID } from "./testFixtures";
 import { TEST_UI_CONFIG } from "@/test/uiConfig";
-import { sourceRoutes } from "./routes";
+import { createSourceRoutes } from "./routes";
 
 const get = vi.hoisted(() => vi.fn());
 const state = vi.hoisted(() => ({
@@ -27,7 +27,9 @@ vi.mock("@/lib/config", async () => ({
 }));
 
 const renderAt = (path: string) => {
-  const router = createMemoryRouter(sourceRoutes, { initialEntries: [path] });
+  const router = createMemoryRouter(createSourceRoutes(<p>Sharing page</p>), {
+    initialEntries: [path],
+  });
   render(
     <QueryClientProvider client={new QueryClient()}>
       <RouterProvider router={router} />

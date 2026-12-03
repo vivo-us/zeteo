@@ -1,5 +1,5 @@
-import { makeSource, SOURCE_ID } from "@/features/sources/testFixtures";
-import { GRANT_ID, USER_ID, makeGrant } from "../testFixtures";
+import { GRANT_ID, USER_ID, makeGrant } from "@/test/fixtures/grants";
+import { makeSource, SOURCE_ID } from "@/test/fixtures/sources";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { optionTexts, pickOption } from "@/test/searchSelect";
 import { GrantDialog, type FixedSource } from "./GrantDialog";
@@ -12,7 +12,7 @@ import {
   makeColumn,
   makeTable,
   makeTableDetail,
-} from "@/features/tables/testFixtures";
+} from "@/test/fixtures/tables";
 
 const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());
@@ -27,8 +27,8 @@ vi.mock("@tereo-io/react", async () =>
   })
 );
 // Searching is not under test: a picker that chooses the user on one click.
-vi.mock("@/features/principals", async () => {
-  const actual = await vi.importActual<object>("@/features/principals");
+vi.mock("@/components/principals", async () => {
+  const actual = await vi.importActual<object>("@/components/principals");
   return {
     ...actual,
     PrincipalPicker: ({

@@ -1,5 +1,5 @@
-import { formatCount, sourceTypeName, tlsName } from "./sourceLabels";
-import type { SourceType } from "../api/types";
+import { formatCount, sourceTypeName, tlsName } from "@/utils/sourceLabels";
+import type { SourceType } from "@/types/sources";
 import { describe, expect, it } from "vitest";
 
 describe("sourceLabels", () => {

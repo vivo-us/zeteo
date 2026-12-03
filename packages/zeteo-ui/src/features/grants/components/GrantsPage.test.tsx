@@ -1,9 +1,9 @@
-import { GROUP_ID, GRANT_ID, USER_ID, makeGrant } from "../testFixtures";
-import { makeSource, SOURCE_ID } from "@/features/sources/testFixtures";
-import { ORDERS_ID, makeTable } from "@/features/tables/testFixtures";
+import { GROUP_ID, GRANT_ID, USER_ID, makeGrant } from "@/test/fixtures/grants";
 import { screen, waitFor, within } from "@testing-library/react";
+import { makeSource, SOURCE_ID } from "@/test/fixtures/sources";
+import { ORDERS_ID, makeTable } from "@/test/fixtures/tables";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router";
 import { renderWithProviders } from "@/test/render";
 import userEvent from "@testing-library/user-event";
 import { rowNamed } from "@/test/rowNamed";

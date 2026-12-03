@@ -1,7 +1,7 @@
 // Field for field the OpenAPI `Grant`, `CreateGrantRequest` and
 // `ReplaceGrantRequest` schemas.
 
-import type { PrincipalStatus, PrincipalType } from "@/features/principals";
+import type { PrincipalStatus, PrincipalType } from "@/components/principals";
 
 export interface GrantColumn {
   id: string;

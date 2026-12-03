@@ -1,9 +1,9 @@
 import { filterOptionChecked, toggleFilterOption } from "@/test/whoFilter";
-import { makeSource, SOURCE_ID } from "@/features/sources/testFixtures";
 import { screen, waitFor, within } from "@testing-library/react";
+import { makeSource, SOURCE_ID } from "@/test/fixtures/sources";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useLocation, useNavigate } from "react-router-dom";
-import { RUN_USER_ID, makeRun } from "../testFixtures";
+import { RUN_USER_ID, makeRun } from "@/test/fixtures/runs";
+import { useLocation, useNavigate } from "react-router";
 import { renderWithProviders } from "@/test/render";
 import userEvent from "@testing-library/user-event";
 import { RunsPage } from "./RunsPage";

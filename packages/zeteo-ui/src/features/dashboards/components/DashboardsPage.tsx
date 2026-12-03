@@ -1,5 +1,5 @@
 import { isTab, TABS, dashboardsHref, type DashboardsTab } from "./tabs";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { useCreateDashboard } from "../api/useSaveDashboard";
 import { Button, Card, Spinner } from "@kosmeo-ui/react";
 import { formatRelative } from "@/utils/formatRelative";

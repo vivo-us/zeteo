@@ -1,19 +1,17 @@
 import { useAvailableSavedQueries } from "../api/useAvailableSavedQueries";
+import { useMySavedQueries } from "@/hooks/savedQueries/useMySavedQueries";
 import type { ChartSettings, ChartType, SavedPanel } from "../api/types";
+import { useSavedQuery } from "@/hooks/savedQueries/useSavedQuery";
 import { RowsLimitedPill } from "@/components/RowsLimitedPill";
 import { useCatalogColumns } from "../api/useCatalogColumns";
 import { ErrorNotice } from "@/components/ErrorNotice";
 import { useSavedPanels } from "../api/useSavedPanels";
+import { type SavedQuery } from "@/types/savedQueries";
 import { toApiError, type ApiError } from "@/lib/api";
 import { useEffect, useMemo, useState } from "react";
 import { usePreview } from "../api/usePreview";
 import { Chart } from "../charts/Chart";
 import "./styles.css";
-import {
-  useMySavedQueries,
-  useSavedQuery,
-  type SavedQuery,
-} from "@/features/saved-queries";
 import {
   Button,
   Input,

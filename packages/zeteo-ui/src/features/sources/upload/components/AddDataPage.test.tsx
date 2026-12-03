@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { optionTexts, pickOption } from "@/test/searchSelect";
 import { renderWithProviders } from "@/test/render";
 import userEvent from "@testing-library/user-event";
-import { Route, Routes } from "react-router-dom";
+import { Route, Routes } from "react-router";
 import {
   FS_ID,
   STAGING_ID,
@@ -18,7 +18,7 @@ import {
   makeStaging,
   makeUploadSource,
   uploadGet,
-} from "../testFixtures";
+} from "@/test/fixtures/upload";
 
 const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());

@@ -1,9 +1,9 @@
+import { makeSource, SOURCE_ID } from "@/test/fixtures/sources";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makeSource, SOURCE_ID } from "../testFixtures";
-import { Link, Route, Routes } from "react-router-dom";
 import { fromPage, MY_DATA_BACK } from "./sourceBack";
 import { renderWithProviders } from "@/test/render";
 import userEvent from "@testing-library/user-event";
+import { Link, Route, Routes } from "react-router";
 import { screen } from "@testing-library/react";
 import { SourceLayout } from "./SourceLayout";
 

@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { IdentityValuesPage } from "./IdentityValuesPage";
 import { renderWithProviders } from "@/test/render";
 import userEvent from "@testing-library/user-event";
-import { Route, Routes } from "react-router-dom";
 import { pickOption } from "@/test/searchSelect";
+import { Route, Routes } from "react-router";
 import { parsePasted } from "../bulkPaste";
 
 const get = vi.hoisted(() => vi.fn());

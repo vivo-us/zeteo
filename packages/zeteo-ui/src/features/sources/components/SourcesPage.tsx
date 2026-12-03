@@ -1,8 +1,8 @@
-import { useAllSources } from "../api/useAllSources";
+import { useAllSources } from "@/hooks/sources/useAllSources";
 import { PageHeader } from "@/components/PageHeader";
-import { useNavigate } from "react-router-dom";
 import { SOURCES_BACK } from "./sourceBack";
 import { SourcesList } from "./SourcesList";
+import { useNavigate } from "react-router";
 import { Button } from "@kosmeo-ui/react";
 import { useAuth } from "@tereo-io/react";
 

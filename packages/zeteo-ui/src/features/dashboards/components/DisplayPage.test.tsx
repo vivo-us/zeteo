@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, screen } from "@testing-library/react";
 import { renderWithProviders } from "@/test/render";
-import { Route, Routes } from "react-router-dom";
 import type { Dashboard } from "../api/types";
+import { Route, Routes } from "react-router";
 import { DisplayPage } from "./DisplayPage";
 import { AxiosError } from "axios";
 import {

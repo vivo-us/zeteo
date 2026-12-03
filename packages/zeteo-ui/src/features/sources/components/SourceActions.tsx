@@ -1,4 +1,4 @@
-import type { RefreshSummary, Source, TestResult } from "../api/types";
+import type { RefreshSummary, Source, TestResult } from "@/types/sources";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { useArchiveSource } from "../api/useArchiveSource";
 import { useRefreshSource } from "../api/useRefreshSource";

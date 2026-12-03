@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toApiError, useZeteoApi, type ApiError } from "@/lib/api";
-import type { IdentityKey } from "./types";
+import type { IdentityKey } from "@/types/identity";
 
 export interface CreateIdentityKey {
   name: string;

@@ -168,12 +168,12 @@
 }
 
 .z-rule-invalid {
-  border-left: 3px solid var(--k-danger-color, #c0392b);
+  border-left: 3px solid var(--k-danger-color);
   padding-left: 0.5rem;
 }
 
 .z-rule-error {
-  color: var(--k-danger-color, #c0392b);
+  color: var(--k-danger-color);
   font-size: var(--k-text-size-sm);
   margin: 0.25rem 0 0;
 }

@@ -1,6 +1,6 @@
 import { Alert, Badge, BorderedSection, Button } from "@kosmeo-ui/react";
-import type { MergedDetail as Merged } from "@/features/tables";
-import { useNavigate } from "react-router-dom";
+import type { MergedDetail as Merged } from "@/types/tables";
+import { useNavigate } from "react-router";
 
 interface Props {
   sourceId: string;

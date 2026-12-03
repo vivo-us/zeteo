@@ -1,4 +1,4 @@
-import { useDirectory, type Principal } from "@/features/principals";
+import { useDirectory, type Principal } from "@/components/principals";
 import { faPlus, faTrash } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { ErrorNotice } from "@/components/ErrorNotice";

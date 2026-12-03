@@ -1,8 +1,8 @@
 import { faRotateRight } from "@fortawesome/free-solid-svg-icons";
-import { IconAction } from "@/features/my/components/IconAction";
 import { RowsLimitedPill } from "@/components/RowsLimitedPill";
 import { formatRelative } from "@/utils/formatRelative";
 import type { PanelRun } from "../api/useRunDashboard";
+import { IconAction } from "@/components/IconAction";
 import { formatDate } from "@/utils/formatDate";
 import { Spinner } from "@kosmeo-ui/react";
 import type { Panel } from "../api/types";

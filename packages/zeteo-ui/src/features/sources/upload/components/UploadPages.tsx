@@ -1,28 +1,29 @@
-import { Facts, LimitSections, When, type Row } from "../../components/Facts";
 import { Badge, BorderedSection, Button, Tooltip } from "@kosmeo-ui/react";
 import { FILE_COLUMN_TYPES, type UpdateColumn } from "../api/types";
 import { useRemoveTable, useUpdateColumn } from "../api/uploads";
+import { LimitSections } from "../../components/LimitSections";
 import { useSourceContext } from "../../components/context";
 import { faTrash } from "@fortawesome/free-solid-svg-icons";
-import { sourceHref } from "../../components/sourceLabels";
+import { Facts, When, type Row } from "@/components/Facts";
 import { ConfirmButton } from "@/components/ConfirmButton";
+import { useAllTables } from "@/hooks/tables/useAllTables";
 import { useLayoutEffect, useRef, useState } from "react";
 import { columnTypeName, RETYPE_WARNING } from "./labels";
-import { PrincipalLabel } from "@/features/principals";
+import { PrincipalLabel } from "@/components/principals";
+import { useTable } from "@/hooks/tables/useTable";
+import { sourceHref } from "@/utils/sourceLabels";
 import { LoadFailure } from "./CastFailedNotice";
 import { nameProblem } from "@/utils/queryName";
-import { useNavigate } from "react-router-dom";
 import { MergedDetail } from "./MergedDetail";
+import { type Table } from "@/types/tables";
+import { useNavigate } from "react-router";
 import { formatBytes } from "./labels";
 import "./styles.css";
 import {
   TableView,
   TablesList,
-  useAllTables,
-  useTable,
   type ColumnEditing,
-  type Table,
-} from "@/features/tables";
+} from "@/features/sources/tables";
 
 /** A sync interval in words: 60 → "Every hour", 90 → "Every 90 minutes". */
 export const intervalName = (minutes: number): string =>

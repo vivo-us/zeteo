@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
-import type { IdentityValue, MissingUser } from "./types";
+import type { IdentityValue, MissingUser } from "@/types/identity";
 import {
   toApiError,
   useCursorList,

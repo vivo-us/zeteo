@@ -1,7 +1,7 @@
 import { Centered, Spinner } from "@kosmeo-ui/react";
 import { useCompleteSignIn } from "@tereo-io/react";
 import { describeSignInError } from "./SignedOut";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { useEffect } from "react";
 
 /** /callback: exchanges Tereo's code, then replaces the address with the page asked for. */

@@ -6,8 +6,8 @@ without `UI_CLIENT_ID` the image runs as an API only and `/` is a JSON `404`. Th
 turning it on, what each screen does, local development, and what zeteo provides for it:
 `GET /v1/me`, `GET /v1/principals` (and `/all`), `POST /v1/principals/lookup`, the public `GET /ui-config.json`,
 a content security policy on every response, and the serving of the build. The server side is
-exercised end to end by `e2e/tests/me.e2e.test.ts`, `directory.e2e.test.ts` and
-`uiSignIn.e2e.test.ts`, and the UI itself in Chromium by `e2e/browser/admin.spec.ts`.
+exercised end to end by `packages/zeteo-e2e/tests/me.e2e.test.ts`, `directory.e2e.test.ts` and
+`uiSignIn.e2e.test.ts`, and the UI itself in Chromium by `packages/zeteo-e2e/browser/admin.spec.ts`.
 
 ## Turning it on
 

@@ -100,9 +100,9 @@ some tests use (views of very wide, huge or trickling rows); `globalSetup` loads
 An export with no `orderBy` sends rows in no set order, so a test that exports without one compares
 its rows as a set (sorted), and a capped one as a subset.
 
-`e2e/` at the repository root is not one of these projects: it has its own vitest config
-(`*.e2e.test.ts`), runs against a real Tereo through `e2e/run.sh`, and is not run by CI
-([e2e/README.md](../../../../e2e/README.md)).
+`packages/zeteo-e2e` is not one of these projects: it has its own vitest config
+(`*.e2e.test.ts`), runs against a real Tereo through `packages/zeteo-e2e/run.sh`, and runs in CI's `e2e` job
+([packages/zeteo-e2e/README.md](../../../zeteo-e2e/README.md)).
 
 ## Tags
 

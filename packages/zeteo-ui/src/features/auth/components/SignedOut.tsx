@@ -1,6 +1,6 @@
 import { Alert, AuthPage, Button } from "@kosmeo-ui/react";
-import { useLocation } from "react-router-dom";
 import { takeReturnPath } from "@/lib/auth";
+import { useLocation } from "react-router";
 import { useAuth } from "@tereo-io/react";
 import { isAxiosError } from "axios";
 

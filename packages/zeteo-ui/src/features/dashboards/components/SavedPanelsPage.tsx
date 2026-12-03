@@ -1,9 +1,10 @@
-import { ShareDialog, TransferDialog } from "@/features/saved-queries";
-import { IconAction } from "@/features/my/components/IconAction";
+import { TransferDialog } from "@/components/sharing/TransferDialog";
+import { ShareDialog } from "@/components/sharing/ShareDialog";
 import { RowsLimitedPill } from "@/components/RowsLimitedPill";
 import { PanelEditor, type EditorValue } from "./PanelEditor";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { ErrorNotice } from "@/components/ErrorNotice";
+import { IconAction } from "@/components/IconAction";
 import { WarnDialog } from "@/components/WarnDialog";
 import { NameDialog } from "./DashboardDialogs";
 import type { SavedPanel } from "../api/types";

@@ -1,20 +1,20 @@
+import { TransferDialog } from "@/components/sharing/TransferDialog";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useDeleteSavedQuery } from "../api/useDeleteSavedQuery";
 import { useAllSavedQueries } from "../api/useAllSavedQueries";
+import { ShareDialog } from "@/components/sharing/ShareDialog";
+import { useAllSources } from "@/hooks/sources/useAllSources";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { formatRelative } from "@/utils/formatRelative";
 import { ErrorNotice } from "@/components/ErrorNotice";
+import type { SavedQuery } from "@/types/savedQueries";
 import { PageHeader } from "@/components/PageHeader";
 import { FilterChip } from "@/components/FilterChip";
 import { useEffect, useMemo, useState } from "react";
 import { useUrlFilters } from "@/lib/useUrlFilters";
-import { useAllSources } from "@/features/sources";
-import { TransferDialog } from "./TransferDialog";
 import { formatDate } from "@/utils/formatDate";
-import type { SavedQuery } from "../api/types";
-import { ShareDialog } from "./ShareDialog";
 import { useAuth } from "@tereo-io/react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import "./styles.css";
 import {
   faRightLeft,
@@ -29,7 +29,7 @@ import {
   whoFilter,
   whoId,
   type PrincipalRef,
-} from "@/features/principals";
+} from "@/components/principals";
 import {
   Alert,
   Button,

@@ -1,5 +1,5 @@
-import { GOOGLE_CONNECTION } from "../../sources/upload/testFixtures";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { GOOGLE_CONNECTION } from "@/test/fixtures/google";
 import { screen, waitFor } from "@testing-library/react";
 import { renderWithProviders } from "@/test/render";
 import { ConnectionsPage } from "./ConnectionsPage";

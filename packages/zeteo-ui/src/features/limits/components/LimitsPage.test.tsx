@@ -2,7 +2,7 @@ import { LIMIT_GROUP_ID, LIMIT_USER_ID, makeLimit } from "../testFixtures";
 import { filterOptionChecked, toggleFilterOption } from "@/test/whoFilter";
 import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router";
 import { renderWithProviders } from "@/test/render";
 import userEvent from "@testing-library/user-event";
 import { rowNamed } from "@/test/rowNamed";

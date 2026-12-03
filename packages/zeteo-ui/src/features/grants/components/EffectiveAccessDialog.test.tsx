@@ -1,4 +1,4 @@
-import { USER_ID, GRANT_ID, GROUP_ID, makeGrant } from "../testFixtures";
+import { USER_ID, GRANT_ID, GROUP_ID, makeGrant } from "@/test/fixtures/grants";
 import { EffectiveAccessDialog } from "./EffectiveAccessDialog";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";

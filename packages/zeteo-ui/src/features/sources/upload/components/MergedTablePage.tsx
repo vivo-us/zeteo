@@ -1,19 +1,20 @@
 import { useMergedColumns, useSaveMergedTable } from "../api/merged";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { isUploadType } from "../../components/sourceLabels";
-import type { MergedDetail, Table } from "@/features/tables";
-import { sourceHref } from "../../components/sourceLabels";
-import { useAllTables, useTable } from "@/features/tables";
+import { useAllTables } from "@/hooks/tables/useAllTables";
+import type { MergedDetail, Table } from "@/types/tables";
 import { clashes, MergedColumns } from "./MergedColumns";
 import { ErrorNotice } from "@/components/ErrorNotice";
+import { useSource } from "@/hooks/sources/useSource";
 import { PageHeader } from "@/components/PageHeader";
+import { isUploadType } from "@/utils/sourceLabels";
+import { useTable } from "@/hooks/tables/useTable";
+import { sourceHref } from "@/utils/sourceLabels";
 import { useUuidParam } from "@/lib/useUuidParam";
 import type { UnionColumn } from "../api/merged";
 import { NotFound } from "@/components/NotFound";
 import { nameProblem } from "@/utils/queryName";
-import { useSource } from "../../api/useSource";
-import { useNavigate } from "react-router-dom";
-import type { Source } from "../../api/types";
+import type { Source } from "@/types/sources";
+import { useNavigate } from "react-router";
 import "./styles.css";
 import {
   Badge,

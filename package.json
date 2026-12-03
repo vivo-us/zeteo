@@ -10,13 +10,13 @@
   ],
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@modelcontextprotocol/client": "^2.4.0",
     "@nx/js": "23.3.0",
-    "@playwright/test": "^1.65.1",
     "@swc-node/register": "^1.12.1",
     "@swc/core": "^1.16.18",
     "@types/node": "^25.9.9",
     "eslint": "^10.12.0",
+    "eslint-import-resolver-typescript": "^4.4.5",
+    "eslint-plugin-import-x": "^4.18.1",
     "nx": "23.3.0",
     "prettier": "^3.9.10",
     "tsx": "^4.23.15",
@@ -47,13 +47,13 @@
     "singleQuote": false
   },
   "scripts": {
-    "format": "prettier --write --no-error-on-unmatched-pattern \"packages/*/src/**/*.{ts,tsx,js,jsx,css}\" scripts \"e2e/**/*.ts\"",
-    "format:check": "prettier --check --no-error-on-unmatched-pattern \"packages/*/src/**/*.{ts,tsx,js,jsx,css}\" scripts \"e2e/**/*.ts\"",
-    "lint": "eslint --no-error-on-unmatched-pattern packages/ scripts/ e2e/ && { ls packages/*/package.json >/dev/null 2>&1 || exit 0; npm run lint --workspaces --if-present; }",
+    "format": "prettier --write --no-error-on-unmatched-pattern \"packages/*/src/**/*.{ts,tsx,js,jsx,css}\" scripts \"packages/zeteo-e2e/**/*.ts\"",
+    "format:check": "prettier --check --no-error-on-unmatched-pattern \"packages/*/src/**/*.{ts,tsx,js,jsx,css}\" scripts \"packages/zeteo-e2e/**/*.ts\"",
+    "lint": "eslint --no-error-on-unmatched-pattern packages/ scripts/ && { ls packages/*/package.json >/dev/null 2>&1 || exit 0; npm run lint --workspaces --if-present; }",
     "sort-imports": "tsx scripts/sort-imports.ts",
     "sort-imports:check": "tsx scripts/sort-imports.ts --check",
     "check": "nx run-many -t check",
-    "test:e2e": "e2e/run.sh",
+    "test:e2e": "npm run e2e -w zeteo-e2e --",
     "test:local-instance": "node --experimental-strip-types --test 'local-instance/demo/*.test.ts'",
     "version-plan": "nx release plan"
   }

@@ -1,12 +1,12 @@
+import { makeMeasure } from "@/features/sources/measures/testFixtures";
 import { SourceMeasuresPage, SourceTablesPage } from "./SourceTabs";
-import { makeMeasure } from "@/features/measures/testFixtures";
+import { makeSource, SOURCE_ID } from "@/test/fixtures/sources";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makeTable } from "@/features/tables/testFixtures";
-import { makeSource, SOURCE_ID } from "../testFixtures";
 import { renderWithProviders } from "@/test/render";
-import { Route, Routes } from "react-router-dom";
+import { makeTable } from "@/test/fixtures/tables";
 import { screen } from "@testing-library/react";
 import { SourceLayout } from "./SourceLayout";
+import { Route, Routes } from "react-router";
 
 const get = vi.hoisted(() => vi.fn());
 vi.mock("@tereo-io/react", async () =>

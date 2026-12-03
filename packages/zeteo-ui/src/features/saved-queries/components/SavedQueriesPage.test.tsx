@@ -1,7 +1,7 @@
-import { makeSource, SOURCE_ID } from "@/features/sources/testFixtures";
+import { makeSavedQuery, OWNER_ID } from "@/test/fixtures/savedQueries";
 import { screen, waitFor, within } from "@testing-library/react";
+import { makeSource, SOURCE_ID } from "@/test/fixtures/sources";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makeSavedQuery, OWNER_ID } from "../testFixtures";
 import { SavedQueriesPage } from "./SavedQueriesPage";
 import { renderWithProviders } from "@/test/render";
 import userEvent from "@testing-library/user-event";
