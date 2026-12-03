@@ -12,3 +12,15 @@ Copyright (c) 2020 Polangeles LTD., under the MIT License; the file carries its 
 `local-instance/start.sh --demo` downloads, at build time, that project's install.sql and
 Microsoft's AdventureWorks sample data (https://github.com/microsoft/sql-server-samples);
 neither is included in this repository.
+
+Production dependencies under licenses outside the allowlist, approved in license-exceptions.json:
+
+- buffers 0.1.1 (James Halliday): declares no license in its package.json and ships no LICENSE
+  file or copyright notice (its repository is MIT). Pulled in by exceljs through unzipper and binary.
+  https://github.com/substack/node-buffers
+- chainsaw 0.1.0 (James Halliday): "MIT/X11" in its package.json, with no LICENSE file; the same
+  chain as buffers. https://github.com/substack/node-chainsaw
+- pako 1.0.11 (Copyright (C) 2014-2017 Vitaly Puzrin and Andrei Tuputcyn): MIT AND Zlib, per its
+  LICENSE; pulled in by jszip. https://github.com/nodeca/pako
+- elkjs 0.11.1 (the ELK authors): EPL-2.0, per its LICENSE.md, which names no holder; a
+  dependency of the Prisma CLI's Studio, present in the migrate image. https://github.com/kieler/elkjs
