@@ -2,6 +2,7 @@ import { validateBody, validateParams } from "../../../../utils/validateReq.js";
 import { principalStatuses } from "../../../../grants/principalStatuses.js";
 import { GRANTS_WRITE } from "../../../../definitions/tereoDeclaration.js";
 import { GrantParamsSchema, ReplaceGrantSchema } from "./schemas.js";
+import { withTransaction } from "../../../../utils/transaction.js";
 import { hasPermission } from "../../../../utils/permissions.js";
 import type { RuleFilter } from "../../../../row-rules/types.js";
 import { ruleNamesFor } from "../../../../row-rules/store.js";
@@ -43,12 +44,16 @@ export const getGrant = async (req: Request, res: Response) => {
 export const replaceGrant = async (req: Request, res: Response) => {
   const { grantId } = validateParams(GrantParamsSchema, req);
   const body = validateBody(ReplaceGrantSchema, req);
-  const row = await replace(grantId, accessOf(body), actorOf(req));
+  const actor = actorOf(req);
+  const row = await withTransaction((tx) =>
+    replace(tx, grantId, accessOf(body), actor)
+  );
   await respond(res, row);
 };
 
 export const deleteGrant = async (req: Request, res: Response) => {
   const { grantId } = validateParams(GrantParamsSchema, req);
-  await removeGrant(grantId, actorOf(req));
+  const actor = actorOf(req);
+  await withTransaction((tx) => removeGrant(tx, grantId, actor));
   res.status(204).end();
 };

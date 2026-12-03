@@ -1,5 +1,6 @@
 import { addValues, listValues } from "../../../../../identity/service.js";
 import { identityValueView } from "../../../../../views/identityKey.js";
+import { withTransaction } from "../../../../../utils/transaction.js";
 import { callerOf } from "../../../../../middleware/auth.js";
 import { IdentityKeyParamsSchema } from "../schemas.js";
 import type { Request, Response } from "express";
@@ -35,10 +36,14 @@ export const listIdentityValues = async (req: Request, res: Response) => {
 export const addIdentityValues = async (req: Request, res: Response) => {
   const { keyId } = validateParams(IdentityKeyParamsSchema, req);
   const body = validateBody(AddIdentityValuesSchema, req);
-  const { rows, nearDuplicates } = await addValues(
-    keyId,
-    body.values.map((v) => ({ userId: v.userId, value: v.value })),
-    callerOf(req).userId
+  const actorId = callerOf(req).userId;
+  const { rows, nearDuplicates } = await withTransaction((tx) =>
+    addValues(
+      tx,
+      keyId,
+      body.values.map((v) => ({ userId: v.userId, value: v.value })),
+      actorId
+    )
   );
   res.status(201).json({
     data: rows.map(identityValueView),

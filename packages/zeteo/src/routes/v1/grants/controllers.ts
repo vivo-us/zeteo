@@ -3,6 +3,7 @@ import { principalStatuses } from "../../../grants/principalStatuses.js";
 import { GRANTS_WRITE } from "../../../definitions/tereoDeclaration.js";
 import { createGrant as create } from "../../../grants/service.js";
 import { GroupNotAllowedError } from "../../../utils/errors.js";
+import { withTransaction } from "../../../utils/transaction.js";
 import { hasPermission } from "../../../utils/permissions.js";
 import type { RuleFilter } from "../../../row-rules/types.js";
 import { groupsInReach } from "../../../sharing/shares.js";
@@ -48,14 +49,17 @@ export const createGrant = async (req: Request, res: Response) => {
   ) {
     throw new GroupNotAllowedError();
   }
-  const row = await create(
-    {
-      principalType: body.principalType,
-      principalId: body.principalId,
-      tableId: body.tableId,
-      ...accessOf(body),
-    },
-    { actorId: caller.userId, ...(asOwner && { owner: caller }) }
+  const row = await withTransaction((tx) =>
+    create(
+      tx,
+      {
+        principalType: body.principalType,
+        principalId: body.principalId,
+        tableId: body.tableId,
+        ...accessOf(body),
+      },
+      { actorId: caller.userId, ...(asOwner && { owner: caller }) }
+    )
   );
   const [statuses, names] = await Promise.all([
     principalStatuses([row]),

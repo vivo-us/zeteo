@@ -5,6 +5,7 @@ import * as dashboards from "./dashboards.js";
 import * as queryRuns from "./queryRuns.js";
 import * as calendar from "./calendar.js";
 import * as measures from "./measures.js";
+import * as identity from "./identity.js";
 import * as metrics from "./metrics.js";
 import * as sources from "./sources.js";
 import * as catalog from "./catalog.js";
@@ -18,6 +19,7 @@ export const db = {
   metrics,
   catalog,
   grants,
+  identity,
   principalLimits,
   queryRuns,
   savedQueries,

@@ -1,6 +1,6 @@
 import type { SourceLocator } from "../../../middleware/uploadOwner.js";
 import { idOrUndefined } from "../../../middleware/uploadOwner.js";
-import { prisma } from "../../../utils/db/prisma.js";
+import { db } from "../../../utils/db/index.js";
 
 /** A list's `filter[sourceId]`: an owner may list the grants of their own upload source. */
 export const sourceOfListQuery: SourceLocator = async (req) =>
@@ -12,9 +12,5 @@ export const sourceOfBodyTable: SourceLocator = async (req) => {
     (req.body as { tableId?: unknown } | undefined)?.tableId
   );
   if (tableId === undefined) return undefined;
-  const table = await prisma.sourceTable.findUnique({
-    where: { id: tableId },
-    select: { sourceId: true },
-  });
-  return table?.sourceId;
+  return (await db.grants.findSourceIdOfTable(tableId)) ?? undefined;
 };

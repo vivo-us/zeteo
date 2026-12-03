@@ -2,6 +2,7 @@
 // @module-tag platform
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { initializeTereo, stopTereo } from "../../utils/tereo.js";
+import { withTransaction } from "../../utils/transaction.js";
 import { prisma } from "../../utils/db/prisma.js";
 import { randomUUID } from "crypto";
 import {
@@ -28,18 +29,25 @@ describe("identity service", () => {
   });
 
   it("looks keys up by name and id and reads a user's values per key", async () => {
-    const a = await createKey({ name: `${prefix}_a`, label: "A" }, actor);
-    const b = await createKey({ name: `${prefix}_b`, label: "B" }, actor);
+    const a = await withTransaction((tx) =>
+      createKey(tx, { name: `${prefix}_a`, label: "A" }, actor)
+    );
+    const b = await withTransaction((tx) =>
+      createKey(tx, { name: `${prefix}_b`, label: "B" }, actor)
+    );
     keyIds.push(a.id, b.id);
     const user = randomUUID();
-    await addValues(
-      a.id,
-      [
-        { userId: user, value: "1" },
-        { userId: user, value: "2" },
-        { userId: randomUUID(), value: "3" },
-      ],
-      actor
+    await withTransaction((tx) =>
+      addValues(
+        tx,
+        a.id,
+        [
+          { userId: user, value: "1" },
+          { userId: user, value: "2" },
+          { userId: randomUUID(), value: "3" },
+        ],
+        actor
+      )
     );
     expect([...(await keysByName([a.name, "nope_zz"])).keys()]).toEqual([
       a.name,
@@ -54,10 +62,14 @@ describe("identity service", () => {
   });
 
   it("removes a key together with its values", async () => {
-    const k = await createKey({ name: `${prefix}_c`, label: "C" }, actor);
+    const k = await withTransaction((tx) =>
+      createKey(tx, { name: `${prefix}_c`, label: "C" }, actor)
+    );
     keyIds.push(k.id);
-    await addValues(k.id, [{ userId: randomUUID(), value: "x" }], actor);
-    await removeKey(k.id, actor);
+    await withTransaction((tx) =>
+      addValues(tx, k.id, [{ userId: randomUUID(), value: "x" }], actor)
+    );
+    await withTransaction((tx) => removeKey(tx, k.id, actor));
     expect(await prisma.identityValue.count({ where: { keyId: k.id } })).toBe(
       0
     );

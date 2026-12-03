@@ -2,13 +2,13 @@ import { Prisma as PrismaRuntime } from "../../prisma/generated/client/index.js"
 import { GRANTS_WRITE, AUDIT_EVENTS } from "../definitions/tereoDeclaration.js";
 import type { PrincipalType } from "../../prisma/generated/client/index.js";
 import { refuseIdentityRefs, toStoredRule } from "../row-rules/store.js";
-import { detailInclude, type GrantDetail } from "../utils/db/grants.js";
 import { mapUniqueViolation } from "../utils/prismaErrors.js";
+import type { GrantDetail } from "../utils/db/grants.js";
 import { assertOwnsInTx } from "../uploads/ownership.js";
 import type { RuleFilter } from "../row-rules/types.js";
 import { db, type Prisma } from "../utils/db/index.js";
-import { withAudit } from "../utils/transaction.js";
 import type { Caller } from "../middleware/auth.js";
+import { audit } from "../utils/transaction.js";
 import {
   ConflictError,
   InvalidGrantError,
@@ -73,17 +73,13 @@ const lockGrant = async (
   actor: GrantActor
 ): Promise<void> => {
   if (actor.owner) {
-    const found = await tx.grant.findUnique({
-      where: { id },
-      select: { table: { select: { sourceId: true } } },
-    });
-    if (!found) throw new NotFoundError("Grant not found");
-    await checkOwner(tx, actor, found.table.sourceId);
+    const sourceId = await db.grants.findSourceIdOf(id, tx);
+    if (sourceId === null) throw new NotFoundError("Grant not found");
+    await checkOwner(tx, actor, sourceId);
   }
-  const locked = await tx.$queryRaw<
-    Array<{ id: string }>
-  >`SELECT "id" FROM "grants"."grants" WHERE "id" = ${id}::uuid FOR UPDATE`;
-  if (locked.length === 0) throw new NotFoundError("Grant not found");
+  if (!(await db.grants.lock(id, tx))) {
+    throw new NotFoundError("Grant not found");
+  }
 };
 
 const grantExists = () =>
@@ -163,9 +159,11 @@ const checkedColumnIds = async (
   columns: GrantColumns
 ): Promise<string[]> => {
   if (columns.allColumns) return [];
-  const found = await tx.sourceColumn.count({
-    where: { tableId, id: { in: columns.columnIds } },
-  });
+  const found = await db.grants.countColumnsOfTable(
+    tableId,
+    columns.columnIds,
+    tx
+  );
   if (found !== columns.columnIds.length) {
     throw new InvalidGrantError(
       "columnIds names a column that is not a column of the table"
@@ -177,64 +175,58 @@ const checkedColumnIds = async (
 const detailOrThrow = (
   tx: Prisma.TransactionClient,
   id: string
-): Promise<GrantDetail> =>
-  tx.grant.findUniqueOrThrow({ where: { id }, include: detailInclude });
+): Promise<GrantDetail> => db.grants.findDetailByIdOrThrow(id, tx);
 
 export const createGrant = async (
+  tx: Prisma.TransactionClient,
   input: CreateGrantInput,
   { actorId, ...actor }: GrantActor
-): Promise<GrantDetail> =>
-  withAudit(async (tx, audit) => {
-    const table = await tx.sourceTable.findUnique({
-      where: { id: input.tableId },
-      include: { source: { select: { archivedAt: true } } },
-    });
-    if (!table) throw new NotFoundError("Table not found");
-    await checkOwner(tx, { actorId, ...actor }, table.sourceId);
-    if (table.source.archivedAt) throw new SourceArchivedError();
-    const columnIds = await checkedColumnIds(tx, table.id, input.columns);
-    const rows = await rowData(tx, table.id, input.rows, actor);
+): Promise<GrantDetail> => {
+  const table = await db.grants.findTableWithSource(input.tableId, tx);
+  if (!table) throw new NotFoundError("Table not found");
+  await checkOwner(tx, { actorId, ...actor }, table.sourceId);
+  if (table.source.archivedAt) throw new SourceArchivedError();
+  const columnIds = await checkedColumnIds(tx, table.id, input.columns);
+  const rows = await rowData(tx, table.id, input.rows, actor);
 
-    const taken = await tx.grant.findFirst({
-      where: {
-        principalType: input.principalType,
-        principalId: input.principalId,
-        tableId: table.id,
-      },
-      select: { id: true },
-    });
-    if (taken) throw grantExists();
-    const created = await mapUniqueViolation(
-      () =>
-        tx.grant.create({
-          data: {
-            principalType: input.principalType,
-            principalId: input.principalId,
-            tableId: table.id,
-            allColumns: input.columns.allColumns,
-            ...rows,
-            createdBy: actorId,
-            columns: {
-              create: columnIds.map((columnId) => ({ columnId })),
-            },
+  const taken = await db.grants.findIdOfPrincipalOnTable(
+    { type: input.principalType, id: input.principalId },
+    table.id,
+    tx
+  );
+  if (taken) throw grantExists();
+  const created = await mapUniqueViolation(
+    () =>
+      db.grants.create(
+        {
+          principalType: input.principalType,
+          principalId: input.principalId,
+          tableId: table.id,
+          allColumns: input.columns.allColumns,
+          ...rows,
+          createdBy: actorId,
+          columns: {
+            create: columnIds.map((columnId) => ({ columnId })),
           },
-        }),
-      grantExists().message,
-      "grant_exists"
-    );
-    audit({
-      action: AUDIT_EVENTS.grantCreated,
-      resourceType: "grant",
-      resourceId: created.id,
-      actorId,
-      metadata: auditMetadata({
-        ...created,
-        sourceId: table.sourceId,
-        columnIds,
-      }),
-    });
-    return detailOrThrow(tx, created.id);
+        },
+        tx
+      ),
+    grantExists().message,
+    "grant_exists"
+  );
+  audit(tx, {
+    action: AUDIT_EVENTS.grantCreated,
+    resourceType: "grant",
+    resourceId: created.id,
+    actorId,
+    metadata: auditMetadata({
+      ...created,
+      sourceId: table.sourceId,
+      columnIds,
+    }),
   });
+  return detailOrThrow(tx, created.id);
+};
 
 /**
  * Replaces the grant's columns and rows, all of them: an owner grant may not
@@ -242,72 +234,62 @@ export const createGrant = async (
  * asks.
  */
 export const replaceGrant = async (
+  tx: Prisma.TransactionClient,
   id: string,
   { columns, rows: wanted }: GrantAccess,
   { actorId, ...actor }: GrantActor
-): Promise<GrantDetail> =>
-  withAudit(async (tx, audit) => {
-    // Concurrent replaces take turns: each deletes and recreates the columns.
-    await lockGrant(tx, id, { actorId, ...actor });
-    const grant = await tx.grant.findUnique({
-      where: { id },
-      include: { table: { include: { source: true } } },
-    });
-    if (!grant) throw new NotFoundError("Grant not found");
-    if (grant.table.source.archivedAt) throw new SourceArchivedError();
-    checkOwnerGrant(grant.ownerGrant, { columns, rows: wanted });
-    const columnIds = await checkedColumnIds(tx, grant.tableId, columns);
-    const rows = await rowData(tx, grant.tableId, wanted, actor);
+): Promise<GrantDetail> => {
+  // Concurrent replaces take turns: each deletes and recreates the columns.
+  await lockGrant(tx, id, { actorId, ...actor });
+  const grant = await db.grants.findWithSource(id, tx);
+  if (!grant) throw new NotFoundError("Grant not found");
+  if (grant.table.source.archivedAt) throw new SourceArchivedError();
+  checkOwnerGrant(grant.ownerGrant, { columns, rows: wanted });
+  const columnIds = await checkedColumnIds(tx, grant.tableId, columns);
+  const rows = await rowData(tx, grant.tableId, wanted, actor);
 
-    await tx.grantColumn.deleteMany({ where: { grantId: id } });
-    await tx.grantColumn.createMany({
-      data: columnIds.map((columnId) => ({ grantId: id, columnId })),
-    });
-    const updated = await tx.grant.update({
-      where: { id },
-      data: { allColumns: columns.allColumns, ...rows },
-    });
-    audit({
-      action: AUDIT_EVENTS.grantUpdated,
-      resourceType: "grant",
-      resourceId: id,
-      actorId,
-      metadata: auditMetadata({
-        ...updated,
-        sourceId: grant.table.sourceId,
-        columnIds,
-      }),
-    });
-    return detailOrThrow(tx, id);
+  await db.grants.replaceColumns(id, columnIds, tx);
+  const updated = await db.grants.update(
+    id,
+    { allColumns: columns.allColumns, ...rows },
+    tx
+  );
+  audit(tx, {
+    action: AUDIT_EVENTS.grantUpdated,
+    resourceType: "grant",
+    resourceId: id,
+    actorId,
+    metadata: auditMetadata({
+      ...updated,
+      sourceId: grant.table.sourceId,
+      columnIds,
+    }),
   });
+  return detailOrThrow(tx, id);
+};
 
 /** Removes the grant; an owner grant may not be removed (`owner_grant_locked`), whoever asks. */
 export const removeGrant = async (
+  tx: Prisma.TransactionClient,
   id: string,
   { actorId, ...actor }: GrantActor
 ): Promise<void> => {
-  await withAudit(async (tx, audit) => {
-    // Locked first, so a transfer flagging it meanwhile is seen here.
-    await lockGrant(tx, id, { actorId, ...actor });
-    const grant = await tx.grant.findUnique({
-      where: { id },
-      include: { table: { select: { sourceId: true } }, columns: true },
-    });
-    if (!grant) throw new NotFoundError("Grant not found");
-    if (grant.ownerGrant) throw new OwnerGrantLockedError();
-    // Its columns go with it (ON DELETE CASCADE).
-    await tx.grant.delete({ where: { id } });
-    audit({
-      action: AUDIT_EVENTS.grantRemoved,
-      resourceType: "grant",
-      resourceId: id,
-      actorId,
-      metadata: auditMetadata({
-        ...grant,
-        sourceId: grant.table.sourceId,
-        columnIds: grant.columns.map((c) => c.columnId),
-      }),
-    });
+  // Locked first, so a transfer flagging it meanwhile is seen here.
+  await lockGrant(tx, id, { actorId, ...actor });
+  const grant = await db.grants.findWithColumns(id, tx);
+  if (!grant) throw new NotFoundError("Grant not found");
+  if (grant.ownerGrant) throw new OwnerGrantLockedError();
+  await db.grants.remove(id, tx);
+  audit(tx, {
+    action: AUDIT_EVENTS.grantRemoved,
+    resourceType: "grant",
+    resourceId: id,
+    actorId,
+    metadata: auditMetadata({
+      ...grant,
+      sourceId: grant.table.sourceId,
+      columnIds: grant.columns.map((c) => c.columnId),
+    }),
   });
 };
 

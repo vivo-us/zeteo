@@ -6,7 +6,7 @@ import { isRelativeDate } from "../adapters/sql/relative.js";
 import { InvalidRowRuleError } from "../utils/errors.js";
 import type { Prisma } from "../utils/db/prisma.js";
 import { keysById } from "../identity/service.js";
-import { prisma } from "../utils/db/prisma.js";
+import { db } from "../utils/db/index.js";
 
 // A row rule is written with column and identity key names and stored with
 // their ids (catalogue ids are stable, so a rename does not break a rule).
@@ -198,17 +198,10 @@ export const toStoredRule = async (
   const keys =
     names.length === 0
       ? []
-      : await tx.$queryRaw<Array<{ id: string; name: string }>>`
-          SELECT "id", "name" FROM "grants"."identity_keys"
-          WHERE "name" = ANY(${names}::text[])
-          ORDER BY "id"
-          FOR KEY SHARE`;
+      : await db.identity.lockKeysByNameForShare(names, tx);
   const keyIds = new Map(keys.map((k) => [k.name, k.id]));
 
-  const columns = await tx.sourceColumn.findMany({
-    where: { tableId },
-    select: { id: true, name: true, type: true, missingSince: true },
-  });
+  const columns = await db.grants.listColumnsOfTable(tableId, tx);
   const byName = new Map(columns.map((c) => [c.name, c]));
   const used = new Set<string>();
 
@@ -366,10 +359,7 @@ export const ruleNamesFor = async (
   }
   if (columnIds.size === 0) return { columns: new Map(), keys: new Map() };
   const [rows, keys] = await Promise.all([
-    prisma.sourceColumn.findMany({
-      where: { id: { in: [...columnIds] } },
-      select: { id: true, name: true, missingSince: true },
-    }),
+    db.grants.listColumnNames([...columnIds]),
     keyIds.size === 0 ? new Map() : keysById([...keyIds]),
   ]);
   return {

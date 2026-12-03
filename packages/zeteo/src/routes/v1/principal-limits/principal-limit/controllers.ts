@@ -2,6 +2,7 @@ import type { PrincipalLimit } from "../../../../../prisma/generated/client/inde
 import { validateBody, validateParams } from "../../../../utils/validateReq.js";
 import { principalStatuses } from "../../../../grants/principalStatuses.js";
 import { principalLimitView } from "../../../../views/principalLimit.js";
+import { withTransaction } from "../../../../utils/transaction.js";
 import { callerOf } from "../../../../middleware/auth.js";
 import type { Request, Response } from "express";
 import {
@@ -31,19 +32,26 @@ export const getPrincipalLimit = async (req: Request, res: Response) => {
 export const updatePrincipalLimit = async (req: Request, res: Response) => {
   const { principalLimitId } = validateParams(PrincipalLimitParamsSchema, req);
   const body = validateBody(UpdatePrincipalLimitSchema, req);
-  const row = await update(
-    principalLimitId,
-    {
-      queryConcurrency: body.queryConcurrency,
-      exportConcurrency: body.exportConcurrency,
-    },
-    callerOf(req).userId
+  const actorId = callerOf(req).userId;
+  const row = await withTransaction((tx) =>
+    update(
+      tx,
+      principalLimitId,
+      {
+        queryConcurrency: body.queryConcurrency,
+        exportConcurrency: body.exportConcurrency,
+      },
+      actorId
+    )
   );
   await respond(res, row);
 };
 
 export const deletePrincipalLimit = async (req: Request, res: Response) => {
   const { principalLimitId } = validateParams(PrincipalLimitParamsSchema, req);
-  await removePrincipalLimit(principalLimitId, callerOf(req).userId);
+  const actorId = callerOf(req).userId;
+  await withTransaction((tx) =>
+    removePrincipalLimit(tx, principalLimitId, actorId)
+  );
   res.status(204).end();
 };

@@ -7,7 +7,7 @@ import { NotFoundError } from "../utils/errors.js";
 import { combineRowAccess } from "./resolve.js";
 import { originOf } from "../uploads/origin.js";
 import { describeRowRule } from "./describe.js";
-import { prisma } from "../utils/db/prisma.js";
+import { db } from "../utils/db/index.js";
 import {
   HierarchyTooLargeError,
   HierarchyUnavailableError,
@@ -150,23 +150,7 @@ export const effectiveAccess = async (
   tableId: string,
   organizationId: string | null
 ): Promise<EffectiveAccess> => {
-  const table = await prisma.sourceTable.findUnique({
-    where: { id: tableId },
-    select: {
-      id: true,
-      origin: true,
-      columns: {
-        select: {
-          id: true,
-          name: true,
-          type: true,
-          nativeType: true,
-          position: true,
-        },
-        orderBy: { position: "asc" },
-      },
-    },
-  });
+  const table = await db.grants.findTableWithColumns(tableId);
   if (!table) throw new NotFoundError("Table not found");
 
   const [access, userGroups] = await Promise.all([
@@ -176,34 +160,7 @@ export const effectiveAccess = async (
   // The grants loadAccess counts: the user's and their groups', on a live
   // source, with at least one column.
   const grants = (
-    await prisma.grant.findMany({
-      where: {
-        tableId,
-        table: { source: { archivedAt: null } },
-        OR: [
-          { principalType: "user", principalId: userId },
-          ...(access.groupIds.length === 0
-            ? []
-            : [
-                {
-                  principalType: "group" as const,
-                  principalId: { in: [...access.groupIds] },
-                },
-              ]),
-        ],
-      },
-      select: {
-        id: true,
-        principalType: true,
-        principalId: true,
-        allColumns: true,
-        rowAccess: true,
-        rowRule: true,
-        rowRuleDescription: true,
-        _count: { select: { columns: true } },
-      },
-      orderBy: { id: "asc" },
-    })
+    await db.grants.listOnTableFor(tableId, userId, [...access.groupIds])
   ).filter((g) => g.allColumns || g._count.columns > 0);
 
   const held = access.tableAccess(tableId);
@@ -248,20 +205,10 @@ export const effectiveAccess = async (
     (g) => g.organizationId !== null && g.organizationId !== organizationId
   );
   if (elsewhere.length > 0) {
-    const ruled = await prisma.grant.findMany({
-      where: {
-        tableId,
-        table: { source: { archivedAt: null } },
-        rowAccess: "rule",
-        principalType: "group",
-        principalId: { in: elsewhere.map((g) => g.id) },
-      },
-      select: {
-        principalId: true,
-        allColumns: true,
-        _count: { select: { columns: true } },
-      },
-    });
+    const ruled = await db.grants.listRuledOfGroups(
+      tableId,
+      elsewhere.map((g) => g.id)
+    );
     const ruledIds = new Set(
       ruled
         .filter((g) => g.allColumns || g._count.columns > 0)

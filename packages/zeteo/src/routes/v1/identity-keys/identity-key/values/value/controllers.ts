@@ -1,3 +1,4 @@
+import { withTransaction } from "../../../../../../utils/transaction.js";
 import { validateParams } from "../../../../../../utils/validateReq.js";
 import { removeValue } from "../../../../../../identity/service.js";
 import { callerOf } from "../../../../../../middleware/auth.js";
@@ -6,6 +7,7 @@ import type { Request, Response } from "express";
 
 export const deleteIdentityValue = async (req: Request, res: Response) => {
   const { keyId, valueId } = validateParams(IdentityValueParamsSchema, req);
-  await removeValue(keyId, valueId, callerOf(req).userId);
+  const actorId = callerOf(req).userId;
+  await withTransaction((tx) => removeValue(tx, keyId, valueId, actorId));
   res.status(204).end();
 };

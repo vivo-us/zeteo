@@ -1,6 +1,7 @@
 import { createKey, listKeys, valueCounts } from "../../../identity/service.js";
 import { validateBody, validateQuery } from "../../../utils/validateReq.js";
 import { GRANTS_READ } from "../../../definitions/tereoDeclaration.js";
+import { withTransaction } from "../../../utils/transaction.js";
 import { hasPermission } from "../../../utils/permissions.js";
 import { callerOf } from "../../../middleware/auth.js";
 import type { Request, Response } from "express";
@@ -35,6 +36,7 @@ export const listIdentityKeys = async (req: Request, res: Response) => {
 
 export const createIdentityKey = async (req: Request, res: Response) => {
   const body = validateBody(CreateIdentityKeySchema, req);
-  const row = await createKey(body, callerOf(req).userId);
+  const actorId = callerOf(req).userId;
+  const row = await withTransaction((tx) => createKey(tx, body, actorId));
   res.status(201).json(identityKeyView(row, 0));
 };
