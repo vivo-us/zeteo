@@ -19,6 +19,8 @@
     "test:unit": "vitest run --project unit",
     "test:int": "vitest run --project int",
     "test:local": "vitest run",
+    "test:tereo:up": "TEREO_PORT=${TEST_TEREO_PORT:-4231} TEREO_PUBLIC_URL=http://127.0.0.1:${TEST_TEREO_PORT:-4231} docker compose -p ${TEST_TEREO_PROJECT:-zeteo-test-tereo} -f ../../docker/test/tereo/docker-compose.yml -f ../../docker/test/tereo/docker-compose.local.yml up --detach --wait tereo",
+    "test:tereo:down": "TEREO_PORT=${TEST_TEREO_PORT:-4231} TEREO_PUBLIC_URL=http://127.0.0.1:${TEST_TEREO_PORT:-4231} docker compose -p ${TEST_TEREO_PROJECT:-zeteo-test-tereo} -f ../../docker/test/tereo/docker-compose.yml -f ../../docker/test/tereo/docker-compose.local.yml down --volumes",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:logs": "../../docker/test/run.sh logs -f runner",

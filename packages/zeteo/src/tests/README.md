@@ -86,7 +86,13 @@ A `.unit` file must not import any of these: `utils/db/`, `utils/redis.ts`, the 
 `app.ts` and `index.ts`, `setup/` (only `setup/tags.ts` is allowed) and `support/` (only
 `support/pure/` is allowed). The check covers direct imports only.
 
-`int` tests run against the real server, Postgres and Redis, with no mocks of them. The Azure SQL
+`int` tests run against the real server, Postgres and Redis, with no mocks of them. They also run against a real Tereo
+(the released image, `docker/test/tereo`; one per shard under `docker/test/`, and for a local run `globalSetup`
+starts one on first use: `npm run test:tereo:up` / `test:tereo:down`, `TEST_TEREO_PORT`, `TEST_TEREO_PROJECT`).
+Callers are Tereo's tokens: `serviceCaller(permissions)` (`support/callers.ts`) by default, `humanCaller` only for
+groups, reporting lines and MCP; users, groups, members and reporting lines are seeded through Tereo's admin API
+(`support/tereo.ts`). The one seam is `TEST_HOOKS` in the test server (`failTestReports`, audit entries kept in the
+outbox). The Azure SQL
 adapter's tests also need SQL Server: `docker compose up -d mssql` from the repository root (host
 port 1463; `TEST_MSSQL_URL` points elsewhere). `globalSetup` recreates its `zeteo_fixture` database
 from `fixtures/mssql/sales.sql` and fails at once, saying how to start it, when it is not up.
