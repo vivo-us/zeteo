@@ -1,6 +1,6 @@
 // @module-tag int
 // @module-tag platform
-import { DATA_READ, MCP_USE } from "../../definitions/tereoDeclaration.js";
+import { DATA_READ, MCP_READ } from "../../definitions/tereoDeclaration.js";
 import { callTool, connectMcp, type McpSession } from "../support/mcp.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { removeSources } from "../support/sources.js";
@@ -50,7 +50,7 @@ describe("MCP list_saved_queries scope available", () => {
     session = await connectMcp(
       tokenFor({
         userId: viewer.id,
-        permissions: [MCP_USE, DATA_READ],
+        permissions: [MCP_READ, DATA_READ],
         org,
         client: TEST_MCP_CLIENT,
       })

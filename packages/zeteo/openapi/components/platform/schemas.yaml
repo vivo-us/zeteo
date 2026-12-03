@@ -1,16 +1,13 @@
 HealthStatus:
   type: object
-  required: [status, postgres, redis]
+  required: [status, timestamp]
   properties:
     status:
       type: string
-      enum: [ok, degraded]
-    postgres:
+      enum: [ok, draining]
+    timestamp:
       type: string
-      enum: [ok, fail]
-    redis:
-      type: string
-      enum: [ok, fail]
+      format: date-time
 
 Me:
   type: object

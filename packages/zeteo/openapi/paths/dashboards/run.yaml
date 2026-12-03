@@ -25,6 +25,9 @@
 
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: runDashboard
+    security:
+      - BearerAuth:
+          - zeteo.data.read
     parameters:
       - $ref: "../../components/parameters.yaml#/DashboardIdParam"
     requestBody:

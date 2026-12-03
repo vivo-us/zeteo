@@ -1,5 +1,6 @@
 import { assertNoTransaction, getTereo } from "../utils/tereo.js";
 import { withinRedisTimeout } from "../utils/redisTimeout.js";
+import { BoundedCache } from "../utils/boundedCache.js";
 import { RequestError } from "@tereo-io/sdk/handler";
 import { logger } from "../utils/logger.js";
 import { redis } from "../utils/redis.js";
@@ -31,8 +32,17 @@ export class HierarchyTooLargeError extends Error {
   }
 }
 
-/** Expired entries are swept on every write, so the map holds only live ones. */
-const cache = new Map<string, { ids: string[]; expires: number }>();
+/**
+ * The most users whose reports this process keeps. An answer may hold up to
+ * 10,000 ids, so the cap is what bounds the memory, whoever asks; the least
+ * recently used goes first.
+ */
+export const HIERARCHY_CACHE_MAX_ENTRIES = 500;
+
+const cache = new BoundedCache<string[]>(
+  HIERARCHY_CACHE_MAX_ENTRIES,
+  HIERARCHY_TTL_SECONDS * 1000
+);
 
 /** The number of cached answers (tests). */
 export const hierarchyCacheSize = (): number => cache.size;
@@ -51,7 +61,7 @@ export const usersBelowFromTereo = async (
 ): Promise<string[]> => {
   assertNoTransaction("tereo listUserReports()");
   const hit = cache.get(userId);
-  if (hit && hit.expires > Date.now()) return hit.ids;
+  if (hit) return hit;
   let reports;
   try {
     reports = await getTereo().auth.listUserReports(userId, {
@@ -69,9 +79,7 @@ export const usersBelowFromTereo = async (
     throw new HierarchyUnavailableError();
   }
   const ids = reports.map((r) => r.id);
-  const now = Date.now();
-  for (const [key, entry] of cache) if (entry.expires <= now) cache.delete(key);
-  cache.set(userId, { ids, expires: now + HIERARCHY_TTL_SECONDS * 1000 });
+  cache.set(userId, ids);
   return ids;
 };
 

@@ -1,6 +1,6 @@
 // @module-tag int
 // @module-tag platform
-import { DATA_READ, MCP_USE } from "../../definitions/tereoDeclaration.js";
+import { DATA_READ, MCP_READ } from "../../definitions/tereoDeclaration.js";
 import { dashboardsCall, BAR, TABLE } from "../support/dashboards.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { removeDashboardsOf } from "../support/panelDecisions.js";
@@ -42,7 +42,7 @@ describe("MCP dashboard tools", () => {
   beforeAll(async () => {
     source = await seedQuerySource(postgres, {}, "mcpdash");
     await grantTo({ type: "user", id: userId }, source.tables.orders!, "all");
-    session = await connectMcp(mcpToken([MCP_USE, DATA_READ], userId));
+    session = await connectMcp(mcpToken([MCP_READ, DATA_READ], userId));
   });
   afterAll(async () => {
     await session?.close();
@@ -218,7 +218,7 @@ describe("MCP dashboard tools", () => {
   });
 
   it("deletes only the caller's own dashboards", async () => {
-    const other = await connectMcp(mcpToken([MCP_USE, DATA_READ]));
+    const other = await connectMcp(mcpToken([MCP_READ, DATA_READ]));
     try {
       const made = await callTool(session.client, "create_dashboard", {
         name: uniqueName("mcpdash"),

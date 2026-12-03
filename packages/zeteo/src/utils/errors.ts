@@ -127,6 +127,14 @@ export class SavedQueryNotAccessibleError extends AppError {
   }
 }
 
+/** A URL longer than the service reads: its path or its query string. */
+export class UriTooLongError extends AppError {
+  constructor(message = "Request URL too long") {
+    super(414, "uri_too_long", message);
+    this.name = "UriTooLongError";
+  }
+}
+
 export class NotFoundError extends AppError {
   constructor(message = "Not found") {
     super(404, "not_found", message);

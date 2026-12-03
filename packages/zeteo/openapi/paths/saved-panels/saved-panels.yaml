@@ -11,6 +11,9 @@
 
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: listSavedPanels
+    security:
+      - BearerAuth:
+          - zeteo.data.read
     parameters:
       - {
           name: scope,
@@ -59,6 +62,9 @@
 
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: createSavedPanel
+    security:
+      - BearerAuth:
+          - zeteo.data.read
     requestBody:
       required: true
       content:

@@ -58,7 +58,7 @@ docker compose up -d mssql                               # only for the Azure SQ
 cp packages/zeteo/.env.example packages/zeteo/.env     # then set ZETEO_MASTER_KEY (generator in the file)
 cd packages/zeteo
 npx prisma generate && npx prisma migrate deploy
-npm run dev                                              # http://localhost:4201/health
+npm run dev                                              # http://localhost:4201/health/ready
 ```
 
 Run the checks CI runs before pushing:
@@ -107,8 +107,10 @@ The design spec and its plans are under `docs/superpowers/` (kept out of version
 
 ## Current state
 
-Works today: the service starts, connects to Postgres and Redis, and `GET /health` answers `200`
-with `{"status":"ok", ...}` when both respond (`503` otherwise). Requests sign in with a Tereo token
+Works today: the service starts and connects to Postgres and Redis, `GET /health/live` answers `200` while the
+process is up, and `GET /health/ready` answers `200` until the process starts to shut down, then
+`503` with `{"status":"draining"}` (neither checks Postgres or Redis; requests that need them answer
+`503`). Requests sign in with a Tereo token
 (`authenticate`, `requirePermission`; `TEREO_TEST_MODE=true` accepts the SDK's test tokens locally),
 and changes write audit entries to Tereo's outbox.
 
@@ -176,7 +178,7 @@ and changes write audit entries to Tereo's outbox.
   caller's own sources, and, in clients that support MCP Apps, preview cards for panels and dashboards.
   A Claude Code plugin in `plugins/zeteo/` adds the MCP server and querying and dashboard skills
   ([docs/mcp.md](packages/zeteo/docs/mcp.md#the-claude-code-plugin)). A user sees them only with
-  `zeteo.mcp.use` (the role `zeteo_mcp_user`), and each needs `zeteo.data.read` too.
+  `zeteo.mcp.read` (the role `zeteo_mcp_user`), and each needs `zeteo.data.read` too.
 
 Not there yet: row rules that follow relations.
 

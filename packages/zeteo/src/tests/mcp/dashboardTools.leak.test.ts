@@ -1,7 +1,7 @@
 // @module-tag int
 // @module-tag platform
 // @module-tag security
-import { DATA_READ, MCP_USE } from "../../definitions/tereoDeclaration.js";
+import { DATA_READ, MCP_READ } from "../../definitions/tereoDeclaration.js";
 import { grantTo, newQueryUser, removeGrant } from "../support/queries.js";
 import { shareSavedPanelDirectly } from "../support/savedPanels.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -37,7 +37,7 @@ const as = async <R>(
   userId: string,
   work: (c: Awaited<ReturnType<typeof connectMcp>>["client"]) => Promise<R>
 ) => {
-  const session = await connectMcp(mcpToken([MCP_USE, DATA_READ], userId));
+  const session = await connectMcp(mcpToken([MCP_READ, DATA_READ], userId));
   try {
     return await work(session.client);
   } finally {

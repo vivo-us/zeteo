@@ -1,7 +1,7 @@
 // @module-tag int
 // @module-tag platform
 // @module-tag security
-import { DATA_READ, MCP_USE } from "../../definitions/tereoDeclaration.js";
+import { DATA_READ, MCP_READ } from "../../definitions/tereoDeclaration.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { removeSources } from "../support/sources.js";
 import { TABLE } from "../support/dashboards.js";
@@ -44,7 +44,7 @@ describe("MCP preview_panel with a query: leaks", () => {
       "id",
       "status",
     ]);
-    session = await connectMcp(mcpToken([MCP_USE, DATA_READ], userId));
+    session = await connectMcp(mcpToken([MCP_READ, DATA_READ], userId));
   });
   afterAll(async () => {
     await session?.close();

@@ -7,6 +7,9 @@
 
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: listSavedPanelShares
+    security:
+      - BearerAuth:
+          - zeteo.data.read
     parameters:
       - $ref: "../../components/parameters.yaml#/SavedPanelIdParam"
     responses:
@@ -36,6 +39,9 @@
 
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: replaceSavedPanelShares
+    security:
+      - BearerAuth:
+          - zeteo.data.read
     parameters:
       - $ref: "../../components/parameters.yaml#/SavedPanelIdParam"
     requestBody:

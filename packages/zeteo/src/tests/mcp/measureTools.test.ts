@@ -7,7 +7,7 @@ import { ENGINES } from "../support/engines.js";
 import { BASE_URL } from "../support/http.js";
 import {
   DATA_READ,
-  MCP_USE,
+  MCP_READ,
   MEASURES_WRITE,
 } from "../../definitions/tereoDeclaration.js";
 import {
@@ -37,7 +37,7 @@ describe("MCP measure and metric tools", () => {
     }
     await setEditors(BASE_URL, source.id, [editor.principal]);
     session = await connectMcp(
-      mcpToken([MCP_USE, DATA_READ, MEASURES_WRITE], editor.id)
+      mcpToken([MCP_READ, DATA_READ, MEASURES_WRITE], editor.id)
     );
   });
   afterAll(async () => {

@@ -106,6 +106,16 @@ export const withAudit = async <T>(
       await tx.$executeRawUnsafe(
         `SET LOCAL lock_timeout = ${env.DB_LOCK_TIMEOUT_MS}`
       );
+      // A transaction given longer than the default to run (a refresh, an
+      // upload swap) is known-long work: its statements may take that long.
+      if (
+        options.timeoutMs !== undefined &&
+        options.timeoutMs > env.DB_STATEMENT_TIMEOUT_MS
+      ) {
+        await tx.$executeRawUnsafe(
+          `SET LOCAL statement_timeout = ${Math.floor(options.timeoutMs)}`
+        );
+      }
       const result = await runInTransactionScope(() =>
         fn(tx, (entry) => {
           entries.push(entry);

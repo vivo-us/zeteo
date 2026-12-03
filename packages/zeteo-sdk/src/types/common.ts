@@ -19,7 +19,6 @@ export type PrincipalType = "user" | "group";
 export type SourceType = "postgres" | "azure-sql" | "upload";
 
 export interface HealthStatus {
-  status: "ok" | "degraded";
-  postgres: "ok" | "fail";
-  redis: "ok" | "fail";
+  status: "ok" | "draining";
+  timestamp: string;
 }

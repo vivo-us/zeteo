@@ -119,7 +119,7 @@ describe("zeteo with the admin UI configured", () => {
 
   it("every response carries the content security policy naming Tereo", async () => {
     const calls = [
-      fetch(`${stack.zeteoUrl}/health`),
+      fetch(`${stack.zeteoUrl}/health/live`),
       fetch(`${stack.zeteoUrl}/`),
       fetch(`${stack.zeteoUrl}/v1/me`),
       fetch(`${stack.zeteoUrl}/ui-config.json`),

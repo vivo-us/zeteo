@@ -16,6 +16,10 @@
       **Errors:** `400` as on create; `404 not_found`; `409 source_archived`; the query errors of
       `POST /v1/query` (`422`, `429`, `502`, `503`).
     operationId: previewMetric
+    security:
+      - BearerAuth:
+          - zeteo.data.read
+          - zeteo.measures.write
     parameters:
       - $ref: "../../components/parameters.yaml#/SourceIdParam"
     requestBody:

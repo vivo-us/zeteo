@@ -10,6 +10,13 @@
       (`403 forbidden` without), and being someone who manages the list or an editor of the source
       (`403 forbidden` otherwise). `404 not_found` for a source that does not exist to a caller who may read sources.
     operationId: listMeasureEditors
+    security:
+      - BearerAuth:
+          - zeteo.sources.write
+      - BearerAuth:
+          - zeteo.measures.write
+      - BearerAuth:
+          - zeteo.uploads.write
     parameters:
       - $ref: "../../components/parameters.yaml#/SourceIdParam"
     responses:
@@ -43,6 +50,12 @@
 
       **Errors:** `404 not_found`; `409 source_archived`; `422 group_not_allowed`; `502 tereo_unreachable`.
     operationId: replaceMeasureEditors
+    security:
+      - BearerAuth:
+          - zeteo.sources.write
+      - BearerAuth:
+          - zeteo.data.read
+          - zeteo.uploads.write
     parameters:
       - $ref: "../../components/parameters.yaml#/SourceIdParam"
     requestBody:

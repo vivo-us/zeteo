@@ -13,6 +13,9 @@
       (an upload source has no login to test), `422 host_not_allowed`,
       `502 source_unreachable`.
     operationId: testSource
+    security:
+      - BearerAuth:
+          - zeteo.sources.write
     parameters:
       - $ref: "../../components/parameters.yaml#/SourceIdParam"
     responses:

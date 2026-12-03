@@ -18,6 +18,12 @@
 
       **Required permissions:** `zeteo.grants.read`, which `zeteo.grants.write` includes (`403 forbidden` without).
     operationId: listGrants
+    security:
+      - BearerAuth:
+          - zeteo.grants.read
+      - BearerAuth:
+          - zeteo.data.read
+          - zeteo.uploads.write
     parameters:
       - name: principal_type
         in: query
@@ -69,6 +75,12 @@
       starting `row_rule`), `404 not_found` (the table), `409 source_archived`, `409 grant_exists`,
       `422 invalid_grant` (a column that is not on the table).
     operationId: createGrant
+    security:
+      - BearerAuth:
+          - zeteo.grants.write
+      - BearerAuth:
+          - zeteo.data.read
+          - zeteo.uploads.write
     requestBody:
       required: true
       content:

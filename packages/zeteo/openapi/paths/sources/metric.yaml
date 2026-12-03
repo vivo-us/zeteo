@@ -9,6 +9,13 @@
 
       **Required permissions:** `zeteo.data.read`, `zeteo.sources.read` or `zeteo.measures.write` (`403 forbidden` without).
     operationId: getMetric
+    security:
+      - BearerAuth:
+          - zeteo.data.read
+      - BearerAuth:
+          - zeteo.sources.read
+      - BearerAuth:
+          - zeteo.measures.write
     parameters:
       - $ref: "../../components/parameters.yaml#/SourceIdParam"
       - $ref: "../../components/parameters.yaml#/MetricIdParam"
@@ -39,6 +46,9 @@
 
       **Errors:** `400` as on create; `404 not_found`; `409 measure_name_taken`, `409 source_archived`.
     operationId: updateMetric
+    security:
+      - BearerAuth:
+          - zeteo.measures.write
     parameters:
       - $ref: "../../components/parameters.yaml#/SourceIdParam"
       - $ref: "../../components/parameters.yaml#/MetricIdParam"
@@ -83,6 +93,9 @@
 
       **Errors:** `404 not_found`; `409 source_archived`.
     operationId: deleteMetric
+    security:
+      - BearerAuth:
+          - zeteo.measures.write
     parameters:
       - $ref: "../../components/parameters.yaml#/SourceIdParam"
       - $ref: "../../components/parameters.yaml#/MetricIdParam"

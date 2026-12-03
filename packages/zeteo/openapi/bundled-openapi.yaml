@@ -7,8 +7,8 @@ info:
     sources and grants tables and columns to users and groups, who query them through a
     validated JSON query language. This spec covers the HTTP API: sources and their catalogue,
     grants and concurrency limits, querying, exporting and the run log. Every path in this spec
-    is the full path on the service: the API is versioned under `/v1`, and `GET /health` stays at
-    the root.
+    is the full path on the service: the API is versioned under `/v1`, and `GET /health/live` and
+    `GET /health/ready` stay at the root.
 
     ## MCP
 
@@ -127,7 +127,7 @@ info:
     Every query is recorded in the run log, which `GET /v1/runs` lists (`zeteo.runs.read`). See
     `docs/querying.md`.
 
-    `POST /v1/export` (`zeteo.data.export`) runs the same query and streams its rows as NDJSON or
+    `POST /v1/export` (`zeteo.exports.read`) runs the same query and streams its rows as NDJSON or
     CSV, up to the source's export cap, from sources whose exports are on. See `docs/export.md`.
 
     ## Saved queries
@@ -205,24 +205,44 @@ tags:
   - name: Platform
     description: Health and the signed-in caller
 paths:
-  /health:
+  /health/live:
     get:
       tags:
         - Platform
-      summary: Health check
+      summary: Liveness probe
       description: |
-        Whether Postgres and Redis answer. Public: it names no version and takes no token.
-      operationId: getHealth
+        Whether the process is up. It checks no dependency, so a Postgres or Redis outage does not
+        fail it. Public: it names no version and takes no token.
+      operationId: getLiveness
       security: []
       responses:
         '200':
-          description: Healthy
+          description: The process is up
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthStatus'
+  /health/ready:
+    get:
+      tags:
+        - Platform
+      summary: Readiness probe
+      description: |
+        Whether the process takes requests: `503` with status `draining` while it shuts down, so a
+        load balancer stops sending to it before it exits. It checks no dependency: a Postgres or
+        Redis outage would otherwise take every replica out of rotation at once, and requests fail
+        with `503 temporarily_unavailable` instead. Public: it names no version and takes no token.
+      operationId: getReadiness
+      security: []
+      responses:
+        '200':
+          description: The process takes requests
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/HealthStatus'
         '503':
-          description: A dependency does not answer
+          description: The process is draining
           content:
             application/json:
               schema:
@@ -243,6 +263,8 @@ paths:
 
         **Required permissions:** none beyond a valid token.
       operationId: getMe
+      security:
+        - BearerAuth: []
       responses:
         '200':
           description: The caller
@@ -269,6 +291,12 @@ paths:
         `owner_id=me`, a caller holding `zeteo.uploads.write` and `zeteo.data.read` instead,
         who sees only their own upload sources. `403 forbidden` otherwise.
       operationId: listSources
+      security:
+        - BearerAuth:
+            - zeteo.sources.read
+        - BearerAuth:
+            - zeteo.data.read
+            - zeteo.uploads.write
       parameters:
         - name: include_archived
           in: query
@@ -352,6 +380,12 @@ paths:
         **Required permissions:** `zeteo.sources.write` or `zeteo.uploads.write` to reach the
         route, then as above for the body's `type` (`403 forbidden` without).
       operationId: createSource
+      security:
+        - BearerAuth:
+            - zeteo.sources.write
+        - BearerAuth:
+            - zeteo.data.read
+            - zeteo.uploads.write
       requestBody:
         required: true
         content:
@@ -418,6 +452,12 @@ paths:
 
         **Required permissions:** `zeteo.sources.read`, which `zeteo.sources.write` includes (`403 forbidden` without). On an upload source its owner (holding `zeteo.uploads.write` and `zeteo.data.read`) may too; anyone else gets the same 403.
       operationId: getSource
+      security:
+        - BearerAuth:
+            - zeteo.sources.read
+        - BearerAuth:
+            - zeteo.data.read
+            - zeteo.uploads.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
       responses:
@@ -470,6 +510,12 @@ paths:
         **Errors:** `404 not_found`, `409 source_archived`, `409 not_a_database_source`,
         `422 host_not_allowed`, `422 writable_login`, `422 not_synced`, `502 source_unreachable`.
       operationId: updateSource
+      security:
+        - BearerAuth:
+            - zeteo.sources.write
+        - BearerAuth:
+            - zeteo.data.read
+            - zeteo.uploads.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
       requestBody:
@@ -532,6 +578,12 @@ paths:
         source is `409 source_archived`; `404 uploads_not_configured` while
         `UPLOADS_READER_URL` is unset.
       operationId: deleteSource
+      security:
+        - BearerAuth:
+            - zeteo.sources.write
+        - BearerAuth:
+            - zeteo.data.read
+            - zeteo.uploads.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
       responses:
@@ -578,6 +630,9 @@ paths:
         `409 not_a_database_source` (an upload source is deleted, not archived:
         `DELETE /v1/sources/{sourceId}`).
       operationId: archiveSource
+      security:
+        - BearerAuth:
+            - zeteo.sources.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
       responses:
@@ -613,6 +668,9 @@ paths:
         (an upload source has no login to test), `422 host_not_allowed`,
         `502 source_unreachable`.
       operationId: testSource
+      security:
+        - BearerAuth:
+            - zeteo.sources.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
       responses:
@@ -668,6 +726,12 @@ paths:
         source is `409 source_archived`; `404 uploads_not_configured` while
         `UPLOADS_READER_URL` is unset.
       operationId: transferSource
+      security:
+        - BearerAuth:
+            - zeteo.sources.write
+        - BearerAuth:
+            - zeteo.data.read
+            - zeteo.uploads.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
       requestBody:
@@ -761,6 +825,12 @@ paths:
         `404 google_not_configured`; on a database source `422 host_not_allowed` and
         `502 source_unreachable`.
       operationId: refreshSource
+      security:
+        - BearerAuth:
+            - zeteo.sources.write
+        - BearerAuth:
+            - zeteo.data.read
+            - zeteo.uploads.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
       responses:
@@ -819,6 +889,12 @@ paths:
 
         **Required permissions:** `zeteo.sources.read`, which `zeteo.sources.write` includes (`403 forbidden` without). On an upload source its owner (holding `zeteo.uploads.write` and `zeteo.data.read`) may too; anyone else gets the same 403.
       operationId: listTables
+      security:
+        - BearerAuth:
+            - zeteo.sources.read
+        - BearerAuth:
+            - zeteo.data.read
+            - zeteo.uploads.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
         - name: include_missing
@@ -874,6 +950,12 @@ paths:
         (it says nothing of whose; the source's own claim is fine), and a tab the source already
         has as a table is `409 tab_already_added`.
       operationId: addTables
+      security:
+        - BearerAuth:
+            - zeteo.sources.write
+        - BearerAuth:
+            - zeteo.data.read
+            - zeteo.uploads.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
       requestBody:
@@ -942,6 +1024,12 @@ paths:
 
         **Errors:** `404 not_found` for an unknown table or one of another source.
       operationId: getTable
+      security:
+        - BearerAuth:
+            - zeteo.sources.read
+        - BearerAuth:
+            - zeteo.data.read
+            - zeteo.uploads.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
         - $ref: '#/components/parameters/TableIdParam'
@@ -978,6 +1066,12 @@ paths:
         **Errors:** `400 invalid_request` (a description too long, a column the table does not
         have, an empty body), `404 not_found`, `409 source_archived`.
       operationId: patchTable
+      security:
+        - BearerAuth:
+            - zeteo.sources.write
+        - BearerAuth:
+            - zeteo.data.read
+            - zeteo.uploads.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
         - $ref: '#/components/parameters/TableIdParam'
@@ -1034,6 +1128,12 @@ paths:
         (a Sheets table follows its spreadsheet: use Sync now, `POST /v1/sources/{sourceId}/refresh`).
         A merged table is redefined with `PUT /v1/sources/{sourceId}/tables/{tableId}/merged`.
       operationId: reuploadTable
+      security:
+        - BearerAuth:
+            - zeteo.sources.write
+        - BearerAuth:
+            - zeteo.data.read
+            - zeteo.uploads.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
         - $ref: '#/components/parameters/TableIdParam'
@@ -1115,6 +1215,12 @@ paths:
         source is `409 source_archived`; `404 uploads_not_configured` while
         `UPLOADS_READER_URL` is unset.
       operationId: deleteTable
+      security:
+        - BearerAuth:
+            - zeteo.sources.write
+        - BearerAuth:
+            - zeteo.data.read
+            - zeteo.uploads.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
         - $ref: '#/components/parameters/TableIdParam'
@@ -1178,6 +1284,12 @@ paths:
         **Upload sources only:** a database source is `409 not_an_upload_source`; a deleted one is
         `409 source_archived`; `404 uploads_not_configured` while `UPLOADS_READER_URL` is unset.
       operationId: createMergedTable
+      security:
+        - BearerAuth:
+            - zeteo.sources.write
+        - BearerAuth:
+            - zeteo.data.read
+            - zeteo.uploads.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
       requestBody:
@@ -1245,6 +1357,12 @@ paths:
         **Upload sources only:** a database source is `409 not_an_upload_source`;
         `404 uploads_not_configured` while `UPLOADS_READER_URL` is unset.
       operationId: getMergedColumns
+      security:
+        - BearerAuth:
+            - zeteo.sources.read
+        - BearerAuth:
+            - zeteo.data.read
+            - zeteo.uploads.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
         - name: member
@@ -1324,6 +1442,12 @@ paths:
         **Upload sources only:** a database source is `409 not_an_upload_source`; a deleted one is
         `409 source_archived`.
       operationId: putMergedTable
+      security:
+        - BearerAuth:
+            - zeteo.sources.write
+        - BearerAuth:
+            - zeteo.data.read
+            - zeteo.uploads.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
         - $ref: '#/components/parameters/TableIdParam'
@@ -1396,6 +1520,12 @@ paths:
         source is `409 source_archived`; `404 uploads_not_configured` while
         `UPLOADS_READER_URL` is unset.
       operationId: updateColumn
+      security:
+        - BearerAuth:
+            - zeteo.sources.write
+        - BearerAuth:
+            - zeteo.data.read
+            - zeteo.uploads.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
         - $ref: '#/components/parameters/TableIdParam'
@@ -1467,6 +1597,12 @@ paths:
 
         **Required permissions:** `zeteo.sources.read`, which `zeteo.sources.write` includes (`403 forbidden` without). On an upload source its owner (holding `zeteo.uploads.write` and `zeteo.data.read`) may too; anyone else gets the same 403.
       operationId: listRelations
+      security:
+        - BearerAuth:
+            - zeteo.sources.read
+        - BearerAuth:
+            - zeteo.data.read
+            - zeteo.uploads.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
         - $ref: '#/components/parameters/LimitParam'
@@ -1506,6 +1642,12 @@ paths:
         **Errors:** `404 not_found` (the source), `409 relation_name_taken`, `409 source_archived`,
         `422 invalid_relation`.
       operationId: declareRelation
+      security:
+        - BearerAuth:
+            - zeteo.sources.write
+        - BearerAuth:
+            - zeteo.data.read
+            - zeteo.uploads.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
       requestBody:
@@ -1563,6 +1705,12 @@ paths:
         **Errors:** `400 invalid_request`, `404 not_found` (also a relation of another source),
         `409 relation_name_taken`, `409 source_archived`.
       operationId: updateRelation
+      security:
+        - BearerAuth:
+            - zeteo.sources.write
+        - BearerAuth:
+            - zeteo.data.read
+            - zeteo.uploads.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
         - $ref: '#/components/parameters/RelationIdParam'
@@ -1608,6 +1756,12 @@ paths:
         **Errors:** `404 not_found` (also a relation of another source), `409 relation_discovered`,
         `409 source_archived`.
       operationId: deleteRelation
+      security:
+        - BearerAuth:
+            - zeteo.sources.write
+        - BearerAuth:
+            - zeteo.data.read
+            - zeteo.uploads.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
         - $ref: '#/components/parameters/RelationIdParam'
@@ -1647,6 +1801,13 @@ paths:
 
         **Required permissions:** `zeteo.data.read`, `zeteo.sources.read` or `zeteo.measures.write` (`403 forbidden` without).
       operationId: listMeasures
+      security:
+        - BearerAuth:
+            - zeteo.data.read
+        - BearerAuth:
+            - zeteo.sources.read
+        - BearerAuth:
+            - zeteo.measures.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
       responses:
@@ -1693,6 +1854,9 @@ paths:
         `measure_too_deep`, `too_complex`, `invalid_operator`, ...); `404 not_found` (source);
         `409 measure_name_taken`, `409 source_archived`.
       operationId: createMeasure
+      security:
+        - BearerAuth:
+            - zeteo.measures.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
       requestBody:
@@ -1762,6 +1926,10 @@ paths:
         **Errors:** `400` as on create; `404 not_found`; `409 source_archived`; the query errors of
         `POST /v1/query` (`422`, `429`, `502`, `503`).
       operationId: previewMeasure
+      security:
+        - BearerAuth:
+            - zeteo.data.read
+            - zeteo.measures.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
       requestBody:
@@ -1848,6 +2016,13 @@ paths:
 
         **Required permissions:** `zeteo.data.read`, `zeteo.sources.read` or `zeteo.measures.write` (`403 forbidden` without).
       operationId: getMeasure
+      security:
+        - BearerAuth:
+            - zeteo.data.read
+        - BearerAuth:
+            - zeteo.sources.read
+        - BearerAuth:
+            - zeteo.measures.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
         - $ref: '#/components/parameters/MeasureIdParam'
@@ -1891,6 +2066,9 @@ paths:
         **Errors:** `400` as on create; `404 not_found`; `409 measure_in_use`,
         `409 measure_name_taken`, `409 source_archived`.
       operationId: updateMeasure
+      security:
+        - BearerAuth:
+            - zeteo.measures.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
         - $ref: '#/components/parameters/MeasureIdParam'
@@ -1946,6 +2124,9 @@ paths:
 
         **Errors:** `404 not_found`; `409 measure_in_use`, `409 source_archived`.
       operationId: deleteMeasure
+      security:
+        - BearerAuth:
+            - zeteo.measures.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
         - $ref: '#/components/parameters/MeasureIdParam'
@@ -1988,6 +2169,13 @@ paths:
 
         **Required permissions:** `zeteo.data.read`, `zeteo.sources.read` or `zeteo.measures.write` (`403 forbidden` without).
       operationId: listMetrics
+      security:
+        - BearerAuth:
+            - zeteo.data.read
+        - BearerAuth:
+            - zeteo.sources.read
+        - BearerAuth:
+            - zeteo.measures.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
       responses:
@@ -2025,6 +2213,9 @@ paths:
         **Errors:** `400` with `error` the query error code of the first problem and `path`
         (`["formula", ...]`); `404 not_found` (source); `409 measure_name_taken`, `409 source_archived`.
       operationId: createMetric
+      security:
+        - BearerAuth:
+            - zeteo.measures.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
       requestBody:
@@ -2088,6 +2279,10 @@ paths:
         **Errors:** `400` as on create; `404 not_found`; `409 source_archived`; the query errors of
         `POST /v1/query` (`422`, `429`, `502`, `503`).
       operationId: previewMetric
+      security:
+        - BearerAuth:
+            - zeteo.data.read
+            - zeteo.measures.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
       requestBody:
@@ -2176,6 +2371,13 @@ paths:
 
         **Required permissions:** `zeteo.data.read`, `zeteo.sources.read` or `zeteo.measures.write` (`403 forbidden` without).
       operationId: getMetric
+      security:
+        - BearerAuth:
+            - zeteo.data.read
+        - BearerAuth:
+            - zeteo.sources.read
+        - BearerAuth:
+            - zeteo.measures.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
         - $ref: '#/components/parameters/MetricIdParam'
@@ -2212,6 +2414,9 @@ paths:
 
         **Errors:** `400` as on create; `404 not_found`; `409 measure_name_taken`, `409 source_archived`.
       operationId: updateMetric
+      security:
+        - BearerAuth:
+            - zeteo.measures.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
         - $ref: '#/components/parameters/MetricIdParam'
@@ -2262,6 +2467,9 @@ paths:
 
         **Errors:** `404 not_found`; `409 source_archived`.
       operationId: deleteMetric
+      security:
+        - BearerAuth:
+            - zeteo.measures.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
         - $ref: '#/components/parameters/MetricIdParam'
@@ -2295,6 +2503,13 @@ paths:
         (`403 forbidden` without), and being someone who manages the list or an editor of the source
         (`403 forbidden` otherwise). `404 not_found` for a source that does not exist to a caller who may read sources.
       operationId: listMeasureEditors
+      security:
+        - BearerAuth:
+            - zeteo.sources.write
+        - BearerAuth:
+            - zeteo.measures.write
+        - BearerAuth:
+            - zeteo.uploads.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
       responses:
@@ -2334,6 +2549,12 @@ paths:
 
         **Errors:** `404 not_found`; `409 source_archived`; `422 group_not_allowed`; `502 tereo_unreachable`.
       operationId: replaceMeasureEditors
+      security:
+        - BearerAuth:
+            - zeteo.sources.write
+        - BearerAuth:
+            - zeteo.data.read
+            - zeteo.uploads.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
       requestBody:
@@ -2398,6 +2619,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: getCalendar
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       responses:
         '200':
           description: The calendar
@@ -2424,6 +2648,9 @@ paths:
 
         **Required permissions:** `zeteo.calendar.write` (`403 forbidden` without).
       operationId: replaceCalendar
+      security:
+        - BearerAuth:
+            - zeteo.calendar.write
       requestBody:
         required: true
         content:
@@ -2482,6 +2709,12 @@ paths:
 
         **Required permissions:** `zeteo.grants.read`, which `zeteo.grants.write` includes (`403 forbidden` without).
       operationId: listGrants
+      security:
+        - BearerAuth:
+            - zeteo.grants.read
+        - BearerAuth:
+            - zeteo.data.read
+            - zeteo.uploads.write
       parameters:
         - name: principal_type
           in: query
@@ -2545,6 +2778,12 @@ paths:
         starting `row_rule`), `404 not_found` (the table), `409 source_archived`, `409 grant_exists`,
         `422 invalid_grant` (a column that is not on the table).
       operationId: createGrant
+      security:
+        - BearerAuth:
+            - zeteo.grants.write
+        - BearerAuth:
+            - zeteo.data.read
+            - zeteo.uploads.write
       requestBody:
         required: true
         content:
@@ -2600,6 +2839,12 @@ paths:
 
         **Errors:** `404 not_found`.
       operationId: getGrant
+      security:
+        - BearerAuth:
+            - zeteo.grants.read
+        - BearerAuth:
+            - zeteo.data.read
+            - zeteo.uploads.write
       parameters:
         - $ref: '#/components/parameters/GrantIdParam'
       responses:
@@ -2637,6 +2882,12 @@ paths:
 
         **Errors:** `400 invalid_row_rule` (`path` into the body, starting `row_rule`), `404 not_found`, `409 source_archived`, `422 invalid_grant`.
       operationId: replaceGrant
+      security:
+        - BearerAuth:
+            - zeteo.grants.write
+        - BearerAuth:
+            - zeteo.data.read
+            - zeteo.uploads.write
       parameters:
         - $ref: '#/components/parameters/GrantIdParam'
       requestBody:
@@ -2686,6 +2937,12 @@ paths:
 
         **Errors:** `404 not_found`.
       operationId: deleteGrant
+      security:
+        - BearerAuth:
+            - zeteo.grants.write
+        - BearerAuth:
+            - zeteo.data.read
+            - zeteo.uploads.write
       parameters:
         - $ref: '#/components/parameters/GrantIdParam'
       responses:
@@ -2724,6 +2981,9 @@ paths:
 
         **Errors:** `400 invalid_request`, `404 not_found` (the table), `502 tereo_unreachable`.
       operationId: getEffectiveAccess
+      security:
+        - BearerAuth:
+            - zeteo.grants.read
       parameters:
         - name: user_id
           in: query
@@ -2782,6 +3042,11 @@ paths:
 
         **Required permissions:** `zeteo.grants.read` or `zeteo.uploads.write` (`403 forbidden` without).
       operationId: listIdentityKeys
+      security:
+        - BearerAuth:
+            - zeteo.grants.read
+        - BearerAuth:
+            - zeteo.uploads.write
       responses:
         '200':
           description: The keys
@@ -2812,6 +3077,9 @@ paths:
 
         **Errors:** `400 invalid_request`, `409 conflict` (the name is taken).
       operationId: createIdentityKey
+      security:
+        - BearerAuth:
+            - zeteo.grants.write
       requestBody:
         required: true
         content:
@@ -2852,6 +3120,9 @@ paths:
 
         **Errors:** `400 invalid_request`, `404 not_found`.
       operationId: updateIdentityKey
+      security:
+        - BearerAuth:
+            - zeteo.grants.write
       parameters:
         - $ref: '#/components/parameters/IdentityKeyIdParam'
       requestBody:
@@ -2894,6 +3165,9 @@ paths:
 
         **Errors:** `404 not_found`, `409 identity_key_in_use`.
       operationId: deleteIdentityKey
+      security:
+        - BearerAuth:
+            - zeteo.grants.write
       parameters:
         - $ref: '#/components/parameters/IdentityKeyIdParam'
       responses:
@@ -2925,6 +3199,9 @@ paths:
 
         **Errors:** `400 invalid_request`, `404 not_found` (the key).
       operationId: listIdentityValues
+      security:
+        - BearerAuth:
+            - zeteo.grants.read
       parameters:
         - $ref: '#/components/parameters/IdentityKeyIdParam'
         - name: user_id
@@ -2972,6 +3249,9 @@ paths:
         **Errors:** `400 invalid_request`, `404 not_found` (the key), `409 identity_value_taken`
         (another user holds the value; `value` names it).
       operationId: addIdentityValues
+      security:
+        - BearerAuth:
+            - zeteo.grants.write
       parameters:
         - $ref: '#/components/parameters/IdentityKeyIdParam'
       requestBody:
@@ -3016,6 +3296,9 @@ paths:
 
         **Errors:** `404 not_found`.
       operationId: deleteIdentityValue
+      security:
+        - BearerAuth:
+            - zeteo.grants.write
       parameters:
         - $ref: '#/components/parameters/IdentityKeyIdParam'
         - $ref: '#/components/parameters/IdentityValueIdParam'
@@ -3048,6 +3331,9 @@ paths:
 
         **Errors:** `404 not_found` (the key), `502 tereo_unreachable`.
       operationId: listMissingIdentityValues
+      security:
+        - BearerAuth:
+            - zeteo.grants.read
       parameters:
         - $ref: '#/components/parameters/IdentityKeyIdParam'
       responses:
@@ -3086,6 +3372,9 @@ paths:
 
         **Required permissions:** `zeteo.grants.read`, which `zeteo.grants.write` includes (`403 forbidden` without).
       operationId: listPrincipalLimits
+      security:
+        - BearerAuth:
+            - zeteo.grants.read
       parameters:
         - name: principal_type
           in: query
@@ -3134,6 +3423,9 @@ paths:
         **Errors:** `400 invalid_request` (neither limit, or one out of range), `409 conflict` (the
         principal already has a row).
       operationId: createPrincipalLimit
+      security:
+        - BearerAuth:
+            - zeteo.grants.write
       requestBody:
         required: true
         content:
@@ -3179,6 +3471,9 @@ paths:
 
         **Errors:** `404 not_found`.
       operationId: getPrincipalLimit
+      security:
+        - BearerAuth:
+            - zeteo.grants.read
       parameters:
         - $ref: '#/components/parameters/PrincipalLimitIdParam'
       responses:
@@ -3214,6 +3509,9 @@ paths:
 
         **Errors:** `400 invalid_request`, `404 not_found`.
       operationId: updatePrincipalLimit
+      security:
+        - BearerAuth:
+            - zeteo.grants.write
       parameters:
         - $ref: '#/components/parameters/PrincipalLimitIdParam'
       requestBody:
@@ -3256,6 +3554,9 @@ paths:
 
         **Errors:** `404 not_found` (also for the losers of concurrent removals of one row).
       operationId: deletePrincipalLimit
+      security:
+        - BearerAuth:
+            - zeteo.grants.write
       parameters:
         - $ref: '#/components/parameters/PrincipalLimitIdParam'
       responses:
@@ -3288,6 +3589,9 @@ paths:
         **Errors:** `400 invalid_request` (`q` not 2 to 100 characters, `limit` outside 1 to 25, an
         unknown `type` or query key), `429 too_many_requests`, `502 tereo_unreachable`.
       operationId: searchPrincipals
+      security:
+        - BearerAuth:
+            - zeteo.grants.read
       parameters:
         - name: type
           in: query
@@ -3361,6 +3665,14 @@ paths:
         **Errors:** `400 invalid_request` (not 1 to 100 principals, an id that is no UUID),
         `502 tereo_unreachable`.
       operationId: lookupPrincipals
+      security:
+        - BearerAuth:
+            - zeteo.grants.read
+        - BearerAuth:
+            - zeteo.runs.read
+        - BearerAuth:
+            - zeteo.data.read
+            - zeteo.uploads.write
       requestBody:
         required: true
         content:
@@ -3410,6 +3722,9 @@ paths:
         **Errors:** `400 invalid_request` (any query parameter), `429 too_many_requests`,
         `502 tereo_unreachable`.
       operationId: listAllPrincipals
+      security:
+        - BearerAuth:
+            - zeteo.grants.read
       responses:
         '200':
           description: The directory, by name
@@ -3460,6 +3775,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: getCatalog
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       parameters:
         - name: source
           in: query
@@ -3510,6 +3828,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: runQuery
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       requestBody:
         required: true
         content:
@@ -3665,8 +3986,11 @@ paths:
         `zeteo.export.started` entry before its head is sent, and closed with a `zeteo.export.run`
         entry when it ends. See `docs/export.md`.
 
-        **Required permissions:** `zeteo.data.export` (`403 forbidden` without).
+        **Required permissions:** `zeteo.exports.read` (`403 forbidden` without).
       operationId: exportQuery
+      security:
+        - BearerAuth:
+            - zeteo.exports.read
       parameters:
         - name: format
           in: query
@@ -3785,7 +4109,7 @@ paths:
           $ref: '#/components/responses/UnauthorizedResponse'
         '403':
           description: |
-            Forbidden - `forbidden` (the token lacks `zeteo.data.export`) or `export_not_enabled`
+            Forbidden - `forbidden` (the token lacks `zeteo.exports.read`) or `export_not_enabled`
             (the source's exports are off, or its `export_row_cap` is 0)
           content:
             application/json:
@@ -3847,6 +4171,9 @@ paths:
 
         **Required permissions:** `zeteo.runs.read` (`403 forbidden` without).
       operationId: listRuns
+      security:
+        - BearerAuth:
+            - zeteo.runs.read
       parameters:
         - name: user_id
           in: query
@@ -3907,6 +4234,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: listMyRuns
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       parameters:
         - name: saved_query_id
           in: query
@@ -3955,6 +4285,9 @@ paths:
         **Errors:** `400 invalid_request` (`q` not 2 to 100 characters, `limit` outside 1 to 25, an
         unknown `type` or query key), `429 too_many_requests`, `502 tereo_unreachable`.
       operationId: searchMyPrincipals
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       parameters:
         - name: type
           in: query
@@ -4025,6 +4358,9 @@ paths:
         **Errors:** `400 invalid_request` (any query parameter), `429 too_many_requests`,
         `502 tereo_unreachable`.
       operationId: listAllMyPrincipals
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       responses:
         '200':
           description: The directory, by name
@@ -4081,6 +4417,10 @@ paths:
 
         **Required permissions:** `zeteo.uploads.write` and `zeteo.data.read`. Without a permission, `403 forbidden`. `404 uploads_not_configured` when `UPLOADS_READER_URL` is unset.
       operationId: createUpload
+      security:
+        - BearerAuth:
+            - zeteo.data.read
+            - zeteo.uploads.write
       requestBody:
         required: true
         content:
@@ -4173,6 +4513,10 @@ paths:
         (`too_many_rows`, `too_many_columns`, `empty_file`), `502 google_unavailable`,
         `502 google_sign_in_failed` (Google refused the stored key; an admin should check it).
       operationId: createUploadFromLink
+      security:
+        - BearerAuth:
+            - zeteo.data.read
+            - zeteo.uploads.write
       requestBody:
         required: true
         content:
@@ -4242,6 +4586,11 @@ paths:
 
         **Errors:** `404 google_not_configured` when no key has been set.
       operationId: getGoogleConnection
+      security:
+        - BearerAuth:
+            - zeteo.sources.read
+        - BearerAuth:
+            - zeteo.uploads.write
       responses:
         '200':
           description: The connection
@@ -4279,6 +4628,9 @@ paths:
         **Errors:** `400 invalid_request` (not a key, or text that is not JSON), `422
         google_key_rejected`, `502 google_unavailable`.
       operationId: putGoogleConnection
+      security:
+        - BearerAuth:
+            - zeteo.sources.write
       requestBody:
         required: true
         content:
@@ -4328,6 +4680,10 @@ paths:
 
         **Required permissions:** `zeteo.uploads.write` and `zeteo.data.read`. Without a permission, `403 forbidden`. `404 uploads_not_configured` when `UPLOADS_READER_URL` is unset.
       operationId: deleteUpload
+      security:
+        - BearerAuth:
+            - zeteo.data.read
+            - zeteo.uploads.write
       parameters:
         - name: uploadId
           in: path
@@ -4375,6 +4731,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: listSavedQueries
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       parameters:
         - name: scope
           in: query
@@ -4456,6 +4815,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: createSavedQuery
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       requestBody:
         required: true
         content:
@@ -4503,6 +4865,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: getSavedQuery
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/SavedQueryIdParam'
       responses:
@@ -4537,6 +4902,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: updateSavedQuery
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/SavedQueryIdParam'
       requestBody:
@@ -4586,6 +4954,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: deleteSavedQuery
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/SavedQueryIdParam'
       responses:
@@ -4615,6 +4986,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: copySavedQuery
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/SavedQueryIdParam'
       requestBody:
@@ -4668,6 +5042,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: runSavedQuery
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/SavedQueryIdParam'
       requestBody:
@@ -4746,8 +5123,11 @@ paths:
         `403 saved_query_not_accessible`, also when the source's exports are off: never
         `export_not_enabled` to a caller without access.
 
-        **Required permissions:** `zeteo.data.export` (`403 forbidden` without).
+        **Required permissions:** `zeteo.exports.read` (`403 forbidden` without).
       operationId: exportSavedQuery
+      security:
+        - BearerAuth:
+            - zeteo.exports.read
       parameters:
         - $ref: '#/components/parameters/SavedQueryIdParam'
         - name: format
@@ -4836,7 +5216,7 @@ paths:
           $ref: '#/components/responses/UnauthorizedResponse'
         '403':
           description: |
-            Forbidden - `forbidden` (the token lacks `zeteo.data.export`), `saved_query_not_accessible`
+            Forbidden - `forbidden` (the token lacks `zeteo.exports.read`), `saved_query_not_accessible`
             (the caller may not run the saved query, whatever the cause) or `export_not_enabled` (the
             caller may run it, but the source's exports are off or capped at no rows)
           content:
@@ -4893,6 +5273,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: listSavedQueryShares
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/SavedQueryIdParam'
       responses:
@@ -4929,6 +5312,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: replaceSavedQueryShares
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/SavedQueryIdParam'
       requestBody:
@@ -4992,6 +5378,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: transferSavedQuery
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/SavedQueryIdParam'
       requestBody:
@@ -5053,6 +5442,9 @@ paths:
 
         **Required permissions:** `zeteo.dashboards.read` (`403 forbidden` without).
       operationId: listSavedQueryDashboards
+      security:
+        - BearerAuth:
+            - zeteo.dashboards.read
       parameters:
         - $ref: '#/components/parameters/SavedQueryIdParam'
       responses:
@@ -5088,6 +5480,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: listDashboards
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       parameters:
         - name: scope
           in: query
@@ -5145,6 +5540,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: createDashboard
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       requestBody:
         required: true
         content:
@@ -5191,6 +5589,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: getDashboard
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/DashboardIdParam'
       responses:
@@ -5225,6 +5626,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: updateDashboard
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/DashboardIdParam'
       requestBody:
@@ -5270,6 +5674,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: deleteDashboard
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/DashboardIdParam'
       responses:
@@ -5300,6 +5707,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: copyDashboard
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/DashboardIdParam'
       requestBody:
@@ -5363,6 +5773,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: runDashboard
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/DashboardIdParam'
       requestBody:
@@ -5424,6 +5837,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: listDashboardShares
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/DashboardIdParam'
       responses:
@@ -5459,6 +5875,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: replaceDashboardShares
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/DashboardIdParam'
       requestBody:
@@ -5519,6 +5938,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: transferDashboard
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/DashboardIdParam'
       requestBody:
@@ -5583,6 +6005,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: addDashboardPanel
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/DashboardIdParam'
       requestBody:
@@ -5628,6 +6053,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: updateDashboardPanel
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/DashboardIdParam'
         - $ref: '#/components/parameters/PanelIdParam'
@@ -5673,6 +6101,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: removeDashboardPanel
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/DashboardIdParam'
         - $ref: '#/components/parameters/PanelIdParam'
@@ -5705,6 +6136,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: detachDashboardPanel
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/DashboardIdParam'
         - $ref: '#/components/parameters/PanelIdParam'
@@ -5747,6 +6181,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: saveDashboardPanel
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/DashboardIdParam'
         - $ref: '#/components/parameters/PanelIdParam'
@@ -5797,6 +6234,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: listSavedPanels
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       parameters:
         - name: scope
           in: query
@@ -5855,6 +6295,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: createSavedPanel
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       requestBody:
         required: true
         content:
@@ -5900,6 +6343,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: getSavedPanel
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/SavedPanelIdParam'
       responses:
@@ -5933,6 +6379,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: updateSavedPanel
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/SavedPanelIdParam'
       requestBody:
@@ -5979,6 +6428,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: deleteSavedPanel
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/SavedPanelIdParam'
       responses:
@@ -6009,6 +6461,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: copySavedPanel
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/SavedPanelIdParam'
       requestBody:
@@ -6059,6 +6514,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: previewSavedPanel
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/SavedPanelIdParam'
       requestBody:
@@ -6125,6 +6583,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: listSavedPanelShares
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/SavedPanelIdParam'
       responses:
@@ -6160,6 +6621,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: replaceSavedPanelShares
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/SavedPanelIdParam'
       requestBody:
@@ -6220,6 +6684,9 @@ paths:
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: transferSavedPanel
+      security:
+        - BearerAuth:
+            - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/SavedPanelIdParam'
       requestBody:
@@ -6275,8 +6742,11 @@ components:
         A tereo access token. Zeteo verifies it with tereo's SDK and takes the caller's user id and
         permissions from it.
 
-        Routes ask for `zeteo.sources.read` (the reads) or `zeteo.sources.write` (every change, and
-        the login test). Permissions are tereo's dotted, hierarchical form: `write` covers `read`.
+        Each operation lists the permissions it needs as `BearerAuth` scopes. A list of scopes is
+        the permissions a caller needs together; several entries are alternatives (any one will do).
+        Permissions are tereo's dotted, hierarchical form `zeteo.<area>.<level>`, where a level covers
+        those before it (`read` < `write` < `archive` < `delete` < `admin`): `write` covers `read`.
+        Public operations (the health probes) declare `security: []`.
   parameters:
     CursorParam:
       name: cursor
@@ -6581,24 +7051,16 @@ components:
       type: object
       required:
         - status
-        - postgres
-        - redis
+        - timestamp
       properties:
         status:
           type: string
           enum:
             - ok
-            - degraded
-        postgres:
+            - draining
+        timestamp:
           type: string
-          enum:
-            - ok
-            - fail
-        redis:
-          type: string
-          enum:
-            - ok
-            - fail
+          format: date-time
     Me:
       type: object
       required:
@@ -8716,7 +9178,7 @@ components:
               description: The most joins a query on this source may use
             export:
               type: object
-              description: What `POST /v1/export` may take from this source; it also needs `zeteo.data.export`
+              description: What `POST /v1/export` may take from this source; it also needs `zeteo.exports.read`
               required:
                 - enabled
                 - max_rows

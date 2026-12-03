@@ -17,7 +17,7 @@ widens anyone's access to data.
 | `PATCH /v1/saved-queries/{id}`                          | `zeteo.data.read`                                     | the saved query; the owner's own only                                                                            |
 | `DELETE /v1/saved-queries/{id}`                         | `zeteo.data.read`                                     | `204`; the owner, or `zeteo.saved_queries.write`                                                                 |
 | `POST /v1/saved-queries/{id}/run`                       | `zeteo.data.read`                                     | as `POST /v1/query`                                                                                              |
-| `POST /v1/saved-queries/{id}/export?format=ndjson\|csv` | `zeteo.data.export`                                   | as `POST /v1/export`                                                                                             |
+| `POST /v1/saved-queries/{id}/export?format=ndjson\|csv` | `zeteo.exports.read`                                  | as `POST /v1/export`                                                                                             |
 | `GET /v1/saved-queries?scope=available`                 | `zeteo.data.read`                                     | the saved queries the caller may put on a dashboard: their own, and others' made available in their organization |
 | `GET /v1/saved-queries/{id}/dashboards`                 | `zeteo.dashboards.read`                               | the dashboards and saved panels built on it, `{ data: [{ type, id, name, owner }] }`                             |
 | `POST /v1/saved-queries/{id}/copy`                      | `zeteo.data.read`                                     | `201`, the caller's own copy                                                                                     |
@@ -84,7 +84,7 @@ through a group of theirs, and `all` every one, for `zeteo.saved_queries.read`. 
 `POST .../run` and `POST .../export` run the stored query as the caller, with the same checks, limits,
 leases and recording as `POST /v1/query` and `POST /v1/export`. The body may give `limit` and `offset`
 to replace the stored ones (`limit` at least 1, `offset` 0 up to the language's maximum); no body runs
-it as stored. An export also needs `zeteo.data.export` and the source's export switch
+it as stored. An export also needs `zeteo.exports.read` and the source's export switch
 ([export.md](export.md)).
 
 A caller who cannot run it, whatever the cause, gets `403 saved_query_not_accessible` with the message

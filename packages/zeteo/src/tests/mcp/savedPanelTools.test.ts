@@ -1,6 +1,6 @@
 // @module-tag int
 // @module-tag platform
-import { DATA_READ, MCP_USE } from "../../definitions/tereoDeclaration.js";
+import { DATA_READ, MCP_READ } from "../../definitions/tereoDeclaration.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { removeDashboardsOf } from "../support/panelDecisions.js";
 import { uniqueName } from "../support/savedQueries.js";
@@ -44,7 +44,7 @@ describe("MCP saved panel tools", () => {
   beforeAll(async () => {
     source = await seedQuerySource(postgres, {}, "mcpsp");
     await grantTo({ type: "user", id: userId }, source.tables.orders!, "all");
-    session = await connectMcp(mcpToken([MCP_USE, DATA_READ], userId));
+    session = await connectMcp(mcpToken([MCP_READ, DATA_READ], userId));
   });
   afterAll(async () => {
     await session?.close();
@@ -253,7 +253,7 @@ describe("MCP saved panel tools", () => {
       saved_query_id: query,
       chart: BAR,
     });
-    const other = await connectMcp(mcpToken([MCP_USE, DATA_READ]));
+    const other = await connectMcp(mcpToken([MCP_READ, DATA_READ]));
     try {
       const call = await callTool(other.client, "delete_saved_panel", {
         id: saved.json.id,

@@ -1,7 +1,7 @@
 // @module-tag int
 // @module-tag platform
 // @module-tag slow
-import { DATA_READ, MCP_USE } from "../../definitions/tereoDeclaration.js";
+import { DATA_READ, MCP_READ } from "../../definitions/tereoDeclaration.js";
 import { describeEachEngine } from "../support/engines.js";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { removeSources } from "../support/sources.js";
@@ -45,7 +45,7 @@ describeEachEngine("MCP query tool: limits", (engine) => {
     const principal = { type: "user" as const, id: userId };
     await grantTo(principal, wide.tables.wide_rows!, "all");
     await grantTo(principal, quick.tables.slow_orders!, "all");
-    session = await connectMcp(mcpToken([MCP_USE, DATA_READ], userId));
+    session = await connectMcp(mcpToken([MCP_READ, DATA_READ], userId));
   });
   afterAll(async () => {
     await session?.close();

@@ -1,6 +1,6 @@
 // @module-tag int
 // @module-tag platform
-import { DATA_READ, MCP_USE } from "../../definitions/tereoDeclaration.js";
+import { DATA_READ, MCP_READ } from "../../definitions/tereoDeclaration.js";
 import { createTestClient, startStubCore } from "@tereo-io/mcp/testing";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Client } from "@modelcontextprotocol/client";
@@ -47,7 +47,7 @@ describe("MCP preview cards", () => {
     env.MCP_CARD_PATH = file;
     const { createZeteoMcp } = await import("../../mcp/index.js");
     const mcp = createZeteoMcp({ coreUrl: stubCore.coreUrl });
-    return createTestClient(mcp, { token: mcpToken([MCP_USE, DATA_READ]) });
+    return createTestClient(mcp, { token: mcpToken([MCP_READ, DATA_READ]) });
   };
 
   beforeAll(async () => {

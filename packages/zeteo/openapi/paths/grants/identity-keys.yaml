@@ -10,6 +10,11 @@
 
       **Required permissions:** `zeteo.grants.read` or `zeteo.uploads.write` (`403 forbidden` without).
     operationId: listIdentityKeys
+    security:
+      - BearerAuth:
+          - zeteo.grants.read
+      - BearerAuth:
+          - zeteo.uploads.write
     responses:
       "200":
         description: The keys
@@ -35,6 +40,9 @@
 
       **Errors:** `400 invalid_request`, `409 conflict` (the name is taken).
     operationId: createIdentityKey
+    security:
+      - BearerAuth:
+          - zeteo.grants.write
     requestBody:
       required: true
       content:

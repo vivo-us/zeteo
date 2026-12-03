@@ -16,6 +16,14 @@
       **Errors:** `400 invalid_request` (not 1 to 100 principals, an id that is no UUID),
       `502 tereo_unreachable`.
     operationId: lookupPrincipals
+    security:
+      - BearerAuth:
+          - zeteo.grants.read
+      - BearerAuth:
+          - zeteo.runs.read
+      - BearerAuth:
+          - zeteo.data.read
+          - zeteo.uploads.write
     requestBody:
       required: true
       content:

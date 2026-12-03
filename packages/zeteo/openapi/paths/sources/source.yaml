@@ -8,6 +8,12 @@
 
       **Required permissions:** `zeteo.sources.read`, which `zeteo.sources.write` includes (`403 forbidden` without). On an upload source its owner (holding `zeteo.uploads.write` and `zeteo.data.read`) may too; anyone else gets the same 403.
     operationId: getSource
+    security:
+      - BearerAuth:
+          - zeteo.sources.read
+      - BearerAuth:
+          - zeteo.data.read
+          - zeteo.uploads.write
     parameters:
       - $ref: "../../components/parameters.yaml#/SourceIdParam"
     responses:
@@ -54,6 +60,12 @@
       **Errors:** `404 not_found`, `409 source_archived`, `409 not_a_database_source`,
       `422 host_not_allowed`, `422 writable_login`, `422 not_synced`, `502 source_unreachable`.
     operationId: updateSource
+    security:
+      - BearerAuth:
+          - zeteo.sources.write
+      - BearerAuth:
+          - zeteo.data.read
+          - zeteo.uploads.write
     parameters:
       - $ref: "../../components/parameters.yaml#/SourceIdParam"
     requestBody:
@@ -109,6 +121,12 @@
       source is `409 source_archived`; `404 uploads_not_configured` while
       `UPLOADS_READER_URL` is unset.
     operationId: deleteSource
+    security:
+      - BearerAuth:
+          - zeteo.sources.write
+      - BearerAuth:
+          - zeteo.data.read
+          - zeteo.uploads.write
     parameters:
       - $ref: "../../components/parameters.yaml#/SourceIdParam"
     responses:

@@ -113,7 +113,7 @@ jobs:
       - name: Smoke-test Docker image
         run: |
           docker compose -p smoke up -d --build --wait --wait-timeout 300 zeteo
-          curl -sf http://localhost:4201/health
+          curl -sf http://localhost:4201/health/ready
 
       - name: Show smoke-test logs
         if: failure()

@@ -46,11 +46,11 @@ const ID2 = "22222222-2222-4222-8222-222222222222";
 const query = { source: "s", from: "t", select: ["id"] };
 
 describe("operations against the API description", () => {
-  it("lists the same 112 operations as the description", () => {
+  it("lists the same 113 operations as the description", () => {
     const { found, blocks } = operationsInSpec();
     // A method block without an operationId would otherwise go unnoticed.
-    expect(blocks).toBe(112);
-    expect(Object.keys(found)).toHaveLength(112);
+    expect(blocks).toBe(113);
+    expect(Object.keys(found)).toHaveLength(113);
     expect(found).toEqual(OPERATIONS);
   });
 
@@ -58,7 +58,8 @@ describe("operations against the API description", () => {
     const t = useStubbedClient();
 
     const calls: [string, (c: ZeteoClient) => Promise<unknown>][] = [
-      ["health.get", (c) => c.health.get()],
+      ["health.live", (c) => c.health.live()],
+      ["health.ready", (c) => c.health.ready()],
       ["catalog.get", (c) => c.catalog.get()],
       ["query.run", (c) => c.query.run(query)],
       [
@@ -426,7 +427,7 @@ describe("operations against the API description", () => {
     it("reaches every operation once, and each export twice", async () => {
       const run = "0193f1c2-7a4e-7c3d-9b1a-2f6e8d0c4b5a";
       t.stub.respond((req) => {
-        if (req.path === "/health") return { body: { status: "ok" } };
+        if (req.path.startsWith("/health/")) return { body: { status: "ok" } };
         if (req.path.endsWith("/export")) {
           return {
             headers: { "x-zeteo-run-id": run },

@@ -1,4 +1,4 @@
-import { DATA_READ, MCP_USE } from "../definitions/tereoDeclaration.js";
+import { DATA_READ, MCP_READ } from "../definitions/tereoDeclaration.js";
 import { cacheInstructions, readCachedInstructions } from "./redis.js";
 import type { InstructionsContext } from "@tereo-io/mcp";
 import { listVisibleSources } from "./visibleSources.js";
@@ -124,7 +124,7 @@ const build = async (ctx: InstructionsContext): Promise<string> => {
   const caller = callerFromAuth(ctx.auth);
   // Without these the caller has no list_sources to call, so no list either.
   if (
-    !hasPermission(caller.permissions, MCP_USE) ||
+    !hasPermission(caller.permissions, MCP_READ) ||
     !hasPermission(caller.permissions, DATA_READ)
   ) {
     return MCP_INSTRUCTIONS;

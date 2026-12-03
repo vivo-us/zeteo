@@ -8,7 +8,7 @@ const get = vi.hoisted(() => vi.fn(() => new Promise(() => {})));
 vi.mock("@tereo-io/react", async () =>
   (await import("@/test/authMock")).mockTereo({
     // Nothing that opens a section, My Zeteo included.
-    permissions: ["zeteo.mcp.use"],
+    permissions: ["zeteo.mcp.read"],
     api: { get },
   })
 );

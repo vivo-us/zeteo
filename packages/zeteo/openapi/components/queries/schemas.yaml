@@ -899,7 +899,7 @@ DiscoveredSource:
           }
         export:
           type: object
-          description: What `POST /v1/export` may take from this source; it also needs `zeteo.data.export`
+          description: What `POST /v1/export` may take from this source; it also needs `zeteo.exports.read`
           required: [enabled, max_rows]
           properties:
             enabled:

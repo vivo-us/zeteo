@@ -1,6 +1,6 @@
 // @module-tag int
 // @module-tag platform
-import { DATA_EXPORT, DATA_READ } from "../../definitions/tereoDeclaration.js";
+import { EXPORTS_READ, DATA_READ } from "../../definitions/tereoDeclaration.js";
 import { calendarWriteToken, resetCalendar } from "../support/calendar.js";
 import { initializeTereo, stopTereo } from "../../utils/tereo.js";
 import { clearDashboardKeys } from "../support/dashboardRuns.js";
@@ -57,7 +57,7 @@ describeEachEngine("runQuery: metric queries", (engine) => {
   const caller: Caller = {
     userId: user.id,
     organizationId: null,
-    permissions: [DATA_READ, DATA_EXPORT],
+    permissions: [DATA_READ, EXPORTS_READ],
     isServiceAccount: false,
   };
   const author = randomUUID();

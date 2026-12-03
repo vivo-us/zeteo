@@ -20,7 +20,7 @@ log says so.
 
 - **Host.** `/mcp` and its discovery documents (`/.well-known/oauth-protected-resource/mcp`,
   `/.well-known/oauth-authorization-server`) answer only requests whose `Host` is `PUBLIC_URL`'s
-  hostname, against DNS rebinding. `/v1` and `/health` are not checked.
+  hostname, against DNS rebinding. `/v1` and `/health/*` are not checked.
 - **Origins.** `MCP_ALLOWED_ORIGINS` only refuses: a request that carries an `Origin` header not
   in the list is refused (`403`, with an empty list every such request), and one without an
   `Origin` (an MCP client calling from its own server, which is how Claude and ChatGPT connect)
@@ -86,14 +86,14 @@ forms. The end-to-end run in `packages/zeteo-e2e/` uses a client of this shape (
 
 ## Enabling people
 
-A person sees zeteo's tools only with the Tereo permission `zeteo.mcp.use`, and each tool also
+A person sees zeteo's tools only with the Tereo permission `zeteo.mcp.read`, and each tool also
 needs `zeteo.data.read`, as `GET /v1/catalog` and `POST /v1/query` do. Zeteo declares the role
 `zeteo_mcp_user` with both (`zeteo_admin` has both too). Assign the role to a user in Tereo, or to
 a Tereo group, since groups carry roles there and every member gets them. What a person can then
 see and query is still only what their grants allow ([grants.md](grants.md)).
 
-A user without `zeteo.mcp.use` gets no tools: `tools/list` is empty and a call fails as for a tool
-that does not exist. One with `zeteo.mcp.use` but not `zeteo.data.read` sees the tools, and each
+A user without `zeteo.mcp.read` gets no tools: `tools/list` is empty and a call fails as for a tool
+that does not exist. One with `zeteo.mcp.read` but not `zeteo.data.read` sees the tools, and each
 call answers `forbidden`. A permission removed in Tereo keeps working for up to the SDK's
 introspection cache (60 seconds).
 
@@ -104,13 +104,13 @@ introspection cache (60 seconds).
 
 A token issued to a client in `MCP_ALLOWED_CLIENTS` is an ordinary Tereo access token for zeteo.
 `/v1` accepts it, with the user's own permissions, so one OAuth client may serve both REST and
-MCP. On `/v1` neither `zeteo.mcp.use` nor the MCP limits apply: the token's user can call
+MCP. On `/v1` neither `zeteo.mcp.read` nor the MCP limits apply: the token's user can call
 `POST /v1/query` with REST's limits (up to 50,000 rows, 10 MB) if they hold `zeteo.data.read`.
 What they can read is still bounded by `zeteo.data.read` and their grants.
 
 ## The tools
 
-All of them need `zeteo.mcp.use` and `zeteo.data.read`. The discovery tools, `query` and the
+All of them need `zeteo.mcp.read` and `zeteo.data.read`. The discovery tools, `query` and the
 saved query, dashboard and saved panel tools that read are read-only; the tools that create, change
 and delete them change the caller's own only (another user's is `not_found`,
 whatever permissions the caller holds). The server's instructions, sent when a client connects,
@@ -128,7 +128,7 @@ are run by the tests.
 | `list_sources`       | none                                                              | `{ sources: [{ slug, name, description, type, kind, language, tables, limits: { default_rows, max_rows, timeout_ms, max_joins } }] }`: the sources the caller has a grant on, by slug; `tables` counts the tables they can see                                                                              |
 | `list_tables`        | `{ source }`                                                      | `{ source, tables: [{ name, schema_name, kind, description, missing, columns, rows_limited, rows_limited_reason? }] }`; `columns` counts the granted columns                                                                                                                                                |
 | `describe_table`     | `{ source, table }`, `table` as `list_tables` names it            | `{ source, table }`, the table as `GET /v1/catalog` shows it: granted columns with type, nullability and description, and the relations the caller may join, with `rows_limited` and, when true, `rows_limited_reason` when a row rule limits the caller's rows of the table ([row-rules.md](row-rules.md)) |
-| `query_guide`        | none                                                              | `{ guide }`, the reference as Markdown; needs only `zeteo.mcp.use`, not `zeteo.data.read`, as it reads no data                                                                                                                                                                                              |
+| `query_guide`        | none                                                              | `{ guide }`, the reference as Markdown; needs only `zeteo.mcp.read`, not `zeteo.data.read`, as it reads no data                                                                                                                                                                                             |
 | `query`              | a query in the source's language, as the body of `POST /v1/query` | `{ columns, rows, truncated, truncated_by?, warnings, rows_limited, run_id }`                                                                                                                                                                                                                               |
 | `list_saved_queries` | `{ scope?: "mine" \| "shared" }`                                  | `{ saved_queries: [view], truncated }` (`truncated` is true when the first 100 were all it returned), the view of `GET /v1/saved-queries` without `owner.id`; one the caller cannot run has `accessible: false` and no `query` or `source`                                                                  |
 | `get_saved_query`    | `{ id }`                                                          | the same view                                                                                                                                                                                                                                                                                               |
@@ -210,7 +210,7 @@ grants:
 | `card_panel_rows` | a saved panel's, or a saved query's or unsaved `query`'s with a chart, `{ title, chart, columns, rows, truncated, rows_limited, problems }` (`title` null but for a saved panel) |
 | `card_dashboard`  | a dashboard's layout, or, with `panel_ids` (1-4, each once), those panels run as the dashboard runs them, one line each                                                          |
 
-Both are visible to the card's app only (`visibility: ["app"]`), need `zeteo.mcp.use` and
+Both are visible to the card's app only (`visibility: ["app"]`), need `zeteo.mcp.read` and
 `zeteo.data.read`, and say they are not for answering questions. `preview_panel`,
 `get_saved_panel`, `create_saved_panel` and `update_saved_panel` link to the panel card;
 `get_dashboard`, `update_dashboard`, `add_panel`, `update_panel`, `remove_panel`,

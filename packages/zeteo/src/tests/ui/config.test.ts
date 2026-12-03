@@ -103,7 +103,7 @@ describe("GET /ui-config.json", () => {
 });
 
 describe("content security policy on the running service", () => {
-  it.each(["/health", "/v1/catalog", "/nowhere", "/mcp"])(
+  it.each(["/health/live", "/v1/catalog", "/nowhere", "/mcp"])(
     "is set on %s",
     async (path) => {
       const res = await fetch(`${BASE_URL}${path}`);

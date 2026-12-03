@@ -5,12 +5,12 @@ Users query sources through one JSON language, over only the tables and columns 
 same query can be exported whole as NDJSON or CSV ([export.md](export.md)). The reference for the
 routes is `openapi/openapi.yaml`.
 
-| Route                                                                 | Permission          | Result                                                                        |
-| --------------------------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------- |
-| `GET /v1/catalog` (`source`)                                          | `zeteo.data.read`   | `{ sources }`: what the caller may query, and the language schema             |
-| `POST /v1/query`                                                      | `zeteo.data.read`   | `{ columns, rows, truncated, truncated_by?, warnings, rows_limited, run_id }` |
-| `POST /v1/export` (`format`)                                          | `zeteo.data.export` | a stream of NDJSON or CSV ([export.md](export.md))                            |
-| `GET /v1/runs` (`user_id`, `source_id`, `outcome`, `limit`, `cursor`) | `zeteo.runs.read`   | `{ data, next_cursor }`, newest first                                         |
+| Route                                                                 | Permission           | Result                                                                        |
+| --------------------------------------------------------------------- | -------------------- | ----------------------------------------------------------------------------- |
+| `GET /v1/catalog` (`source`)                                          | `zeteo.data.read`    | `{ sources }`: what the caller may query, and the language schema             |
+| `POST /v1/query`                                                      | `zeteo.data.read`    | `{ columns, rows, truncated, truncated_by?, warnings, rows_limited, run_id }` |
+| `POST /v1/export` (`format`)                                          | `zeteo.exports.read` | a stream of NDJSON or CSV ([export.md](export.md))                            |
+| `GET /v1/runs` (`user_id`, `source_id`, `outcome`, `limit`, `cursor`) | `zeteo.runs.read`    | `{ data, next_cursor }`, newest first                                         |
 
 ## The SQL query language
 
@@ -473,7 +473,7 @@ trace of a table, column, relation or source they are not granted.
   source's `row_cap`, `timeout_ms` is the source's time limit, `max_joins` the most joins one
   query may name. `export` says whether the source
   takes exports (`enabled`: `export_enabled` and an `export_row_cap` above 0) and up to how many
-  rows (`max_rows`, 0 when it does not); exporting also needs `zeteo.data.export`.
+  rows (`max_rows`, 0 when it does not); exporting also needs `zeteo.exports.read`.
 - `language.schema` is the JSON Schema of the query body.
 - `missing` marks a table, column or relation the last refresh did not find; a query that uses
   one fails with `missing_in_source`.
@@ -623,7 +623,8 @@ once.
   for the release, and a release Redis does not take lapses at that expiry. When Redis fails or does
   not answer within a second, no slot can be taken and the query is `503 temporarily_unavailable`,
   recorded as `failed`.
-- The body is at most 64 KB (`413 payload_too_large`).
+- The body is at most 64 KB (`413 payload_too_large`). A URL whose path is over 4 KiB or whose query
+  string is over 8 KiB is refused with `414 uri_too_long`, in the same error body.
 - A client that disconnects stops its query on the source; the run is recorded as `failed` with
   `client_closed`.
 

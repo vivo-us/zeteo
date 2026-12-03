@@ -10,6 +10,9 @@
 
       **Errors:** `400 invalid_request`, `404 not_found`.
     operationId: updateIdentityKey
+    security:
+      - BearerAuth:
+          - zeteo.grants.write
     parameters:
       - $ref: "../../components/parameters.yaml#/IdentityKeyIdParam"
     requestBody:
@@ -46,6 +49,9 @@
 
       **Errors:** `404 not_found`, `409 identity_key_in_use`.
     operationId: deleteIdentityKey
+    security:
+      - BearerAuth:
+          - zeteo.grants.write
     parameters:
       - $ref: "../../components/parameters.yaml#/IdentityKeyIdParam"
     responses:

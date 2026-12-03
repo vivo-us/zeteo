@@ -17,6 +17,12 @@
 
       **Errors:** `404 not_found`.
     operationId: getGrant
+    security:
+      - BearerAuth:
+          - zeteo.grants.read
+      - BearerAuth:
+          - zeteo.data.read
+          - zeteo.uploads.write
     parameters:
       - $ref: "../../components/parameters.yaml#/GrantIdParam"
     responses:
@@ -48,6 +54,12 @@
 
       **Errors:** `400 invalid_row_rule` (`path` into the body, starting `row_rule`), `404 not_found`, `409 source_archived`, `422 invalid_grant`.
     operationId: replaceGrant
+    security:
+      - BearerAuth:
+          - zeteo.grants.write
+      - BearerAuth:
+          - zeteo.data.read
+          - zeteo.uploads.write
     parameters:
       - $ref: "../../components/parameters.yaml#/GrantIdParam"
     requestBody:
@@ -90,6 +102,12 @@
 
       **Errors:** `404 not_found`.
     operationId: deleteGrant
+    security:
+      - BearerAuth:
+          - zeteo.grants.write
+      - BearerAuth:
+          - zeteo.data.read
+          - zeteo.uploads.write
     parameters:
       - $ref: "../../components/parameters.yaml#/GrantIdParam"
     responses:

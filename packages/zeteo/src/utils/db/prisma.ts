@@ -14,18 +14,11 @@ export const poolConfig: PoolConfig = {
   min: env.DB_POOL_MIN,
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: env.DB_POOL_CONNECTION_TIMEOUT_MS,
+  // Sent at connection start, so every statement has a limit.
+  statement_timeout: env.DB_STATEMENT_TIMEOUT_MS,
 };
 
 const pool = new Pool(poolConfig);
-
-// /health's own connection: with every pool slot busy, a probe queued behind
-// the requests would report Postgres down while it answers them.
-const probePool = new Pool({
-  ...poolConfig,
-  max: 1,
-  min: 0,
-  connectionTimeoutMillis: 2000,
-});
 
 const adapter = new PrismaPg(pool);
 const prisma = new PrismaClient({
@@ -62,21 +55,13 @@ export const disconnectDatabase = async (
   timeoutMs: number = POOL_END_TIMEOUT_MS
 ): Promise<void> => {
   await prisma.$disconnect();
-  const [ended, probeEnded] = await Promise.all([
-    endPool(pool, timeoutMs),
-    endPool(probePool, timeoutMs),
-  ]);
-  if (!ended || !probeEnded) {
+  const ended = await endPool(pool, timeoutMs);
+  if (!ended) {
     logger.warn(
       { checkedOut: pool.totalCount - pool.idleCount },
       "Database connections still checked out at shutdown"
     );
   }
-};
-
-/** Throws unless Postgres answers a query on the probe's own connection. */
-export const healthCheck = async (): Promise<void> => {
-  await probePool.query("SELECT 1");
 };
 
 export type { Prisma } from "../../../prisma/generated/client/index.js";

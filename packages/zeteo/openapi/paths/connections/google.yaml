@@ -11,6 +11,11 @@
 
       **Errors:** `404 google_not_configured` when no key has been set.
     operationId: getGoogleConnection
+    security:
+      - BearerAuth:
+          - zeteo.sources.read
+      - BearerAuth:
+          - zeteo.uploads.write
     responses:
       "200":
         description: The connection
@@ -44,6 +49,9 @@
       **Errors:** `400 invalid_request` (not a key, or text that is not JSON), `422
       google_key_rejected`, `502 google_unavailable`.
     operationId: putGoogleConnection
+    security:
+      - BearerAuth:
+          - zeteo.sources.write
     requestBody:
       required: true
       content:

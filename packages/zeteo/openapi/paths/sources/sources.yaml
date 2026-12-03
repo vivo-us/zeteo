@@ -12,6 +12,12 @@
       `owner_id=me`, a caller holding `zeteo.uploads.write` and `zeteo.data.read` instead,
       who sees only their own upload sources. `403 forbidden` otherwise.
     operationId: listSources
+    security:
+      - BearerAuth:
+          - zeteo.sources.read
+      - BearerAuth:
+          - zeteo.data.read
+          - zeteo.uploads.write
     parameters:
       - name: include_archived
         in: query
@@ -86,6 +92,12 @@
       **Required permissions:** `zeteo.sources.write` or `zeteo.uploads.write` to reach the
       route, then as above for the body's `type` (`403 forbidden` without).
     operationId: createSource
+    security:
+      - BearerAuth:
+          - zeteo.sources.write
+      - BearerAuth:
+          - zeteo.data.read
+          - zeteo.uploads.write
     requestBody:
       required: true
       content:

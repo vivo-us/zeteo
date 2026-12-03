@@ -1,6 +1,6 @@
 // @module-tag int
 // @module-tag platform
-import { DATA_READ, MCP_USE } from "../../definitions/tereoDeclaration.js";
+import { DATA_READ, MCP_READ } from "../../definitions/tereoDeclaration.js";
 import { removeDashboardsOf } from "../support/panelDecisions.js";
 import { describeEachEngine } from "../support/engines.js";
 import { jsonBlocks } from "../support/pure/jsonBlocks.js";
@@ -75,7 +75,7 @@ describeEachEngine("the query guide", (engine) => {
       }),
     ]);
     editors.push(editor.id);
-    session = await connectMcp(mcpToken([MCP_USE, DATA_READ], userId));
+    session = await connectMcp(mcpToken([MCP_READ, DATA_READ], userId));
   });
   afterAll(async () => {
     await session?.close();

@@ -26,7 +26,7 @@ export const DATA_READ = "zeteo.data.read";
  * export cap. `POST /v1/export` needs only this permission, not
  * `zeteo.data.read` as well.
  */
-export const DATA_EXPORT = "zeteo.data.export";
+export const EXPORTS_READ = "zeteo.exports.read";
 
 /** Reads the record of query runs. */
 export const RUNS_READ = "zeteo.runs.read";
@@ -35,7 +35,7 @@ export const RUNS_READ = "zeteo.runs.read";
  * Uses zeteo through an AI connected over MCP: without it a caller sees no
  * MCP tools. Each tool also needs the permission its HTTP route needs.
  */
-export const MCP_USE = "zeteo.mcp.use";
+export const MCP_READ = "zeteo.mcp.read";
 
 /** Lists and reads every saved query, whoever owns it or shares it. */
 export const SAVED_QUERIES_READ = "zeteo.saved_queries.read";
@@ -306,7 +306,7 @@ export const buildTereoDocument = (version: string): ProvisioningDocument => ({
         orgAssignable: false,
       },
       {
-        name: DATA_EXPORT,
+        name: EXPORTS_READ,
         displayName: "Export data",
         description:
           "Export query results over the tables and columns one is granted, from sources that allow it",
@@ -320,7 +320,7 @@ export const buildTereoDocument = (version: string): ProvisioningDocument => ({
         orgAssignable: false,
       },
       {
-        name: MCP_USE,
+        name: MCP_READ,
         displayName: "Use over MCP",
         description: "Use zeteo through an AI connected over MCP",
         orgAssignable: false,
@@ -388,9 +388,9 @@ export const buildTereoDocument = (version: string): ProvisioningDocument => ({
           GRANTS_READ,
           GRANTS_WRITE,
           DATA_READ,
-          DATA_EXPORT,
+          EXPORTS_READ,
           RUNS_READ,
-          MCP_USE,
+          MCP_READ,
           SAVED_QUERIES_READ,
           SAVED_QUERIES_WRITE,
           DASHBOARDS_READ,
@@ -411,7 +411,7 @@ export const buildTereoDocument = (version: string): ProvisioningDocument => ({
         displayName: "Zeteo MCP user",
         description:
           "Queries the data they are granted, also through an AI connected over MCP",
-        permissions: [DATA_READ, MCP_USE],
+        permissions: [DATA_READ, MCP_READ],
       },
     ],
     eventTypes: Object.values(AUDIT_EVENTS).map((eventType) => ({

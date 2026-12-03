@@ -39,8 +39,11 @@
       `zeteo.export.started` entry before its head is sent, and closed with a `zeteo.export.run`
       entry when it ends. See `docs/export.md`.
 
-      **Required permissions:** `zeteo.data.export` (`403 forbidden` without).
+      **Required permissions:** `zeteo.exports.read` (`403 forbidden` without).
     operationId: exportQuery
+    security:
+      - BearerAuth:
+          - zeteo.exports.read
     parameters:
       - name: format
         in: query
@@ -128,7 +131,7 @@
       "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
       "403":
         description: |
-          Forbidden - `forbidden` (the token lacks `zeteo.data.export`) or `export_not_enabled`
+          Forbidden - `forbidden` (the token lacks `zeteo.exports.read`) or `export_not_enabled`
           (the source's exports are off, or its `export_row_cap` is 0)
         content:
           application/json:

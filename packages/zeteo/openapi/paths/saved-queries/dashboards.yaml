@@ -11,6 +11,9 @@
 
       **Required permissions:** `zeteo.dashboards.read` (`403 forbidden` without).
     operationId: listSavedQueryDashboards
+    security:
+      - BearerAuth:
+          - zeteo.dashboards.read
     parameters:
       - $ref: "../../components/parameters.yaml#/SavedQueryIdParam"
     responses:

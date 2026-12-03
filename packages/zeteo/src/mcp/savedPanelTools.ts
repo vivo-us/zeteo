@@ -6,7 +6,7 @@ import { NotFoundError, ValidationError } from "../utils/errors.js";
 import { QUERY_TOOL_TIMEOUT_MS, QueryInput } from "./queryTool.js";
 import type { TimeRangeKey } from "../dashboards/timeRange.js";
 import { savedQueryToRun } from "../saved-queries/service.js";
-import { MCP_USE } from "../definitions/tereoDeclaration.js";
+import { MCP_READ } from "../definitions/tereoDeclaration.js";
 import { isMetricBody } from "../adapters/sql/language.js";
 import { PANEL_CARD_URI, withCardNote } from "./card.js";
 import { LIMIT_PROFILES } from "../engine/limits.js";
@@ -97,7 +97,7 @@ export const defineSavedPanelTools = (mcp: TereoMcp, cards: boolean): void => {
     title: "List saved panels",
     description:
       'List the saved panels (a saved query with its chart, reusable on many dashboards) you own ("mine", the default) or others shared with you ("shared"). Returns { saved_panels: [{ id, name, description, owner, state, chart?, time_column?, saved_query_id? }], truncated }. A saved panel whose state is not ok carries no chart, time column or ids.',
-    permission: MCP_USE,
+    permission: MCP_READ,
     readOnly: true,
     input: z.strictObject({ scope: z.enum(["mine", "shared"]).optional() }),
     handler: (input, ctx) =>
@@ -123,7 +123,7 @@ export const defineSavedPanelTools = (mcp: TereoMcp, cards: boolean): void => {
       "panel",
       "Read one saved panel by id: its name, description, owner and, when you can run it, its chart, time_column and saved_query_id."
     ),
-    permission: MCP_USE,
+    permission: MCP_READ,
     readOnly: true,
     input: z.strictObject({ id: Id("The saved panel's id") }),
     handler: (input, ctx) =>
@@ -142,7 +142,7 @@ export const defineSavedPanelTools = (mcp: TereoMcp, cards: boolean): void => {
       "panel",
       "Save a chart over a saved query under a name, to reuse on dashboards with link_saved_panel. Call it only when the user asks. The chart and time_column are checked as add_panel checks them."
     ),
-    permission: MCP_USE,
+    permission: MCP_READ,
     readOnly: false,
     destructive: false,
     input: z.strictObject({
@@ -176,7 +176,7 @@ export const defineSavedPanelTools = (mcp: TereoMcp, cards: boolean): void => {
       "panel",
       "Change the name, description, saved query, chart or time column of a saved panel you own. Only what you give changes, and every dashboard that links it shows the change."
     ),
-    permission: MCP_USE,
+    permission: MCP_READ,
     readOnly: false,
     destructive: false,
     idempotent: true,
@@ -201,7 +201,7 @@ export const defineSavedPanelTools = (mcp: TereoMcp, cards: boolean): void => {
     title: "Delete a saved panel",
     description:
       "Delete a saved panel you own, for good. Call it only when the user asks.",
-    permission: MCP_USE,
+    permission: MCP_READ,
     readOnly: false,
     destructive: true,
     idempotent: true,
@@ -229,7 +229,7 @@ export const defineSavedPanelTools = (mcp: TereoMcp, cards: boolean): void => {
       "panel",
       `Check a chart against a query's result: give saved_query_id or query (the query tool's JSON, not saved), never both. To show the user a chart, preview it with query; save it only when they want to keep it. ${CHART_SUMMARY} Give time_range with time_column to see it filtered as a dashboard would. Returns { columns, row_count, truncated, rows_limited, rows (the first ${PREVIEW_ROWS}), problems }; each problem names the chart setting at fault (for example y.0) and is missing_column, wrong_type or needs_order. Empty problems means the chart fits. A query without its own limit reads at most ${LIMIT_PROFILES.mcp.defaultRows} rows here, so row_count stops at ${LIMIT_PROFILES.mcp.defaultRows} and truncated is true when there are more. That is the preview's limit, not the saved query's or the dashboard's: on a dashboard the same panel reads up to ${LIMIT_PROFILES.dashboard.defaultRows.toLocaleString("en-US")} rows, or the saved query's own limit up to ${LIMIT_PROFILES.dashboard.maxRows.toLocaleString("en-US")}. Call query_guide for the language, chart and placement rules.`
     ),
-    permission: MCP_USE,
+    permission: MCP_READ,
     readOnly: true,
     timeoutMs: QUERY_TOOL_TIMEOUT_MS,
     input: z.strictObject({

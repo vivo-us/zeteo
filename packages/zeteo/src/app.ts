@@ -2,6 +2,7 @@ import { hostHeaderValidation, originValidation } from "@tereo-io/mcp";
 import { createRequestIdMiddleware } from "./utils/requestId.js";
 import { errorHandler, NotFoundError } from "./utils/errors.js";
 import { uiConfigRouter, uiEnabled } from "./ui/config.js";
+import { uriLength } from "./middleware/uriLength.js";
 import { MCP_PATH, MCP_PATHS } from "./mcp/paths.js";
 import express, { type Router } from "express";
 import { cspDirectives } from "./ui/csp.js";
@@ -38,6 +39,7 @@ export const createApp = (mcpRouter: Router | null) => {
     })
   );
   app.use(cors({ origin: env.CORS_ALLOWED_ORIGINS }));
+  app.use(uriLength);
 
   if (mcpRouter) {
     // Against DNS rebinding and cross-site calls; /v1 and /health are not
