@@ -4,7 +4,7 @@ import { closeRedisConnection, initializeRedis } from "./utils/redis.js";
 import { getTereo, initializeTereo, stopTereo } from "./utils/tereo.js";
 import { checkJsonSourceText } from "./row-rules/numbers.js";
 import { checkUploadsSetup } from "./uploads/readerRole.js";
-import { disconnectDatabase } from "./utils/db/prisma.js";
+import { disconnectDatabase } from "./utils/db/index.js";
 import { stopGoogleHandler } from "./google/handler.js";
 import { startWorker, stopWorker } from "./worker.js";
 import { stopSourcePools } from "./sources/pools.js";

@@ -25,5 +25,5 @@ export const db = {
   savedPanels,
 };
 
-export { prisma } from "./prisma.js";
+export { prisma as outboxDb, disconnectDatabase } from "./prisma.js";
 export type { Prisma } from "./prisma.js";
