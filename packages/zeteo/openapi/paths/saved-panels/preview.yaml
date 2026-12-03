@@ -3,7 +3,7 @@
     tags: [Dashboards]
     summary: Preview a saved panel
     description: |
-      Runs the saved panel's saved query as the caller, as `POST /v1/query` runs one, with its `time_range`
+      Runs the saved panel's saved query as the caller, as `POST /v1/query` runs one, with its `timeRange`
       applied to the saved panel's time column when it has one (none runs it unfiltered), and `limit`
       at most 5000. The run is recorded against the saved query. Decided as a panel is: a saved panel
       the caller cannot run is `403 saved_query_not_accessible`, whatever the cause, and one whose

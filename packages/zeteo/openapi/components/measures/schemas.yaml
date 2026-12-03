@@ -43,10 +43,10 @@ MeasureBroken:
 
 MeasureUsedBy:
   type: object
-  required: [saved_queries, panels]
+  required: [savedQueries, panels]
   description: What is built on the measure, counted by searching saved queries of the source for its name
   properties:
-    saved_queries: { type: integer, minimum: 0, description: 'Saved queries that use it; they do not block a change, and fail with `not_found_or_not_accessible` once it no longer fits' }
+    savedQueries: { type: integer, minimum: 0, description: 'Saved queries that use it; they do not block a change, and fail with `not_found_or_not_accessible` once it no longer fits' }
     panels: { type: integer, minimum: 0, description: Dashboard panels that show one of those saved queries }
 
 MeasureFixed:
@@ -66,12 +66,12 @@ MeasureDateColumn:
     The column a metric query's `bucket` and `range` apply to: a path from the home table,
     through to-one relations, to a date or timestamp column; null for none (the measure then
     cannot be bucketed or ranged, `measure_has_no_date`). Checked against the editor's catalogue
-    (`invalid_operator` for a column that is not a date, at path `["date_column"]`).
+    (`invalid_operator` for a column that is not a date, at path `["dateColumn"]`).
 
 Measure:
   type: object
   description: A measure in full
-  required: [id, name, description, table, formula, where, fixed, date_column, created_at, updated_at, usable]
+  required: [id, name, description, table, formula, where, fixed, dateColumn, createdAt, updatedAt, usable]
   properties:
     id: { type: string, format: uuid }
     name: { $ref: '#/MeasureName' }
@@ -84,11 +84,11 @@ Measure:
         - { type: 'null' }
       description: The measure's filter; null when it has none
     fixed: { $ref: '#/MeasureFixed' }
-    date_column: { $ref: '#/MeasureDateColumn' }
-    created_at: { type: string, format: date-time }
-    updated_at: { type: string, format: date-time }
+    dateColumn: { $ref: '#/MeasureDateColumn' }
+    createdAt: { type: string, format: date-time }
+    updatedAt: { type: string, format: date-time }
     usable: { type: boolean, description: "Whether it plans against the caller's own visible catalogue, so the caller can use it in a query" }
-    used_by: { $ref: '#/MeasureUsedBy', description: Present for measure editors and for those who see every measure }
+    usedBy: { $ref: '#/MeasureUsedBy', description: Present for measure editors and for those who see every measure }
     broken:
       oneOf:
         - { $ref: '#/MeasureBroken' }
@@ -107,14 +107,14 @@ RedactedMeasure:
 
 ListMeasuresResponse:
   type: object
-  required: [data, can_edit, can_manage_editors]
+  required: [data, canEdit, canManageEditors]
   properties:
-    can_edit:
+    canEdit:
       type: boolean
       description: |
         Whether the caller may create, change and delete the source's measures now: `zeteo.measures.write`,
         an editor of the source, and the source not archived.
-    can_manage_editors:
+    canManageEditors:
       type: boolean
       description: |
         Whether the caller may replace the source's editor list now: `zeteo.sources.write` or the
@@ -141,13 +141,13 @@ CreateMeasureRequest:
         - { $ref: '#/MeasureWhere' }
         - { type: 'null' }
     fixed: { $ref: '#/MeasureFixed' }
-    date_column: { $ref: '#/MeasureDateColumn' }
+    dateColumn: { $ref: '#/MeasureDateColumn' }
 
 UpdateMeasureRequest:
   type: object
   additionalProperties: false
   minProperties: 1
-  description: 'Any of a measure''s fields, at least one. `where: null` removes its filter and `date_column: null` its date column.'
+  description: 'Any of a measure''s fields, at least one. `where: null` removes its filter and `dateColumn: null` its date column.'
   properties:
     name: { $ref: '#/MeasureName' }
     description: { $ref: '#/MeasureDescription' }
@@ -158,7 +158,7 @@ UpdateMeasureRequest:
         - { $ref: '#/MeasureWhere' }
         - { type: 'null' }
     fixed: { $ref: '#/MeasureFixed' }
-    date_column: { $ref: '#/MeasureDateColumn' }
+    dateColumn: { $ref: '#/MeasureDateColumn' }
 
 PreviewMeasureRequest:
   type: object
@@ -180,13 +180,13 @@ PreviewMeasureRequest:
 MeasureEditor:
   type: object
   description: A user or group that may create, change and delete the source's measures (when it also holds `zeteo.measures.write`). A group has no `email` key.
-  required: [type, id, name, added_at]
+  required: [type, id, name, addedAt]
   properties:
     type: { $ref: '../grants/schemas.yaml#/PrincipalType' }
     id: { type: string, format: uuid }
     name: { type: [string, 'null'], description: From tereo's directory; null when it could not be looked up }
     email: { type: [string, 'null'], description: Users only }
-    added_at: { type: string, format: date-time }
+    addedAt: { type: string, format: date-time }
 
 ListMeasureEditorsResponse:
   type: object
@@ -208,7 +208,7 @@ ReplaceMeasureEditorsRequest:
       items: { $ref: '../saved-queries/schemas.yaml#/SharePrincipal' }
 
 InvalidMeasureError:
-  description: The body of a `400`. For a measure that does not plan its `error` is the query error code of the first problem found, and `path` names the part at fault (`["formula"]`, `["where"]`, `["table"]` or `["date_column"]`; `["formula"]` for a metric).
+  description: The body of a `400`. For a measure that does not plan its `error` is the query error code of the first problem found, and `path` names the part at fault (`["formula"]`, `["where"]`, `["table"]` or `["dateColumn"]`; `["formula"]` for a metric).
   allOf:
     - $ref: '../responses.yaml#/Error'
     - type: object
@@ -264,16 +264,16 @@ UpdateMetricRequest:
 Metric:
   type: object
   description: A metric in full
-  required: [id, name, description, formula, created_at, updated_at, usable]
+  required: [id, name, description, formula, createdAt, updatedAt, usable]
   properties:
     id: { type: string, format: uuid }
     name: { $ref: '#/MeasureName' }
     description: { $ref: '#/MeasureDescription' }
     formula: { $ref: '#/MetricFormula' }
-    created_at: { type: string, format: date-time }
-    updated_at: { type: string, format: date-time }
+    createdAt: { type: string, format: date-time }
+    updatedAt: { type: string, format: date-time }
     usable: { type: boolean, description: "Whether every measure it uses is in the caller's own visible catalogue, so the caller can ask for it" }
-    used_by: { $ref: '#/MeasureUsedBy', description: Present for measure editors and for those who see every metric }
+    usedBy: { $ref: '#/MeasureUsedBy', description: Present for measure editors and for those who see every metric }
     broken:
       oneOf:
         - { $ref: '#/MeasureBroken' }
@@ -291,10 +291,10 @@ RedactedMetric:
 
 ListMetricsResponse:
   type: object
-  required: [data, can_edit, can_manage_editors]
+  required: [data, canEdit, canManageEditors]
   properties:
-    can_edit: { type: boolean, description: 'Whether the caller may create, change and delete the source''s metrics now: `zeteo.measures.write`, an editor of the source, and the source not archived' }
-    can_manage_editors: { type: boolean, description: Whether the caller may replace the source's editor list now }
+    canEdit: { type: boolean, description: 'Whether the caller may create, change and delete the source''s metrics now: `zeteo.measures.write`, an editor of the source, and the source not archived' }
+    canManageEditors: { type: boolean, description: Whether the caller may replace the source's editor list now }
     data:
       type: array
       description: A `Metric`, or a `RedactedMetric` (told apart by its `id`, which a redacted one lacks)

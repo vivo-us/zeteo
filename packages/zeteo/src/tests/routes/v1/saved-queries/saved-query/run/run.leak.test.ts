@@ -88,7 +88,7 @@ describe("POST /v1/saved-queries/:savedQueryId/run: six causes of no access", ()
       });
       expect(JSON.stringify(res.body), cause).not.toMatch(/"orders"|customers/);
       // Shared with them still, so the saved query's name is attached.
-      expect(run!.saved_query, cause).toMatchObject({ id });
+      expect(run!.savedQuery, cause).toMatchObject({ id });
     }
   });
 });

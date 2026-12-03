@@ -17,7 +17,7 @@ exercised end to end by `e2e/tests/me.e2e.test.ts`, `directory.e2e.test.ts` and
 | `UI_TEREO_URL` | `TEREO_URL` | The Tereo URL the browser calls. It is published to browsers at `/ui-config.json`. It must be `https` when `PUBLIC_URL` is `https` (a page served over https cannot call an http origin: browsers block mixed content); under an `http` `PUBLIC_URL` an `http` URL is accepted, in production too. It may carry no credentials, query or fragment. Set it whenever `TEREO_URL` is an internal address |
 | `UI_DIST_PATH` | `packages/zeteo-ui/dist` | The UI build to serve; a relative path resolves from `packages/zeteo`. Without an `index.html` there the UI is not served, and the start log says why |
 
-`GET /ui-config.json` returns `{ "tereo_url": "...", "client_id": "...", "uploads": true }`,
+`GET /ui-config.json` returns `{ "tereoUrl": "...", "clientId": "...", "uploads": true }`,
 needs no sign-in and answers whenever `UI_CLIENT_ID` is set, build or not. `uploads` is true
 when `UPLOADS_READER_URL` is set (its value is never sent); the UI shows Uploads only
 then.
@@ -182,7 +182,7 @@ page and no sections.
 
 - **Measures** tab on a source (`/sources/<id>/measures`): name, table, description, used-by counts and a
   Broken pill with the server's message; rows an editor may not use show "Not usable by you" and no
-  formula. `zeteo.measures.write`, for an editor of the source (the list's `can_edit`), adds New and
+  formula. `zeteo.measures.write`, for an editor of the source (the list's `canEdit`), adds New and
   Edit (a page of its own, `/sources/<id>/measures/new` and `/sources/<id>/measures/<measureId>/edit`:
   name, table, description, Fixed and date column on the left, JSON editors for `formula` and `where`
   on the right, the server's plan errors, the
@@ -292,7 +292,7 @@ is added when `PUBLIC_URL` is https.
 | `GET /v1/principals?type=user\|group&q=&limit=` | `zeteo.grants.read` | `{ data: Principal[] }`: principals whose name (a user's email too) contains `q` |
 | `GET /v1/principals/all` | `zeteo.grants.read` | `{ data: Principal[], truncated }`: every user (service accounts included) and every live group, by name, for the admin pages' "Who" filters |
 | `POST /v1/principals/lookup` | `zeteo.grants.read` or `zeteo.runs.read`, or `zeteo.uploads.write` with `zeteo.data.read` (then only for principals granted on the caller's own upload sources, other ids answered `orphaned`, and counted against the search limit) | `{ data: Principal[] }` for `{ principals: [{ type, id }] }` (1 to 100), in order; an id Tereo does not know comes back `status: "orphaned"` with `null` names |
-| `GET /v1/me/runs` | `zeteo.data.read` | the caller's own runs, as `GET /v1/runs` without `user_id` and `source_id` |
+| `GET /v1/me/runs` | `zeteo.data.read` | the caller's own runs, as `GET /v1/runs` without `userId` and `sourceId` |
 | `GET /v1/me/principals?type=user\|group&q=&limit=` | `zeteo.data.read` | `{ data: Principal[] }` as `GET /v1/principals`, for the sharing dialog: users (people only) and groups that are global or of the caller's organization |
 | `GET /v1/me/principals/all` | `zeteo.data.read` | `{ data: Principal[], truncated }` as `GET /v1/principals/all`, over the people and groups `GET /v1/me/principals` searches; the "Who" filter of an upload source's owner |
 

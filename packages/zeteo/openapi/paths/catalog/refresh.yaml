@@ -4,10 +4,10 @@
     summary: Refresh a source's catalogue
     description: |
       Reads the source's tables, views, columns and foreign keys and brings the catalogue up to
-      date. New things are added; things no longer in the source get `missing_since` (and lose it
+      date. New things are added; things no longer in the source get `missingSince` (and lose it
       if they return); a column whose type changed is updated in place. A refresh never deletes a
       row, changes an id or a description, or touches a declared relation. It sets the source's
-      `status` to `active` and `last_refreshed_at`. If the source cannot be read the status
+      `status` to `active` and `lastRefreshedAt`. If the source cannot be read the status
       becomes `unreachable`, the catalogue is left as it was and the answer is
       `502 source_unreachable`. An audit entry `zeteo.source.refreshed` carries the summary.
       See `docs/catalog.md`.
@@ -20,7 +20,7 @@
       `google_sign_in_failed`, `cast_failed`, `empty_file`, `quota_exceeded` or `sync_failed`.
       When **every** table failed, the request fails with the **first** table's error instead
       (its status and code as listed under Errors), and no summary is returned. A table's failure
-      is also recorded as its `sync_error`, and the source's `sync.failing` lists it. The request
+      is also recorded as its `syncError`, and the source's `sync.failing` lists it. The request
       also fails when no sync can start: `409 nothing_to_sync` (the source has no Google Sheets
       table, live or missing), `429 sync_too_soon` (a second Sync now within a minute, with
       `Retry-After`; `nothing_to_sync` is answered before that window is taken) or
@@ -61,7 +61,7 @@
             schema:
               $ref: '../../components/responses.yaml#/Error'
       '429':
-        description: Too many requests - `sync_too_soon` (an upload source synced less than a minute ago), with `retry_after` and the `Retry-After` header
+        description: Too many requests - `sync_too_soon` (an upload source synced less than a minute ago), with `retryAfter` and the `Retry-After` header
         content:
           application/json:
             schema:

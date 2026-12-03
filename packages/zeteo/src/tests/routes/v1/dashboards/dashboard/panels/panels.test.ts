@@ -203,7 +203,7 @@ describe("POST /v1/dashboards/:dashboardId/panels", () => {
     expect(res.status).toBe(400);
     expect(res.body.error).toBe("invalid_panel");
     expect(res.body.problems).toEqual([
-      { setting: "saved_query", problem: "not_available" },
+      { setting: "savedQuery", problem: "not_available" },
     ]);
     await prisma.savedQuery.update({
       where: { id: sq },
@@ -292,7 +292,7 @@ describe("POST /v1/dashboards/:dashboardId/panels", () => {
       expect(refused.status).toBe(400);
       expect(refused.body.error).toBe("invalid_panel");
       expect(refused.body.problems).toEqual([
-        { setting: "saved_panel", problem: "not_available" },
+        { setting: "savedPanel", problem: "not_available" },
       ]);
       await prisma.savedQuery.update({
         where: { id: sq.id },
@@ -310,7 +310,7 @@ describe("POST /v1/dashboards/:dashboardId/panels", () => {
       const res = await addPanel(owner.token, id, linkedBody(sp.id));
       expect(res.status).toBe(400);
       expect(res.body.problems).toEqual([
-        { setting: "saved_panel", problem: "not_available" },
+        { setting: "savedPanel", problem: "not_available" },
       ]);
     });
   });

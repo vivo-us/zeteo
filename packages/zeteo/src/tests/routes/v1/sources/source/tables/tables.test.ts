@@ -1,7 +1,6 @@
 // @module-tag int
 // @module-tag platform
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { encodeCursor } from "../../../../../../utils/cursor.js";
 import { startV1Routes } from "../../../../../support/v1App.js";
 import { prisma } from "../../../../../../utils/db/prisma.js";
 import { fetchJson } from "../../../../../support/http.js";
@@ -122,13 +121,39 @@ describe("/v1/sources/:sourceId/tables", () => {
       );
       expect(last.body.data).toHaveLength(3);
       expect(last.body.nextCursor).toBeNull();
+      const garbage = await call("GET", `/${sourceId}/tables?cursor=garbage`);
+      expect(garbage.status).toBe(400);
+      expect(garbage.body.error).toBe("invalid_cursor");
+      // Back to the page before, and a total on request.
+      const back = await call(
+        "GET",
+        `/${sourceId}/tables?limit=5&cursor=${last.body.prevCursor}`
+      );
+      expect(back.body.data.map((t: { name: string }) => t.name)).toEqual(
+        second.body.data.map((t: { name: string }) => t.name)
+      );
+      const counted = await call(
+        "GET",
+        `/${sourceId}/tables?limit=5&includeTotal=true`
+      );
+      expect(counted.body).toMatchObject({ hasMore: true, total: 13 });
+    });
+
+    it("filters and sorts tables", async () => {
+      const names = async (query: string) =>
+        (await call("GET", `/${sourceId}/tables?${query}`)).body.data.map(
+          (t: { name: string }) => t.name
+        );
       expect(
-        (await call("GET", `/${sourceId}/tables?cursor=garbage`)).status
-      ).toBe(400);
-      const nul = encodeCursor(["sa\u0000les", "orders"]);
-      const refused = await call("GET", `/${sourceId}/tables?cursor=${nul}`);
-      expect(refused.status).toBe(400);
-      expect(refused.body.error).toBe("invalid_request");
+        await names("filter[name]=order&filter[name_op]=startsWith")
+      ).toEqual(["order_lines", "orders"]);
+      expect(await names("filter[kind]=view")).toContain("paid_orders");
+      expect(await names("sort=name&sortDir=desc&limit=2")).toEqual([
+        "typed_values",
+        "slow_orders",
+      ]);
+      const bad = await call("GET", `/${sourceId}/tables?filter[nope]=1`);
+      expect(bad.status).toBe(400);
     });
 
     it("leaves out missing tables unless includeMissing=true", async () => {

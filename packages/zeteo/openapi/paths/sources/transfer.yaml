@@ -3,10 +3,10 @@
     tags: [Sources]
     summary: Transfer an upload source to another user
     description: |
-      Makes `user_id` the owner, who is checked as a saved-query transfer target is (a known
+      Makes `userId` the owner, who is checked as a saved-query transfer target is (a known
       tereo user, not a service account, not the owner; `400 invalid_transfer`). The owner grants
       move to them (a grant they had becomes the owner grant), and the previous owner keeps an
-      ordinary `all_columns` grant unless `keep_access` is false. The new owner's quota must fit
+      ordinary `allColumns` grant unless `keepAccess` is false. The new owner's quota must fit
       the source (`409 quota_exceeded`). A `zeteo.source.transferred` audit entry is written.
 
       **Required permissions:** `zeteo.sources.write`, or the source's owner (holding

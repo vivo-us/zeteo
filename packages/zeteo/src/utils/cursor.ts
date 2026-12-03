@@ -1,9 +1,13 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-import { parseFilters, type FilterField } from "./filters.js";
 import { BadRequestError } from "./errors.js";
 import type { Request } from "express";
 import env from "../env.js";
 import { z } from "zod";
+import {
+  parseFilters,
+  type FilterField,
+  type FilterOperator,
+} from "./filters.js";
 
 // Cursor pagination (standards 5.15). A cursor is base64url JSON naming the
 // list it came from, the sort and filters it continues, the row it continues
@@ -280,6 +284,18 @@ export const defineList = <S extends string>(config: {
       : null;
 
   return {
+    /** What the list allows, for the OpenAPI and the tests that check it against the list. */
+    spec: {
+      sorts: names as string[],
+      defaultSort: defaultSort as string,
+      defaultDir,
+      total,
+      maxLimit,
+      filters: Object.fromEntries(
+        Object.entries(filters).map(([name, field]) => [name, field.operators])
+      ) as Record<string, FilterOperator[]>,
+    },
+
     /**
      * The endpoint's query schema: the paging parameters, the list's
      * `filter[…]` keys (parsed into `filterWhere`) and `extra`, the
@@ -295,6 +311,18 @@ export const defineList = <S extends string>(config: {
             path: ["includeTotal"],
             message: "This list doesn't give a total",
           });
+        }
+        // A parameter the list does not know is refused, not ignored: an
+        // old `principalType=user` must not quietly list everything.
+        const known = new Set([...Object.keys(paging), ...Object.keys(extra)]);
+        for (const key of Object.keys(query)) {
+          if (!known.has(key) && !key.startsWith("filter[")) {
+            ctx.addIssue({
+              code: "custom",
+              path: [key],
+              message: `Unknown parameter "${key}"`,
+            });
+          }
         }
         const filterWhere = parseFilters(query, filters, ctx);
         const rest = Object.fromEntries(

@@ -295,7 +295,7 @@ describe("/v1/sources/:sourceId (upload)", () => {
     expect(again.status).toBe(409);
     expect(again.body.error).toBe("source_archived");
     // An archived one is not listed.
-    const list = await call("GET", "?ownerId=me", owner);
+    const list = await call("GET", "?mine=true", owner);
     expect(list.body.data.map((s: { id: string }) => s.id)).not.toContain(
       source.id
     );

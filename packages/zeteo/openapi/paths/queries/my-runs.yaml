@@ -6,7 +6,7 @@
       The caller's own runs, newest first, from any entry point. A run of a saved query carries
       `saved_query` while the caller owns it or it is shared with them. A saved query run that was
       refused (`saved_query_not_accessible`) shows with its query withheld (`{ "withheld": true }`)
-      and `source_id: null`. So is a run of a saved query the caller cannot open (it is not theirs,
+      and `sourceId: null`. So is a run of a saved query the caller cannot open (it is not theirs,
       not shared with them, and they hold no `zeteo.saved_queries.read`), such as a panel of someone
       else's dashboard run as the caller: the run is theirs, the query is not. A run from a
       dashboard has entry point `dashboard`. The response is not cached.
@@ -14,17 +14,118 @@
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: listMyRuns
     parameters:
-      - name: saved_query_id
-        in: query
-        required: false
-        description: Only the caller's own runs of this saved query.
-        schema: { type: string, format: uuid }
-      - name: outcome
-        in: query
-        required: false
-        schema: { $ref: '../../components/queries/schemas.yaml#/RunOutcome' }
       - $ref: '../../components/parameters.yaml#/LimitParam'
       - $ref: '../../components/parameters.yaml#/CursorParam'
+      - name: sort
+        in: query
+        required: false
+        description: The field to order by, then by `id`. Default `createdAt`
+        schema: { type: string, enum: [createdAt, durationMs], default: createdAt }
+      - name: sortDir
+        in: query
+        required: false
+        description: Default `desc` for this list
+        schema: { type: string, enum: [asc, desc], default: desc }
+      - name: filter[savedQueryId]
+        in: query
+        required: false
+        description: The saved query it ran. Repeat the filter to add clauses (all must hold); with `in`, comma separated values
+        schema: { type: string, format: uuid }
+      - name: filter[savedQueryId_op]
+        in: query
+        required: false
+        description: How `filter[savedQueryId]` compares
+        schema: { type: string, enum: [equals, in], default: equals }
+      - name: filter[dashboardId]
+        in: query
+        required: false
+        description: The dashboard it ran for. Repeat the filter to add clauses (all must hold); with `in`, comma separated values
+        schema: { type: string, format: uuid }
+      - name: filter[dashboardId_op]
+        in: query
+        required: false
+        description: How `filter[dashboardId]` compares
+        schema: { type: string, enum: [equals, in], default: equals }
+      - name: filter[outcome]
+        in: query
+        required: false
+        description: How it ended. Repeat the filter to add clauses (all must hold); with `in`, comma separated values
+        schema: { type: string, enum: [ok, refused, failed, timeout, running] }
+      - name: filter[outcome_op]
+        in: query
+        required: false
+        description: How `filter[outcome]` compares
+        schema: { type: string, enum: [equals, in], default: equals }
+      - name: filter[entryPoint]
+        in: query
+        required: false
+        description: Where it came in. Repeat the filter to add clauses (all must hold); with `in`, comma separated values
+        schema: { type: string, enum: [api, mcp, export, dashboard, measure_preview] }
+      - name: filter[entryPoint_op]
+        in: query
+        required: false
+        description: How `filter[entryPoint]` compares
+        schema: { type: string, enum: [equals, in], default: equals }
+      - name: filter[createdAt]
+        in: query
+        required: false
+        description: When it started. Repeat the filter to add clauses (all must hold)
+        schema: { type: string, format: date-time }
+      - name: filter[createdAt_op]
+        in: query
+        required: false
+        description: How `filter[createdAt]` compares
+        schema: { type: string, enum: [gt, gte, lt, lte], default: gt }
+      - name: filter[createdAt_gt]
+        in: query
+        required: false
+        description: '`filter[createdAt]` with the operator `gt`'
+        schema: { type: string, format: date-time }
+      - name: filter[createdAt_gte]
+        in: query
+        required: false
+        description: '`filter[createdAt]` with the operator `gte`'
+        schema: { type: string, format: date-time }
+      - name: filter[createdAt_lt]
+        in: query
+        required: false
+        description: '`filter[createdAt]` with the operator `lt`'
+        schema: { type: string, format: date-time }
+      - name: filter[createdAt_lte]
+        in: query
+        required: false
+        description: '`filter[createdAt]` with the operator `lte`'
+        schema: { type: string, format: date-time }
+      - name: filter[durationMs]
+        in: query
+        required: false
+        description: How long it took. Repeat the filter to add clauses (all must hold)
+        schema: { type: integer }
+      - name: filter[durationMs_op]
+        in: query
+        required: false
+        description: How `filter[durationMs]` compares
+        schema: { type: string, enum: [equals, gt, gte, lt, lte], default: equals }
+      - name: filter[durationMs_gt]
+        in: query
+        required: false
+        description: '`filter[durationMs]` with the operator `gt`'
+        schema: { type: integer }
+      - name: filter[durationMs_gte]
+        in: query
+        required: false
+        description: '`filter[durationMs]` with the operator `gte`'
+        schema: { type: integer }
+      - name: filter[durationMs_lt]
+        in: query
+        required: false
+        description: '`filter[durationMs]` with the operator `lt`'
+        schema: { type: integer }
+      - name: filter[durationMs_lte]
+        in: query
+        required: false
+        description: '`filter[durationMs]` with the operator `lte`'
+        schema: { type: integer }
     responses:
       '200':
         description: A page of runs

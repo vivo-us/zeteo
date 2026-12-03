@@ -40,7 +40,7 @@ info:
     (the table's `origin`); one source may hold all three. Zeteo reads Google as one service
     account, set with `PUT /v1/connections/google`; a spreadsheet is shared with that account as a
     Viewer. The source's owner (holding `zeteo.uploads.write` and `zeteo.data.read`) stages a
-    spreadsheet with `POST /v1/uploads/links` (naming `source_id` to add its tabs to a source
+    spreadsheet with `POST /v1/uploads/links` (naming `sourceId` to add its tabs to a source
     that exists), creates the source or adds tables, changes its sync interval, runs Sync now
     (`POST /v1/sources/{sourceId}/refresh`) and merges tables
     (`POST /v1/sources/{sourceId}/merged-tables`) through the same routes as any upload source.
@@ -57,7 +57,7 @@ info:
     A refresh reads a source's tables, columns and foreign keys into the catalogue. Ids of tables,
     columns and relations are stable across refreshes, which never delete a row, change a
     description or touch a declared relation: what disappears from the source is marked with
-    `missing_since`. See `docs/catalog.md`.
+    `missingSince`. See `docs/catalog.md`.
 
     ## Measures
 
@@ -78,7 +78,7 @@ info:
 
     A measure may be `fixed`: one value that ignores a query's filters and grouping, usable as a
     comparison value (`{ "measure": name }`) and anywhere in an expression. A non-fixed measure may
-    name a `date_column` (a date or timestamp column of its home table or reached through to-one
+    name a `dateColumn` (a date or timestamp column of its home table or reached through to-one
     relations), which a metric query's `bucket` and `range` apply to.
 
     ## Metrics
@@ -109,13 +109,13 @@ info:
     `GET /v1/principals/all` lists them all (counted as a search), and `POST /v1/principals/lookup` names ones by id, for choosing and showing who a grant is for;
     both need `zeteo.grants.read`, and the lookup also takes `zeteo.runs.read`. See `docs/grants.md`.
 
-    **Row rules.** A grant also says which rows it reaches: `row_access` is `unlimited_default`,
-    `all` or `rule`, and a `rule` carries a `row_rule` in the query language's `where` syntax over
+    **Row rules.** A grant also says which rows it reaches: `rowAccess` is `unlimited_default`,
+    `all` or `rule`, and a `rule` carries a `rowRule` in the query language's `where` syntax over
     the grant's own table, which may compare a column with the caller's own values under a named
     identity key (`/v1/identity-keys`: keys, the values users hold under them, and who holds none).
     Over all the grants that reach a caller on a table, any `all` grant gives every row, else the
     rules OR together, else every row. A rule is applied to every way of reading the table, and
-    callers are told their rows are limited (`rows_limited`, `rows_limited_reason`).
+    callers are told their rows are limited (`rowsLimited`, `rowsLimitedReason`).
     `GET /v1/grants/effective` shows an admin one user's combined access to one table. See
     `docs/row-rules.md`.
 
@@ -150,7 +150,7 @@ info:
     owner as a saved query is. A panel is `own` (a saved query, a chart and an optional time column)
     or `linked` to a saved panel (`/v1/saved-panels`: a chart on a saved query, owned and shared on
     its own, so one change reaches every dashboard that links it). A saved query is offered to
-    dashboards by its owner (`available_for_dashboards`); `GET /v1/saved-queries?scope=available`
+    dashboards by its owner (`availableForDashboards`); `GET /v1/saved-queries?scope=available`
     lists what a caller may build on. Sharing a dashboard never widens anyone's access: every panel
     is decided for its viewer against their own grants, and one they cannot run says only that
     (`state: not_accessible`), never why and never what it reads. `POST
@@ -162,8 +162,23 @@ info:
 
     ## Pagination
 
-    Lists take `limit` (default 50, at most 100) and an opaque `cursor`, and answer
-    `{ data, next_cursor }`, where `next_cursor` is `null` on the last page.
+    Lists are paged by cursor, never by page number or offset. They take `limit` (default 50, at
+    most 200), `cursor`, `sort` (one of the fields the list allows) and `sortDir`, and filters as
+    `filter[<field>]` with `filter[<field>_op]` (`equals`, `in`, `contains`, `startsWith`,
+    `endsWith`, `gt`, `gte`, `lt`, `lte`; each list names its fields and, per field, its
+    operators). Rows are ordered by the sort field, then by `id` ascending, and read by keyset. A
+    list answers `{ data, hasMore, limit, nextCursor, prevCursor }` (`nextCursor` is `null` on the
+    last page, `prevCursor` on the first), and `total` as well with `includeTotal=true` on the
+    lists that offer it. A cursor is signed and bound to its list, `sort`, `sortDir` and filters;
+    a changed or foreign one is `400 invalid_cursor`. A parameter the list does not know is
+    `400 invalid_request`.
+
+    ## Field names
+
+    Every field of a request or a response, and every query parameter, is camelCase
+    (`principalType`, `rowCap`). The error body is the exception: `error`, `error_description` and
+    `request_id`. Error codes (`not_found_or_not_accessible`) and enum values
+    (`unlimited_default`, `fiscal_quarter`) are snake_case strings.
 
     ## Errors
 
@@ -365,6 +380,8 @@ components:
   parameters:
     CursorParam:
       $ref: './components/parameters.yaml#/CursorParam'
+    IncludeTotalParam:
+      $ref: './components/parameters.yaml#/IncludeTotalParam'
     LimitParam:
       $ref: './components/parameters.yaml#/LimitParam'
     TableIdParam:

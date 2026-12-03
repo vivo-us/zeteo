@@ -110,7 +110,11 @@ describe("/v1/grants (upload sources)", () => {
     expect(made.status).toBe(201);
     expect(made.body.ownerGrant).toBe(false);
 
-    const res = await call("GET", `?sourceId=${own.id}&limit=100`, owner);
+    const res = await call(
+      "GET",
+      `?filter[sourceId]=${own.id}&limit=100`,
+      owner
+    );
     expect(res.status).toBe(200);
     const ids = res.body.data.map((g: { id: string }) => g.id);
     expect(ids).toContain(made.body.id);
@@ -126,12 +130,16 @@ describe("/v1/grants (upload sources)", () => {
   });
 
   it("refuses an owner a list without sourceId or of a source they do not own, as today", async () => {
-    for (const query of ["", `?sourceId=${others.id}`]) {
+    for (const query of ["", `?filter[sourceId]=${others.id}`]) {
       const res = await call("GET", query, owner);
       expect(res.status, query).toBe(403);
       expect(bodyOf(res), query).toEqual(await forbidden("GET", query));
     }
-    const res = await call("GET", `?sourceId=${databaseSourceId}`, owner);
+    const res = await call(
+      "GET",
+      `?filter[sourceId]=${databaseSourceId}`,
+      owner
+    );
     expect(res.status).toBe(403);
   });
 
@@ -232,14 +240,14 @@ describe("/v1/grants (upload sources)", () => {
         allColumns: true,
       })
     );
-    const list = await call("GET", `?sourceId=${own.id}`, lapsed);
+    const list = await call("GET", `?filter[sourceId]=${own.id}`, lapsed);
     expect(list.status).toBe(403);
   });
 
   it("locks the owner grant against removal and narrowing, for owners and admins", async () => {
     const list = await call(
       "GET",
-      `?sourceId=${own.id}&principalId=${ownerId}&tableId=${own.tables.customers!.id}`,
+      `?filter[sourceId]=${own.id}&filter[principalId]=${ownerId}&filter[tableId]=${own.tables.customers!.id}`,
       owner
     );
     const ownerGrant = list.body.data[0] as { id: string; ownerGrant: true };

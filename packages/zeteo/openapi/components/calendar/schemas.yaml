@@ -14,9 +14,9 @@ Holiday:
 CalendarInput:
   type: object
   additionalProperties: false
-  required: [working_days, holidays, fiscal_year_start_month, time_zone]
+  required: [workingDays, holidays, fiscalYearStartMonth, timeZone]
   properties:
-    working_days:
+    workingDays:
       type: array
       minItems: 1
       maxItems: 7
@@ -28,8 +28,8 @@ CalendarInput:
       maxItems: 5000
       description: Unique by date. A holiday on a non-working day has no effect.
       items: { $ref: '#/Holiday' }
-    fiscal_year_start_month: { type: integer, minimum: 1, maximum: 12, description: The month a fiscal year starts in; 1 is January }
-    time_zone:
+    fiscalYearStartMonth: { type: integer, minimum: 1, maximum: 12, description: The month a fiscal year starts in; 1 is January }
+    timeZone:
       type: string
       description: >-
         `UTC`, or an IANA region name with a "/" (`Europe/Paris`, `Etc/GMT+5`). A name without one
@@ -41,15 +41,15 @@ Calendar:
     The one calendar of the install. Its defaults, until an admin saves one, are Monday to Friday,
     no holidays, a fiscal year starting in January and `UTC`, which behave as before the calendar
     existed.
-  required: [working_days, holidays, fiscal_year_start_month, time_zone, updated_at]
+  required: [workingDays, holidays, fiscalYearStartMonth, timeZone, updatedAt]
   properties:
-    working_days:
+    workingDays:
       type: array
       items: { type: integer, minimum: 1, maximum: 7 }
     holidays:
       type: array
       description: Sorted by date
       items: { $ref: '#/Holiday' }
-    fiscal_year_start_month: { type: integer, minimum: 1, maximum: 12 }
-    time_zone: { type: string }
-    updated_at: { type: [string, 'null'], format: date-time, description: Null until a calendar has been saved }
+    fiscalYearStartMonth: { type: integer, minimum: 1, maximum: 12 }
+    timeZone: { type: string }
+    updatedAt: { type: [string, 'null'], format: date-time, description: Null until a calendar has been saved }

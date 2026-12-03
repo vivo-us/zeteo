@@ -74,9 +74,9 @@ the query reads, into a temp table of the request (`#r0`, `#r1`…), dropped whe
 ([row-rules.md](row-rules.md), *Enforcement*). Any user may create temp tables in `tempdb`, so the login needs nothing more, but
 do not revoke its `CONNECT` on `tempdb`.
 
-A source's `size_bytes` is read from `sys.dm_db_partition_stats`, which needs `VIEW DATABASE
+A source's `sizeBytes` is read from `sys.dm_db_partition_stats`, which needs `VIEW DATABASE
 STATE` (`GRANT VIEW DATABASE STATE TO zeteo_reader;`). Without it the size is `null` and everything
-else works; the login check does not count the right against the login. A table's `row_count` (an
+else works; the login check does not count the right against the login. A table's `rowCount` (an
 estimate at the last refresh) comes from `sys.partitions` instead and needs no such right.
 
 ## What the login check refuses
@@ -126,7 +126,7 @@ not seen from the source database. Do not give the reader login that role.
 | `time` and anything else (`binary`, `varbinary`, `rowversion`, `sql_variant`, `geography`, `hierarchyid`, …) | `other` |
 
 An alias type maps through its base type (`sysname` is `nvarchar(128)`), including one the login
-has no right on. The catalogue's `native_type` is the type as SQL Server
+has no right on. The catalogue's `nativeType` is the type as SQL Server
 writes it: `nvarchar(100)`, `nvarchar(max)`, `decimal(12,2)`, `datetime2(3)`.
 
 Schema names match exactly, whatever the database's collation: list `Sales`, not `sales`, for a
@@ -181,7 +181,7 @@ compatibility level to be 130 (SQL Server 2016) or higher; below that, such a qu
 `502 query_failed`. Nothing else Zeteo sends needs it: a row rule's type check binds its column
 names and types as plain parameters.
 
-**Stopping.** A query past the source's `timeout_ms`, or whose client goes away, is cancelled on the
+**Stopping.** A query past the source's `timeoutMs`, or whose client goes away, is cancelled on the
 server with an attention on its own connection (no second connection is needed, so a cancel never
 waits for a busy pool); the driver's own request timeout, set when the request gets its connection
 to the time left plus two seconds, is the backstop. Once the server acknowledges the cancel the

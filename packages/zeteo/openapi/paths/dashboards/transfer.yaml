@@ -3,9 +3,9 @@
     tags: [Dashboards]
     summary: Transfer a dashboard to another user
     description: |
-      Makes `user_id` the owner: for its owner, or a holder of `zeteo.dashboards.write` (a holder of
+      Makes `userId` the owner: for its owner, or a holder of `zeteo.dashboards.write` (a holder of
       `zeteo.dashboards.read` alone gets `403 forbidden`; anyone else, `404 not_found`). With
-      `keep_access` (the default) the previous owner keeps a direct share. The new owner may not already
+      `keepAccess` (the default) the previous owner keeps a direct share. The new owner may not already
       have a dashboard of that name (`409 conflict`) and may not be a service account (`400
       invalid_transfer`, as when the user already owns it or tereo has no such user). A
       `zeteo.dashboard.transferred` audit entry is written.

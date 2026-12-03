@@ -72,7 +72,7 @@ sign in with the SDK's `test-token-…` tokens and there is no admin UI (that ne
 npm install
 docker compose up -d postgres redis                      # host ports 5462 / 6409
 docker compose up -d mssql                               # only for the Azure SQL tests: host port 1463
-cp packages/zeteo/.env.example packages/zeteo/.env     # then set ZETEO_MASTER_KEY (generator in the file)
+cp packages/zeteo/.env.example packages/zeteo/.env     # then set ZETEO_MASTER_KEY and CURSOR_KEYS (generators in the file)
 cd packages/zeteo
 npx prisma generate && npx prisma migrate deploy
 npm run dev                                              # http://localhost:4201/health
@@ -110,7 +110,7 @@ and changes write audit entries to tereo's outbox.
   `below`, those of the caller and everyone who reports to them in Tereo's reporting lines, so a
   director sees their whole team's; any "All
   rows" grant overrides other grants' limits, otherwise a caller's rules are OR'd, and results say
-  `rows_limited` ([docs/row-rules.md](packages/zeteo/docs/row-rules.md)).
+  `rowsLimited` ([docs/row-rules.md](packages/zeteo/docs/row-rules.md)).
   `/v1/principal-limits` gives a user or group its own limits on how many queries and exports it
   runs at once, in place of the environment's defaults; each source has its own limits too.
 - **Querying.** `GET /v1/catalog` lists what the caller may query, with the query language's JSON

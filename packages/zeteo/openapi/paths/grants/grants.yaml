@@ -4,14 +4,14 @@
     summary: List grants
     description: |
       Lists grants in creation order, optionally only those of one principal, table or source.
-      Each grant's `principal_status` is looked up once per distinct principal.
+      Each grant's `principalStatus` is looked up once per distinct principal.
 
       **Upload source owners:** the owner of an upload source is admitted here for grants on its own
-      tables (and `source_id` filters to a source they own) without `zeteo.grants.*`; for anyone
+      tables (and `sourceId` filters to a source they own) without `zeteo.grants.*`; for anyone
       else's table, or a database source's, the answer is the same `403 forbidden` as ever. An
       owner's `group` grants must be to groups that are global or of their signed-in organization
       (`422 group_not_allowed`; saved-query shares answer `400 invalid_share` instead, a deliberate
-      difference). The owner's own grant has `owner_grant: true` and cannot be removed or narrowed
+      difference). The owner's own grant has `ownerGrant: true` and cannot be removed or narrowed
       (`409 owner_grant_locked`). A row rule an owner writes may not use identity values
       (`400 invalid_row_rule`, with `path` to the reference); only a holder of
       `zeteo.grants.write` may.
@@ -19,24 +19,59 @@
       **Required permissions:** `zeteo.grants.read`, which `zeteo.grants.write` includes (`403 forbidden` without).
     operationId: listGrants
     parameters:
-      - name: principal_type
-        in: query
-        required: false
-        schema: { $ref: '../../components/grants/schemas.yaml#/PrincipalType' }
-      - name: principal_id
-        in: query
-        required: false
-        schema: { type: string, format: uuid }
-      - name: table_id
-        in: query
-        required: false
-        schema: { type: string, format: uuid }
-      - name: source_id
-        in: query
-        required: false
-        schema: { type: string, format: uuid }
       - $ref: '../../components/parameters.yaml#/LimitParam'
       - $ref: '../../components/parameters.yaml#/CursorParam'
+      - name: sort
+        in: query
+        required: false
+        description: The field to order by, then by `id`. Default `createdAt`
+        schema: { type: string, enum: [createdAt, updatedAt], default: createdAt }
+      - name: sortDir
+        in: query
+        required: false
+        description: Default `asc` for this list
+        schema: { type: string, enum: [asc, desc], default: asc }
+      - $ref: '../../components/parameters.yaml#/IncludeTotalParam'
+      - name: filter[principalType]
+        in: query
+        required: false
+        description: The principal's type. Repeat the filter to add clauses (all must hold); with `in`, comma separated values
+        schema: { type: string, enum: [user, group] }
+      - name: filter[principalType_op]
+        in: query
+        required: false
+        description: How `filter[principalType]` compares
+        schema: { type: string, enum: [equals, in], default: equals }
+      - name: filter[principalId]
+        in: query
+        required: false
+        description: The user or group. Repeat the filter to add clauses (all must hold); with `in`, comma separated values
+        schema: { type: string, format: uuid }
+      - name: filter[principalId_op]
+        in: query
+        required: false
+        description: How `filter[principalId]` compares
+        schema: { type: string, enum: [equals, in], default: equals }
+      - name: filter[tableId]
+        in: query
+        required: false
+        description: The table granted. Repeat the filter to add clauses (all must hold); with `in`, comma separated values
+        schema: { type: string, format: uuid }
+      - name: filter[tableId_op]
+        in: query
+        required: false
+        description: How `filter[tableId]` compares
+        schema: { type: string, enum: [equals, in], default: equals }
+      - name: filter[sourceId]
+        in: query
+        required: false
+        description: The source of the table granted. Repeat the filter to add clauses (all must hold); with `in`, comma separated values
+        schema: { type: string, format: uuid }
+      - name: filter[sourceId_op]
+        in: query
+        required: false
+        description: How `filter[sourceId]` compares
+        schema: { type: string, enum: [equals, in], default: equals }
     responses:
       '200':
         description: A page of grants
@@ -54,9 +89,9 @@
     summary: Create a grant
     description: |
       Grants a user or group the right to query a table: every column, or a list of columns of
-      that table, and which rows: `row_access` is `unlimited_default` (the default: never widens
+      that table, and which rows: `rowAccess` is `unlimited_default` (the default: never widens
       rows when another grant limits them), `all` (every row, overriding other grants' limits) or
-      `rule` (with a `row_rule`, and optionally a `row_rule_description`). An upload owner's own
+      `rule` (with a `rowRule`, and optionally a `rowRuleDescription`). An upload owner's own
       grant is always `unlimited_default`, and a rule an owner writes may not use identity values
       (`400 invalid_row_rule`; only a holder of `zeteo.grants.write` may). The principal need not exist yet. A principal has one
       grant per table. An audit entry `zeteo.grant.created` is written, carrying the rule. See
@@ -65,7 +100,7 @@
       **Required permissions:** `zeteo.grants.write` (`403 forbidden` without).
 
       **Errors:** `400 invalid_row_rule` (the rule is not valid: `path` points into the body,
-      starting `row_rule`), `404 not_found` (the table), `409 source_archived`, `409 grant_exists`,
+      starting `rowRule`), `404 not_found` (the table), `409 source_archived`, `409 grant_exists`,
       `422 invalid_grant` (a column that is not on the table).
     operationId: createGrant
     requestBody:

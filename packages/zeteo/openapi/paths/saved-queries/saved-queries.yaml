@@ -3,14 +3,13 @@
     tags: [Saved queries]
     summary: List saved queries
     description: |
-      Newest first. `scope=mine` (the default) lists the caller's own, `scope=shared` those shared
+      Newest first unless `sort` says otherwise. `scope=mine` (the default) lists the caller's own, `scope=shared` those shared
       with them or one of their groups, `scope=available` those offered to dashboards
-      (`available_for_dashboards`) in the organization the caller is signed in to, other than the caller's
+      (`availableForDashboards`) in the organization the caller is signed in to, other than the caller's
       own, and `scope=all` every saved query (a holder of `zeteo.saved_queries.read`; `403 forbidden`
-      otherwise). `source_id`, `owner_id`,
-      `shared_with_type` and `shared_with_id` apply to `scope=all` only (`400 invalid_request`
-      otherwise); `source_id` also needs `zeteo.sources.read`; `shared_with_type` and
-      `shared_with_id` go together. `q` matches names, case-insensitively.
+      otherwise). `filter[ownerId]`, `filter[sourceId]`, `filter[sharedWithUserId]` and `filter[sharedWithGroupId]` apply to `scope=all` only (`400 invalid_request`
+      otherwise); `filter[sourceId]` also needs `zeteo.sources.read`. Names match with `filter[name]` (and
+      `filter[name_op]=contains`).
 
       A saved query the caller cannot run is listed with `accessible: false` and without `query`
       (and without `source`, unless they hold `zeteo.sources.read`).
@@ -22,33 +21,129 @@
         in: query
         required: false
         schema: { type: string, enum: [mine, shared, all, available], default: mine }
-      - name: q
-        in: query
-        required: false
-        description: Text to find, 1 to 100 characters
-        schema: { type: string, minLength: 1, maxLength: 100 }
-      - name: source_id
-        in: query
-        required: false
-        description: '`scope=all` only; needs `zeteo.sources.read`'
-        schema: { type: string, format: uuid }
-      - name: owner_id
-        in: query
-        required: false
-        description: '`scope=all` only'
-        schema: { type: string, format: uuid }
-      - name: shared_with_type
-        in: query
-        required: false
-        description: '`scope=all` only; goes with `shared_with_id`'
-        schema: { type: string, enum: [user, group] }
-      - name: shared_with_id
-        in: query
-        required: false
-        description: '`scope=all` only; goes with `shared_with_type`: the saved queries shared directly with this user or group'
-        schema: { type: string, format: uuid }
       - $ref: '../../components/parameters.yaml#/LimitParam'
       - $ref: '../../components/parameters.yaml#/CursorParam'
+      - name: sort
+        in: query
+        required: false
+        description: The field to order by, then by `id`. Default `createdAt`
+        schema: { type: string, enum: [createdAt, updatedAt, name], default: createdAt }
+      - name: sortDir
+        in: query
+        required: false
+        description: Default `desc` for this list
+        schema: { type: string, enum: [asc, desc], default: desc }
+      - $ref: '../../components/parameters.yaml#/IncludeTotalParam'
+      - name: filter[name]
+        in: query
+        required: false
+        description: The saved query's name. Repeat the filter to add clauses (all must hold)
+        schema: { type: string, maxLength: 500 }
+      - name: filter[name_op]
+        in: query
+        required: false
+        description: How `filter[name]` compares
+        schema: { type: string, enum: [equals, contains, startsWith, endsWith], default: equals }
+      - name: filter[sourceId]
+        in: query
+        required: false
+        description: Its source (`scope=all` only; needs `zeteo.sources.read`). Repeat the filter to add clauses (all must hold); with `in`, comma separated values
+        schema: { type: string, format: uuid }
+      - name: filter[sourceId_op]
+        in: query
+        required: false
+        description: How `filter[sourceId]` compares
+        schema: { type: string, enum: [equals, in], default: equals }
+      - name: filter[ownerId]
+        in: query
+        required: false
+        description: Its owner (`scope=all` only). Repeat the filter to add clauses (all must hold); with `in`, comma separated values
+        schema: { type: string, format: uuid }
+      - name: filter[ownerId_op]
+        in: query
+        required: false
+        description: How `filter[ownerId]` compares
+        schema: { type: string, enum: [equals, in], default: equals }
+      - name: filter[sharedWithUserId]
+        in: query
+        required: false
+        description: A user it is shared with directly (`scope=all` only). Repeat the filter to add clauses (all must hold); with `in`, comma separated values
+        schema: { type: string, format: uuid }
+      - name: filter[sharedWithUserId_op]
+        in: query
+        required: false
+        description: How `filter[sharedWithUserId]` compares
+        schema: { type: string, enum: [equals, in], default: equals }
+      - name: filter[sharedWithGroupId]
+        in: query
+        required: false
+        description: A group it is shared with (`scope=all` only). Repeat the filter to add clauses (all must hold); with `in`, comma separated values
+        schema: { type: string, format: uuid }
+      - name: filter[sharedWithGroupId_op]
+        in: query
+        required: false
+        description: How `filter[sharedWithGroupId]` compares
+        schema: { type: string, enum: [equals, in], default: equals }
+      - name: filter[createdAt]
+        in: query
+        required: false
+        description: When it was created. Repeat the filter to add clauses (all must hold)
+        schema: { type: string, format: date-time }
+      - name: filter[createdAt_op]
+        in: query
+        required: false
+        description: How `filter[createdAt]` compares
+        schema: { type: string, enum: [gt, gte, lt, lte], default: gt }
+      - name: filter[createdAt_gt]
+        in: query
+        required: false
+        description: '`filter[createdAt]` with the operator `gt`'
+        schema: { type: string, format: date-time }
+      - name: filter[createdAt_gte]
+        in: query
+        required: false
+        description: '`filter[createdAt]` with the operator `gte`'
+        schema: { type: string, format: date-time }
+      - name: filter[createdAt_lt]
+        in: query
+        required: false
+        description: '`filter[createdAt]` with the operator `lt`'
+        schema: { type: string, format: date-time }
+      - name: filter[createdAt_lte]
+        in: query
+        required: false
+        description: '`filter[createdAt]` with the operator `lte`'
+        schema: { type: string, format: date-time }
+      - name: filter[updatedAt]
+        in: query
+        required: false
+        description: When it was last changed. Repeat the filter to add clauses (all must hold)
+        schema: { type: string, format: date-time }
+      - name: filter[updatedAt_op]
+        in: query
+        required: false
+        description: How `filter[updatedAt]` compares
+        schema: { type: string, enum: [gt, gte, lt, lte], default: gt }
+      - name: filter[updatedAt_gt]
+        in: query
+        required: false
+        description: '`filter[updatedAt]` with the operator `gt`'
+        schema: { type: string, format: date-time }
+      - name: filter[updatedAt_gte]
+        in: query
+        required: false
+        description: '`filter[updatedAt]` with the operator `gte`'
+        schema: { type: string, format: date-time }
+      - name: filter[updatedAt_lt]
+        in: query
+        required: false
+        description: '`filter[updatedAt]` with the operator `lt`'
+        schema: { type: string, format: date-time }
+      - name: filter[updatedAt_lte]
+        in: query
+        required: false
+        description: '`filter[updatedAt]` with the operator `lte`'
+        schema: { type: string, format: date-time }
     responses:
       '200':
         description: A page of saved queries

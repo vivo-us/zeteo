@@ -5,18 +5,117 @@
     description: |
       Newest first, without panels. `scope=mine` (the default) lists the caller's own, `scope=shared`
       those shared with them or one of their groups, and `scope=all` every dashboard (a holder of
-      `zeteo.dashboards.read`; `403 forbidden` otherwise). `owner_id` applies to `scope=all` only
-      (`400 invalid_request` otherwise). `q` matches names, case-insensitively. `url` is present only
+      `zeteo.dashboards.read`; `403 forbidden` otherwise). `filter[ownerId]` applies to `scope=all` only
+      (`400 invalid_request` otherwise). Names match with `filter[name]` (and `filter[name_op]=contains`). `url` is present only
       when the admin UI is served.
 
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: listDashboards
     parameters:
       - { name: scope, in: query, required: false, schema: { type: string, enum: [mine, shared, all], default: mine } }
-      - { name: q, in: query, required: false, description: 'Text to find, 1 to 100 characters', schema: { type: string, minLength: 1, maxLength: 100 } }
-      - { name: owner_id, in: query, required: false, description: '`scope=all` only', schema: { type: string, format: uuid } }
       - $ref: '../../components/parameters.yaml#/LimitParam'
       - $ref: '../../components/parameters.yaml#/CursorParam'
+      - name: sort
+        in: query
+        required: false
+        description: The field to order by, then by `id`. Default `createdAt`
+        schema: { type: string, enum: [createdAt, updatedAt, name], default: createdAt }
+      - name: sortDir
+        in: query
+        required: false
+        description: Default `desc` for this list
+        schema: { type: string, enum: [asc, desc], default: desc }
+      - $ref: '../../components/parameters.yaml#/IncludeTotalParam'
+      - name: filter[name]
+        in: query
+        required: false
+        description: The dashboard's name. Repeat the filter to add clauses (all must hold)
+        schema: { type: string, maxLength: 500 }
+      - name: filter[name_op]
+        in: query
+        required: false
+        description: How `filter[name]` compares
+        schema: { type: string, enum: [equals, contains, startsWith, endsWith], default: equals }
+      - name: filter[ownerId]
+        in: query
+        required: false
+        description: Its owner (`scope=all` only). Repeat the filter to add clauses (all must hold); with `in`, comma separated values
+        schema: { type: string, format: uuid }
+      - name: filter[ownerId_op]
+        in: query
+        required: false
+        description: How `filter[ownerId]` compares
+        schema: { type: string, enum: [equals, in], default: equals }
+      - name: filter[theme]
+        in: query
+        required: false
+        description: Its theme. Repeat the filter to add clauses (all must hold); with `in`, comma separated values
+        schema: { type: string, enum: [light, dark, auto] }
+      - name: filter[theme_op]
+        in: query
+        required: false
+        description: How `filter[theme]` compares
+        schema: { type: string, enum: [equals, in], default: equals }
+      - name: filter[createdAt]
+        in: query
+        required: false
+        description: When it was created. Repeat the filter to add clauses (all must hold)
+        schema: { type: string, format: date-time }
+      - name: filter[createdAt_op]
+        in: query
+        required: false
+        description: How `filter[createdAt]` compares
+        schema: { type: string, enum: [gt, gte, lt, lte], default: gt }
+      - name: filter[createdAt_gt]
+        in: query
+        required: false
+        description: '`filter[createdAt]` with the operator `gt`'
+        schema: { type: string, format: date-time }
+      - name: filter[createdAt_gte]
+        in: query
+        required: false
+        description: '`filter[createdAt]` with the operator `gte`'
+        schema: { type: string, format: date-time }
+      - name: filter[createdAt_lt]
+        in: query
+        required: false
+        description: '`filter[createdAt]` with the operator `lt`'
+        schema: { type: string, format: date-time }
+      - name: filter[createdAt_lte]
+        in: query
+        required: false
+        description: '`filter[createdAt]` with the operator `lte`'
+        schema: { type: string, format: date-time }
+      - name: filter[updatedAt]
+        in: query
+        required: false
+        description: When it was last changed. Repeat the filter to add clauses (all must hold)
+        schema: { type: string, format: date-time }
+      - name: filter[updatedAt_op]
+        in: query
+        required: false
+        description: How `filter[updatedAt]` compares
+        schema: { type: string, enum: [gt, gte, lt, lte], default: gt }
+      - name: filter[updatedAt_gt]
+        in: query
+        required: false
+        description: '`filter[updatedAt]` with the operator `gt`'
+        schema: { type: string, format: date-time }
+      - name: filter[updatedAt_gte]
+        in: query
+        required: false
+        description: '`filter[updatedAt]` with the operator `gte`'
+        schema: { type: string, format: date-time }
+      - name: filter[updatedAt_lt]
+        in: query
+        required: false
+        description: '`filter[updatedAt]` with the operator `lt`'
+        schema: { type: string, format: date-time }
+      - name: filter[updatedAt_lte]
+        in: query
+        required: false
+        description: '`filter[updatedAt]` with the operator `lte`'
+        schema: { type: string, format: date-time }
     responses:
       '200':
         description: A page of dashboards

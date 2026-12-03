@@ -4,7 +4,7 @@
     summary: Add a panel
     description: |
       Adds a panel to the caller's own dashboard (at most 50). An own panel's saved query must be one
-      the caller may see (their own, shared with them, or marked `available_for_dashboards` in their
+      the caller may see (their own, shared with them, or marked `availableForDashboards` in their
       signed-in organization; anything else is `404 not_found`) and that is available for dashboards,
       its chart must fit the saved query's result, and its time column must be a date or timestamp
       column of that result; what does not fit is `400 invalid_panel` with `problems`. A saved query the

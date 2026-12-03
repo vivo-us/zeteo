@@ -139,7 +139,7 @@ describe("/v1/identity-keys", () => {
 
     const mine = await call(
       "GET",
-      `/${key.id}/values?userId=${a}`,
+      `/${key.id}/values?filter[userId]=${a}`,
       grantsReadToken()
     );
     expect(mine.body.data.map((v: { value: string }) => v.value)).toEqual([

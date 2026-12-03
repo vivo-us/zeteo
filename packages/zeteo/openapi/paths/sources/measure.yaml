@@ -35,7 +35,7 @@
       directly or not, against the source's whole catalogue: if one that planned before would break,
       the change is refused with `409 measure_in_use`, naming them in `dependents`; a dependent
       already broken does not refuse it. A rename is refused the same way while other measures use
-      the measure. Saved queries that use it do not block a change; `used_by` says how many there
+      the measure. Saved queries that use it do not block a change; `usedBy` says how many there
       are, and they fail with `not_found_or_not_accessible` until fixed. A change that makes a
       dependent read a column some callers lack is allowed: those callers stop seeing the dependent.
       A `zeteo.measure.updated` audit entry is written.

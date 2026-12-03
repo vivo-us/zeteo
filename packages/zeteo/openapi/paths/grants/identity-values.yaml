@@ -11,12 +11,39 @@
     operationId: listIdentityValues
     parameters:
       - $ref: '../../components/parameters.yaml#/IdentityKeyIdParam'
-      - name: user_id
-        in: query
-        required: false
-        schema: { type: string, format: uuid }
       - $ref: '../../components/parameters.yaml#/LimitParam'
       - $ref: '../../components/parameters.yaml#/CursorParam'
+      - name: sort
+        in: query
+        required: false
+        description: The field to order by, then by `id`. Default `createdAt`
+        schema: { type: string, enum: [createdAt, value], default: createdAt }
+      - name: sortDir
+        in: query
+        required: false
+        description: Default `asc` for this list
+        schema: { type: string, enum: [asc, desc], default: asc }
+      - $ref: '../../components/parameters.yaml#/IncludeTotalParam'
+      - name: filter[userId]
+        in: query
+        required: false
+        description: The user holding the value. Repeat the filter to add clauses (all must hold); with `in`, comma separated values
+        schema: { type: string, format: uuid }
+      - name: filter[userId_op]
+        in: query
+        required: false
+        description: How `filter[userId]` compares
+        schema: { type: string, enum: [equals, in], default: equals }
+      - name: filter[value]
+        in: query
+        required: false
+        description: The value's text. Repeat the filter to add clauses (all must hold)
+        schema: { type: string, maxLength: 500 }
+      - name: filter[value_op]
+        in: query
+        required: false
+        description: How `filter[value]` compares
+        schema: { type: string, enum: [equals, contains, startsWith], default: equals }
     responses:
       '200':
         description: A page of values

@@ -6,10 +6,10 @@ organisation, no external calendar, and a source's own date table is not used as
 
 | Field | Rules |
 |---|---|
-| `working_days` | Weekdays as numbers, 1 (Monday) to 7 (Sunday), each once, at least one. Default Monday to Friday (`[1,2,3,4,5]`). |
+| `workingDays` | Weekdays as numbers, 1 (Monday) to 7 (Sunday), each once, at least one. Default Monday to Friday (`[1,2,3,4,5]`). |
 | `holidays` | `{ date, name }` entries, `date` as `YYYY-MM-DD`, unique by date, at most 5,000. A holiday on a non-working day has no effect. Default none. |
-| `fiscal_year_start_month` | 1 to 12. Default 1 (January). |
-| `time_zone` | `UTC`, or an IANA region name (with a "/") the server can format in, current or legacy (`Asia/Kolkata` and `Asia/Calcutta` both, `Europe/Paris`, `Etc/GMT+5`), kept as given. Refused: an offset such as `+05:00`, and names without a "/" such as `CET`, `EET`, `MET`, `WET`, `EST`, `MST`, `HST`, `EST5EDT` or `PST8PDT`, which Postgres may read as fixed-offset abbreviations with no summer time (use `Europe/Paris`, `America/New_York`…). Default `UTC`. |
+| `fiscalYearStartMonth` | 1 to 12. Default 1 (January). |
+| `timeZone` | `UTC`, or an IANA region name (with a "/") the server can format in, current or legacy (`Asia/Kolkata` and `Asia/Calcutta` both, `Europe/Paris`, `Etc/GMT+5`), kept as given. Refused: an offset such as `+05:00`, and names without a "/" such as `CET`, `EET`, `MET`, `WET`, `EST`, `MST`, `HST`, `EST5EDT` or `PST8PDT`, which Postgres may read as fixed-offset abbreviations with no summer time (use `Europe/Paris`, `America/New_York`…). Default `UTC`. |
 
 A **business day** is a working weekday that is not a holiday. With the defaults, everything
 behaves as it did before the calendar existed.
@@ -18,7 +18,7 @@ behaves as it did before the calendar existed.
 
 | Call | Permission | Returns |
 |---|---|---|
-| `GET /v1/calendar` | `zeteo.data.read` | the calendar: `working_days`, `holidays`, `fiscal_year_start_month`, `time_zone` and `updated_at` (null while it has never been saved) |
+| `GET /v1/calendar` | `zeteo.data.read` | the calendar: `workingDays`, `holidays`, `fiscalYearStartMonth`, `timeZone` and `updatedAt` (null while it has never been saved) |
 | `PUT /v1/calendar` | `zeteo.calendar.write` | the calendar, after replacing it whole (audited as `zeteo.calendar.updated`) |
 
 `zeteo.calendar.write` ("Manage the calendar") is on `zeteo_admin` only. The SDK has

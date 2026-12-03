@@ -5,7 +5,7 @@
     description: |
       The one calendar of the install: working days, holidays, the month a fiscal year starts in
       and the time zone. Until an admin saves one, the defaults are Monday to Friday, no holidays,
-      January and `UTC`, and `updated_at` is null.
+      January and `UTC`, and `updatedAt` is null.
 
       The calendar shapes queries: a business day is a working weekday that is not a holiday (the
       `businessDays*` operations); the fiscal buckets, relative units and `datePart` parts follow
@@ -46,11 +46,11 @@
           schema:
             $ref: '../../components/calendar/schemas.yaml#/CalendarInput'
           example:
-            working_days: [1, 2, 3, 4, 5]
+            workingDays: [1, 2, 3, 4, 5]
             holidays:
               - { date: '2026-12-25', name: Christmas Day }
-            fiscal_year_start_month: 7
-            time_zone: America/Chicago
+            fiscalYearStartMonth: 7
+            timeZone: America/Chicago
     responses:
       '200':
         description: The calendar

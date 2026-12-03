@@ -416,7 +416,7 @@ describe("GET /v1/sources (upload)", () => {
     });
     expect(notMine.status).toBe(201);
 
-    const mine = await call("GET", "?ownerId=me", other);
+    const mine = await call("GET", "?mine=true", other);
     expect(mine.status, JSON.stringify(mine.body)).toBe(200);
     expect(mine.body.data.map((s: { id: string }) => s.id)).toEqual([
       created.body.id,
@@ -441,7 +441,7 @@ describe("GET /v1/sources (upload)", () => {
         { principalType: "group" as const, principalId: team, tableId },
       ].map((g) => ({ ...g, allColumns: true, createdBy: otherId })),
     });
-    const shared = await call("GET", "?ownerId=me", other);
+    const shared = await call("GET", "?mine=true", other);
     expect(shared.body.data[0].shareCount).toBe(2);
     const one = await call("GET", `/${created.body.id}`, other);
     expect(one.body.shareCount).toBe(2);
@@ -450,20 +450,28 @@ describe("GET /v1/sources (upload)", () => {
     });
 
     // An admin filters by owner and type.
-    const all = await call("GET", `?ownerId=${otherId}&type=upload`, admin);
+    const all = await call(
+      "GET",
+      `?filter[ownerId]=${otherId}&filter[type]=upload`,
+      admin
+    );
     expect(all.status).toBe(200);
     expect(all.body.data.map((s: { id: string }) => s.id)).toEqual([
       created.body.id,
     ]);
     const databases = await call(
       "GET",
-      `?ownerId=${otherId}&type=postgres`,
+      `?filter[ownerId]=${otherId}&filter[type]=postgres`,
       admin
     );
     expect(databases.body.data).toEqual([]);
 
     // An owner sees nothing else: no list without ownerId=me, nor another's.
-    for (const query of ["", "?type=upload", `?ownerId=${ownerId}`]) {
+    for (const query of [
+      "",
+      "?filter[type]=upload",
+      `?filter[ownerId]=${ownerId}`,
+    ]) {
       const refused = await call("GET", query, other);
       expect(refused.status, query).toBe(403);
     }

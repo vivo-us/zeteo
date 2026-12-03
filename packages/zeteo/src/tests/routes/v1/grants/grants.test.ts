@@ -376,19 +376,21 @@ describe("/v1/grants", () => {
       body.data.map((g) => g.id);
 
     it("filters by principal", async () => {
-      const res = await list(`principalType=user&principalId=${principalId}`);
+      const res = await list(
+        `filter[principalType]=user&filter[principalId]=${principalId}`
+      );
       expect(res.status).toBe(200);
       expect(idsOf(res.body)).toEqual(ids);
       expect(res.body.nextCursor).toBeNull();
       const asGroup = await list(
-        `principalType=group&principalId=${principalId}`
+        `filter[principalType]=group&filter[principalId]=${principalId}`
       );
       expect(asGroup.body.data).toEqual([]);
     });
 
     it("filters by source and by table", async () => {
       const bySource = await list(
-        `principalId=${principalId}&sourceId=${sourceId}`
+        `filter[principalId]=${principalId}&filter[sourceId]=${sourceId}`
       );
       expect(idsOf(bySource.body)).toEqual(ids.slice(0, 2));
       expect(
@@ -397,17 +399,17 @@ describe("/v1/grants", () => {
         )
       ).toBe(true);
       const byTable = await list(
-        `principalId=${principalId}&tableId=${orders.id}`
+        `filter[principalId]=${principalId}&filter[tableId]=${orders.id}`
       );
       expect(idsOf(byTable.body)).toEqual([ids[1]]);
     });
 
     it("pages in creation order with a cursor", async () => {
-      const first = await list(`principalId=${principalId}&limit=2`);
+      const first = await list(`filter[principalId]=${principalId}&limit=2`);
       expect(idsOf(first.body)).toEqual(ids.slice(0, 2));
       expect(first.body.nextCursor).toEqual(expect.any(String));
       const second = await list(
-        `principalId=${principalId}&limit=2&cursor=${first.body.nextCursor}`
+        `filter[principalId]=${principalId}&limit=2&cursor=${first.body.nextCursor}`
       );
       expect(idsOf(second.body)).toEqual([ids[2]]);
       expect(second.body.nextCursor).toBeNull();
@@ -416,7 +418,7 @@ describe("/v1/grants", () => {
     it("marks an orphaned principal's grants", async () => {
       await markOrphaned(principalId);
       try {
-        const res = await list(`principalId=${principalId}`);
+        const res = await list(`filter[principalId]=${principalId}`);
         expect(
           res.body.data.map(
             (g: { principalStatus: string }) => g.principalStatus
@@ -429,19 +431,89 @@ describe("/v1/grants", () => {
 
     it("answers 400 for a bad filter, limit or cursor, 403 without permission", async () => {
       for (const query of [
-        "principalType=robot",
-        "principalId=nope",
-        "tableId=nope",
-        "sourceId=nope",
+        "filter[principalType]=robot",
+        "filter[principalId]=nope",
+        "filter[tableId]=nope",
+        "filter[sourceId]=nope",
+        "filter[principalType]=user&filter[principalType_op]=contains",
+        "filter[createdBy]=x",
+        "sort=principalType",
+        "sortDir=up",
         "limit=0",
-        "limit=101",
-        "cursor=!!",
-        "cursor=W10",
+        "limit=201",
+        "includeTotal=maybe",
         "extra=1",
+        "principalType=user",
       ]) {
         expect((await list(query)).status, query).toBe(400);
       }
+      for (const cursor of ["!!", "W10", "a.b", "e30.AAAA"]) {
+        const res = await list(`cursor=${cursor}`);
+        expect(res.status, cursor).toBe(400);
+        expect(res.body.error, cursor).toBe("invalid_cursor");
+      }
       expect((await call("GET", "", tokenOf())).status).toBe(403);
+    });
+
+    it("pages in both directions, and sorts and counts on request", async () => {
+      const forward = await list(
+        `filter[principalId]=${principalId}&limit=2&includeTotal=true`
+      );
+      expect(forward.body).toMatchObject({
+        hasMore: true,
+        limit: 2,
+        total: 3,
+        prevCursor: null,
+      });
+      const second = await list(
+        `filter[principalId]=${principalId}&limit=2&cursor=${forward.body.nextCursor}`
+      );
+      expect(idsOf(second.body)).toEqual([ids[2]]);
+      expect(second.body).toMatchObject({ hasMore: false, nextCursor: null });
+      expect(second.body).not.toHaveProperty("total");
+      const back = await list(
+        `filter[principalId]=${principalId}&limit=2&cursor=${second.body.prevCursor}`
+      );
+      expect(idsOf(back.body)).toEqual(ids.slice(0, 2));
+      expect(back.body.prevCursor).toBeNull();
+      const newestFirst = await list(
+        `filter[principalId]=${principalId}&sortDir=desc`
+      );
+      expect(idsOf(newestFirst.body)).toEqual([...ids].reverse());
+    });
+
+    it("refuses a cursor on another list, sort, direction or filters", async () => {
+      const first = await list(`filter[principalId]=${principalId}&limit=1`);
+      const cursor = first.body.nextCursor as string;
+      const refused = [
+        `filter[principalId]=${principalId}&limit=1&cursor=${cursor}&sortDir=desc`,
+        `filter[principalId]=${principalId}&limit=1&cursor=${cursor}&sort=updatedAt`,
+        `filter[principalType]=user&filter[principalId]=${principalId}&limit=1&cursor=${cursor}`,
+        `limit=1&cursor=${cursor}`,
+      ];
+      for (const query of refused) {
+        const res = await list(query);
+        expect(res.status, query).toBe(400);
+        expect(res.body.error, query).toBe("invalid_cursor");
+      }
+      // The same cursor on another list.
+      const other = await fetchJson(
+        "GET",
+        `${app.url}/v1/principal-limits?cursor=${cursor}`,
+        grantsReadToken()
+      );
+      expect(other.status).toBe(400);
+      expect(other.body.error).toBe("invalid_cursor");
+      // A cursor with its signature changed.
+      const [payload, tag] = cursor.split(".");
+      const forged = `${payload}.${tag!.slice(0, -2)}AA`;
+      expect(
+        (
+          await list(
+            `filter[principalId]=${principalId}&limit=1&cursor=${forged}`
+          )
+        ).body.error
+      ).toBe("invalid_cursor");
     });
   });
 });

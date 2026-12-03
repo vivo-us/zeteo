@@ -176,9 +176,15 @@ describe("/v1/saved-panels", () => {
       owner.token
     );
     expect(ids(second)).toEqual([a]);
-    expect(ids(await savedPanelsCall("GET", "?q=ALPHA", owner.token))).toEqual([
-      a,
-    ]);
+    expect(
+      ids(
+        await savedPanelsCall(
+          "GET",
+          "?filter[name]=ALPHA&filter[name_op]=contains",
+          owner.token
+        )
+      )
+    ).toEqual([a]);
   });
 
   it("answers scope=all with 403 without zeteo.dashboards.read, and lists everything with it", async () => {

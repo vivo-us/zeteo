@@ -10,20 +10,20 @@ of **its own table only**; it does not follow relations ("customers reachable fr
 
 ## What a grant says about rows
 
-Every grant has `row_access`:
+Every grant has `rowAccess`:
 
-| `row_access` | Meaning |
+| `rowAccess` | Meaning |
 |---|---|
 | `unlimited_default` (the default on create) | Adds its columns. Never widens rows when another grant limits them. |
 | `all` | Explicitly all rows: overrides every limit from the caller's other grants. |
-| `rule` | Only rows matching the grant's `row_rule`; `row_rule_description` is optional. |
+| `rule` | Only rows matching the grant's `rowRule`; `rowRuleDescription` is optional. |
 
-`row_rule` goes with `rule` and with nothing else (`400 invalid_request` otherwise). On a create,
-`row_access` may be left out. **A `PUT` must send `row_access`** (no default), so a body of columns
+`rowRule` goes with `rule` and with nothing else (`400 invalid_request` otherwise). On a create,
+`rowAccess` may be left out. **A `PUT` must send `rowAccess`** (no default), so a body of columns
 only is a `400` and cannot silently drop a rule. An upload source owner's own grant is always
 `unlimited_default`; setting rows on it is `409 owner_grant_locked`. The grant's view adds
-`row_access`, `row_rule` (by column and identity key names, null unless `rule`),
-`row_rule_description` and `row_rule_problems` (see "Failing closed").
+`rowAccess`, `rowRule` (by column and identity key names, null unless `rule`),
+`rowRuleDescription` and `rowRuleProblems` (see "Failing closed").
 
 ## What a caller gets: the formula
 
@@ -118,7 +118,7 @@ that does not, and a grant body whose number comes without its text is refused, 
 `between` on a number column with more than 38 digits (before the point, leading zeros aside, and
 after it) is refused: SQL Server holds no decimal that long and would compare it through a float. A
 rule that is not valid is
-`400 invalid_row_rule`, with `path` into the request body starting `row_rule`.
+`400 invalid_row_rule`, with `path` into the request body starting `rowRule`.
 
 **Upload source owners** may write rules on their own tables' grants, but **without identity
 values**: a rule an owner writes (as the owner, without `zeteo.grants.write`) that names
@@ -149,14 +149,14 @@ user's that way.
 | `GET /v1/identity-keys` | `zeteo.grants.read`, or `zeteo.uploads.write` | every key; the second gets only `name`, `label`, `description` |
 | `POST /v1/identity-keys` | `zeteo.grants.write` | `201`, the key (`{ name, label, description? }`; `name` is a lowercase slug and never changes) |
 | `PATCH /v1/identity-keys/:keyId` | `zeteo.grants.write` | the key, with a new `label` or `description` |
-| `DELETE /v1/identity-keys/:keyId` | `zeteo.grants.write` | `204`; `409 identity_key_in_use` (with `grant_ids`) while a rule names it |
-| `GET /v1/identity-keys/:keyId/values` (`user_id`, `limit`, `cursor`) | `zeteo.grants.read` | `{ data, next_cursor }` |
-| `POST /v1/identity-keys/:keyId/values` | `zeteo.grants.write` | `201`, `{ data, warnings }`; body `{ values: [{ user_id, value }] }`, 1 to 1,000 pairs, all or none; `warnings` lists `{ code: "near_duplicate", value, user_id }` for each new value equal to another user's after trimming and ignoring case, or as a number (`user_id` is the other user) |
+| `DELETE /v1/identity-keys/:keyId` | `zeteo.grants.write` | `204`; `409 identity_key_in_use` (with `grantIds`) while a rule names it |
+| `GET /v1/identity-keys/:keyId/values` ([paging, sorting and filters](lists.md): `filter[userId]`) | `zeteo.grants.read` | a page of values |
+| `POST /v1/identity-keys/:keyId/values` | `zeteo.grants.write` | `201`, `{ data, warnings }`; body `{ values: [{ userId, value }] }`, 1 to 1,000 pairs, all or none; `warnings` lists `{ code: "near_duplicate", value, userId }` for each new value equal to another user's after trimming and ignoring case, or as a number (`userId` is the other user) |
 | `DELETE /v1/identity-keys/:keyId/values/:valueId` | `zeteo.grants.write` | `204` |
-| `GET /v1/identity-keys/:keyId/missing` | `zeteo.grants.read` | `{ users: [{ user_id, via_grant_ids }] }`: users a rule using the key reaches who hold no value |
+| `GET /v1/identity-keys/:keyId/missing` | `zeteo.grants.read` | `{ users: [{ userId, viaGrantIds }] }`: users a rule using the key reaches who hold no value |
 
 A key has an `id`, `name`, `label` (what callers read: "your NetSuite employee ID"), `description`,
-`value_count` and timestamps. Identity values are access configuration, so no new permission exists.
+`valueCount` and timestamps. Identity values are access configuration, so no new permission exists.
 Upload source owners (`zeteo.uploads.write`) may read key names and labels, never any value, and
 may not use identity values in the rules they write. Every change is audited (`zeteo.identity_key.created`,
 `.updated`, `.removed`; `zeteo.identity_value.added`, `.removed`) in the same transaction.
@@ -178,7 +178,7 @@ true } } }` sees their own orders and those of every rep under their managers.
 - The 50,000-value cap counts the values of everyone below.
 - A service account has no place in the reporting lines: `below` gives it only its own values,
   and Tereo is not asked.
-- The caller's own sentence (`rows_limited_reason`) names no one below them.
+- The caller's own sentence (`rowsLimitedReason`) names no one below them.
 
 ## Failing closed
 
@@ -187,7 +187,7 @@ Any input that cannot be resolved yields fewer rows or a refused query, never mo
 | Situation | Outcome |
 |---|---|
 | The caller has no value under a key a rule names | **That grant's whole rule matches no rows**, whatever operator or `not` surrounds the identity condition. Other grants still apply. |
-| A rule's column has gone missing from the catalogue | Queries reading the table are refused with `409 row_rule_unavailable` ("ask an admin"); the grant shows `column_missing:<name>` in `row_rule_problems`. |
+| A rule's column has gone missing from the catalogue | Queries reading the table are refused with `409 row_rule_unavailable` ("ask an admin"); the grant shows `column_missing:<name>` in `rowRuleProblems`. |
 | A rule resolves to more than 50,000 values | Refused with `409 row_rule_unavailable`; never truncated. |
 | SQL Server: a column the rule compares, or a condition of the caller's applied beside it, has gone from the table or has another type than the catalogue last read (altered since the last refresh) | Refused with `409 row_rule_unavailable` ("ask an admin"), the same body as a rule column gone missing, until the source is refreshed. A check of `sys.columns` before the rule's read decides it, so the outcome depends on no row. |
 | SQL Server: the table is a view (whose persisted column types may be stale), or has a computed column | The rule alone is copied, every value compared exactly; the caller's conditions are applied to the copy's rows. Decided from live metadata, so the outcome depends on no row. |
@@ -333,14 +333,14 @@ not flow into it ([uploads.md](uploads.md)). Effective access warns when they di
 
 ## What callers see
 
-- `rows_limited: true` on a result when any table it read had a rule: `POST /v1/query`, a saved
+- `rowsLimited: true` on a result when any table it read had a rule: `POST /v1/query`, a saved
   query's run, a saved panel's preview, a dashboard panel line, and MCP `query`, `run_saved_query`,
   `preview_panel` and `card_panel_rows`. An export carries the header `X-Zeteo-Rows-Limited: true`.
-- A table in `GET /v1/catalog`, and MCP `list_tables` and `describe_table`, has `rows_limited` and,
-  when true, `rows_limited_reason`: a plain sentence from the caller's own rule ("Your own orders
+- A table in `GET /v1/catalog`, and MCP `list_tables` and `describe_table`, has `rowsLimited` and,
+  when true, `rowsLimitedReason`: a plain sentence from the caller's own rule ("Your own orders
   (sales rep) from the last 90 days"). It names identity keys by label, never values, and a column
   only if the caller is granted it (a condition on another column reads "some rows only"). A grant's
-  `row_rule_description` replaces the generated sentence. "No rows" means no rule of theirs keeps any;
+  `rowRuleDescription` replaces the generated sentence. "No rows" means no rule of theirs keeps any;
   "no rows right now; ask an admin" means their rule cannot be applied (`row_rule_unavailable`), and
   "no rows right now; try again shortly" that it uses `below` and Tereo cannot give the reporting
   lines now (the `503`). A rule with `below` reads "… is your <key label> or that of anyone who
@@ -354,19 +354,19 @@ not flow into it ([uploads.md](uploads.md)). Effective access warns when they di
 
 ## Effective access
 
-`GET /v1/grants/effective?user_id=&table_id=[&organization_id=]` (`zeteo.grants.read`) answers for
+`GET /v1/grants/effective?userId=&tableId=[&organizationId=]` (`zeteo.grants.read`) answers for
 an admin what one user gets of one table: `columns` (`"all"` or names), `rows` (`all`, `limited` or
-`none`), `rule_summary` (the combined rule in words, naming every column), the `grants` it comes
+`none`), `ruleSummary` (the combined rule in words, naming every column), the `grants` it comes
 from, and `warnings`: `all_rows_overrides` (an `all` grant overriding another's rule, with its
-`grant_id`), `missing_identity_value` (the `key` the user holds no value for),
+`grantId`), `missing_identity_value` (the `key` the user holds no value for),
 `row_rule_unavailable` (with a `reason`: `column_missing`, `too_many_values`, or
 `hierarchy_unavailable` when Tereo cannot give the user's reporting lines) and `merged_members_limited` (a merged table the user
 reads rows of, whose members' rows are limited differently: by a rule while the merged table shows
 every row, or by a rule other than the merged table's, compared by column name; the
-`member_table_ids` are those members) and `org_scoped_rule_inactive` (a rule on one of the
-user's groups of another organization than `organization_id`, or of any organization when none is
-given: under that sign-in it limits nothing; with `group_id`, `group_name`, `organization_id` and
-`organization_name`). Groups scoped to an organization count only when `organization_id` is theirs,
+`memberTableIds` are those members) and `org_scoped_rule_inactive` (a rule on one of the
+user's groups of another organization than `organizationId`, or of any organization when none is
+given: under that sign-in it limits nothing; with `groupId`, `groupName`, `organizationId` and
+`organizationName`). Groups scoped to an organization count only when `organizationId` is theirs,
 as for a token ([Organization-scoped groups](#organization-scoped-groups)); `organizations` lists the
 organizations of the user's groups, which the admin UI's Effective access dialog offers to ask
 again with. It is never cached.
@@ -374,9 +374,9 @@ again with. It is never cached.
 ## Audit and transfer
 
 A grant's rule is part of the existing `zeteo.grant.created` and `zeteo.grant.updated` entries
-(`row_access`, `row_rule` in its stored form, by column and key ids, and `row_rule_description` in the metadata). Transferring an upload source
+(`rowAccess`, `rowRule` in its stored form, by column and key ids, and `rowRuleDescription` in the metadata). Transferring an upload source
 gives the new owner an `unlimited_default` owner grant; a previous grant of theirs that carried
-rows is reset and its id listed in the transfer entry's `row_access_reset`.
+rows is reset and its id listed in the transfer entry's `rowAccessReset`.
 
 ## Not yet
 

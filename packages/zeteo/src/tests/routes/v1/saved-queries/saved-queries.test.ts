@@ -211,7 +211,11 @@ describe("/v1/saved-queries", () => {
       const user = await owner();
       await savedQueryOf(user.token, source, { name: "Alpha report" });
       await savedQueryOf(user.token, source, { name: "Beta report" });
-      const res = await savedQueriesCall("GET", "?q=alpha", user.token);
+      const res = await savedQueriesCall(
+        "GET",
+        "?filter[name]=alpha&filter[name_op]=contains",
+        user.token
+      );
       expect(res.body.data.map((s: { name: string }) => s.name)).toEqual([
         "Alpha report",
       ]);
@@ -272,7 +276,7 @@ describe("/v1/saved-queries", () => {
       const admin = tokenFor({ permissions: [DATA_READ, SAVED_QUERIES_READ] });
       const res = await savedQueriesCall(
         "GET",
-        `?scope=all&ownerId=${user.id}`,
+        `?scope=all&filter[ownerId]=${user.id}`,
         admin
       );
       expect(res.status).toBe(200);
@@ -291,7 +295,7 @@ describe("/v1/saved-queries", () => {
       });
       const res = await savedQueriesCall(
         "GET",
-        `?scope=all&sourceId=${source.id}&ownerId=${user.id}`,
+        `?scope=all&filter[sourceId]=${source.id}&filter[ownerId]=${user.id}`,
         reader
       );
       expect(res.status).toBe(200);
@@ -307,7 +311,7 @@ describe("/v1/saved-queries", () => {
       });
       const refused = await savedQueriesCall(
         "GET",
-        `?scope=all&sourceId=${source.id}`,
+        `?scope=all&filter[sourceId]=${source.id}`,
         noSources
       );
       expect(refused.status).toBe(403);
@@ -317,13 +321,13 @@ describe("/v1/saved-queries", () => {
       const user = await owner();
       const res = await savedQueriesCall(
         "GET",
-        `?sourceId=${source.id}`,
+        `?filter[sourceId]=${source.id}`,
         user.token
       );
       expect(res.status).toBe(400);
       const res2 = await savedQueriesCall(
         "GET",
-        `?scope=shared&ownerId=${user.id}`,
+        `?scope=shared&filter[ownerId]=${user.id}`,
         user.token
       );
       expect(res2.status).toBe(400);
@@ -341,7 +345,7 @@ describe("/v1/saved-queries", () => {
       const admin = tokenFor({ permissions: [DATA_READ, SAVED_QUERIES_READ] });
       const all = await savedQueriesCall(
         "GET",
-        `?scope=all&ownerId=${user.id}`,
+        `?scope=all&filter[ownerId]=${user.id}`,
         admin
       );
       expect(all.body.data[0]).toMatchObject({ id, shareCount: 2 });
@@ -371,7 +375,7 @@ describe("/v1/saved-queries", () => {
       const admin = tokenFor({ permissions: [DATA_READ, SAVED_QUERIES_READ] });
       const byUser = await savedQueriesCall(
         "GET",
-        `?scope=all&sharedWithType=user&sharedWithId=${recipient.id}`,
+        `?scope=all&filter[sharedWithUserId]=${recipient.id}`,
         admin
       );
       expect(byUser.status).toBe(200);
@@ -380,7 +384,7 @@ describe("/v1/saved-queries", () => {
       ]);
       const byGroup = await savedQueriesCall(
         "GET",
-        `?scope=all&sharedWithType=group&sharedWithId=${group}`,
+        `?scope=all&filter[sharedWithGroupId]=${group}`,
         admin
       );
       expect(byGroup.body.data.map((s: { id: string }) => s.id)).toEqual([
@@ -388,7 +392,7 @@ describe("/v1/saved-queries", () => {
       ]);
       const half = await savedQueriesCall(
         "GET",
-        `?scope=all&sharedWithId=${group}`,
+        `?scope=all&filter[sharedWithGroupId]=nope`,
         admin
       );
       expect(half.status).toBe(400);

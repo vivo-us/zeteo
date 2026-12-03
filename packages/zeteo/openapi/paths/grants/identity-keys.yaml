@@ -3,13 +3,47 @@
     tags: [Grants]
     summary: List identity keys
     description: |
-      Every identity key, by name, in one page (`next_cursor` is always null). A caller with
-      `zeteo.grants.read` gets each key in full (`IdentityKey`, with its `value_count`); an upload
+      Identity keys, by name unless `sort` says otherwise. A caller with
+      `zeteo.grants.read` gets each key in full (`IdentityKey`, with its `valueCount`); an upload
       source owner holding `zeteo.uploads.write` alone gets only `name`, `label` and `description`,
       enough to name a key in a rule on their own source's grants, never any value.
 
       **Required permissions:** `zeteo.grants.read` or `zeteo.uploads.write` (`403 forbidden` without).
     operationId: listIdentityKeys
+    parameters:
+      - $ref: '../../components/parameters.yaml#/LimitParam'
+      - $ref: '../../components/parameters.yaml#/CursorParam'
+      - name: sort
+        in: query
+        required: false
+        description: The field to order by, then by `id`. Default `name`
+        schema: { type: string, enum: [name, createdAt], default: name }
+      - name: sortDir
+        in: query
+        required: false
+        description: Default `asc` for this list
+        schema: { type: string, enum: [asc, desc], default: asc }
+      - $ref: '../../components/parameters.yaml#/IncludeTotalParam'
+      - name: filter[name]
+        in: query
+        required: false
+        description: The key's name. Repeat the filter to add clauses (all must hold)
+        schema: { type: string, maxLength: 500 }
+      - name: filter[name_op]
+        in: query
+        required: false
+        description: How `filter[name]` compares
+        schema: { type: string, enum: [equals, contains, startsWith], default: equals }
+      - name: filter[label]
+        in: query
+        required: false
+        description: The key's label. Repeat the filter to add clauses (all must hold)
+        schema: { type: string, maxLength: 500 }
+      - name: filter[label_op]
+        in: query
+        required: false
+        description: How `filter[label]` compares
+        schema: { type: string, enum: [contains, startsWith], default: contains }
     responses:
       '200':
         description: The keys

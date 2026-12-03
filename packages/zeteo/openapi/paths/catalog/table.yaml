@@ -7,7 +7,7 @@
       declared ones and ones a refresh marked missing. A merged table of an upload source also
       carries `merged`: its members, its columns and the columns it does not carry. An upload
       source's table carries its `origin` and, for its owner and `zeteo.sources.read`, the
-      `sync_error` of a Google Sheets table that failed to sync.
+      `syncError` of a Google Sheets table that failed to sync.
 
       **Upload-source owners:** the owner of an upload source is admitted here for its own tables
       and relations without `zeteo.sources.write`.
@@ -75,7 +75,7 @@
     description: |
       Replaces the table's data from a staged table. Columns are matched by normalized name:
       matched columns keep their id, grants and (unless the request sets one) type; new ones are
-      added; absent ones get `missing_since` (one back again loses it). The swap is one
+      added; absent ones get `missingSince` (one back again loses it). The swap is one
       transaction, so a reader sees the old data or the new, never an empty or partial table. A
       `zeteo.source.table_reuploaded` audit entry is written.
 
@@ -148,13 +148,13 @@
       was deleted): it is then marked removed, so a sync never brings it back, its tab can be added
       again as a new table, and the source's claim on the spreadsheet is released once no table
       uses it. A merged table is removed too (its view is dropped). A table that a live merged
-      table of the source reads is `409 table_in_merged_table` (`merged_table` names it): edit or
+      table of the source reads is `409 table_in_merged_table` (`mergedTable` names it): edit or
       remove the merged table first.
 
       The table's measures are deleted with it, as are the metrics that use any of them; each is
       recorded as a `zeteo.measure.deleted` or `zeteo.metric.deleted` entry whose metadata names
-      the table (`removed_with_table`), and the `table_removed` entry lists them
-      (`measures_removed`, `metrics_removed`). A measure of another table that uses one of them (a
+      the table (`removedWithTable`), and the `table_removed` entry lists them
+      (`measuresRemoved`, `metricsRemoved`). A measure of another table that uses one of them (a
       fixed measure is usable from any table), directly or through others, would be left broken:
       the removal is then refused with `409 measure_in_use`, `dependents` naming those measures
       and the metrics using them, and nothing changes. Delete or change them first.
@@ -182,7 +182,7 @@
             schema:
               $ref: '../../components/responses.yaml#/Error'
       '409':
-        description: Conflict - `not_an_upload_source`, `source_archived`, `table_in_merged_table` (a live merged table reads it; `merged_table` names it), or `measure_in_use` (a measure of another table uses one of this table's; `dependents` names them)
+        description: Conflict - `not_an_upload_source`, `source_archived`, `table_in_merged_table` (a live merged table reads it; `mergedTable` names it), or `measure_in_use` (a measure of another table uses one of this table's; `dependents` names them)
         content:
           application/json:
             schema:

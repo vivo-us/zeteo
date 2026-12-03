@@ -13,7 +13,7 @@
       - name: uploadId
         in: path
         required: true
-        description: The staging's id (`staging_id`). A value that is not a UUID is `400 invalid_request`.
+        description: The staging's id (`stagingId`). A value that is not a UUID is `400 invalid_request`.
         schema: { type: string, format: uuid }
     responses:
       '204': { $ref: '../../components/responses.yaml#/NoContentResponse' }

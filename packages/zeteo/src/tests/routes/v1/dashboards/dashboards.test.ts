@@ -150,7 +150,11 @@ describe("/v1/dashboards", () => {
       owner.token
     );
     expect(second.body.data.map((d: { id: string }) => d.id)).toEqual([a]);
-    const found = await dashboardsCall("GET", "?q=ALPHA", owner.token);
+    const found = await dashboardsCall(
+      "GET",
+      "?filter[name]=ALPHA&filter[name_op]=contains",
+      owner.token
+    );
     expect(found.body.data.map((d: { id: string }) => d.id)).toEqual([a]);
   });
 
@@ -211,7 +215,7 @@ describe("/v1/dashboards", () => {
     ]);
     const listed = await dashboardsCall(
       "GET",
-      `?q=${encodeURIComponent(name)}`,
+      `?filter[name]=${encodeURIComponent(name)}&filter[name_op]=contains`,
       owner.token
     );
     expect(listed.body.data).toEqual([]);

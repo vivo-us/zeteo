@@ -4,7 +4,7 @@
     summary: List a source's relations
     description: |
       Lists discovered and declared relations in creation order, including ones a refresh marked
-      missing (`missing_since`).
+      missing (`missingSince`).
 
       **Upload-source owners:** the owner of an upload source is admitted here for its own tables
       and relations without `zeteo.sources.write`.
@@ -15,6 +15,57 @@
       - $ref: '../../components/parameters.yaml#/SourceIdParam'
       - $ref: '../../components/parameters.yaml#/LimitParam'
       - $ref: '../../components/parameters.yaml#/CursorParam'
+      - name: sort
+        in: query
+        required: false
+        description: The field to order by, then by `id`. Default `createdAt`
+        schema: { type: string, enum: [createdAt, name], default: createdAt }
+      - name: sortDir
+        in: query
+        required: false
+        description: Default `asc` for this list
+        schema: { type: string, enum: [asc, desc], default: asc }
+      - $ref: '../../components/parameters.yaml#/IncludeTotalParam'
+      - name: filter[name]
+        in: query
+        required: false
+        description: The relation's name. Repeat the filter to add clauses (all must hold)
+        schema: { type: string, maxLength: 500 }
+      - name: filter[name_op]
+        in: query
+        required: false
+        description: How `filter[name]` compares
+        schema: { type: string, enum: [equals, contains, startsWith], default: equals }
+      - name: filter[fromTableId]
+        in: query
+        required: false
+        description: The table the relation starts at. Repeat the filter to add clauses (all must hold); with `in`, comma separated values
+        schema: { type: string, format: uuid }
+      - name: filter[fromTableId_op]
+        in: query
+        required: false
+        description: How `filter[fromTableId]` compares
+        schema: { type: string, enum: [equals, in], default: equals }
+      - name: filter[toTableId]
+        in: query
+        required: false
+        description: The table the relation reaches. Repeat the filter to add clauses (all must hold); with `in`, comma separated values
+        schema: { type: string, format: uuid }
+      - name: filter[toTableId_op]
+        in: query
+        required: false
+        description: How `filter[toTableId]` compares
+        schema: { type: string, enum: [equals, in], default: equals }
+      - name: filter[origin]
+        in: query
+        required: false
+        description: How the relation came to be. Repeat the filter to add clauses (all must hold); with `in`, comma separated values
+        schema: { type: string, enum: [discovered, declared] }
+      - name: filter[origin_op]
+        in: query
+        required: false
+        description: How `filter[origin]` compares
+        schema: { type: string, enum: [equals, in], default: equals }
     responses:
       '200':
         description: A page of relations

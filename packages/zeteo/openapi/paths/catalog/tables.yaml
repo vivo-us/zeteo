@@ -3,20 +3,61 @@
     tags: [Catalogue]
     summary: List a source's tables
     description: |
-      Lists tables and views in `schema_name`, `name` order. Tables a refresh no longer finds
-      (`missing_since` set) are left out unless `include_missing=true`.
+      Lists tables and views in `schemaName`, `name` order. Tables a refresh no longer finds
+      (`missingSince` set) are left out unless `includeMissing=true`.
 
       **Required permissions:** `zeteo.sources.read`, which `zeteo.sources.write` includes (`403 forbidden` without). On an upload source its owner (holding `zeteo.uploads.write` and `zeteo.data.read`) may too; anyone else gets the same 403.
     operationId: listTables
     parameters:
       - $ref: '../../components/parameters.yaml#/SourceIdParam'
-      - name: include_missing
+      - name: includeMissing
         in: query
         required: false
         description: Also list tables a refresh no longer finds
         schema: { type: boolean, default: false }
       - $ref: '../../components/parameters.yaml#/LimitParam'
       - $ref: '../../components/parameters.yaml#/CursorParam'
+      - name: sort
+        in: query
+        required: false
+        description: The field to order by, then by `id`. Default `name`
+        schema: { type: string, enum: [name, schemaName, lastSeenAt], default: name }
+      - name: sortDir
+        in: query
+        required: false
+        description: Default `asc` for this list
+        schema: { type: string, enum: [asc, desc], default: asc }
+      - $ref: '../../components/parameters.yaml#/IncludeTotalParam'
+      - name: filter[name]
+        in: query
+        required: false
+        description: The table's name. Repeat the filter to add clauses (all must hold)
+        schema: { type: string, maxLength: 500 }
+      - name: filter[name_op]
+        in: query
+        required: false
+        description: How `filter[name]` compares
+        schema: { type: string, enum: [equals, contains, startsWith, endsWith], default: equals }
+      - name: filter[schemaName]
+        in: query
+        required: false
+        description: The table's schema. Repeat the filter to add clauses (all must hold); with `in`, comma separated values
+        schema: { type: string, maxLength: 500 }
+      - name: filter[schemaName_op]
+        in: query
+        required: false
+        description: How `filter[schemaName]` compares
+        schema: { type: string, enum: [equals, in, contains, startsWith], default: equals }
+      - name: filter[kind]
+        in: query
+        required: false
+        description: Table or view. Repeat the filter to add clauses (all must hold); with `in`, comma separated values
+        schema: { type: string, enum: [table, view] }
+      - name: filter[kind_op]
+        in: query
+        required: false
+        description: How `filter[kind]` compares
+        schema: { type: string, enum: [equals, in], default: equals }
     responses:
       '200':
         description: A page of tables
@@ -37,7 +78,7 @@
       Loads the chosen tables of the caller's staging into the upload source, each with an owner
       grant to the source's owner (also when an admin adds it). A table name the source already
       has is `409 name_taken`; the new data counts against the owner's quota (`409
-      quota_exceeded`). The staging is used up on success. A `zeteo.source.tables_added` audit
+      quota_exceeded`). The staging is used up on success. A `zeteo.source.tablesAdded` audit
       entry is written.
 
       **Required permissions:** `zeteo.sources.write`, or the source's owner (holding
@@ -49,7 +90,7 @@
       `UPLOADS_READER_URL` is unset.
 
       **Files and spreadsheets mix:** the staging may be a file's or a spreadsheet's (`POST
-      /v1/uploads/links` with this `source_id`); a spreadsheet's tabs become Sheets tables that
+      /v1/uploads/links` with this `sourceId`); a spreadsheet's tabs become Sheets tables that
       sync with the source. A spreadsheet another unarchived source reads is `409 sheet_in_use`
       (it says nothing of whose; the source's own claim is fine), and a tab the source already
       has as a table is `409 tab_already_added`.

@@ -265,31 +265,58 @@ describe("/v1/principal-limits", () => {
       body.data.map((l) => l.id);
 
     it("filters by principal id and type", async () => {
-      const byId = await list(`principalId=${principalId}`);
+      const byId = await list(`filter[principalId]=${principalId}`);
       expect(byId.status).toBe(200);
       expect(idsOf(byId.body)).toEqual(ids.slice(0, 2));
       expect(byId.body.nextCursor).toBeNull();
       const asGroup = await list(
-        `principalType=group&principalId=${principalId}`
+        `filter[principalType]=group&filter[principalId]=${principalId}`
       );
       expect(idsOf(asGroup.body)).toEqual([ids[1]]);
     });
 
     it("pages in creation order with a cursor", async () => {
-      const first = await list(`principalId=${principalId}&limit=1`);
+      const first = await list(`filter[principalId]=${principalId}&limit=1`);
       expect(idsOf(first.body)).toEqual([ids[0]]);
       expect(first.body.nextCursor).toEqual(expect.any(String));
       const second = await list(
-        `principalId=${principalId}&limit=1&cursor=${first.body.nextCursor}`
+        `filter[principalId]=${principalId}&limit=1&cursor=${first.body.nextCursor}`
       );
       expect(idsOf(second.body)).toEqual([ids[1]]);
       expect(second.body.nextCursor).toBeNull();
     });
 
+    it("answers hasMore, limit and prevCursor, and a total when asked", async () => {
+      const first = await list(
+        `filter[principalId]=${principalId}&limit=1&includeTotal=true`
+      );
+      expect(first.body).toMatchObject({
+        hasMore: true,
+        limit: 1,
+        prevCursor: null,
+        total: 2,
+      });
+      const second = await list(
+        `filter[principalId]=${principalId}&limit=1&cursor=${first.body.nextCursor}`
+      );
+      expect(second.body).toMatchObject({ hasMore: false, nextCursor: null });
+      expect(second.body.prevCursor).toEqual(expect.any(String));
+      const back = await list(
+        `filter[principalId]=${principalId}&limit=1&cursor=${second.body.prevCursor}`
+      );
+      expect(idsOf(back.body)).toEqual([ids[0]]);
+      const desc = await list(
+        `filter[principalId]=${principalId}&sortDir=desc`
+      );
+      expect(idsOf(desc.body)).toEqual([ids[1], ids[0]]);
+    });
+
     it("marks an orphaned principal's limits", async () => {
       await markOrphaned(principalId);
       try {
-        const res = await list(`principalType=user&principalId=${principalId}`);
+        const res = await list(
+          `filter[principalType]=user&filter[principalId]=${principalId}`
+        );
         expect(
           res.body.data.map(
             (l: { principalStatus: string }) => l.principalStatus
@@ -302,15 +329,21 @@ describe("/v1/principal-limits", () => {
 
     it("answers 400 for a bad filter, limit or cursor, 403 without permission", async () => {
       for (const query of [
-        "principalType=robot",
-        "principalId=nope",
+        "filter[principalType]=robot",
+        "filter[principalId]=nope",
+        "filter[principalId]=a&filter[principalId_op]=contains",
+        "sort=queryConcurrency",
         "limit=0",
-        "limit=101",
-        "cursor=!!",
-        "cursor=W10",
+        "limit=201",
         "extra=1",
+        "principalType=user",
       ]) {
         expect((await list(query)).status, query).toBe(400);
+      }
+      for (const cursor of ["!!", "W10", "e30.AAAA"]) {
+        const res = await list(`cursor=${cursor}`);
+        expect(res.status, cursor).toBe(400);
+        expect(res.body.error, cursor).toBe("invalid_cursor");
       }
       expect((await call("GET", "", noPermissions())).status).toBe(403);
     });

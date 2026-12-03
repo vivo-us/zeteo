@@ -26,7 +26,14 @@ const runsToken = () => tokenFor({ permissions: [RUNS_READ] });
 const list = (query: Record<string, string> = {}, token = runsToken()) =>
   fetchJson(
     "GET",
-    `${BASE_URL}/v1/runs?${new URLSearchParams(query).toString()}`,
+    `${BASE_URL}/v1/runs?${new URLSearchParams(
+      Object.entries(query).map(([k, v]) => [
+        ["limit", "cursor", "sort", "sortDir", "includeTotal"].includes(k)
+          ? k
+          : `filter[${k}]`,
+        v,
+      ])
+    ).toString()}`,
     token
   );
 
@@ -182,11 +189,11 @@ describe("GET /v1/runs", () => {
       expect(res.body.data).toEqual([
         expect.objectContaining({
           id: run.id,
-          saved_query: { id: saved.id, name: saved.name },
+          savedQuery: { id: saved.id, name: saved.name },
         }),
       ]);
       const plain = await list({ userId: user.id });
-      expect(plain.body.data[0]).not.toHaveProperty("saved_query");
+      expect(plain.body.data[0]).not.toHaveProperty("savedQuery");
     } finally {
       await removeRunsOf([owner.id]);
       await prisma.savedQuery.delete({ where: { id: saved.id } });
@@ -197,14 +204,19 @@ describe("GET /v1/runs", () => {
     const bad: Record<string, string>[] = [
       { outcome: "maybe" },
       { userId: "not-a-uuid" },
-      { cursor: "!!" },
       { limit: "0" },
+      { limit: "201" },
+      { includeTotal: "true" },
+      { sort: "outcome" },
     ];
     for (const query of bad) {
       const res = await list(query);
-      expect(res.status).toBe(400);
+      expect(res.status, JSON.stringify(query)).toBe(400);
       expect(res.body.error).toBe("invalid_request");
     }
+    const cursor = await list({ cursor: "!!" });
+    expect(cursor.status).toBe(400);
+    expect(cursor.body.error).toBe("invalid_cursor");
   });
 
   it("needs zeteo.runs.read", async () => {
