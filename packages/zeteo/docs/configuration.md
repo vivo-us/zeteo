@@ -24,7 +24,7 @@ local and test runs set `DATABASE_URL` and `REDIS_URL` themselves.
 
 | Variable                        | Default  | Meaning                                                                                                 |
 | ------------------------------- | -------- | ------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                  | required | Zeteo's Postgres (schemas `zeteo` and `core`)                                                           |
+| `DATABASE_URL`                  | required | Zeteo's Postgres (one schema per data area, and `core`)                                                 |
 | `REDIS_URL`                     | required | Redis: concurrency leases, rate limits, caches and the per-source locks                                 |
 | `DB_POOL_MAX`                   | `10`     | 1 to 1000. Postgres connections per process                                                             |
 | `DB_POOL_MIN`                   | `0`      | 0 to 1000; not above `DB_POOL_MAX`                                                                      |

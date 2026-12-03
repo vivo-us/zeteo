@@ -9,7 +9,7 @@ argument-hint: "<feature-name> [area]"
 
 End-to-end guide for adding **$ARGUMENTS** to Zeteo.
 
-The service is one package, `packages/zeteo`, with one Postgres database (schemas `zeteo` and
+The service is one package, `packages/zeteo`, with one Postgres database (one schema per data area, and
 `core`) and Redis. Paths below are relative to `packages/zeteo` unless they start with `packages/`.
 There is no webhook or realtime layer here: background work is the two timers in
 `src/jobs/`, started by `index.ts`. Read `CLAUDE.md` (the layout table and key conventions) and the
@@ -34,11 +34,11 @@ Before you start: Zeteo stays generic. An external API integration belongs in
 
 ## Step 2: Database (`prisma/schema.prisma`, `src/utils/db/`)
 
-- [ ] The model with `@@schema("zeteo")`, snake_case `@@map` and `@map`; ids and actor columns as
+- [ ] The model with `@@schema("<area>")` (the Postgres schema of the `routes/v1/` area that owns it, `sources`, `grants`, ...; a new area adds one to the datasource's `schemas`), snake_case `@@map` and `@map`; ids and actor columns as
       the neighbouring models have them; `@@index` the columns lists filter on
 - [ ] `npx prisma migrate dev --create-only --name <name>`; append raw SQL only for what Prisma
       cannot express (partial indexes, CHECK constraints); then `npx prisma generate`
-- [ ] Raw SQL names the schema (`"zeteo"."sources"`); there is no `public` schema
+- [ ] Raw SQL names the schema (`"sources"."source_tables"`); there is no `public` schema
 - [ ] `src/utils/db/<table>.ts`, added to `src/utils/db/index.ts` (`db.sources.…`)
 - [ ] Catalogue rows are never deleted or re-ided (`missingSince`); grants point at their ids
 

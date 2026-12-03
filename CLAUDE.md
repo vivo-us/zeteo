@@ -9,7 +9,7 @@ Guidance for Claude Code when working in this repository.
 and columns to tereo users and groups; people query through a validated JSON query language over
 HTTP or through an AI connected over MCP.
 
-**One service**, `packages/zeteo` (port 4201), with one Postgres database (schemas `zeteo` and
+**One service**, `packages/zeteo` (port 4201), with one Postgres database (one schema per data area: `sources`, `grants`, `principal_limits`, `runs`, `saved_queries`, `dashboards`, `uploads`, `connections`, `calendar`, and
 `core`) and Redis. Sign-in through tereo, permissions and the audit outbox exist, and so do the
 sources admin API (`/v1/sources`: register, list, change, archive and test a Postgres or Azure SQL
 source, with encrypted settings, a network allowlist, a login check and per-source connection

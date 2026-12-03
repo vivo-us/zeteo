@@ -248,9 +248,9 @@ export const stampRun = async (
   const run = async (db: Db) => {
     // Raw, so `updatedAt` (when it was last edited) stays as it is, and a
     // saved query deleted meanwhile is skipped, not an error.
-    await db.$executeRaw`UPDATE "zeteo"."saved_queries" SET last_run_at = ${at} WHERE id = ${savedQueryId}::uuid`;
-    await db.$executeRaw`INSERT INTO "zeteo"."saved_query_user_runs" (saved_query_id, user_id, last_run_at)
-      SELECT id, ${userId}::uuid, ${at} FROM "zeteo"."saved_queries" WHERE id = ${savedQueryId}::uuid
+    await db.$executeRaw`UPDATE "saved_queries"."saved_queries" SET last_run_at = ${at} WHERE id = ${savedQueryId}::uuid`;
+    await db.$executeRaw`INSERT INTO "saved_queries"."saved_query_user_runs" (saved_query_id, user_id, last_run_at)
+      SELECT id, ${userId}::uuid, ${at} FROM "saved_queries"."saved_queries" WHERE id = ${savedQueryId}::uuid
       ON CONFLICT (saved_query_id, user_id) DO UPDATE SET last_run_at = EXCLUDED.last_run_at`;
   };
   if (tx) await run(tx);

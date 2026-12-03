@@ -7,8 +7,23 @@ import {
   UploadsNotConfiguredError,
 } from "../utils/errors.js";
 
-/** The schemas the reader role must never use: Zeteo's own and staging's. */
-const FORBIDDEN_SCHEMAS = ["zeteo", "core", "zeteo_upload_staging"] as const;
+/**
+ * The schemas the reader role must never use: Zeteo's own (one per data area,
+ * `prisma/schema.prisma`) and staging's.
+ */
+const FORBIDDEN_SCHEMAS = [
+  "sources",
+  "grants",
+  "principal_limits",
+  "runs",
+  "saved_queries",
+  "dashboards",
+  "uploads",
+  "connections",
+  "calendar",
+  "core",
+  "zeteo_upload_staging",
+] as const;
 
 /** How long the start-up check waits to connect as the reader. */
 const CONNECT_TIMEOUT_MS = 10_000;
@@ -32,11 +47,11 @@ export const readerRoleName = (): string => {
  * `USAGE` on `zu_*` schemas and `SELECT` on their tables, so this refuses a
  * reader that:
  * - is on another database than Zeteo's (upload source data lives beside the
- *   `zeteo` schema);
+ *   `sources` schema);
  * - signs in as another role than the one storage grants to;
  * - is a superuser, bypasses row security, or is a member of any role (it
  *   would hold that role's privileges);
- * - can use `zeteo`, `core` or the staging schema;
+ * - can use one of Zeteo's schemas or the staging schema;
  * - may create temporary tables or schemas in the database (`TEMP`, `CREATE`;
  *   PUBLIC holds `TEMP` by default, so the operator revokes it, see
  *   docker/postgres/uploads-reader.sql).

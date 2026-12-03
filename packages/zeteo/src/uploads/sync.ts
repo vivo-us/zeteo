@@ -289,7 +289,7 @@ const lockSyncedSource = async (
   tx: Prisma.TransactionClient,
   sourceId: string
 ) => {
-  await tx.$queryRaw`SELECT "id" FROM "zeteo"."sources" WHERE "id" = ${sourceId}::uuid FOR UPDATE`;
+  await tx.$queryRaw`SELECT "id" FROM "sources"."sources" WHERE "id" = ${sourceId}::uuid FOR UPDATE`;
   const row = await tx.source.findUniqueOrThrow({ where: { id: sourceId } });
   if (row.archivedAt) throw new SourceArchivedError();
   return row;

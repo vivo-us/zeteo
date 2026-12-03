@@ -82,7 +82,7 @@ const lockGrant = async (
   }
   const locked = await tx.$queryRaw<
     Array<{ id: string }>
-  >`SELECT "id" FROM "zeteo"."grants" WHERE "id" = ${id}::uuid FOR UPDATE`;
+  >`SELECT "id" FROM "grants"."grants" WHERE "id" = ${id}::uuid FOR UPDATE`;
   if (locked.length === 0) throw new NotFoundError("Grant not found");
 };
 

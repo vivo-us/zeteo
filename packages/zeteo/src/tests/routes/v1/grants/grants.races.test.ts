@@ -133,7 +133,7 @@ describe("DELETE /v1/grants/:id", () => {
     const isFlagged = new Promise<void>((resolve) => (flagged = resolve));
     const holder = prisma.$transaction(
       async (tx) => {
-        await tx.$queryRaw`SELECT "id" FROM "zeteo"."grants" WHERE "id" = ${id}::uuid FOR UPDATE`;
+        await tx.$queryRaw`SELECT "id" FROM "grants"."grants" WHERE "id" = ${id}::uuid FOR UPDATE`;
         await tx.grant.update({ where: { id }, data: { ownerGrant: true } });
         flagged();
         await released;

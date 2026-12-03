@@ -475,7 +475,7 @@ export const storedBytes = async (
 ): Promise<number> => {
   const [{ bytes }] = await db.$queryRaw<Array<{ bytes: bigint }>>`
     SELECT coalesce(sum(pg_total_relation_size(c.oid)), 0)::bigint AS bytes
-    FROM "zeteo"."sources" s
+    FROM "sources"."sources" s
     JOIN pg_namespace n ON n.nspname = 'zu_' || replace(s.id::text, '-', '')
     JOIN pg_class c ON c.relnamespace = n.oid AND c.relkind = 'r'
     WHERE s.owner_id = ${ownerId}::uuid

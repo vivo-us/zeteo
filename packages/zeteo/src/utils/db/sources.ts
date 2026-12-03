@@ -32,7 +32,7 @@ export const listPage = async (
  */
 export const hasSheetsTables = async (sourceId: string): Promise<boolean> => {
   const found = await prisma.$queryRaw<unknown[]>`
-    SELECT 1 FROM "zeteo"."source_tables"
+    SELECT 1 FROM "sources"."source_tables"
     WHERE "source_id" = ${sourceId}::uuid
       AND "origin"->>'kind' = 'google-sheets'
       AND ("origin"->>'removed') IS DISTINCT FROM 'true'
@@ -82,10 +82,10 @@ export const listDue = async (
   // The interval is per source, which Prisma's filters cannot compare with.
   // Timestamps are stored as UTC without a zone.
   const due = await prisma.$queryRaw<{ id: string }[]>`
-    SELECT "id" FROM "zeteo"."sources" s
+    SELECT "id" FROM "sources"."sources" s
     WHERE "type" = 'upload' AND "archived_at" IS NULL
       AND "sync_interval_minutes" IS NOT NULL
-      AND EXISTS (SELECT 1 FROM "zeteo"."source_tables" t
+      AND EXISTS (SELECT 1 FROM "sources"."source_tables" t
         WHERE t."source_id" = s."id"
           AND t."origin"->>'kind' = 'google-sheets'
           AND (t."origin"->>'removed') IS DISTINCT FROM 'true')

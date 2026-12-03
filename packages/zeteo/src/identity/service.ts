@@ -182,7 +182,7 @@ const lockKey = async (
   id: string
 ) => {
   const rows = await tx.$queryRaw<Array<{ id: string }>>`
-    SELECT "id" FROM "zeteo"."identity_keys" WHERE "id" = ${id}::uuid FOR UPDATE`;
+    SELECT "id" FROM "grants"."identity_keys" WHERE "id" = ${id}::uuid FOR UPDATE`;
   if (rows.length === 0) throw keyNotFound();
 };
 
@@ -192,7 +192,7 @@ export const removeKey = async (id: string, actorId: string): Promise<void> => {
     await lockKey(tx, id);
     const key = await tx.identityKey.findUniqueOrThrow({ where: { id } });
     const grants = await tx.$queryRaw<Array<{ id: string }>>`
-      SELECT "id" FROM "zeteo"."grants"
+      SELECT "id" FROM "grants"."grants"
       WHERE ${id}::uuid = ANY(COALESCE("identity_key_ids", '{}'::uuid[]))
       ORDER BY "id"`;
     if (grants.length > 0) {
@@ -277,7 +277,7 @@ const nearDuplicates = async (
       lower(btrim("value", E' \t\r\n')) AS "folded",
       CASE WHEN btrim("value", E' \t\r\n') ~ '^-?[0-9]+(\.[0-9]+)?$'
         THEN btrim("value", E' \t\r\n')::numeric::text END AS "number"
-    FROM "zeteo"."identity_values"
+    FROM "grants"."identity_values"
     WHERE "key_id" = ${keyId}::uuid
       AND (
         lower(btrim("value", E' \t\r\n')) = ANY(${texts}::text[])

@@ -18,7 +18,7 @@ const probeRows = async (id: string) =>
   Number(
     (
       await prisma.$queryRaw<Array<{ n: bigint }>>`
-        SELECT count(*) AS n FROM "zeteo"."transaction_probe" WHERE id = ${id}`
+        SELECT count(*) AS n FROM "core"."transaction_probe" WHERE id = ${id}`
     )[0].n
   );
 
@@ -27,13 +27,13 @@ describe("withAudit", () => {
 
   beforeAll(async () => {
     await initializeTereo();
-    await prisma.$executeRaw`CREATE TABLE IF NOT EXISTS "zeteo"."transaction_probe" (id text PRIMARY KEY)`;
+    await prisma.$executeRaw`CREATE TABLE IF NOT EXISTS "core"."transaction_probe" (id text PRIMARY KEY)`;
   });
   afterAll(async () => {
     for (const id of created) {
       await prisma.$executeRaw`DELETE FROM "core"."core_outbox" WHERE payload->>'entityId' = ${id}`;
     }
-    await prisma.$executeRaw`DROP TABLE IF EXISTS "zeteo"."transaction_probe"`;
+    await prisma.$executeRaw`DROP TABLE IF EXISTS "core"."transaction_probe"`;
     await stopTereo();
   });
 
@@ -43,7 +43,7 @@ describe("withAudit", () => {
     const actorId = randomUUID();
 
     const result = await withAudit(async (tx, audit) => {
-      await tx.$executeRaw`INSERT INTO "zeteo"."transaction_probe" (id) VALUES (${id})`;
+      await tx.$executeRaw`INSERT INTO "core"."transaction_probe" (id) VALUES (${id})`;
       audit({
         action: AUDIT_EVENTS.sourceCreated,
         resourceType: "Source",
@@ -95,7 +95,7 @@ describe("withAudit", () => {
 
     await expect(
       withAudit(async (tx, audit) => {
-        await tx.$executeRaw`INSERT INTO "zeteo"."transaction_probe" (id) VALUES (${id})`;
+        await tx.$executeRaw`INSERT INTO "core"."transaction_probe" (id) VALUES (${id})`;
         audit({
           action: AUDIT_EVENTS.sourceCreated,
           resourceType: "Source",
@@ -116,7 +116,7 @@ describe("withAudit", () => {
 
     await expect(
       withAudit(async (tx, audit) => {
-        await tx.$executeRaw`INSERT INTO "zeteo"."transaction_probe" (id) VALUES (${id})`;
+        await tx.$executeRaw`INSERT INTO "core"."transaction_probe" (id) VALUES (${id})`;
         audit({
           action: AUDIT_EVENTS.sourceCreated,
           resourceType: "Source",
@@ -135,7 +135,7 @@ describe("withAudit", () => {
       withAudit(
         async (tx) => {
           await tx.$executeRaw`SELECT pg_sleep(0.6)`;
-          await tx.$executeRaw`INSERT INTO "zeteo"."transaction_probe" (id) VALUES (${id})`;
+          await tx.$executeRaw`INSERT INTO "core"."transaction_probe" (id) VALUES (${id})`;
         },
         { timeoutMs: 200 }
       )

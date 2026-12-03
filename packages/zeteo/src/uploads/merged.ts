@@ -370,7 +370,7 @@ export const saveMergedTable = async (
 
         // Every name moves at once: first out of the way, then to its place.
         await tx.$executeRaw`
-        UPDATE "zeteo"."source_columns" SET "name" = '~' || "id"::text
+        UPDATE "sources"."source_columns" SET "name" = '~' || "id"::text
         WHERE "table_id" = ${table.id}::uuid`;
         const labelRow = oldDef ? ownById.get(oldDef.labelColumnId) : undefined;
         const labelData = {

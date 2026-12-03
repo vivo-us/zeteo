@@ -48,7 +48,7 @@ export const assertOwnsInTx = async (
   sourceId: string,
   permission: string
 ): Promise<void> => {
-  await tx.$queryRaw`SELECT "id" FROM "zeteo"."sources" WHERE "id" = ${sourceId}::uuid FOR SHARE`;
+  await tx.$queryRaw`SELECT "id" FROM "sources"."sources" WHERE "id" = ${sourceId}::uuid FOR SHARE`;
   const row = await tx.source.findUnique({
     where: { id: sourceId },
     select: { type: true, ownerId: true },

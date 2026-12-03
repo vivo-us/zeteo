@@ -24,7 +24,7 @@ export const claimSpreadsheet = async (
   spreadsheetId: string
 ): Promise<void> => {
   const inserted = await tx.$queryRaw<{ source_id: string }[]>`
-    INSERT INTO "zeteo"."upload_claims" ("vendor", "file_id", "source_id")
+    INSERT INTO "uploads"."upload_claims" ("vendor", "file_id", "source_id")
     VALUES (${SHEETS_VENDOR}, ${spreadsheetId}, ${sourceId}::uuid)
     ON CONFLICT ("vendor", "file_id") DO NOTHING
     RETURNING "source_id"::text AS "source_id"`;
@@ -48,11 +48,11 @@ export const releaseUnusedClaims = async (
   sourceId: string
 ): Promise<void> => {
   await tx.$executeRaw`
-    DELETE FROM "zeteo"."upload_claims" c
+    DELETE FROM "uploads"."upload_claims" c
     WHERE c."source_id" = ${sourceId}::uuid
       AND c."vendor" = ${SHEETS_VENDOR}
       AND NOT EXISTS (
-        SELECT 1 FROM "zeteo"."source_tables" t
+        SELECT 1 FROM "sources"."source_tables" t
         WHERE t."source_id" = c."source_id"
           AND t."origin"->>'kind' = 'google-sheets'
           AND t."origin"->>'spreadsheetId' = c."file_id"

@@ -9,8 +9,9 @@ paths:
 
 # Backend Patterns
 
-Zeteo is **one service** (`packages/zeteo`, port 4201) with **one Postgres database** (schemas
-`zeteo` for its tables and `core` for the tereo outbox, no `public` schema) and Redis. Areas
+Zeteo is **one service** (`packages/zeteo`, port 4201) with **one Postgres database** (one schema per data
+area, `sources`, `grants`, `principal_limits`, `runs`, `saved_queries`, `dashboards`, `uploads`,
+`connections`, `calendar`, and `core` for the tereo outbox; no `public` schema) and Redis. Areas
 (sources, grants, saved queries, dashboards, ...) share one Express app, one `db` object and one env
 schema; nothing calls another area over HTTP. Sign-in, permissions and audit are **tereo's**,
 reached through `@tereo-io/sdk` (MCP through `@tereo-io/mcp`). The `CLAUDE.md` Layout table lists
@@ -98,7 +99,7 @@ prevCursor }`. Cursors are signed (`CURSOR_KEYS`, `CURSOR_KEY_ID`) and a changed
 - Audited transactions use `withAudit` (`outbox` skill); nothing calls tereo, an HTTP API or Redis
   inside a transaction. Reading from a user's source (`sources/pools.ts`, `adapters/`) happens
   outside any transaction, and a user query on Postgres runs in `BEGIN TRANSACTION READ ONLY`.
-- Raw SQL names the schema on every table: `"zeteo"."..."`, `"core"."core_outbox"`.
+- Raw SQL names the schema on every table: `"sources"."source_tables"`, `"core"."core_outbox"`.
 - Pools: `DB_POOL_MAX`/`DB_POOL_MIN`, `DB_TRANSACTION_TIMEOUT_MS`, `DB_LOCK_TIMEOUT_MS` (`env.ts`);
   `DB_STATEMENT_TIMEOUT_MS` is the default `statement_timeout` of zeteo's own pool. An in-process
   cache needs a cap and an expiry (`utils/boundedCache.ts`).
@@ -107,7 +108,8 @@ prevCursor }`. Cursors are signed (`CURSOR_KEYS`, `CURSOR_KEY_ID`) and a changed
 
 ## Prisma Conventions and Migrations
 
-- Every model and enum carries `@@schema("zeteo")` (or `"core"` for the outbox). Ids are
+- Every model and enum carries `@@schema("<area>")` (the area of the `routes/v1/` folder that owns the table; `"core"` for the outbox).
+  A move between schemas is a hand-written `ALTER TABLE ... SET SCHEMA` migration, never Prisma's drop and create. Ids are
   `String @id @default(uuid(7)) @db.Uuid`; camelCase fields with `@map("snake_case")`,
   `@@map("table_name")`.
 - **Catalogue ids are stable**: grants reference table, column and relation ids; a refresh marks

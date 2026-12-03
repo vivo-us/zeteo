@@ -71,7 +71,7 @@ const mayManage = (
 
 /** Locks the saved panel's row until the transaction ends. */
 const lockRow = (tx: Prisma.TransactionClient, id: string) =>
-  tx.$queryRaw`SELECT "id" FROM "zeteo"."saved_panels" WHERE "id" = ${id}::uuid FOR UPDATE`;
+  tx.$queryRaw`SELECT "id" FROM "dashboards"."saved_panels" WHERE "id" = ${id}::uuid FOR UPDATE`;
 
 const asJson = (chart: ChartSettings) =>
   chart as unknown as Prisma.InputJsonObject;

@@ -199,7 +199,7 @@ export const toStoredRule = async (
     names.length === 0
       ? []
       : await tx.$queryRaw<Array<{ id: string; name: string }>>`
-          SELECT "id", "name" FROM "zeteo"."identity_keys"
+          SELECT "id", "name" FROM "grants"."identity_keys"
           WHERE "name" = ANY(${names}::text[])
           ORDER BY "id"
           FOR KEY SHARE`;

@@ -162,7 +162,7 @@ export const lockChangeable = async (
   caller: Caller,
   id: string
 ) => {
-  await tx.$queryRaw`SELECT "id" FROM "zeteo"."sources" WHERE "id" = ${id}::uuid FOR UPDATE`;
+  await tx.$queryRaw`SELECT "id" FROM "sources"."sources" WHERE "id" = ${id}::uuid FOR UPDATE`;
   const row = checkChangeable(
     caller,
     await tx.source.findUnique({ where: { id } })
@@ -210,7 +210,7 @@ export const giveOwnerGrant = async (
   const [before] = await tx.$queryRaw<
     Array<{ id: string; row_access: string }>
   >`
-    SELECT "id", "row_access"::text AS "row_access" FROM "zeteo"."grants"
+    SELECT "id", "row_access"::text AS "row_access" FROM "grants"."grants"
     WHERE "principal_type" = 'user' AND "principal_id" = ${ownerId}::uuid
       AND "table_id" = ${tableId}::uuid
     FOR UPDATE`;

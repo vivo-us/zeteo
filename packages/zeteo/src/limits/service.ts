@@ -94,7 +94,7 @@ export const updatePrincipalLimit = async (
 ): Promise<PrincipalLimit> =>
   withAudit(async (tx, audit) => {
     // Concurrent changes take turns, so each checks the row it changes.
-    await tx.$queryRaw`SELECT "id" FROM "zeteo"."principal_limits" WHERE "id" = ${id}::uuid FOR UPDATE`;
+    await tx.$queryRaw`SELECT "id" FROM "principal_limits"."principal_limits" WHERE "id" = ${id}::uuid FOR UPDATE`;
     const before = await tx.principalLimit.findUnique({ where: { id } });
     if (!before) throw notFound();
     const queryConcurrency =

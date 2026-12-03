@@ -264,7 +264,7 @@ const applySnapshot = async (
   });
   for (const rows of chunks(counted)) {
     await tx.$executeRaw`
-      UPDATE "zeteo"."source_tables" AS t
+      UPDATE "sources"."source_tables" AS t
          SET "row_count" = v."row_count"::int8
         FROM unnest(
                ${rows.map((r) => r.id)}::uuid[],
@@ -330,8 +330,8 @@ const applySnapshot = async (
   }
   for (const rows of chunks(updates)) {
     await tx.$executeRaw`
-      UPDATE "zeteo"."source_columns" AS c
-         SET "type" = v."type"::"zeteo"."column_type",
+      UPDATE "sources"."source_columns" AS c
+         SET "type" = v."type"::"sources"."column_type",
              "native_type" = v."native_type",
              "nullable" = v."nullable",
              "position" = v."position",
@@ -612,7 +612,7 @@ const applySnapshot = async (
   // then give them their final ones.
   for (const rows of chunks(renames)) {
     await tx.$executeRaw`
-      UPDATE "zeteo"."relations" AS r
+      UPDATE "sources"."relations" AS r
          SET "name" = '~' || r."id"::text
        WHERE r."id" = ANY(${rows.map((r) => r.id)}::uuid[])`;
   }

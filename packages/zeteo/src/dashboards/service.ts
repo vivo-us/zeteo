@@ -96,7 +96,7 @@ const mayManage = (
 
 /** Locks the dashboard's row until the transaction ends. */
 const lockRow = (tx: Prisma.TransactionClient, id: string) =>
-  tx.$queryRaw`SELECT "id" FROM "zeteo"."dashboards" WHERE "id" = ${id}::uuid FOR UPDATE`;
+  tx.$queryRaw`SELECT "id" FROM "dashboards"."dashboards" WHERE "id" = ${id}::uuid FOR UPDATE`;
 
 // --- Reading -------------------------------------------------------------
 

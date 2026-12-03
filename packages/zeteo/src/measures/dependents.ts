@@ -291,7 +291,7 @@ export const usedBy = async (
     { savedQueries: number; panels: number }[]
   >`
     WITH used AS (
-      SELECT q."id" FROM "zeteo"."saved_queries" q
+      SELECT q."id" FROM "saved_queries"."saved_queries" q
        WHERE q."source_id" = ${sourceId}::uuid
          AND (
            jsonb_path_exists(
@@ -308,10 +308,10 @@ export const usedBy = async (
     )
     SELECT
       (SELECT count(*)::int FROM used) AS "savedQueries",
-      (SELECT count(*)::int FROM "zeteo"."dashboard_panels" p
+      (SELECT count(*)::int FROM "dashboards"."dashboard_panels" p
         WHERE p."saved_query_id" IN (SELECT "id" FROM used)
            OR p."saved_panel_id" IN (
-             SELECT sp."id" FROM "zeteo"."saved_panels" sp
+             SELECT sp."id" FROM "dashboards"."saved_panels" sp
               WHERE sp."saved_query_id" IN (SELECT "id" FROM used)
            )) AS "panels"`;
   return row ?? { savedQueries: 0, panels: 0 };

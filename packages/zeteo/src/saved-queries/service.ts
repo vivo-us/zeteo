@@ -76,7 +76,7 @@ const mayManage = (
 
 /** Locks the saved query's row until the transaction ends. */
 const lockRow = (tx: Prisma.TransactionClient, id: string) =>
-  tx.$queryRaw`SELECT "id" FROM "zeteo"."saved_queries" WHERE "id" = ${id}::uuid FOR UPDATE`;
+  tx.$queryRaw`SELECT "id" FROM "saved_queries"."saved_queries" WHERE "id" = ${id}::uuid FOR UPDATE`;
 
 /**
  * `rows` as views for the caller: whether each can be run by them (planned as
