@@ -1,4 +1,4 @@
-import { Response, Request, NextFunction } from "express";
+import type { Response, Request, NextFunction } from "express";
 import { HttpError } from "@tereo-io/sdk";
 import { logger } from "./logger.js";
 import { ZodError } from "zod";

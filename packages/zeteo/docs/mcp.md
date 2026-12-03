@@ -10,13 +10,13 @@ protocol; zeteo defines the tools. The endpoint is not part of the OpenAPI spec.
 MCP is off unless `MCP_ALLOWED_CLIENTS` is set; with it empty `/mcp` is not served and the start
 log says so.
 
-| Variable | Default | Meaning |
-|----------|---------|---------|
-| `MCP_ALLOWED_CLIENTS` | empty (off) | Comma-separated OAuth client ids of the login clients created in Tereo for MCP clients. Tokens issued to any other client are refused at `/mcp` |
-| `MCP_ALLOWED_ORIGINS` | empty | Browser origins (`https://app.example.com`) allowed to call `/mcp` |
-| `MCP_RATE_LIMIT_PER_MINUTE` | 120 | Tool calls one user may make per minute, across every replica |
-| `PUBLIC_URL` | `http://localhost:4201` outside production | Zeteo's public origin. The endpoint is `${PUBLIC_URL}/mcp`, and the metadata clients read names it |
-| `TEREO_URL` | | Where zeteo fetches Tereo's authorization-server metadata at start |
+| Variable                    | Default                                    | Meaning                                                                                                                                         |
+| --------------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MCP_ALLOWED_CLIENTS`       | empty (off)                                | Comma-separated OAuth client ids of the login clients created in Tereo for MCP clients. Tokens issued to any other client are refused at `/mcp` |
+| `MCP_ALLOWED_ORIGINS`       | empty                                      | Browser origins (`https://app.example.com`) allowed to call `/mcp`                                                                              |
+| `MCP_RATE_LIMIT_PER_MINUTE` | 120                                        | Tool calls one user may make per minute, across every replica                                                                                   |
+| `PUBLIC_URL`                | `http://localhost:4201` outside production | Zeteo's public origin. The endpoint is `${PUBLIC_URL}/mcp`, and the metadata clients read names it                                              |
+| `TEREO_URL`                 |                                            | Where zeteo fetches Tereo's authorization-server metadata at start                                                                              |
 
 - **Host.** `/mcp` and its discovery documents (`/.well-known/oauth-protected-resource/mcp`,
   `/.well-known/oauth-authorization-server`) answer only requests whose `Host` is `PUBLIC_URL`'s
@@ -123,19 +123,19 @@ query tool descriptions carry a short summary of the language, and every tool de
 under 1,500 characters. The reference is one module, `src/mcp/reference.ts`; its worked examples
 are run by the tests.
 
-| Tool | Input | Result |
-|------|-------|--------|
-| `list_sources` | none | `{ sources: [{ slug, name, description, type, kind, language, tables, limits: { default_rows, max_rows, timeout_ms, max_joins } }] }`: the sources the caller has a grant on, by slug; `tables` counts the tables they can see |
-| `list_tables` | `{ source }` | `{ source, tables: [{ name, schema_name, kind, description, missing, columns, rows_limited, rows_limited_reason? }] }`; `columns` counts the granted columns |
-| `describe_table` | `{ source, table }`, `table` as `list_tables` names it | `{ source, table }`, the table as `GET /v1/catalog` shows it: granted columns with type, nullability and description, and the relations the caller may join, with `rows_limited` and, when true, `rows_limited_reason` when a row rule limits the caller's rows of the table ([row-rules.md](row-rules.md)) |
-| `query_guide` | none | `{ guide }`, the reference as Markdown; needs only `zeteo.mcp.use`, not `zeteo.data.read`, as it reads no data |
-| `query` | a query in the source's language, as the body of `POST /v1/query` | `{ columns, rows, truncated, truncated_by?, warnings, rows_limited, run_id }` |
-| `list_saved_queries` | `{ scope?: "mine" \| "shared" }` | `{ saved_queries: [view], truncated }` (`truncated` is true when the first 100 were all it returned), the view of `GET /v1/saved-queries` without `owner.id`; one the caller cannot run has `accessible: false` and no `query` or `source` |
-| `get_saved_query` | `{ id }` | the same view |
-| `run_saved_query` | `{ id, limit?, offset? }` | as `query` (`rows_limited` included); refused with `saved_query_not_accessible` when the caller cannot run it |
-| `create_saved_query` | `{ name, description?, query }`, `query` as for `query` | the view; the query is planned against the caller's own grants |
-| `update_saved_query` | `{ id, name?, description?, query? }` | the view |
-| `delete_saved_query` | `{ id }` | `{ deleted: true }` |
+| Tool                 | Input                                                             | Result                                                                                                                                                                                                                                                                                                      |
+| -------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `list_sources`       | none                                                              | `{ sources: [{ slug, name, description, type, kind, language, tables, limits: { default_rows, max_rows, timeout_ms, max_joins } }] }`: the sources the caller has a grant on, by slug; `tables` counts the tables they can see                                                                              |
+| `list_tables`        | `{ source }`                                                      | `{ source, tables: [{ name, schema_name, kind, description, missing, columns, rows_limited, rows_limited_reason? }] }`; `columns` counts the granted columns                                                                                                                                                |
+| `describe_table`     | `{ source, table }`, `table` as `list_tables` names it            | `{ source, table }`, the table as `GET /v1/catalog` shows it: granted columns with type, nullability and description, and the relations the caller may join, with `rows_limited` and, when true, `rows_limited_reason` when a row rule limits the caller's rows of the table ([row-rules.md](row-rules.md)) |
+| `query_guide`        | none                                                              | `{ guide }`, the reference as Markdown; needs only `zeteo.mcp.use`, not `zeteo.data.read`, as it reads no data                                                                                                                                                                                              |
+| `query`              | a query in the source's language, as the body of `POST /v1/query` | `{ columns, rows, truncated, truncated_by?, warnings, rows_limited, run_id }`                                                                                                                                                                                                                               |
+| `list_saved_queries` | `{ scope?: "mine" \| "shared" }`                                  | `{ saved_queries: [view], truncated }` (`truncated` is true when the first 100 were all it returned), the view of `GET /v1/saved-queries` without `owner.id`; one the caller cannot run has `accessible: false` and no `query` or `source`                                                                  |
+| `get_saved_query`    | `{ id }`                                                          | the same view                                                                                                                                                                                                                                                                                               |
+| `run_saved_query`    | `{ id, limit?, offset? }`                                         | as `query` (`rows_limited` included); refused with `saved_query_not_accessible` when the caller cannot run it                                                                                                                                                                                               |
+| `create_saved_query` | `{ name, description?, query }`, `query` as for `query`           | the view; the query is planned against the caller's own grants                                                                                                                                                                                                                                              |
+| `update_saved_query` | `{ id, name?, description?, query? }`                             | the view                                                                                                                                                                                                                                                                                                    |
+| `delete_saved_query` | `{ id }`                                                          | `{ deleted: true }`                                                                                                                                                                                                                                                                                         |
 
 | `list_dashboards` | `{ scope?: "mine" \| "shared" }` | `{ dashboards: [{ id, name, description, owner, time_range, refresh_seconds, theme, url? }], truncated }`; `url` is the admin UI's address when it is served |
 | `get_dashboard` | `{ id }` | the dashboard with its panels, each with `id`, place, `title`, `state` and, for an `ok` panel, its `chart`, `time_column` and `saved_query_id` or `saved_panel_id`; a panel that is not `ok` carries a message instead ([dashboards.md](dashboards.md#panel-states-and-their-copy)) |
@@ -205,10 +205,10 @@ resources, `ui://zeteo/panel-card.html` and `ui://zeteo/dashboard-card.html` (mi
 only; the card draws its rows through two tools of its own, run as the viewer with their own
 grants:
 
-| Tool | Gives |
-|------|-------|
+| Tool              | Gives                                                                                                                                                                            |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `card_panel_rows` | a saved panel's, or a saved query's or unsaved `query`'s with a chart, `{ title, chart, columns, rows, truncated, rows_limited, problems }` (`title` null but for a saved panel) |
-| `card_dashboard` | a dashboard's layout, or, with `panel_ids` (1-4, each once), those panels run as the dashboard runs them, one line each |
+| `card_dashboard`  | a dashboard's layout, or, with `panel_ids` (1-4, each once), those panels run as the dashboard runs them, one line each                                                          |
 
 Both are visible to the card's app only (`visibility: ["app"]`), need `zeteo.mcp.use` and
 `zeteo.data.read`, and say they are not for answering questions. `preview_panel`,
@@ -244,13 +244,13 @@ fails when they drift. See `plugins/zeteo/README.md`.
 
 ## Limits
 
-| Limit | MCP | `POST /v1/query` |
-|-------|-----|------------------|
-| Rows, default / maximum | 100 / 5,000 | 1,000 / 50,000 |
-| Result size (rows as JSON) | 1 MB | 10 MB |
-| Time | the source's `timeout_ms` | same |
-| Queries at once | the same slots as `/v1/query`: the user's query limit and the source's `query_concurrency` | |
-| Tool calls | `MCP_RATE_LIMIT_PER_MINUTE` per user per minute | none |
+| Limit                      | MCP                                                                                        | `POST /v1/query` |
+| -------------------------- | ------------------------------------------------------------------------------------------ | ---------------- |
+| Rows, default / maximum    | 100 / 5,000                                                                                | 1,000 / 50,000   |
+| Result size (rows as JSON) | 1 MB                                                                                       | 10 MB            |
+| Time                       | the source's `timeout_ms`                                                                  | same             |
+| Queries at once            | the same slots as `/v1/query`: the user's query limit and the source's `query_concurrency` |                  |
+| Tool calls                 | `MCP_RATE_LIMIT_PER_MINUTE` per user per minute                                            | none             |
 
 `list_sources` reports the MCP row limits. The rate limit counts only tool calls; over it the call
 is a tool error saying how many seconds to wait. If Redis does not answer within a second the call
@@ -285,7 +285,13 @@ stops waiting, but the query runs on to its end or its time limit.
 A failure is a tool error whose text is the JSON body `POST /v1/query` would answer:
 
 ```json
-{"error":"not_found_or_not_accessible","error_description":"Column \"totl\" was not found or is not accessible","path":["select",1],"suggestions":["total"],"request_id":"…"}
+{
+  "error": "not_found_or_not_accessible",
+  "error_description": "Column \"totl\" was not found or is not accessible",
+  "path": ["select", 1],
+  "suggestions": ["total"],
+  "request_id": "…"
+}
 ```
 
 with the same codes, paths and suggestions ([querying.md](querying.md#errors)), and the same rule:

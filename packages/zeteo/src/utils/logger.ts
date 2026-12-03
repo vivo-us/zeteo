@@ -1,5 +1,6 @@
 import { getRequestId } from "./requestId.js";
-import pino, { LoggerOptions } from "pino";
+import type { LoggerOptions } from "pino";
+import pino from "pino";
 
 if (!process.env.LOG_LEVEL) {
   throw new Error("LOG_LEVEL is not defined in environment variables");

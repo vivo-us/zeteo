@@ -46,14 +46,14 @@ saved query or saved panel; a saved panel neither the dashboard's owner's nor sh
 the reach rule; the saved query planned as the viewer; the chart against the planned columns. A
 panel that is not `ok` carries a `state` and a `message`, and none of its chart, query or source.
 
-| State | Message | When |
-|-------|---------|------|
-| `ok` | none | the viewer can run it |
-| `not_accessible` | the saved query's own "You need expanded permissions to run this saved query. Ask an admin to extend your access." | the viewer's grants do not cover it; no cause is told apart |
-| `saved_query_deleted` | "This panel's saved query was deleted." | |
-| `saved_panel_deleted` | "This panel's saved panel was deleted." | |
-| `not_available` | "This saved query is no longer available for dashboards." | the reach rule fails: the toggle was turned off, or the saved query is not available in the viewer's organization |
-| `needs_update` | "This panel needs updating by its owner." | the chart no longer fits the query's columns |
+| State                 | Message                                                                                                            | When                                                                                                              |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `ok`                  | none                                                                                                               | the viewer can run it                                                                                             |
+| `not_accessible`      | the saved query's own "You need expanded permissions to run this saved query. Ask an admin to extend your access." | the viewer's grants do not cover it; no cause is told apart                                                       |
+| `saved_query_deleted` | "This panel's saved query was deleted."                                                                            |                                                                                                                   |
+| `saved_panel_deleted` | "This panel's saved panel was deleted."                                                                            |                                                                                                                   |
+| `not_available`       | "This saved query is no longer available for dashboards."                                                          | the reach rule fails: the toggle was turned off, or the saved query is not available in the viewer's organization |
+| `needs_update`        | "This panel needs updating by its owner."                                                                          | the chart no longer fits the query's columns                                                                      |
 
 A saved panel no longer shared with the dashboard's owner reads "This saved panel is no longer
 shared with this dashboard's owner." The owner of the dashboard is told more of their own
@@ -66,15 +66,15 @@ saved query alone plans), they see `needs_update` with the problem naming `time_
 A chart is our own JSON, version 1; every field naming a column names a result column (a select
 item's `as`, else its path). `decimals` (0 to 6) and `legend` (`auto`, `none`) are optional on all.
 
-| `type` | Fields | Column types |
-|--------|--------|--------------|
-| `stat` | `value`, `compare: "next_row"`, `unit` | `value` number; `compare` needs an `orderBy` |
-| `line` | `x`, `y` (1 to 10), `series` | `x` date, timestamp or number; `y` number; `series` text |
-| `area` | as `line`, and `stacked` | as `line` |
-| `bar` | `x`, `y`, `series`, `stacked`, `horizontal` | `y` number; `series` text |
-| `pie` | `label`, `value`, `donut` | `label` text; `value` number |
+| `type`  | Fields                                                                    | Column types                                                                                                                                                                                                    |
+| ------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stat`  | `value`, `compare: "next_row"`, `unit`                                    | `value` number; `compare` needs an `orderBy`                                                                                                                                                                    |
+| `line`  | `x`, `y` (1 to 10), `series`                                              | `x` date, timestamp or number; `y` number; `series` text                                                                                                                                                        |
+| `area`  | as `line`, and `stacked`                                                  | as `line`                                                                                                                                                                                                       |
+| `bar`   | `x`, `y`, `series`, `stacked`, `horizontal`                               | `y` number; `series` text                                                                                                                                                                                       |
+| `pie`   | `label`, `value`, `donut`                                                 | `label` text; `value` number                                                                                                                                                                                    |
 | `gauge` | `value`, `max`, `target`, `min` (a column or a number, default 0), `unit` | `value`, `max`, `target` number; read from the first row; drawn as an arc that the value fills, the target a marker, `max` the end of the scale; a null value or `max` shows "No data", a null target no marker |
-| `table` | `columns` (all when absent) | any |
+| `table` | `columns` (all when absent)                                               | any                                                                                                                                                                                                             |
 
 A chart is checked against the columns of the plan, so nothing runs to check it. The problems
 are `missing_column`, `wrong_type` and `needs_order`, each with the setting at fault (`y.0`).
@@ -206,11 +206,11 @@ it.
 
 ## Permissions
 
-| Permission | Grants |
-|------------|--------|
-| `zeteo.data.read` | an ordinary user's own dashboards and saved panels and those shared with them; every route above |
-| `zeteo.dashboards.read` | lists and reads every dashboard and saved panel and their shares (`scope=all`), and the uses of a saved query |
-| `zeteo.dashboards.write` | includes read; also shares, transfers and deletes any dashboard or saved panel |
+| Permission               | Grants                                                                                                        |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `zeteo.data.read`        | an ordinary user's own dashboards and saved panels and those shared with them; every route above              |
+| `zeteo.dashboards.read`  | lists and reads every dashboard and saved panel and their shares (`scope=all`), and the uses of a saved query |
+| `zeteo.dashboards.write` | includes read; also shares, transfers and deletes any dashboard or saved panel                                |
 
 Neither is organization-assignable, and both are in `zeteo_admin`. Changing a dashboard's panels,
 name or settings is the owner's alone. Reading a dashboard as an admin runs its panels as the admin,
@@ -218,12 +218,12 @@ by their own grants. Anyone who may not see a dashboard gets `404 not_found`.
 
 ## Environment variables
 
-| Variable | Default | Meaning |
-|----------|---------|---------|
-| `DASHBOARD_CACHE_TTL_SECONDS` | 60 | How long a dashboard run's result is kept in Redis (5 to 3600) |
-| `DASHBOARD_RECORD_WINDOW_MINUTES` | 60 | The recording window per viewer and query (1 to 1440) |
-| `DASHBOARD_MIN_REFRESH_SECONDS` | 60 | The shortest `refresh_seconds` a dashboard may have (10 to 86400) |
-| `DASHBOARD_PARALLELISM` | 4 | Most panel queries one dashboard run executes at a time (1 to 20) |
+| Variable                          | Default | Meaning                                                           |
+| --------------------------------- | ------- | ----------------------------------------------------------------- |
+| `DASHBOARD_CACHE_TTL_SECONDS`     | 60      | How long a dashboard run's result is kept in Redis (5 to 3600)    |
+| `DASHBOARD_RECORD_WINDOW_MINUTES` | 60      | The recording window per viewer and query (1 to 1440)             |
+| `DASHBOARD_MIN_REFRESH_SECONDS`   | 60      | The shortest `refresh_seconds` a dashboard may have (10 to 86400) |
+| `DASHBOARD_PARALLELISM`           | 4       | Most panel queries one dashboard run executes at a time (1 to 20) |
 
 ## MCP
 

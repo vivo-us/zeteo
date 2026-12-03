@@ -6,16 +6,16 @@ It is read from the source by a refresh and described by an administrator. Grant
 ([querying.md](querying.md)) run over the part a caller is granted, so **ids are stable**: a refresh
 never changes the id of a table, column or relation.
 
-| Route | Permission | Result |
-|-------|------------|--------|
-| `POST /v1/sources/:sourceId/refresh` | `zeteo.sources.write` | the refresh summary |
-| `GET /v1/sources/:sourceId/tables` (`?include_missing=true`, `limit`, `cursor`) | `zeteo.sources.read` | `{ data, next_cursor }`, in schema and name order |
-| `GET /v1/sources/:sourceId/tables/:tableId` | `zeteo.sources.read` | the table with its columns and its relations |
-| `PATCH /v1/sources/:sourceId/tables/:tableId` | `zeteo.sources.write` | the table view |
-| `GET /v1/sources/:sourceId/relations` (`limit`, `cursor`) | `zeteo.sources.read` | `{ data, next_cursor }`, in creation order |
-| `POST /v1/sources/:sourceId/relations` | `zeteo.sources.write` | `201`, the relation |
-| `PATCH /v1/sources/:sourceId/relations/:relationId` (`name`) | `zeteo.sources.write` | `200`, the relation, renamed |
-| `DELETE /v1/sources/:sourceId/relations/:relationId` | `zeteo.sources.write` | `204` |
+| Route                                                                           | Permission            | Result                                            |
+| ------------------------------------------------------------------------------- | --------------------- | ------------------------------------------------- |
+| `POST /v1/sources/:sourceId/refresh`                                            | `zeteo.sources.write` | the refresh summary                               |
+| `GET /v1/sources/:sourceId/tables` (`?include_missing=true`, `limit`, `cursor`) | `zeteo.sources.read`  | `{ data, next_cursor }`, in schema and name order |
+| `GET /v1/sources/:sourceId/tables/:tableId`                                     | `zeteo.sources.read`  | the table with its columns and its relations      |
+| `PATCH /v1/sources/:sourceId/tables/:tableId`                                   | `zeteo.sources.write` | the table view                                    |
+| `GET /v1/sources/:sourceId/relations` (`limit`, `cursor`)                       | `zeteo.sources.read`  | `{ data, next_cursor }`, in creation order        |
+| `POST /v1/sources/:sourceId/relations`                                          | `zeteo.sources.write` | `201`, the relation                               |
+| `PATCH /v1/sources/:sourceId/relations/:relationId` (`name`)                    | `zeteo.sources.write` | `200`, the relation, renamed                      |
+| `DELETE /v1/sources/:sourceId/relations/:relationId`                            | `zeteo.sources.write` | `204`                                             |
 
 A table or relation id from another source is `404 not_found` through this source's URL. Every
 change to an archived source is `409 source_archived`; reads still work.
@@ -139,8 +139,14 @@ renamed by a refresh.
 A **declared** relation is one an administrator adds, for a join the database does not enforce:
 
 ```json
-{ "name": "by_region", "from_table_id": "...", "from_columns": ["region"],
-  "to_table_id": "...", "to_columns": ["region"], "to_many": true }
+{
+  "name": "by_region",
+  "from_table_id": "...",
+  "from_columns": ["region"],
+  "to_table_id": "...",
+  "to_columns": ["region"],
+  "to_many": true
+}
 ```
 
 `name` matches `^[a-z][a-z0-9_]{0,62}$` and is unique on the from table (`409 relation_name_taken`).
@@ -152,14 +158,14 @@ Declaring, renaming and removing are audited as `zeteo.relation.declared`, `zete
 
 ## Error codes
 
-| Status | Code | When |
-|--------|------|------|
-| 400 | `invalid_request` | a body, query, cursor or id is invalid |
-| 404 | `not_found` | no such source, table or relation (also another source's) |
-| 409 | `source_archived` | any change to an archived source |
-| 409 | `relation_name_taken` | the from table already has a relation of that name |
-| 409 | `relation_discovered` | removing a discovered relation |
-| 422 | `invalid_relation` | the declared relation fails a check above |
-| 422 | `host_not_allowed` | a refresh found the source's host no longer permitted by the network rules |
-| 502 | `source_unreachable` | a refresh could not read the source |
-| 503 | `temporarily_unavailable` | the database was busy, or a declare or remove waited too long for a refresh's lock |
+| Status | Code                      | When                                                                               |
+| ------ | ------------------------- | ---------------------------------------------------------------------------------- |
+| 400    | `invalid_request`         | a body, query, cursor or id is invalid                                             |
+| 404    | `not_found`               | no such source, table or relation (also another source's)                          |
+| 409    | `source_archived`         | any change to an archived source                                                   |
+| 409    | `relation_name_taken`     | the from table already has a relation of that name                                 |
+| 409    | `relation_discovered`     | removing a discovered relation                                                     |
+| 422    | `invalid_relation`        | the declared relation fails a check above                                          |
+| 422    | `host_not_allowed`        | a refresh found the source's host no longer permitted by the network rules         |
+| 502    | `source_unreachable`      | a refresh could not read the source                                                |
+| 503    | `temporarily_unavailable` | the database was busy, or a declare or remove waited too long for a refresh's lock |

@@ -56,7 +56,7 @@ services:
       test:
         [
           "CMD-SHELL",
-          "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' -b -o /dev/null",
+          '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -Q ''SELECT 1'' -b -o /dev/null',
         ]
       interval: 5s
       timeout: 5s
@@ -69,8 +69,7 @@ services:
   # then UPLOADS_READER_URL=postgresql://zeteo_uploads_reader:zeteo-uploads-reader-local-only@localhost:5462/zeteo
   uploads-reader:
     image: postgres:18-alpine
-    command:
-      ["psql", "-v", "ON_ERROR_STOP=1", "-f", "/uploads-reader.sql"]
+    command: ["psql", "-v", "ON_ERROR_STOP=1", "-f", "/uploads-reader.sql"]
     environment:
       PGHOST: postgres
       PGUSER: zeteo

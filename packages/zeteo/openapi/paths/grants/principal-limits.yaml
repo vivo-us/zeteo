@@ -12,25 +12,26 @@
       - name: principal_type
         in: query
         required: false
-        schema: { $ref: '../../components/grants/schemas.yaml#/PrincipalType' }
+        schema: { $ref: "../../components/grants/schemas.yaml#/PrincipalType" }
       - name: principal_id
         in: query
         required: false
         schema: { type: string, format: uuid }
-      - $ref: '../../components/parameters.yaml#/LimitParam'
-      - $ref: '../../components/parameters.yaml#/CursorParam'
+      - $ref: "../../components/parameters.yaml#/LimitParam"
+      - $ref: "../../components/parameters.yaml#/CursorParam"
     responses:
-      '200':
+      "200":
         description: A page of limits rows
         content:
           application/json:
             schema:
-              $ref: '../../components/grants/schemas.yaml#/ListPrincipalLimitsResponse'
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+              $ref: "../../components/grants/schemas.yaml#/ListPrincipalLimitsResponse"
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }
   post:
     tags: [Grants]
     summary: Give a user or group its own concurrency limits
@@ -52,27 +53,29 @@
       content:
         application/json:
           schema:
-            $ref: '../../components/grants/schemas.yaml#/CreatePrincipalLimitRequest'
+            $ref: "../../components/grants/schemas.yaml#/CreatePrincipalLimitRequest"
           example:
             principal_type: group
             principal_id: 0193f1c2-7a4e-7c3d-9b1a-2f6e8d0c4b5a
             query_concurrency: 10
     responses:
-      '201':
+      "201":
         description: The row
         content:
           application/json:
             schema:
-              $ref: '../../components/grants/schemas.yaml#/PrincipalLimit'
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '409':
+              $ref: "../../components/grants/schemas.yaml#/PrincipalLimit"
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "409":
         description: Conflict - `conflict`, the principal already has limits; change them with `PATCH`
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '413': { $ref: '../../components/responses.yaml#/PayloadTooLargeResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+              $ref: "../../components/responses.yaml#/Error"
+      "413":
+        { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }

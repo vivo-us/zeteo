@@ -11,20 +11,21 @@
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: getSavedQuery
     parameters:
-      - $ref: '../../components/parameters.yaml#/SavedQueryIdParam'
+      - $ref: "../../components/parameters.yaml#/SavedQueryIdParam"
     responses:
-      '200':
+      "200":
         description: The saved query
         content:
           application/json:
             schema:
-              $ref: '../../components/saved-queries/schemas.yaml#/SavedQuery'
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '404': { $ref: '../../components/responses.yaml#/NotFoundResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+              $ref: "../../components/saved-queries/schemas.yaml#/SavedQuery"
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }
   patch:
     tags: [Saved queries]
     summary: Change a saved query
@@ -38,34 +39,40 @@
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: updateSavedQuery
     parameters:
-      - $ref: '../../components/parameters.yaml#/SavedQueryIdParam'
+      - $ref: "../../components/parameters.yaml#/SavedQueryIdParam"
     requestBody:
       required: true
       content:
         application/json:
           schema:
-            $ref: '../../components/saved-queries/schemas.yaml#/UpdateSavedQueryRequest'
+            $ref: "../../components/saved-queries/schemas.yaml#/UpdateSavedQueryRequest"
     responses:
-      '200':
+      "200":
         description: The saved query
         content:
           application/json:
             schema:
-              $ref: '../../components/saved-queries/schemas.yaml#/SavedQuery'
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '404': { $ref: '../../components/responses.yaml#/NotFoundResponse' }
-      '409': { $ref: '../../components/responses.yaml#/RowRuleConflictResponse', description: "Conflict - `conflict` (the caller has another saved query of this name), or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response)" }
-      '413': { $ref: '../../components/responses.yaml#/PayloadTooLargeResponse' }
-      '422':
+              $ref: "../../components/saved-queries/schemas.yaml#/SavedQuery"
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "409":
+        {
+          $ref: "../../components/responses.yaml#/RowRuleConflictResponse",
+          description: "Conflict - `conflict` (the caller has another saved query of this name), or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response)",
+        }
+      "413":
+        { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
+      "422":
         description: The query cannot be planned as written - the codes of `POST /v1/query`
         content:
           application/json:
             schema:
-              $ref: '../../components/queries/schemas.yaml#/QueryError'
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/RowRuleUnavailableResponse' }
+              $ref: "../../components/queries/schemas.yaml#/QueryError"
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/RowRuleUnavailableResponse" }
   delete:
     tags: [Saved queries]
     summary: Delete a saved query
@@ -77,12 +84,13 @@
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: deleteSavedQuery
     parameters:
-      - $ref: '../../components/parameters.yaml#/SavedQueryIdParam'
+      - $ref: "../../components/parameters.yaml#/SavedQueryIdParam"
     responses:
-      '204': { $ref: '../../components/responses.yaml#/NoContentResponse' }
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '404': { $ref: '../../components/responses.yaml#/NotFoundResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+      "204": { $ref: "../../components/responses.yaml#/NoContentResponse" }
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }

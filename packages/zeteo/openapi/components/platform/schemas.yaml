@@ -24,9 +24,9 @@ Me:
       type: string
       enum: [user, service]
     name:
-      type: [string, 'null']
+      type: [string, "null"]
     email:
-      type: [string, 'null']
+      type: [string, "null"]
     permissions:
       type: array
       description: Held permissions starting with `zeteo.` (and a bare `admin`, if held), sorted, not expanded along their ladders

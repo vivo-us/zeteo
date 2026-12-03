@@ -5,6 +5,7 @@
   "author": "VIVO",
   "license": "Apache-2.0",
   "private": true,
+  "type": "module",
   "workspaces": [
     "packages/*"
   ],
@@ -38,7 +39,7 @@
     }
   },
   "engines": {
-    "node": "22.x.x"
+    "node": "26.x.x"
   },
   "prettier": {
     "trailingComma": "es5",
@@ -47,12 +48,18 @@
     "singleQuote": false
   },
   "scripts": {
-    "format": "prettier --write --no-error-on-unmatched-pattern \"packages/*/src/**/*.{ts,tsx,js,jsx,css}\" scripts \"e2e/**/*.ts\"",
-    "format:check": "prettier --check --no-error-on-unmatched-pattern \"packages/*/src/**/*.{ts,tsx,js,jsx,css}\" scripts \"e2e/**/*.ts\"",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "lint": "eslint --no-error-on-unmatched-pattern packages/ scripts/ e2e/ && { ls packages/*/package.json >/dev/null 2>&1 || exit 0; npm run lint --workspaces --if-present; }",
-    "sort-imports": "tsx scripts/sort-imports.ts",
-    "sort-imports:check": "tsx scripts/sort-imports.ts --check",
-    "check": "nx run-many -t check",
+    "sort-imports": "node scripts/sort-imports.ts",
+    "sort-imports:check": "node scripts/sort-imports.ts --check",
+    "check": "nx run-many -t check && tsc -p tsconfig.scripts.json",
+    "license:check": "node scripts/check-licenses.ts",
+    "build": "nx run-many -t build",
+    "test:unit": "nx run-many -t test:unit",
+    "pack:check": "node scripts/check-pack.ts",
+    "readme:check": "node scripts/check-readme-examples.ts",
+    "test:types": "nx run-many -t test:types",
     "test:e2e": "e2e/run.sh",
     "test:local-instance": "node --experimental-strip-types --test 'local-instance/demo/*.test.ts'",
     "version-plan": "nx release plan"

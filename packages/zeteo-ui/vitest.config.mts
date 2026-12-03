@@ -15,12 +15,14 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
     server: {
-      deps: { inline: [
+      deps: {
+        inline: [
           /@testing-library/,
           /@kosmeo-ui\//,
           /@tanstack\//,
           /@tereo-io\//,
-        ] },
+        ],
+      },
     },
     include: ["src/**/*.test.{ts,tsx}"],
   },

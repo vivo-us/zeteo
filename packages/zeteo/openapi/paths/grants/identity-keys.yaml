@@ -11,17 +11,18 @@
       **Required permissions:** `zeteo.grants.read` or `zeteo.uploads.write` (`403 forbidden` without).
     operationId: listIdentityKeys
     responses:
-      '200':
+      "200":
         description: The keys
         content:
           application/json:
             schema:
-              $ref: '../../components/grants/schemas.yaml#/ListIdentityKeysResponse'
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+              $ref: "../../components/grants/schemas.yaml#/ListIdentityKeysResponse"
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }
   post:
     tags: [Grants]
     summary: Create an identity key
@@ -39,18 +40,20 @@
       content:
         application/json:
           schema:
-            $ref: '../../components/grants/schemas.yaml#/CreateIdentityKeyRequest'
+            $ref: "../../components/grants/schemas.yaml#/CreateIdentityKeyRequest"
     responses:
-      '201':
+      "201":
         description: The key
         content:
           application/json:
             schema:
-              $ref: '../../components/grants/schemas.yaml#/IdentityKey'
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '409': { $ref: '../../components/responses.yaml#/ConflictResponse' }
-      '413': { $ref: '../../components/responses.yaml#/PayloadTooLargeResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+              $ref: "../../components/grants/schemas.yaml#/IdentityKey"
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "409": { $ref: "../../components/responses.yaml#/ConflictResponse" }
+      "413":
+        { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }

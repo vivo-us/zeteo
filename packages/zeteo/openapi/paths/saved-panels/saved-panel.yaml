@@ -10,20 +10,21 @@
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: getSavedPanel
     parameters:
-      - $ref: '../../components/parameters.yaml#/SavedPanelIdParam'
+      - $ref: "../../components/parameters.yaml#/SavedPanelIdParam"
     responses:
-      '200':
+      "200":
         description: The saved panel
         content:
           application/json:
             schema:
-              $ref: '../../components/saved-panels/schemas.yaml#/SavedPanel'
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '404': { $ref: '../../components/responses.yaml#/NotFoundResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+              $ref: "../../components/saved-panels/schemas.yaml#/SavedPanel"
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }
   patch:
     tags: [Dashboards]
     summary: Change a saved panel
@@ -36,33 +37,38 @@
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: updateSavedPanel
     parameters:
-      - $ref: '../../components/parameters.yaml#/SavedPanelIdParam'
+      - $ref: "../../components/parameters.yaml#/SavedPanelIdParam"
     requestBody:
       required: true
       content:
         application/json:
           schema:
-            $ref: '../../components/saved-panels/schemas.yaml#/UpdateSavedPanelRequest'
+            $ref: "../../components/saved-panels/schemas.yaml#/UpdateSavedPanelRequest"
     responses:
-      '200':
+      "200":
         description: The saved panel
         content:
           application/json:
             schema:
-              $ref: '../../components/saved-panels/schemas.yaml#/SavedPanel'
-      '400': { $ref: '../../components/responses.yaml#/InvalidPanelResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/SavedQueryNotAccessibleResponse' }
-      '404': { $ref: '../../components/responses.yaml#/NotFoundResponse' }
-      '409':
+              $ref: "../../components/saved-panels/schemas.yaml#/SavedPanel"
+      "400": { $ref: "../../components/responses.yaml#/InvalidPanelResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "403":
+        {
+          $ref: "../../components/responses.yaml#/SavedQueryNotAccessibleResponse",
+        }
+      "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "409":
         description: Conflict - `conflict`, the caller has a saved panel of this name
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '413': { $ref: '../../components/responses.yaml#/PayloadTooLargeResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+              $ref: "../../components/responses.yaml#/Error"
+      "413":
+        { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }
   delete:
     tags: [Dashboards]
     summary: Delete a saved panel
@@ -74,12 +80,13 @@
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: deleteSavedPanel
     parameters:
-      - $ref: '../../components/parameters.yaml#/SavedPanelIdParam'
+      - $ref: "../../components/parameters.yaml#/SavedPanelIdParam"
     responses:
-      '204': { $ref: '../../components/responses.yaml#/NoContentResponse' }
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '404': { $ref: '../../components/responses.yaml#/NotFoundResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+      "204": { $ref: "../../components/responses.yaml#/NoContentResponse" }
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }

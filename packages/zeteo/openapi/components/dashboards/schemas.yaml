@@ -31,7 +31,7 @@ DashboardTheme:
 
 PanelKind:
   type: string
-  description: '`own` carries its own saved query, chart and time column; `linked` points to a saved panel that holds them'
+  description: "`own` carries its own saved query, chart and time column; `linked` points to a saved panel that holds them"
   enum: [own, linked]
 
 PanelState:
@@ -43,15 +43,31 @@ PanelState:
     saved query is no longer available for dashboards (or its saved panel is no longer shared with
     the dashboard's owner). `needs_update`: the chart no longer fits the saved query's result; the
     panel's owner must change it.
-  enum: [ok, not_accessible, saved_query_deleted, saved_panel_deleted, not_available, needs_update]
+  enum:
+    [
+      ok,
+      not_accessible,
+      saved_query_deleted,
+      saved_panel_deleted,
+      not_available,
+      needs_update,
+    ]
 
 ChartProblem:
   type: object
   description: One setting of a chart that does not fit the saved query's result
   required: [setting, problem]
   properties:
-    setting: { type: string, description: 'The setting at fault: its key, with the index for a list (`y.1`)' }
-    problem: { type: string, description: 'For a chart: `missing_column`, `wrong_type` or `needs_order`; for a saved query or panel that cannot be used, its state' }
+    setting:
+      {
+        type: string,
+        description: "The setting at fault: its key, with the index for a list (`y.1`)",
+      }
+    problem:
+      {
+        type: string,
+        description: "For a chart: `missing_column`, `wrong_type` or `needs_order`; for a saved query or panel that cannot be used, its state",
+      }
 
 ChartDecimals:
   type: integer
@@ -76,11 +92,16 @@ StatChart:
   properties:
     type: { type: string, const: stat }
     version: { type: integer, const: 1 }
-    value: { $ref: '#/ChartColumn', description: A number column }
-    compare: { type: string, const: next_row, description: 'Compare with the next row; the saved query then needs an `orderBy`' }
+    value: { $ref: "#/ChartColumn", description: A number column }
+    compare:
+      {
+        type: string,
+        const: next_row,
+        description: "Compare with the next row; the saved query then needs an `orderBy`",
+      }
     unit: { type: string, maxLength: 20 }
-    decimals: { $ref: '#/ChartDecimals' }
-    legend: { $ref: '#/ChartLegend' }
+    decimals: { $ref: "#/ChartDecimals" }
+    legend: { $ref: "#/ChartLegend" }
 
 LineChart:
   type: object
@@ -89,16 +110,17 @@ LineChart:
   properties:
     type: { type: string, const: line }
     version: { type: integer, const: 1 }
-    x: { $ref: '#/ChartColumn', description: A date, timestamp or number column }
+    x:
+      { $ref: "#/ChartColumn", description: A date, timestamp or number column }
     y:
       type: array
       minItems: 1
       maxItems: 10
       description: Number columns
-      items: { $ref: '#/ChartColumn' }
-    series: { $ref: '#/ChartColumn', description: A text column }
-    decimals: { $ref: '#/ChartDecimals' }
-    legend: { $ref: '#/ChartLegend' }
+      items: { $ref: "#/ChartColumn" }
+    series: { $ref: "#/ChartColumn", description: A text column }
+    decimals: { $ref: "#/ChartDecimals" }
+    legend: { $ref: "#/ChartLegend" }
 
 AreaChart:
   type: object
@@ -107,17 +129,18 @@ AreaChart:
   properties:
     type: { type: string, const: area }
     version: { type: integer, const: 1 }
-    x: { $ref: '#/ChartColumn', description: A date, timestamp or number column }
+    x:
+      { $ref: "#/ChartColumn", description: A date, timestamp or number column }
     y:
       type: array
       minItems: 1
       maxItems: 10
       description: Number columns
-      items: { $ref: '#/ChartColumn' }
-    series: { $ref: '#/ChartColumn', description: A text column }
+      items: { $ref: "#/ChartColumn" }
+    series: { $ref: "#/ChartColumn", description: A text column }
     stacked: { type: boolean }
-    decimals: { $ref: '#/ChartDecimals' }
-    legend: { $ref: '#/ChartLegend' }
+    decimals: { $ref: "#/ChartDecimals" }
+    legend: { $ref: "#/ChartLegend" }
 
 BarChart:
   type: object
@@ -126,18 +149,18 @@ BarChart:
   properties:
     type: { type: string, const: bar }
     version: { type: integer, const: 1 }
-    x: { $ref: '#/ChartColumn' }
+    x: { $ref: "#/ChartColumn" }
     y:
       type: array
       minItems: 1
       maxItems: 10
       description: Number columns
-      items: { $ref: '#/ChartColumn' }
-    series: { $ref: '#/ChartColumn', description: A text column }
+      items: { $ref: "#/ChartColumn" }
+    series: { $ref: "#/ChartColumn", description: A text column }
     stacked: { type: boolean }
     horizontal: { type: boolean }
-    decimals: { $ref: '#/ChartDecimals' }
-    legend: { $ref: '#/ChartLegend' }
+    decimals: { $ref: "#/ChartDecimals" }
+    legend: { $ref: "#/ChartLegend" }
 
 PieChart:
   type: object
@@ -146,11 +169,11 @@ PieChart:
   properties:
     type: { type: string, const: pie }
     version: { type: integer, const: 1 }
-    label: { $ref: '#/ChartColumn', description: A text column }
-    value: { $ref: '#/ChartColumn', description: A number column }
+    label: { $ref: "#/ChartColumn", description: A text column }
+    value: { $ref: "#/ChartColumn", description: A number column }
     donut: { type: boolean }
-    decimals: { $ref: '#/ChartDecimals' }
-    legend: { $ref: '#/ChartLegend' }
+    decimals: { $ref: "#/ChartDecimals" }
+    legend: { $ref: "#/ChartLegend" }
 
 GaugeChart:
   type: object
@@ -163,17 +186,23 @@ GaugeChart:
   properties:
     type: { type: string, const: gauge }
     version: { type: integer, const: 1 }
-    value: { $ref: '#/ChartColumn', description: A number column }
-    max: { $ref: '#/ChartColumn', description: A number column, the end of the scale }
-    target: { $ref: '#/ChartColumn', description: A number column, drawn as a marker }
+    value: { $ref: "#/ChartColumn", description: A number column }
+    max:
+      {
+        $ref: "#/ChartColumn",
+        description: A number column,
+        the end of the scale,
+      }
+    target:
+      { $ref: "#/ChartColumn", description: A number column, drawn as a marker }
     min:
       description: The start of the scale, a number column or a number; 0 when left out
       oneOf:
-        - { $ref: '#/ChartColumn' }
+        - { $ref: "#/ChartColumn" }
         - { type: number }
     unit: { type: string, maxLength: 20 }
-    decimals: { $ref: '#/ChartDecimals' }
-    legend: { $ref: '#/ChartLegend' }
+    decimals: { $ref: "#/ChartDecimals" }
+    legend: { $ref: "#/ChartLegend" }
 
 TableChart:
   type: object
@@ -187,9 +216,9 @@ TableChart:
       minItems: 1
       maxItems: 50
       description: The columns shown, in order; all of them when left out
-      items: { $ref: '#/ChartColumn' }
-    decimals: { $ref: '#/ChartDecimals' }
-    legend: { $ref: '#/ChartLegend' }
+      items: { $ref: "#/ChartColumn" }
+    decimals: { $ref: "#/ChartDecimals" }
+    legend: { $ref: "#/ChartLegend" }
 
 ChartSettings:
   description: |
@@ -198,23 +227,23 @@ ChartSettings:
     and have the right types is checked when the chart is saved (`400 invalid_panel`, with
     `problems`), and again when it is shown (a chart that no longer fits is `needs_update`).
   oneOf:
-    - { $ref: '#/StatChart' }
-    - { $ref: '#/LineChart' }
-    - { $ref: '#/AreaChart' }
-    - { $ref: '#/BarChart' }
-    - { $ref: '#/PieChart' }
-    - { $ref: '#/GaugeChart' }
-    - { $ref: '#/TableChart' }
+    - { $ref: "#/StatChart" }
+    - { $ref: "#/LineChart" }
+    - { $ref: "#/AreaChart" }
+    - { $ref: "#/BarChart" }
+    - { $ref: "#/PieChart" }
+    - { $ref: "#/GaugeChart" }
+    - { $ref: "#/TableChart" }
   discriminator:
     propertyName: type
     mapping:
-      stat: '#/StatChart'
-      line: '#/LineChart'
-      area: '#/AreaChart'
-      bar: '#/BarChart'
-      pie: '#/PieChart'
-      gauge: '#/GaugeChart'
-      table: '#/TableChart'
+      stat: "#/StatChart"
+      line: "#/LineChart"
+      area: "#/AreaChart"
+      bar: "#/BarChart"
+      pie: "#/PieChart"
+      gauge: "#/GaugeChart"
+      table: "#/TableChart"
 
 PanelTitle:
   type: string
@@ -242,29 +271,51 @@ Panel:
   required: [id, kind, x, y, w, h, title, state]
   properties:
     id: { type: string, format: uuid }
-    kind: { $ref: '#/PanelKind' }
-    x: { type: integer, minimum: 0, maximum: 11, description: Column on the grid of 12 }
+    kind: { $ref: "#/PanelKind" }
+    x:
+      {
+        type: integer,
+        minimum: 0,
+        maximum: 11,
+        description: Column on the grid of 12,
+      }
     y: { type: integer, minimum: 0, description: Row }
     w: { type: integer, minimum: 1, maximum: 12, description: Width in columns }
     h: { type: integer, minimum: 1, maximum: 24, description: Height in rows }
     title:
-      type: [string, 'null']
+      type: [string, "null"]
       description: The panel's own title, else its saved panel's or saved query's name (not that of someone else's for a `not_available` panel, which is `Untitled panel`); null when none is left
-    state: { $ref: '#/PanelState' }
-    message: { type: string, description: What a viewer is told when the state is not `ok` }
-    chart: { $ref: '#/ChartSettings' }
-    time_column: { $ref: '#/PanelTimeColumn' }
+    state: { $ref: "#/PanelState" }
+    message:
+      {
+        type: string,
+        description: What a viewer is told when the state is not `ok`,
+      }
+    chart: { $ref: "#/ChartSettings" }
+    time_column: { $ref: "#/PanelTimeColumn" }
     saved_query_id: { type: string, format: uuid }
-    saved_panel_id: { type: string, format: uuid, description: A linked panel's saved panel }
+    saved_panel_id:
+      { type: string, format: uuid, description: A linked panel's saved panel }
     problems:
       type: array
       description: What no longer fits, for `needs_update` and only for the panel's editor
-      items: { $ref: '#/ChartProblem' }
+      items: { $ref: "#/ChartProblem" }
 
 DashboardSummary:
   type: object
   description: A dashboard as a list shows it, without its panels
-  required: [id, name, description, owner, time_range, refresh_seconds, theme, created_at, updated_at]
+  required:
+    [
+      id,
+      name,
+      description,
+      owner,
+      time_range,
+      refresh_seconds,
+      theme,
+      created_at,
+      updated_at,
+    ]
   properties:
     id: { type: string, format: uuid }
     name: { type: string, minLength: 1, maxLength: 100 }
@@ -274,30 +325,52 @@ DashboardSummary:
       required: [id, name]
       properties:
         id: { type: string, format: uuid }
-        name: { type: [string, 'null'], description: From tereo's directory; null when it could not be looked up }
+        name:
+          {
+            type: [string, "null"],
+            description: From tereo's directory; null when it could not be looked up,
+          }
     time_range:
       description: The dashboard's default time range; null for none
       oneOf:
-        - { $ref: '#/TimeRangeKey' }
-        - { type: 'null' }
-    refresh_seconds: { type: [integer, 'null'], description: Auto-refresh in seconds; null for none }
-    theme: { $ref: '#/DashboardTheme' }
+        - { $ref: "#/TimeRangeKey" }
+        - { type: "null" }
+    refresh_seconds:
+      {
+        type: [integer, "null"],
+        description: Auto-refresh in seconds; null for none,
+      }
+    theme: { $ref: "#/DashboardTheme" }
     created_at: { type: string, format: date-time }
     updated_at: { type: string, format: date-time }
-    shared_at: { type: string, format: date-time, description: When it was first shared with the viewer (or one of their groups); present only when it was }
-    share_count: { type: integer, minimum: 0, description: 'How many users and groups it is shared with; present only when the viewer may see the share list (its owner, or a holder of `zeteo.dashboards.read`)' }
-    url: { type: string, description: 'Where the admin UI shows it; present only when the admin UI is served (`UI_CLIENT_ID` and `PUBLIC_URL` are set)' }
+    shared_at:
+      {
+        type: string,
+        format: date-time,
+        description: When it was first shared with the viewer (or one of their groups); present only when it was,
+      }
+    share_count:
+      {
+        type: integer,
+        minimum: 0,
+        description: "How many users and groups it is shared with; present only when the viewer may see the share list (its owner, or a holder of `zeteo.dashboards.read`)",
+      }
+    url:
+      {
+        type: string,
+        description: "Where the admin UI shows it; present only when the admin UI is served (`UI_CLIENT_ID` and `PUBLIC_URL` are set)",
+      }
 
 Dashboard:
   description: A dashboard with its panels, each decided for the viewer
   allOf:
-    - { $ref: '#/DashboardSummary' }
+    - { $ref: "#/DashboardSummary" }
     - type: object
       required: [panels]
       properties:
         panels:
           type: array
-          items: { $ref: '#/Panel' }
+          items: { $ref: "#/Panel" }
 
 ListDashboardsResponse:
   type: object
@@ -305,12 +378,20 @@ ListDashboardsResponse:
   properties:
     data:
       type: array
-      items: { $ref: '#/DashboardSummary' }
-    next_cursor: { type: [string, 'null'] }
+      items: { $ref: "#/DashboardSummary" }
+    next_cursor: { type: [string, "null"] }
 
-PlaceX: { type: integer, minimum: 0, maximum: 11, description: 'Column on the grid of 12; goes with `y`, and `x + w` is at most 12' }
-PlaceY: { type: integer, minimum: 0, maximum: 1000, description: Row; goes with `x` }
-PlaceW: { type: integer, minimum: 1, maximum: 12, description: Width in columns }
+PlaceX:
+  {
+    type: integer,
+    minimum: 0,
+    maximum: 11,
+    description: "Column on the grid of 12; goes with `y`, and `x + w` is at most 12",
+  }
+PlaceY:
+  { type: integer, minimum: 0, maximum: 1000, description: Row; goes with `x` }
+PlaceW:
+  { type: integer, minimum: 1, maximum: 12, description: Width in columns }
 PlaceH: { type: integer, minimum: 1, maximum: 24, description: Height in rows }
 
 OwnPanelInput:
@@ -321,13 +402,13 @@ OwnPanelInput:
   properties:
     kind: { type: string, const: own }
     saved_query_id: { type: string, format: uuid }
-    chart: { $ref: '#/ChartSettings' }
-    time_column: { $ref: '#/PanelTimeColumn' }
-    title: { $ref: '#/PanelTitle' }
-    x: { $ref: '#/PlaceX' }
-    y: { $ref: '#/PlaceY' }
-    w: { $ref: '#/PlaceW' }
-    h: { $ref: '#/PlaceH' }
+    chart: { $ref: "#/ChartSettings" }
+    time_column: { $ref: "#/PanelTimeColumn" }
+    title: { $ref: "#/PanelTitle" }
+    x: { $ref: "#/PlaceX" }
+    y: { $ref: "#/PlaceY" }
+    w: { $ref: "#/PlaceW" }
+    h: { $ref: "#/PlaceH" }
 
 LinkedPanelInput:
   type: object
@@ -337,22 +418,22 @@ LinkedPanelInput:
   properties:
     kind: { type: string, const: linked }
     saved_panel_id: { type: string, format: uuid }
-    title: { $ref: '#/PanelTitle' }
-    x: { $ref: '#/PlaceX' }
-    y: { $ref: '#/PlaceY' }
-    w: { $ref: '#/PlaceW' }
-    h: { $ref: '#/PlaceH' }
+    title: { $ref: "#/PanelTitle" }
+    x: { $ref: "#/PlaceX" }
+    y: { $ref: "#/PlaceY" }
+    w: { $ref: "#/PlaceW" }
+    h: { $ref: "#/PlaceH" }
 
 PanelInput:
   description: A new panel, own or linked
   oneOf:
-    - { $ref: '#/OwnPanelInput' }
-    - { $ref: '#/LinkedPanelInput' }
+    - { $ref: "#/OwnPanelInput" }
+    - { $ref: "#/LinkedPanelInput" }
   discriminator:
     propertyName: kind
     mapping:
-      own: '#/OwnPanelInput'
-      linked: '#/LinkedPanelInput'
+      own: "#/OwnPanelInput"
+      linked: "#/LinkedPanelInput"
 
 ExistingPanelInput:
   type: object
@@ -364,58 +445,88 @@ ExistingPanelInput:
   required: [id]
   properties:
     id: { type: string, format: uuid, description: A panel of this dashboard }
-    title: { type: [string, 'null'], minLength: 1, maxLength: 100, description: Null removes the panel's own title }
+    title:
+      {
+        type: [string, "null"],
+        minLength: 1,
+        maxLength: 100,
+        description: Null removes the panel's own title,
+      }
     saved_query_id: { type: string, format: uuid }
-    chart: { $ref: '#/ChartSettings' }
-    time_column: { type: [string, 'null'], minLength: 1, maxLength: 200, description: Null removes the time column }
-    x: { $ref: '#/PlaceX' }
-    y: { $ref: '#/PlaceY' }
-    w: { $ref: '#/PlaceW' }
-    h: { $ref: '#/PlaceH' }
+    chart: { $ref: "#/ChartSettings" }
+    time_column:
+      {
+        type: [string, "null"],
+        minLength: 1,
+        maxLength: 200,
+        description: Null removes the time column,
+      }
+    x: { $ref: "#/PlaceX" }
+    y: { $ref: "#/PlaceY" }
+    w: { $ref: "#/PlaceW" }
+    h: { $ref: "#/PlaceH" }
 
 ReplacementPanel:
   description: A panel of `PATCH`'s list by its `id`, or a new one
   oneOf:
-    - { $ref: '#/ExistingPanelInput' }
-    - { $ref: '#/OwnPanelInput' }
-    - { $ref: '#/LinkedPanelInput' }
+    - { $ref: "#/ExistingPanelInput" }
+    - { $ref: "#/OwnPanelInput" }
+    - { $ref: "#/LinkedPanelInput" }
 
 CreateDashboardRequest:
   type: object
   additionalProperties: false
   required: [name]
   properties:
-    name: { type: string, minLength: 1, maxLength: 100, description: 'Trimmed; unique per owner, whatever the case' }
-    description: { type: string, maxLength: 2000, default: '' }
+    name:
+      {
+        type: string,
+        minLength: 1,
+        maxLength: 100,
+        description: "Trimmed; unique per owner, whatever the case",
+      }
+    description: { type: string, maxLength: 2000, default: "" }
     time_range:
       description: The default time range; null or left out for none
       oneOf:
-        - { $ref: '#/TimeRangeKey' }
-        - { type: 'null' }
+        - { $ref: "#/TimeRangeKey" }
+        - { type: "null" }
     refresh_seconds:
-      type: [integer, 'null']
+      type: [integer, "null"]
       minimum: 10
       maximum: 86400
       description: Auto-refresh in seconds, at least the deploy's `DASHBOARD_MIN_REFRESH_SECONDS` (default 60); null or left out for none
-    theme: { $ref: '#/DashboardTheme' }
+    theme: { $ref: "#/DashboardTheme" }
     panels:
       type: array
       maxItems: 50
-      items: { $ref: '#/PanelInput' }
+      items: { $ref: "#/PanelInput" }
 
 UpdateDashboardRequest:
   type: object
   additionalProperties: false
   minProperties: 1
   properties:
-    name: { type: string, minLength: 1, maxLength: 100, description: 'Trimmed; unique per owner, whatever the case' }
+    name:
+      {
+        type: string,
+        minLength: 1,
+        maxLength: 100,
+        description: "Trimmed; unique per owner, whatever the case",
+      }
     description: { type: string, maxLength: 2000 }
     time_range:
       oneOf:
-        - { $ref: '#/TimeRangeKey' }
-        - { type: 'null' }
-    refresh_seconds: { type: [integer, 'null'], minimum: 10, maximum: 86400, description: 'At least the deploy''s `DASHBOARD_MIN_REFRESH_SECONDS`; null for none' }
-    theme: { $ref: '#/DashboardTheme' }
+        - { $ref: "#/TimeRangeKey" }
+        - { type: "null" }
+    refresh_seconds:
+      {
+        type: [integer, "null"],
+        minimum: 10,
+        maximum: 86400,
+        description: "At least the deploy's `DASHBOARD_MIN_REFRESH_SECONDS`; null for none",
+      }
+    theme: { $ref: "#/DashboardTheme" }
     panels:
       type: array
       maxItems: 50
@@ -423,7 +534,7 @@ UpdateDashboardRequest:
         The whole panel list: a panel named by `id` is kept (and changed as given), a panel without
         one is added, and a panel of the dashboard not listed is removed. An `id` not on this
         dashboard, or named twice, is `400 invalid_panel`.
-      items: { $ref: '#/ReplacementPanel' }
+      items: { $ref: "#/ReplacementPanel" }
 
 UpdatePanelRequest:
   type: object
@@ -431,29 +542,57 @@ UpdatePanelRequest:
   minProperties: 1
   description: At least one field. `saved_query_id`, `chart` and `time_column` are for an own panel only (`400 invalid_panel` for a linked one).
   properties:
-    title: { type: [string, 'null'], minLength: 1, maxLength: 100, description: Null removes the panel's own title }
+    title:
+      {
+        type: [string, "null"],
+        minLength: 1,
+        maxLength: 100,
+        description: Null removes the panel's own title,
+      }
     saved_query_id: { type: string, format: uuid }
-    chart: { $ref: '#/ChartSettings' }
-    time_column: { type: [string, 'null'], minLength: 1, maxLength: 200, description: Null removes the time column }
-    x: { $ref: '#/PlaceX' }
-    y: { $ref: '#/PlaceY' }
-    w: { $ref: '#/PlaceW' }
-    h: { $ref: '#/PlaceH' }
+    chart: { $ref: "#/ChartSettings" }
+    time_column:
+      {
+        type: [string, "null"],
+        minLength: 1,
+        maxLength: 200,
+        description: Null removes the time column,
+      }
+    x: { $ref: "#/PlaceX" }
+    y: { $ref: "#/PlaceY" }
+    w: { $ref: "#/PlaceW" }
+    h: { $ref: "#/PlaceH" }
 
 CopyDashboardRequest:
   type: object
   additionalProperties: false
   required: [name]
   properties:
-    name: { type: string, minLength: 1, maxLength: 100, description: "The copy's name; unique among the caller's dashboards, whatever the case" }
+    name:
+      {
+        type: string,
+        minLength: 1,
+        maxLength: 100,
+        description: "The copy's name; unique among the caller's dashboards, whatever the case",
+      }
 
 TransferOwnerRequest:
   type: object
   additionalProperties: false
   required: [user_id]
   properties:
-    user_id: { type: string, format: uuid, description: The new owner; a service account is refused (`invalid_transfer`) }
-    keep_access: { type: boolean, default: true, description: The previous owner keeps a direct share }
+    user_id:
+      {
+        type: string,
+        format: uuid,
+        description: The new owner; a service account is refused (`invalid_transfer`),
+      }
+    keep_access:
+      {
+        type: boolean,
+        default: true,
+        description: The previous owner keeps a direct share,
+      }
 
 RunDashboardRequest:
   type: object
@@ -469,8 +608,8 @@ RunDashboardRequest:
     time_range:
       description: The range for this run; null for none; left out for the dashboard's own
       oneOf:
-        - { $ref: '#/TimeRangeKey' }
-        - { type: 'null' }
+        - { $ref: "#/TimeRangeKey" }
+        - { type: "null" }
 
 PanelLine:
   type: object
@@ -480,8 +619,12 @@ PanelLine:
   required: [panel_id, state]
   properties:
     panel_id: { type: string, format: uuid }
-    state: { $ref: '#/PanelState' }
-    message: { type: string, description: What a viewer is told when the state is not `ok` }
+    state: { $ref: "#/PanelState" }
+    message:
+      {
+        type: string,
+        description: What a viewer is told when the state is not `ok`,
+      }
     result:
       type: object
       required: [columns, rows, truncated]
@@ -493,7 +636,7 @@ PanelLine:
             required: [name, type]
             properties:
               name: { type: string }
-              type: { $ref: '../catalog/schemas.yaml#/ColumnType' }
+              type: { $ref: "../catalog/schemas.yaml#/ColumnType" }
         rows:
           type: array
           description: Each row an array of values in the order of `columns`, in the wire forms of `POST /v1/query`
@@ -501,10 +644,28 @@ PanelLine:
             type: array
             items: {}
         truncated: { type: boolean }
-        truncated_by: { type: string, enum: [rows, bytes], description: Present when `truncated` }
-        notice: { type: string, description: 'Present when rows were left out for the row cap: what the viewer is told' }
-    rows_limited: { type: boolean, description: "Present with `result`: a row rule of the viewer's limited the rows it read" }
-    cached_at: { type: string, format: date-time, description: Present when the result came from the cache; when it was read from the source }
+        truncated_by:
+          {
+            type: string,
+            enum: [rows, bytes],
+            description: Present when `truncated`,
+          }
+        notice:
+          {
+            type: string,
+            description: "Present when rows were left out for the row cap: what the viewer is told",
+          }
+    rows_limited:
+      {
+        type: boolean,
+        description: "Present with `result`: a row rule of the viewer's limited the rows it read",
+      }
+    cached_at:
+      {
+        type: string,
+        format: date-time,
+        description: Present when the result came from the cache; when it was read from the source,
+      }
     error:
       type: object
       description: A failure of the panel's run, as an error body of `POST /v1/query` carries it; `row_rule_unavailable` when the viewer's row rule cannot be applied, including when it uses `below` and Tereo cannot give the reporting lines now (retry shortly)

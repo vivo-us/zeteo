@@ -1,6 +1,6 @@
 MeasureName:
   type: string
-  pattern: '^[a-z][a-z0-9_]{0,62}$'
+  pattern: "^[a-z][a-z0-9_]{0,62}$"
   description: Lowercase letter then up to 62 of `a-z`, `0-9` and `_`; unique per source across all its tables. The default output name when the measure is selected.
 
 MeasureDescription:
@@ -23,7 +23,7 @@ MeasureFormula:
     measures it uses, holds at most 500 operations and aggregates, and measures nest at most 8
     levels. Planned against the editor's own catalogue, so an editor cannot define a measure over
     columns they are not granted.
-  $ref: '../queries/schemas.yaml#/CalcExpr'
+  $ref: "../queries/schemas.yaml#/CalcExpr"
 
 MeasureWhere:
   description: |
@@ -31,14 +31,18 @@ MeasureWhere:
     values. It applies to every aggregate in the formula, including those of the measures it uses
     (`sum(x)` becomes `sum(case when W then x end)`). The relation paths the formula and `where`
     read are the measure's joins; each must be a to-one path (`measure_reads_to_many`).
-  $ref: '../queries/schemas.yaml#/Filter'
+  $ref: "../queries/schemas.yaml#/Filter"
 
 MeasureBroken:
   type: object
   required: [code, message]
   description: Why a measure does not plan against its source's whole catalogue
   properties:
-    code: { type: string, description: 'A query error code: `missing_in_source` for a column a refresh marked missing, `too_many_joins`, `measure_cycle`, ...' }
+    code:
+      {
+        type: string,
+        description: "A query error code: `missing_in_source` for a column a refresh marked missing, `too_many_joins`, `measure_cycle`, ...",
+      }
     message: { type: string }
 
 MeasureUsedBy:
@@ -46,8 +50,18 @@ MeasureUsedBy:
   required: [saved_queries, panels]
   description: What is built on the measure, counted by searching saved queries of the source for its name
   properties:
-    saved_queries: { type: integer, minimum: 0, description: 'Saved queries that use it; they do not block a change, and fail with `not_found_or_not_accessible` once it no longer fits' }
-    panels: { type: integer, minimum: 0, description: Dashboard panels that show one of those saved queries }
+    saved_queries:
+      {
+        type: integer,
+        minimum: 0,
+        description: "Saved queries that use it; they do not block a change, and fail with `not_found_or_not_accessible` once it no longer fits",
+      }
+    panels:
+      {
+        type: integer,
+        minimum: 0,
+        description: Dashboard panels that show one of those saved queries,
+      }
 
 MeasureFixed:
   type: boolean
@@ -59,7 +73,7 @@ MeasureFixed:
     At most 10 fixed-measure subqueries to a query.
 
 MeasureDateColumn:
-  type: [string, 'null']
+  type: [string, "null"]
   minLength: 1
   maxLength: 256
   description: |
@@ -71,28 +85,49 @@ MeasureDateColumn:
 Measure:
   type: object
   description: A measure in full
-  required: [id, name, description, table, formula, where, fixed, date_column, created_at, updated_at, usable]
+  required:
+    [
+      id,
+      name,
+      description,
+      table,
+      formula,
+      where,
+      fixed,
+      date_column,
+      created_at,
+      updated_at,
+      usable,
+    ]
   properties:
     id: { type: string, format: uuid }
-    name: { $ref: '#/MeasureName' }
-    description: { $ref: '#/MeasureDescription' }
-    table: { $ref: '#/MeasureTable' }
-    formula: { $ref: '#/MeasureFormula' }
+    name: { $ref: "#/MeasureName" }
+    description: { $ref: "#/MeasureDescription" }
+    table: { $ref: "#/MeasureTable" }
+    formula: { $ref: "#/MeasureFormula" }
     where:
       oneOf:
-        - { $ref: '#/MeasureWhere' }
-        - { type: 'null' }
+        - { $ref: "#/MeasureWhere" }
+        - { type: "null" }
       description: The measure's filter; null when it has none
-    fixed: { $ref: '#/MeasureFixed' }
-    date_column: { $ref: '#/MeasureDateColumn' }
+    fixed: { $ref: "#/MeasureFixed" }
+    date_column: { $ref: "#/MeasureDateColumn" }
     created_at: { type: string, format: date-time }
     updated_at: { type: string, format: date-time }
-    usable: { type: boolean, description: "Whether it plans against the caller's own visible catalogue, so the caller can use it in a query" }
-    used_by: { $ref: '#/MeasureUsedBy', description: Present for measure editors and for those who see every measure }
+    usable:
+      {
+        type: boolean,
+        description: "Whether it plans against the caller's own visible catalogue, so the caller can use it in a query",
+      }
+    used_by:
+      {
+        $ref: "#/MeasureUsedBy",
+        description: Present for measure editors and for those who see every measure,
+      }
     broken:
       oneOf:
-        - { $ref: '#/MeasureBroken' }
-        - { type: 'null' }
+        - { $ref: "#/MeasureBroken" }
+        - { type: "null" }
       description: Present for those who see every measure (`zeteo.sources.read`, or the upload source's owner); null when the measure plans cleanly
 
 RedactedMeasure:
@@ -100,9 +135,9 @@ RedactedMeasure:
   description: A measure an editor cannot fully see, because it reads columns they are not granted. Never its formula or filter, which would name ungranted columns and filter values.
   required: [name, description, table, usable]
   properties:
-    name: { $ref: '#/MeasureName' }
-    description: { $ref: '#/MeasureDescription' }
-    table: { $ref: '#/MeasureTable' }
+    name: { $ref: "#/MeasureName" }
+    description: { $ref: "#/MeasureDescription" }
+    table: { $ref: "#/MeasureTable" }
     usable: { type: boolean, const: false }
 
 ListMeasuresResponse:
@@ -124,41 +159,41 @@ ListMeasuresResponse:
       description: A `Measure`, or a `RedactedMeasure` (told apart by its `id`, which a redacted one lacks)
       items:
         anyOf:
-          - { $ref: '#/Measure' }
-          - { $ref: '#/RedactedMeasure' }
+          - { $ref: "#/Measure" }
+          - { $ref: "#/RedactedMeasure" }
 
 CreateMeasureRequest:
   type: object
   additionalProperties: false
   required: [name, description, table, formula]
   properties:
-    name: { $ref: '#/MeasureName' }
-    description: { $ref: '#/MeasureDescription' }
-    table: { $ref: '#/MeasureTable' }
-    formula: { $ref: '#/MeasureFormula' }
+    name: { $ref: "#/MeasureName" }
+    description: { $ref: "#/MeasureDescription" }
+    table: { $ref: "#/MeasureTable" }
+    formula: { $ref: "#/MeasureFormula" }
     where:
       oneOf:
-        - { $ref: '#/MeasureWhere' }
-        - { type: 'null' }
-    fixed: { $ref: '#/MeasureFixed' }
-    date_column: { $ref: '#/MeasureDateColumn' }
+        - { $ref: "#/MeasureWhere" }
+        - { type: "null" }
+    fixed: { $ref: "#/MeasureFixed" }
+    date_column: { $ref: "#/MeasureDateColumn" }
 
 UpdateMeasureRequest:
   type: object
   additionalProperties: false
   minProperties: 1
-  description: 'Any of a measure''s fields, at least one. `where: null` removes its filter and `date_column: null` its date column.'
+  description: "Any of a measure's fields, at least one. `where: null` removes its filter and `date_column: null` its date column."
   properties:
-    name: { $ref: '#/MeasureName' }
-    description: { $ref: '#/MeasureDescription' }
-    table: { $ref: '#/MeasureTable' }
-    formula: { $ref: '#/MeasureFormula' }
+    name: { $ref: "#/MeasureName" }
+    description: { $ref: "#/MeasureDescription" }
+    table: { $ref: "#/MeasureTable" }
+    formula: { $ref: "#/MeasureFormula" }
     where:
       oneOf:
-        - { $ref: '#/MeasureWhere' }
-        - { type: 'null' }
-    fixed: { $ref: '#/MeasureFixed' }
-    date_column: { $ref: '#/MeasureDateColumn' }
+        - { $ref: "#/MeasureWhere" }
+        - { type: "null" }
+    fixed: { $ref: "#/MeasureFixed" }
+    date_column: { $ref: "#/MeasureDateColumn" }
 
 PreviewMeasureRequest:
   type: object
@@ -166,7 +201,7 @@ PreviewMeasureRequest:
   required: [measure]
   properties:
     measure:
-      $ref: '#/CreateMeasureRequest'
+      $ref: "#/CreateMeasureRequest"
       description: A draft measure, not saved. A draft of the name of a stored measure stands in its place for the run.
     bucket:
       type: object
@@ -174,7 +209,12 @@ PreviewMeasureRequest:
       required: [unit, column]
       description: Groups the value by a date bucket of a column of the home table, ordered by period; the measure's value alone, as one row, without it
       properties:
-        unit: { type: string, enum: [day, week, month, quarter, year, fiscal_quarter, fiscal_year] }
+        unit:
+          {
+            type: string,
+            enum:
+              [day, week, month, quarter, year, fiscal_quarter, fiscal_year],
+          }
         column: { type: string, minLength: 1, maxLength: 256 }
 
 MeasureEditor:
@@ -182,10 +222,14 @@ MeasureEditor:
   description: A user or group that may create, change and delete the source's measures (when it also holds `zeteo.measures.write`). A group has no `email` key.
   required: [type, id, name, added_at]
   properties:
-    type: { $ref: '../grants/schemas.yaml#/PrincipalType' }
+    type: { $ref: "../grants/schemas.yaml#/PrincipalType" }
     id: { type: string, format: uuid }
-    name: { type: [string, 'null'], description: From tereo's directory; null when it could not be looked up }
-    email: { type: [string, 'null'], description: Users only }
+    name:
+      {
+        type: [string, "null"],
+        description: From tereo's directory; null when it could not be looked up,
+      }
+    email: { type: [string, "null"], description: Users only }
     added_at: { type: string, format: date-time }
 
 ListMeasureEditorsResponse:
@@ -194,7 +238,7 @@ ListMeasureEditorsResponse:
   properties:
     data:
       type: array
-      items: { $ref: '#/MeasureEditor' }
+      items: { $ref: "#/MeasureEditor" }
 
 ReplaceMeasureEditorsRequest:
   type: object
@@ -205,12 +249,12 @@ ReplaceMeasureEditorsRequest:
       type: array
       maxItems: 100
       description: The whole editor list; each principal once
-      items: { $ref: '../saved-queries/schemas.yaml#/SharePrincipal' }
+      items: { $ref: "../saved-queries/schemas.yaml#/SharePrincipal" }
 
 InvalidMeasureError:
   description: The body of a `400`. For a measure that does not plan its `error` is the query error code of the first problem found, and `path` names the part at fault (`["formula"]`, `["where"]`, `["table"]` or `["date_column"]`; `["formula"]` for a metric).
   allOf:
-    - $ref: '../responses.yaml#/Error'
+    - $ref: "../responses.yaml#/Error"
     - type: object
       properties:
         path:
@@ -220,7 +264,7 @@ InvalidMeasureError:
 MeasureInUseError:
   description: The body of a `409`; `dependents` is present on `measure_in_use` only (`measure_name_taken` and `source_archived` carry none), measures first
   allOf:
-    - $ref: '../responses.yaml#/Error'
+    - $ref: "../responses.yaml#/Error"
     - type: object
       properties:
         dependents:
@@ -240,16 +284,16 @@ MetricFormula:
     the calendar functions over date literals (`businessDaysInMonth` and the like), and
     `{ "businessDaysInPeriod": true }` (the business days of each period). No columns,
     `case`, aggregates, text or other metrics. Planned against the editor's own catalogue.
-  $ref: '../queries/schemas.yaml#/CalcExpr'
+  $ref: "../queries/schemas.yaml#/CalcExpr"
 
 CreateMetricRequest:
   type: object
   additionalProperties: false
   required: [name, description, formula]
   properties:
-    name: { $ref: '#/MeasureName' }
-    description: { $ref: '#/MeasureDescription' }
-    formula: { $ref: '#/MetricFormula' }
+    name: { $ref: "#/MeasureName" }
+    description: { $ref: "#/MeasureDescription" }
+    formula: { $ref: "#/MetricFormula" }
 
 UpdateMetricRequest:
   type: object
@@ -257,9 +301,9 @@ UpdateMetricRequest:
   minProperties: 1
   description: Any of a metric's fields, at least one
   properties:
-    name: { $ref: '#/MeasureName' }
-    description: { $ref: '#/MeasureDescription' }
-    formula: { $ref: '#/MetricFormula' }
+    name: { $ref: "#/MeasureName" }
+    description: { $ref: "#/MeasureDescription" }
+    formula: { $ref: "#/MetricFormula" }
 
 Metric:
   type: object
@@ -267,17 +311,25 @@ Metric:
   required: [id, name, description, formula, created_at, updated_at, usable]
   properties:
     id: { type: string, format: uuid }
-    name: { $ref: '#/MeasureName' }
-    description: { $ref: '#/MeasureDescription' }
-    formula: { $ref: '#/MetricFormula' }
+    name: { $ref: "#/MeasureName" }
+    description: { $ref: "#/MeasureDescription" }
+    formula: { $ref: "#/MetricFormula" }
     created_at: { type: string, format: date-time }
     updated_at: { type: string, format: date-time }
-    usable: { type: boolean, description: "Whether every measure it uses is in the caller's own visible catalogue, so the caller can ask for it" }
-    used_by: { $ref: '#/MeasureUsedBy', description: Present for measure editors and for those who see every metric }
+    usable:
+      {
+        type: boolean,
+        description: "Whether every measure it uses is in the caller's own visible catalogue, so the caller can ask for it",
+      }
+    used_by:
+      {
+        $ref: "#/MeasureUsedBy",
+        description: Present for measure editors and for those who see every metric,
+      }
     broken:
       oneOf:
-        - { $ref: '#/MeasureBroken' }
-        - { type: 'null' }
+        - { $ref: "#/MeasureBroken" }
+        - { type: "null" }
       description: Present for those who see every metric (`zeteo.sources.read`, or the upload source's owner); null when the metric plans cleanly
 
 RedactedMetric:
@@ -285,23 +337,31 @@ RedactedMetric:
   description: A metric an editor cannot fully see, because a measure it uses is not theirs. Never its formula, which would name measures they cannot see.
   required: [name, description, usable]
   properties:
-    name: { $ref: '#/MeasureName' }
-    description: { $ref: '#/MeasureDescription' }
+    name: { $ref: "#/MeasureName" }
+    description: { $ref: "#/MeasureDescription" }
     usable: { type: boolean, const: false }
 
 ListMetricsResponse:
   type: object
   required: [data, can_edit, can_manage_editors]
   properties:
-    can_edit: { type: boolean, description: 'Whether the caller may create, change and delete the source''s metrics now: `zeteo.measures.write`, an editor of the source, and the source not archived' }
-    can_manage_editors: { type: boolean, description: Whether the caller may replace the source's editor list now }
+    can_edit:
+      {
+        type: boolean,
+        description: "Whether the caller may create, change and delete the source's metrics now: `zeteo.measures.write`, an editor of the source, and the source not archived",
+      }
+    can_manage_editors:
+      {
+        type: boolean,
+        description: Whether the caller may replace the source's editor list now,
+      }
     data:
       type: array
       description: A `Metric`, or a `RedactedMetric` (told apart by its `id`, which a redacted one lacks)
       items:
         anyOf:
-          - { $ref: '#/Metric' }
-          - { $ref: '#/RedactedMetric' }
+          - { $ref: "#/Metric" }
+          - { $ref: "#/RedactedMetric" }
 
 PreviewMetricRequest:
   type: object
@@ -309,7 +369,11 @@ PreviewMetricRequest:
   required: [metric]
   properties:
     metric:
-      $ref: '#/CreateMetricRequest'
+      $ref: "#/CreateMetricRequest"
       description: A draft metric, not saved. A draft of the name of a stored metric stands in its place for the run.
-    bucket: { type: string, enum: [day, week, month, quarter, year, fiscal_quarter, fiscal_year] }
-    range: { $ref: '../queries/schemas.yaml#/MetricQuery/properties/range' }
+    bucket:
+      {
+        type: string,
+        enum: [day, week, month, quarter, year, fiscal_quarter, fiscal_year],
+      }
+    range: { $ref: "../queries/schemas.yaml#/MetricQuery/properties/range" }

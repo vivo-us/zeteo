@@ -5,10 +5,10 @@ NDJSON or CSV. It takes the same body as `POST /v1/query` ([querying.md](queryin
 checked, planned and refused the same way; what differs is how the rows leave, how many may, and
 how the run is recorded. The reference is `openapi/openapi.yaml`.
 
-| Route | Permission | Result |
-|-------|------------|--------|
-| `POST /v1/export?format=ndjson\|csv` | `zeteo.data.export` | `200`, a stream; NDJSON unless `format=csv` |
-| `POST /v1/saved-queries/{id}/export?format=ndjson\|csv` | `zeteo.data.export` | the same, for a saved query |
+| Route                                                   | Permission          | Result                                      |
+| ------------------------------------------------------- | ------------------- | ------------------------------------------- |
+| `POST /v1/export?format=ndjson\|csv`                    | `zeteo.data.export` | `200`, a stream; NDJSON unless `format=csv` |
+| `POST /v1/saved-queries/{id}/export?format=ndjson\|csv` | `zeteo.data.export` | the same, for a saved query                 |
 
 `POST /v1/saved-queries/{id}/export` exports a saved query ([saved-queries.md](saved-queries.md)) as
 the caller: the body is empty or gives `limit` and `offset` to replace the stored ones, and everything
@@ -39,7 +39,7 @@ Everything refused before the stream starts (its head: the status line, the head
 NDJSON, the first line) is an ordinary JSON error response with the codes of
 `POST /v1/query`, plus `403 export_not_enabled`, `429 too_many_exports` and `422 invalid_order` at
 path `["offset"]` (below). Once the status line has been sent no error body can follow: a failure
-after that cuts the connection (see *How a stream ends*).
+after that cuts the connection (see _How a stream ends_).
 
 ### Order
 
@@ -60,17 +60,17 @@ source has sorted it all, and a sort that is not unique still leaves ties in no 
 
 Headers, for both formats:
 
-| Header | Value |
-|--------|-------|
-| `Content-Type` | `application/x-ndjson` or `text/csv; charset=utf-8` |
-| `Content-Disposition` | `attachment; filename="zeteo-export-<run id>.ndjson"` (or `.csv`) |
-| `X-Zeteo-Run-Id` | the run's id in the run log |
-| `X-Zeteo-Rows-Limited` | `true` when a row rule of the caller's limits the rows of a table the query reads; absent otherwise |
-| `Cache-Control` | `no-store` |
-| `Vary` | `Accept-Encoding` |
-| `Content-Encoding` | `gzip` when the request's `Accept-Encoding` accepts gzip (`gzip`, or `*`, with a q above 0); absent otherwise |
-| `Trailer` | CSV only: `X-Zeteo-Export-Status, X-Zeteo-Export-Rows` |
-| `X-Zeteo-Warnings` | CSV only, when the query has warnings: their codes, comma separated |
+| Header                 | Value                                                                                                         |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `Content-Type`         | `application/x-ndjson` or `text/csv; charset=utf-8`                                                           |
+| `Content-Disposition`  | `attachment; filename="zeteo-export-<run id>.ndjson"` (or `.csv`)                                             |
+| `X-Zeteo-Run-Id`       | the run's id in the run log                                                                                   |
+| `X-Zeteo-Rows-Limited` | `true` when a row rule of the caller's limits the rows of a table the query reads; absent otherwise           |
+| `Cache-Control`        | `no-store`                                                                                                    |
+| `Vary`                 | `Accept-Encoding`                                                                                             |
+| `Content-Encoding`     | `gzip` when the request's `Accept-Encoding` accepts gzip (`gzip`, or `*`, with a q above 0); absent otherwise |
+| `Trailer`              | CSV only: `X-Zeteo-Export-Status, X-Zeteo-Export-Rows`                                                        |
+| `X-Zeteo-Warnings`     | CSV only, when the query has warnings: their codes, comma separated                                           |
 
 The status and headers are sent once the source has started the result: on Postgres once its first
 row has been read (or the result is known to be empty), so a query slow to make its first row holds
@@ -114,11 +114,11 @@ The tail travels as HTTP trailers after the last record: `X-Zeteo-Export-Status`
 
 ## How a stream ends
 
-| End | NDJSON | CSV |
-|-----|--------|-----|
-| Complete: every row of the result was sent | last line `{"status":"complete","rows":n}` | trailers `complete`, `n` |
-| Truncated: more rows existed than the cap, the first `n` sent were all that may be | last line `{"status":"truncated","rows":n}` | trailers `truncated`, `n` |
-| Cut: the export failed, timed out, or the service stopped mid-stream | no last line; the connection is cut without its final chunk | no trailers; the connection is cut without its final chunk |
+| End                                                                                | NDJSON                                                      | CSV                                                        |
+| ---------------------------------------------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------- |
+| Complete: every row of the result was sent                                         | last line `{"status":"complete","rows":n}`                  | trailers `complete`, `n`                                   |
+| Truncated: more rows existed than the cap, the first `n` sent were all that may be | last line `{"status":"truncated","rows":n}`                 | trailers `truncated`, `n`                                  |
+| Cut: the export failed, timed out, or the service stopped mid-stream               | no last line; the connection is cut without its final chunk | no trailers; the connection is cut without its final chunk |
 
 The cap is the source's `export_row_cap`, or the query's `limit` when that is lower.
 
@@ -162,17 +162,17 @@ and never with any of its rows.
 - **Started**: just before its head is sent, a row with outcome `running` and a
   `zeteo.export.started` entry (`{ source_id, entry_point }`), in one transaction. When it ends
   the row is closed and a `zeteo.export.run` entry (verb `UPDATE`) written, with `{ source_id,
-  entry_point, outcome, error_code, row_count, duration_ms }`:
+entry_point, outcome, error_code, row_count, duration_ms }`:
 
-  | How it ended | `outcome` | `error_code` | `row_count` | `truncated` |
-  |--------------|-----------|--------------|-------------|-------------|
-  | complete | `ok` | null | rows sent | false |
-  | truncated | `ok` | null | rows sent | true |
-  | client went away | `failed` | `client_closed` | rows sent | false |
-  | 10-minute limit | `timeout` | `query_timeout` | rows sent | false |
-  | shutdown | `failed` | `shutting_down` | rows sent | false |
-  | any other failure | `failed` | its code | rows sent | false |
-  | its process died | `failed` | `interrupted` | null | false |
+  | How it ended      | `outcome` | `error_code`    | `row_count` | `truncated` |
+  | ----------------- | --------- | --------------- | ----------- | ----------- |
+  | complete          | `ok`      | null            | rows sent   | false       |
+  | truncated         | `ok`      | null            | rows sent   | true        |
+  | client went away  | `failed`  | `client_closed` | rows sent   | false       |
+  | 10-minute limit   | `timeout` | `query_timeout` | rows sent   | false       |
+  | shutdown          | `failed`  | `shutting_down` | rows sent   | false       |
+  | any other failure | `failed`  | its code        | rows sent   | false       |
+  | its process died  | `failed`  | `interrupted`   | null        | false       |
 
   An export is recorded `ok` only once the client has taken its end.
 
@@ -210,12 +210,12 @@ On Azure SQL use a readable secondary that has its own hostname; read scale-out 
 
 Beyond those of `POST /v1/query` ([querying.md](querying.md#errors)):
 
-| Status | Code | When |
-|--------|------|------|
-| 400 | `invalid_request` | an unknown `format` or query parameter, or a body the language refuses |
-| 403 | `forbidden` | no `zeteo.data.export` |
-| 403 | `export_not_enabled` | the source's exports are off, or its `export_row_cap` is 0 |
-| 422 | `invalid_order` | `offset` above 0 without `orderBy`, at path `["offset"]` |
-| 429 | `too_many_exports` / `source_busy` | the user's or the source's export limit is reached |
-| 503 | `temporarily_unavailable` | Redis, group membership or the source briefly unavailable, or the service is shutting down |
-| 504 | `query_timeout` | the 10 minutes ran out before the stream started (its head) |
+| Status | Code                               | When                                                                                       |
+| ------ | ---------------------------------- | ------------------------------------------------------------------------------------------ |
+| 400    | `invalid_request`                  | an unknown `format` or query parameter, or a body the language refuses                     |
+| 403    | `forbidden`                        | no `zeteo.data.export`                                                                     |
+| 403    | `export_not_enabled`               | the source's exports are off, or its `export_row_cap` is 0                                 |
+| 422    | `invalid_order`                    | `offset` above 0 without `orderBy`, at path `["offset"]`                                   |
+| 429    | `too_many_exports` / `source_busy` | the user's or the source's export limit is reached                                         |
+| 503    | `temporarily_unavailable`          | Redis, group membership or the source briefly unavailable, or the service is shutting down |
+| 504    | `query_timeout`                    | the 10 minutes ran out before the stream started (its head)                                |

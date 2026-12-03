@@ -29,3 +29,5 @@ e2e/certs/
 e2e/.run/
 e2e/browser-results/
 local-instance/.run/
+# readme:check output
+.readme-examples/

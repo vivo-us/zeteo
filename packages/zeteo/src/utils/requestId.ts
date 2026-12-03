@@ -1,4 +1,4 @@
-import { Request, RequestHandler, Response, NextFunction } from "express";
+import type { Request, RequestHandler, Response, NextFunction } from "express";
 import { AsyncLocalStorage } from "async_hooks";
 import crypto from "crypto";
 

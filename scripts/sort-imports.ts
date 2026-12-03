@@ -6,10 +6,10 @@
  * before anything else is evaluated. A comment above the first import (a file
  * header) stays above the imports.
  *
- *   npx tsx scripts/sort-imports.ts [paths...]          # sort in place
- *   npx tsx scripts/sort-imports.ts --check [paths...]  # list unsorted files, exit 1 if any
+ *   node scripts/sort-imports.ts [paths...]          # sort in place
+ *   node scripts/sort-imports.ts --check [paths...]  # list unsorted files, exit 1 if any
  *
- * Paths are files or directories; the default is every package's `src/`.
+ * Paths are files or directories; the default is every package's and app's `src/`.
  */
 import path from "path";
 import fs from "fs";
@@ -34,11 +34,14 @@ function parseImports(content: string) {
   const imports: ImportStatement[] = [];
   const importLines = new Set<number>();
 
-  // The header — a shebang, then comments and blank lines — stays on top, but
+  // The header — a shebang, then comments, blank lines and "use client" — stays on top, but
   // only when an import follows it directly.
   const shebangLines = lines[0]?.startsWith("#!") ? 1 : 0;
   let start = shebangLines;
-  while (start < lines.length && /^\s*(\/\/|\/\*|\*|$)/.test(lines[start])) {
+  while (
+    start < lines.length &&
+    /^\s*(\/\/|\/\*|\*|$|["']use (client|server)["'];?$)/.test(lines[start])
+  ) {
     start++;
   }
   if (!lines[start]?.trim().startsWith("import ")) start = shebangLines;
@@ -112,9 +115,13 @@ const check = args.includes("--check");
 const root = path.resolve(import.meta.dirname, "..");
 let targets = args.filter((a) => a !== "--check");
 if (targets.length === 0) {
-  targets = fs
-    .readdirSync(path.join(root, "packages"))
-    .map((pkg) => path.join(root, "packages", pkg, "src"))
+  targets = ["packages", "apps"]
+    .filter((group) => fs.existsSync(path.join(root, group)))
+    .flatMap((group) =>
+      fs
+        .readdirSync(path.join(root, group))
+        .map((pkg) => path.join(root, group, pkg, "src"))
+    )
     .filter((dir) => fs.existsSync(dir));
 }
 

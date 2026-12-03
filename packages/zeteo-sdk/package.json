@@ -26,19 +26,21 @@
   },
   "files": [
     "dist",
-    "src",
     "!dist/tests",
-    "!src/tests",
     "!**/*.tsbuildinfo",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
     "NOTICE"
   ],
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "build": "tsc",
+    "build": "tsc -p tsconfig.build.json",
     "check": "tsc --noEmit",
     "test:unit": "vitest run",
+    "test:types": "vitest run --typecheck.only",
     "clean": "rm -rf dist tsconfig.tsbuildinfo"
   },
   "dependencies": {

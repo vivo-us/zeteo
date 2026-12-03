@@ -35,8 +35,8 @@ audit) applies; this page covers what is particular to this type.
   principals, managed identities, tokens) and Windows authentication are not supported. Unknown keys
   are refused.
 
-The connection goes to the address the network rules approved ([sources.md](sources.md), *Network
-allowlist*): zeteo resolves `host` once, checks it, and dials that address itself; the driver never
+The connection goes to the address the network rules approved ([sources.md](sources.md), _Network
+allowlist_): zeteo resolves `host` once, checks it, and dials that address itself; the driver never
 resolves the name. The name is still what the login packet and the certificate check use.
 
 **Connection policy.** Azure SQL's `Redirect` connection policy answers the login by sending the
@@ -71,7 +71,7 @@ The catalogue lists only the tables and views of the listed schemas the login ca
 
 A query over a table the caller has a row rule on first copies the rule's rows, only the columns
 the query reads, into a temp table of the request (`#r0`, `#r1`…), dropped when the request ends
-([row-rules.md](row-rules.md), *Enforcement*). Any user may create temp tables in `tempdb`, so the login needs nothing more, but
+([row-rules.md](row-rules.md), _Enforcement_). Any user may create temp tables in `tempdb`, so the login needs nothing more, but
 do not revoke its `CONNECT` on `tempdb`.
 
 A source's `size_bytes` is read from `sys.dm_db_partition_stats`, which needs `VIEW DATABASE
@@ -87,18 +87,18 @@ the login's effective rights (`HAS_PERMS_BY_NAME`, `fn_my_permissions`, `IS_ROLE
 It does not read server-level catalogs, which an Azure SQL Database login usually cannot see:
 server-level rights are probed one by one.
 
-| Code | Found when the login (or a role it belongs to) |
-|------|-------------|
-| `superuser` | is in `sysadmin` or `db_owner`, or holds `CONTROL SERVER`, `IMPERSONATE ANY LOGIN` or `CONTROL` on the database. The check stops there. |
-| `owns_objects` | is the database owner (it runs as `dbo`), owns a schema, a role or an application role, or was made owner of a table, view or procedure |
-| `can_write_tables` | holds `INSERT`, `UPDATE`, `DELETE`, `ALTER`, `CONTROL` or `TAKE OWNERSHIP` on a table, view or schema, `UPDATE` on some columns, `EXECUTE` on a procedure or schema, or any other database permission that changes the database (`db_datawriter` and `db_ddladmin` among them) |
-| `can_create_in_schema` | may create objects (`CREATE TABLE`, `CREATE VIEW`, `CREATE PROCEDURE`, …) or schemas, or holds `ALTER ANY SCHEMA` |
-| `can_create_roles` | may manage principals: `ALTER ANY USER`, `ALTER ANY ROLE`, `ALTER ANY APPLICATION ROLE`, `CREATE USER`/`ROLE`, `ALTER ANY LOGIN`, `ALTER ANY SERVER ROLE`, or `securityadmin` / `##MS_LoginManager##`; or holds `ALTER`, `CONTROL` or `TAKE OWNERSHIP` on a role or application role (it could add itself to the role, or activate it), or `ALTER`/`CONTROL` on another user or login |
-| `can_create_databases` | holds `CREATE ANY DATABASE` or `ALTER ANY DATABASE`, or is in `dbcreator` / `##MS_DatabaseManager##` |
-| `bypasses_row_security` | holds `ALTER ANY SECURITY POLICY` or `ALTER ANY MASK` |
-| `reads_server_files` | holds `ADMINISTER BULK OPERATIONS` or `ADMINISTER DATABASE BULK OPERATIONS`, or is in `bulkadmin` |
-| `replication` | holds `CONNECT REPLICATION` |
-| `write_role_member` | is in a fixed database role that writes (`db_owner`, `db_datawriter`, `db_ddladmin`, `db_securityadmin`, `db_accessadmin`, `db_backupoperator`) or a role holding a write right (the detail names it); is in `serveradmin`, `setupadmin`, `processadmin`, `diskadmin` or `##MS_ServerStateManager##`; holds another server permission that changes the server (`ALTER ANY CONNECTION`, `SHUTDOWN`, `ALTER SETTINGS`, …); or may `IMPERSONATE` another database user (`dbo` included) or login, and so act with its rights |
+| Code                    | Found when the login (or a role it belongs to)                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `superuser`             | is in `sysadmin` or `db_owner`, or holds `CONTROL SERVER`, `IMPERSONATE ANY LOGIN` or `CONTROL` on the database. The check stops there.                                                                                                                                                                                                                                                                                                                                                                                   |
+| `owns_objects`          | is the database owner (it runs as `dbo`), owns a schema, a role or an application role, or was made owner of a table, view or procedure                                                                                                                                                                                                                                                                                                                                                                                   |
+| `can_write_tables`      | holds `INSERT`, `UPDATE`, `DELETE`, `ALTER`, `CONTROL` or `TAKE OWNERSHIP` on a table, view or schema, `UPDATE` on some columns, `EXECUTE` on a procedure or schema, or any other database permission that changes the database (`db_datawriter` and `db_ddladmin` among them)                                                                                                                                                                                                                                            |
+| `can_create_in_schema`  | may create objects (`CREATE TABLE`, `CREATE VIEW`, `CREATE PROCEDURE`, …) or schemas, or holds `ALTER ANY SCHEMA`                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `can_create_roles`      | may manage principals: `ALTER ANY USER`, `ALTER ANY ROLE`, `ALTER ANY APPLICATION ROLE`, `CREATE USER`/`ROLE`, `ALTER ANY LOGIN`, `ALTER ANY SERVER ROLE`, or `securityadmin` / `##MS_LoginManager##`; or holds `ALTER`, `CONTROL` or `TAKE OWNERSHIP` on a role or application role (it could add itself to the role, or activate it), or `ALTER`/`CONTROL` on another user or login                                                                                                                                     |
+| `can_create_databases`  | holds `CREATE ANY DATABASE` or `ALTER ANY DATABASE`, or is in `dbcreator` / `##MS_DatabaseManager##`                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `bypasses_row_security` | holds `ALTER ANY SECURITY POLICY` or `ALTER ANY MASK`                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `reads_server_files`    | holds `ADMINISTER BULK OPERATIONS` or `ADMINISTER DATABASE BULK OPERATIONS`, or is in `bulkadmin`                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `replication`           | holds `CONNECT REPLICATION`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `write_role_member`     | is in a fixed database role that writes (`db_owner`, `db_datawriter`, `db_ddladmin`, `db_securityadmin`, `db_accessadmin`, `db_backupoperator`) or a role holding a write right (the detail names it); is in `serveradmin`, `setupadmin`, `processadmin`, `diskadmin` or `##MS_ServerStateManager##`; holds another server permission that changes the server (`ALTER ANY CONNECTION`, `SHUTDOWN`, `ALTER SETTINGS`, …); or may `IMPERSONATE` another database user (`dbo` included) or login, and so act with its rights |
 
 Connecting and viewing never count: `CONNECT`, `SELECT`, `REFERENCES`, `SHOWPLAN`, `UNMASK`,
 `VIEW DEFINITION`, the `VIEW … STATE` permissions and the like. A database-wide right is reported
@@ -116,14 +116,14 @@ not seen from the source database. Do not give the reader login that role.
 
 ## Types
 
-| SQL Server type | Catalogue type |
-|-----------------|----------------|
-| `char`, `varchar`, `nchar`, `nvarchar`, `text`, `ntext`, `uniqueidentifier`, `xml` | `text` |
-| `tinyint`, `smallint`, `int`, `bigint`, `decimal`, `numeric`, `money`, `smallmoney`, `float`, `real` | `number` |
-| `bit` | `boolean` |
-| `date` | `date` |
-| `datetime`, `datetime2`, `smalldatetime`, `datetimeoffset` | `timestamp` |
-| `time` and anything else (`binary`, `varbinary`, `rowversion`, `sql_variant`, `geography`, `hierarchyid`, …) | `other` |
+| SQL Server type                                                                                              | Catalogue type |
+| ------------------------------------------------------------------------------------------------------------ | -------------- |
+| `char`, `varchar`, `nchar`, `nvarchar`, `text`, `ntext`, `uniqueidentifier`, `xml`                           | `text`         |
+| `tinyint`, `smallint`, `int`, `bigint`, `decimal`, `numeric`, `money`, `smallmoney`, `float`, `real`         | `number`       |
+| `bit`                                                                                                        | `boolean`      |
+| `date`                                                                                                       | `date`         |
+| `datetime`, `datetime2`, `smalldatetime`, `datetimeoffset`                                                   | `timestamp`    |
+| `time` and anything else (`binary`, `varbinary`, `rowversion`, `sql_variant`, `geography`, `hierarchyid`, …) | `other`        |
 
 An alias type maps through its base type (`sysname` is `nvarchar(128)`), including one the login
 has no right on. The catalogue's `native_type` is the type as SQL Server

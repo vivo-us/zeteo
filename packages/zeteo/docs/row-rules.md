@@ -12,11 +12,11 @@ of **its own table only**; it does not follow relations ("customers reachable fr
 
 Every grant has `row_access`:
 
-| `row_access` | Meaning |
-|---|---|
-| `unlimited_default` (the default on create) | Adds its columns. Never widens rows when another grant limits them. |
-| `all` | Explicitly all rows: overrides every limit from the caller's other grants. |
-| `rule` | Only rows matching the grant's `row_rule`; `row_rule_description` is optional. |
+| `row_access`                                | Meaning                                                                        |
+| ------------------------------------------- | ------------------------------------------------------------------------------ |
+| `unlimited_default` (the default on create) | Adds its columns. Never widens rows when another grant limits them.            |
+| `all`                                       | Explicitly all rows: overrides every limit from the caller's other grants.     |
+| `rule`                                      | Only rows matching the grant's `row_rule`; `row_rule_description` is optional. |
 
 `row_rule` goes with `rule` and with nothing else (`400 invalid_request` otherwise). On a create,
 `row_access` may be left out. **A `PUT` must send `row_access`** (no default), so a body of columns
@@ -94,7 +94,12 @@ A rule follows SQL's rules for NULL: `ne`, `notIn` and `not` **also hide rows wh
 NULL**, as no comparison with a NULL holds (it fails closed). To keep those rows, say so:
 
 ```json
-{ "or": [ { "channel": { "notIn": ["Retail"] } }, { "channel": { "isNull": true } } ] }
+{
+  "or": [
+    { "channel": { "notIn": ["Retail"] } },
+    { "channel": { "isNull": true } }
+  ]
+}
 ```
 
 ```json
@@ -144,16 +149,16 @@ therefore still match the same rows: give two people values that differ in more 
 padding or number formatting. Adding values warns `near_duplicate` when a new value equals another
 user's that way.
 
-| Route | Permission | Result |
-|-------|------------|--------|
-| `GET /v1/identity-keys` | `zeteo.grants.read`, or `zeteo.uploads.write` | every key; the second gets only `name`, `label`, `description` |
-| `POST /v1/identity-keys` | `zeteo.grants.write` | `201`, the key (`{ name, label, description? }`; `name` is a lowercase slug and never changes) |
-| `PATCH /v1/identity-keys/:keyId` | `zeteo.grants.write` | the key, with a new `label` or `description` |
-| `DELETE /v1/identity-keys/:keyId` | `zeteo.grants.write` | `204`; `409 identity_key_in_use` (with `grant_ids`) while a rule names it |
-| `GET /v1/identity-keys/:keyId/values` (`user_id`, `limit`, `cursor`) | `zeteo.grants.read` | `{ data, next_cursor }` |
-| `POST /v1/identity-keys/:keyId/values` | `zeteo.grants.write` | `201`, `{ data, warnings }`; body `{ values: [{ user_id, value }] }`, 1 to 1,000 pairs, all or none; `warnings` lists `{ code: "near_duplicate", value, user_id }` for each new value equal to another user's after trimming and ignoring case, or as a number (`user_id` is the other user) |
-| `DELETE /v1/identity-keys/:keyId/values/:valueId` | `zeteo.grants.write` | `204` |
-| `GET /v1/identity-keys/:keyId/missing` | `zeteo.grants.read` | `{ users: [{ user_id, via_grant_ids }] }`: users a rule using the key reaches who hold no value |
+| Route                                                                | Permission                                    | Result                                                                                                                                                                                                                                                                                       |
+| -------------------------------------------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/identity-keys`                                              | `zeteo.grants.read`, or `zeteo.uploads.write` | every key; the second gets only `name`, `label`, `description`                                                                                                                                                                                                                               |
+| `POST /v1/identity-keys`                                             | `zeteo.grants.write`                          | `201`, the key (`{ name, label, description? }`; `name` is a lowercase slug and never changes)                                                                                                                                                                                               |
+| `PATCH /v1/identity-keys/:keyId`                                     | `zeteo.grants.write`                          | the key, with a new `label` or `description`                                                                                                                                                                                                                                                 |
+| `DELETE /v1/identity-keys/:keyId`                                    | `zeteo.grants.write`                          | `204`; `409 identity_key_in_use` (with `grant_ids`) while a rule names it                                                                                                                                                                                                                    |
+| `GET /v1/identity-keys/:keyId/values` (`user_id`, `limit`, `cursor`) | `zeteo.grants.read`                           | `{ data, next_cursor }`                                                                                                                                                                                                                                                                      |
+| `POST /v1/identity-keys/:keyId/values`                               | `zeteo.grants.write`                          | `201`, `{ data, warnings }`; body `{ values: [{ user_id, value }] }`, 1 to 1,000 pairs, all or none; `warnings` lists `{ code: "near_duplicate", value, user_id }` for each new value equal to another user's after trimming and ignoring case, or as a number (`user_id` is the other user) |
+| `DELETE /v1/identity-keys/:keyId/values/:valueId`                    | `zeteo.grants.write`                          | `204`                                                                                                                                                                                                                                                                                        |
+| `GET /v1/identity-keys/:keyId/missing`                               | `zeteo.grants.read`                           | `{ users: [{ user_id, via_grant_ids }] }`: users a rule using the key reaches who hold no value                                                                                                                                                                                              |
 
 A key has an `id`, `name`, `label` (what callers read: "your NetSuite employee ID"), `description`,
 `value_count` and timestamps. Identity values are access configuration, so no new permission exists.
@@ -184,19 +189,19 @@ true } } }` sees their own orders and those of every rep under their managers.
 
 Any input that cannot be resolved yields fewer rows or a refused query, never more.
 
-| Situation | Outcome |
-|---|---|
-| The caller has no value under a key a rule names | **That grant's whole rule matches no rows**, whatever operator or `not` surrounds the identity condition. Other grants still apply. |
-| A rule's column has gone missing from the catalogue | Queries reading the table are refused with `409 row_rule_unavailable` ("ask an admin"); the grant shows `column_missing:<name>` in `row_rule_problems`. |
-| A rule resolves to more than 50,000 values | Refused with `409 row_rule_unavailable`; never truncated. |
-| SQL Server: a column the rule compares, or a condition of the caller's applied beside it, has gone from the table or has another type than the catalogue last read (altered since the last refresh) | Refused with `409 row_rule_unavailable` ("ask an admin"), the same body as a rule column gone missing, until the source is refreshed. A check of `sys.columns` before the rule's read decides it, so the outcome depends on no row. |
-| SQL Server: the table is a view (whose persisted column types may be stale), or has a computed column | The rule alone is copied, every value compared exactly; the caller's conditions are applied to the copy's rows. Decided from live metadata, so the outcome depends on no row. |
+| Situation                                                                                                                                                                                                                                                                                                                               | Outcome                                                                                                                                                                                                                                                           |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The caller has no value under a key a rule names                                                                                                                                                                                                                                                                                        | **That grant's whole rule matches no rows**, whatever operator or `not` surrounds the identity condition. Other grants still apply.                                                                                                                               |
+| A rule's column has gone missing from the catalogue                                                                                                                                                                                                                                                                                     | Queries reading the table are refused with `409 row_rule_unavailable` ("ask an admin"); the grant shows `column_missing:<name>` in `row_rule_problems`.                                                                                                           |
+| A rule resolves to more than 50,000 values                                                                                                                                                                                                                                                                                              | Refused with `409 row_rule_unavailable`; never truncated.                                                                                                                                                                                                         |
+| SQL Server: a column the rule compares, or a condition of the caller's applied beside it, has gone from the table or has another type than the catalogue last read (altered since the last refresh)                                                                                                                                     | Refused with `409 row_rule_unavailable` ("ask an admin"), the same body as a rule column gone missing, until the source is refreshed. A check of `sys.columns` before the rule's read decides it, so the outcome depends on no row.                               |
+| SQL Server: the table is a view (whose persisted column types may be stale), or has a computed column                                                                                                                                                                                                                                   | The rule alone is copied, every value compared exactly; the caller's conditions are applied to the copy's rows. Decided from live metadata, so the outcome depends on no row.                                                                                     |
 | Postgres: a column the rule compares, or a condition of the caller's applied beside it, has gone from the table or has another type than the catalogue last read (altered since the last refresh, a domain or `citext` column included), or the table has gone or is now a materialized or foreign table where the catalogue says table | Refused with `409 row_rule_unavailable` ("ask an admin"), the same body as a rule column gone missing, until the source is refreshed. A check of the table's live metadata, locked, in the query's own transaction, decides it, so the outcome depends on no row. |
-| Postgres: the table is now not a plain base table (a view, a materialized or foreign table), has a virtual generated column (PostgreSQL 18, any column of the table, named or not), or has a partition or inheritance child that is either | The rule alone is read, and the caller's conditions are applied to its rows. Decided by the same check. |
-| An identity key is deleted while rules use it | The delete is refused: `409 identity_key_in_use`. |
-| Tereo cannot say who reports to the caller (unreachable, erroring, or no such user) while a rule uses `below` | Queries reading the table are refused with `503 row_rule_unavailable` ("try again shortly"); never the caller's own rows only, never every row. |
-| Tereo refuses the reporting lines as too large (over 10,000 users or 64 levels) | Refused with `409 row_rule_unavailable`, reason `too_many_values`. |
-| Tereo is unreachable while a grant's groups are read | The request fails as it does today; there is no fallback to wider access. |
+| Postgres: the table is now not a plain base table (a view, a materialized or foreign table), has a virtual generated column (PostgreSQL 18, any column of the table, named or not), or has a partition or inheritance child that is either                                                                                              | The rule alone is read, and the caller's conditions are applied to its rows. Decided by the same check.                                                                                                                                                           |
+| An identity key is deleted while rules use it                                                                                                                                                                                                                                                                                           | The delete is refused: `409 identity_key_in_use`.                                                                                                                                                                                                                 |
+| Tereo cannot say who reports to the caller (unreachable, erroring, or no such user) while a rule uses `below`                                                                                                                                                                                                                           | Queries reading the table are refused with `503 row_rule_unavailable` ("try again shortly"); never the caller's own rows only, never every row.                                                                                                                   |
+| Tereo refuses the reporting lines as too large (over 10,000 users or 64 levels)                                                                                                                                                                                                                                                         | Refused with `409 row_rule_unavailable`, reason `too_many_values`.                                                                                                                                                                                                |
+| Tereo is unreachable while a grant's groups are read                                                                                                                                                                                                                                                                                    | The request fails as it does today; there is no fallback to wider access.                                                                                                                                                                                         |
 
 An identity value that does not convert to the rule column's type is dropped; with none left the
 condition is empty, which matches no rows.
@@ -241,7 +246,7 @@ a subquery's condition ahead of the conditions around it, so a ruled table is re
 of its own:
 
 - **Postgres** reads it as `(with r as materialized (select <columns> from <table> where <rule>)
-  select * from r)`. The documentation says `MATERIALIZED` forces separate calculation of the `WITH`
+select * from r)`. The documentation says `MATERIALIZED` forces separate calculation of the `WITH`
   query (PostgreSQL 12 and later), so the caller's conditions apply to its output only. A
   rule-limited query on an older server is refused (`409 row_rule_unavailable`). The catalogue
   may be stale, so in the same read-only transaction, on the same connection and before the query,
@@ -307,12 +312,12 @@ live check (above) finds is not a plain base table now; SQL Server decides when 
 condition must be `isNull`, a comparison, `between` or an `in` of at most
 100 values against values bound as exactly the column's own type, so nothing is converted per row:
 
-| | Postgres | SQL Server |
-|---|---|---|
-| numbers | an integer in an integer column's range (`smallint`, `integer`, `bigint`, `real`, `double precision`); any number for `numeric` | an integer in the column's range (`tinyint`, `smallint`, `int`, `bigint`); a decimal the `decimal`/`numeric` column holds exactly |
-| text | `text`, `varchar`, `char`, `uuid` | `nvarchar` (any length); `startsWith` and `contains` too |
-| dates and times | `date`, `timestamp`, `timestamptz` | `date`; `datetime2`, `datetimeoffset` and `datetime` within years 1754–9998 and offsets up to ±14:00, with no finer fraction than the column keeps (zeros past the 7th fractional digit, which SQL Server refuses in text, are cut first) |
-| booleans | `boolean` | `bit` |
+|                 | Postgres                                                                                                                        | SQL Server                                                                                                                                                                                                                                |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| numbers         | an integer in an integer column's range (`smallint`, `integer`, `bigint`, `real`, `double precision`); any number for `numeric` | an integer in the column's range (`tinyint`, `smallint`, `int`, `bigint`); a decimal the `decimal`/`numeric` column holds exactly                                                                                                         |
+| text            | `text`, `varchar`, `char`, `uuid`                                                                                               | `nvarchar` (any length); `startsWith` and `contains` too                                                                                                                                                                                  |
+| dates and times | `date`, `timestamp`, `timestamptz`                                                                                              | `date`; `datetime2`, `datetimeoffset` and `datetime` within years 1754–9998 and offsets up to ±14:00, with no finer fraction than the column keeps (zeros past the 7th fractional digit, which SQL Server refuses in text, are cut first) |
+| booleans        | `boolean`                                                                                                                       | `bit`                                                                                                                                                                                                                                     |
 
 Anything else stays outside the read: on SQL Server `varchar`, `char`, `nchar`, `uniqueidentifier`,
 `float`, `real`, `money` and `smalldatetime` columns, on Postgres every `startsWith`/`contains`

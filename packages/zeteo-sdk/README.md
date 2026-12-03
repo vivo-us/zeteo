@@ -235,6 +235,24 @@ List calls take `{ limit?, cursor?, ...filters }` and return `{ data, next_curso
 walks every page:
 
 ```ts
+import { paginate, type Page } from "@zeteo-io/sdk";
+
+// A stand-in for a list call such as `zeteo.sources.list`: two pages.
+const slugs = [["sales", "support"], ["ops"]];
+const list = async (options: { cursor?: string }): Promise<Page<string>> => {
+  const page = Number(options.cursor ?? 0);
+  const next = page + 1 < slugs.length ? String(page + 1) : null;
+  return { data: slugs[page], next_cursor: next };
+};
+
+for await (const slug of paginate(list)) {
+  console.log(slug);
+}
+```
+
+With a client, pass its list calls, with their filters as the second argument:
+
+```ts
 import { paginate } from "@zeteo-io/sdk";
 
 for await (const source of paginate(zeteo.sources.list)) {

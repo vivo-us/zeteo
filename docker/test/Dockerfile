@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Integration-test runner for Zeteo: dev dependencies installed, the sources
 # copied, and the test suite as the command. Driven by docker/test/run.sh.
-FROM node:22-alpine
+FROM node:26-alpine
 
 WORKDIR /app
 

@@ -76,7 +76,15 @@ services:
       - "127.0.0.1:${TEREO_PORT:-4001}:4001"
     healthcheck:
       <<: *healthcheck
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:4001/health"]
+      test:
+        [
+          "CMD",
+          "wget",
+          "--quiet",
+          "--tries=1",
+          "--spider",
+          "http://localhost:4001/health",
+        ]
     depends_on:
       tereo-migrate:
         condition: service_completed_successfully
@@ -151,7 +159,15 @@ services:
       - "127.0.0.1:${ZETEO_PORT:-4201}:4201"
     healthcheck:
       <<: *healthcheck
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:4201/health"]
+      test:
+        [
+          "CMD",
+          "wget",
+          "--quiet",
+          "--tries=1",
+          "--spider",
+          "http://localhost:4201/health",
+        ]
     depends_on:
       zeteo-migrate:
         condition: service_completed_successfully
@@ -179,7 +195,8 @@ services:
       <<: *healthcheck
       # 127.0.0.1: during the first start's load the server listens on its
       # socket only, so this answers once AdventureWorks is in.
-      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d adventureworks"]
+      test:
+        ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d adventureworks"]
       retries: 300
 
 volumes:

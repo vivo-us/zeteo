@@ -12,23 +12,41 @@
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: listSavedPanels
     parameters:
-      - { name: scope, in: query, required: false, schema: { type: string, enum: [mine, shared, all], default: mine } }
-      - { name: q, in: query, required: false, description: 'Text to find, 1 to 100 characters', schema: { type: string, minLength: 1, maxLength: 100 } }
-      - { name: owner_id, in: query, required: false, description: '`scope=all` only', schema: { type: string, format: uuid } }
-      - $ref: '../../components/parameters.yaml#/LimitParam'
-      - $ref: '../../components/parameters.yaml#/CursorParam'
+      - {
+          name: scope,
+          in: query,
+          required: false,
+          schema: { type: string, enum: [mine, shared, all], default: mine },
+        }
+      - {
+          name: q,
+          in: query,
+          required: false,
+          description: "Text to find, 1 to 100 characters",
+          schema: { type: string, minLength: 1, maxLength: 100 },
+        }
+      - {
+          name: owner_id,
+          in: query,
+          required: false,
+          description: "`scope=all` only",
+          schema: { type: string, format: uuid },
+        }
+      - $ref: "../../components/parameters.yaml#/LimitParam"
+      - $ref: "../../components/parameters.yaml#/CursorParam"
     responses:
-      '200':
+      "200":
         description: A page of saved panels
         content:
           application/json:
             schema:
-              $ref: '../../components/saved-panels/schemas.yaml#/ListSavedPanelsResponse'
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+              $ref: "../../components/saved-panels/schemas.yaml#/ListSavedPanelsResponse"
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }
   post:
     tags: [Dashboards]
     summary: Create a saved panel
@@ -46,24 +64,29 @@
       content:
         application/json:
           schema:
-            $ref: '../../components/saved-panels/schemas.yaml#/CreateSavedPanelRequest'
+            $ref: "../../components/saved-panels/schemas.yaml#/CreateSavedPanelRequest"
     responses:
-      '201':
+      "201":
         description: The saved panel
         content:
           application/json:
             schema:
-              $ref: '../../components/saved-panels/schemas.yaml#/SavedPanel'
-      '400': { $ref: '../../components/responses.yaml#/InvalidPanelResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/SavedQueryNotAccessibleResponse' }
-      '404': { $ref: '../../components/responses.yaml#/NotFoundResponse' }
-      '409':
+              $ref: "../../components/saved-panels/schemas.yaml#/SavedPanel"
+      "400": { $ref: "../../components/responses.yaml#/InvalidPanelResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "403":
+        {
+          $ref: "../../components/responses.yaml#/SavedQueryNotAccessibleResponse",
+        }
+      "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "409":
         description: Conflict - `conflict`, the caller has a saved panel of this name
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '413': { $ref: '../../components/responses.yaml#/PayloadTooLargeResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+              $ref: "../../components/responses.yaml#/Error"
+      "413":
+        { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }

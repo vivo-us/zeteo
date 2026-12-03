@@ -33,46 +33,47 @@
       `409 source_archived`.
     operationId: putMergedTable
     parameters:
-      - $ref: '../../components/parameters.yaml#/SourceIdParam'
-      - $ref: '../../components/parameters.yaml#/TableIdParam'
+      - $ref: "../../components/parameters.yaml#/SourceIdParam"
+      - $ref: "../../components/parameters.yaml#/TableIdParam"
     requestBody:
       required: true
       content:
         application/json:
           schema:
-            $ref: '../../components/catalog/schemas.yaml#/MergedTableRequest'
+            $ref: "../../components/catalog/schemas.yaml#/MergedTableRequest"
     responses:
-      '200':
+      "200":
         description: The merged table after the change
         content:
           application/json:
             schema:
-              $ref: '../../components/catalog/schemas.yaml#/Table'
-      '400':
+              $ref: "../../components/catalog/schemas.yaml#/Table"
+      "400":
         description: Bad request - `invalid_request`, with `issues`; a member that is not a table of the source (or is a merged table) is `members.N.table_id`
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '404':
+              $ref: "../../components/responses.yaml#/Error"
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404":
         description: Not found - `not_found` (no such source or merged table), or `uploads_not_configured`
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '409':
+              $ref: "../../components/responses.yaml#/Error"
+      "409":
         description: Conflict - `not_an_upload_source`, `source_archived` or `name_taken` (a table of the source has the name)
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '413': { $ref: '../../components/responses.yaml#/PayloadTooLargeResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503':
+              $ref: "../../components/responses.yaml#/Error"
+      "413":
+        { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
         description: Service unavailable - `upload_source_busy` (the source's load lock could not be taken in time; retry after `Retry-After`), or `service_unavailable`
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
+              $ref: "../../components/responses.yaml#/Error"
