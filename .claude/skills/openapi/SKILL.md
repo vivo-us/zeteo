@@ -58,22 +58,26 @@ spec: Redocly's bundler hoists every component by name.
 
 ## Security and Permissions
 
-The root sets `security: [BearerAuth: []]` and `redocly.yaml` makes `security-defined` an error, so
-operations inherit it. **Today an operation does not carry its permission as a security scope**: it
-states the permission only in a **Required permissions** block in its description, with any access
-rule that applies:
+The root sets `security: [BearerAuth: []]` and `redocly.yaml` makes `security-defined` an error.
+Every operation also lists the permissions its route requires as `BearerAuth` scopes, one entry
+per alternative (two entries when either of two sets is enough, as for a caller's own upload
+sources), and its description keeps a **Required permissions** block with any access rule that
+applies:
 
 ```yaml
 description: |
   Lists sources in creation order.
 
   **Required permissions:** `zeteo.sources.read`, which `zeteo.sources.write` includes.
+security:
+  - BearerAuth:
+      - zeteo.sources.read
 ```
 
-The block names the permission the route's `requirePermission` names (`src/definitions/tereoDeclaration.ts`;
-hierarchical, `write` covers `read`). Do not add per-operation scopes in one file only; if the
-service moves to scopes, it moves in one change. Public operations (`GET /health`) say
-`security: []` and "none; public".
+The scopes and the block name what the route's `requirePermission` names
+(`src/definitions/tereoDeclaration.ts`; hierarchical, `write` covers `read`). Change them
+together, in every file the permission touches. Public operations (`GET /health/live`,
+`GET /health/ready`) say `security: []` and "none; public".
 
 ## Path File Pattern
 
@@ -87,6 +91,9 @@ service moves to scopes, it moves in one change. Public operations (`GET /health
 
       **Required permissions:** `zeteo.sources.read`.
     operationId: listSources
+    security:
+      - BearerAuth:
+          - zeteo.sources.read
     parameters:
       - $ref: "../../components/parameters.yaml#/LimitParam"
       - $ref: "../../components/parameters.yaml#/CursorParam"
@@ -125,9 +132,9 @@ CI runs `openapi:lint`. There is no `openapi:check` script, so a stale bundle is
 
 ## When to Update
 
-- **New endpoint** → path file + root `paths:` entry, with the Required permissions block
+- **New endpoint** → path file + root `paths:` entry, with the Required permissions block and `security` scopes
 - **Request/response shape changed** → `components/<area>/schemas.yaml`
-- **Permission or access rule changed** → the operation's Required permissions block
+- **Permission or access rule changed** → the operation's Required permissions block and `security` scopes
 - **New error code** → the operation's responses and `docs/errors.md`
 - **New resource group** → new path file under `paths/<area>/` and a tag in an `x-tagGroups` entry
 - **Route removed** → remove it from the path file and the root

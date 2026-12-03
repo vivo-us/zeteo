@@ -28,15 +28,15 @@ npm ci
 
 ## Root Scripts
 
-| Script                                | Runs                                                                                      |
-| ------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `format` / `format:check`             | Prettier over the whole repository (`.prettierignore` lists the exceptions)               |
+| Script                                | Runs                                                                                          |
+| ------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `format` / `format:check`             | Prettier over the whole repository (`.prettierignore` lists the exceptions)                   |
 | `sort-imports` / `sort-imports:check` | `scripts/sort-imports.ts` (run by `node`): single-line imports longest first, then multi-line |
-| `lint`                                | ESLint, then each workspace's own `lint` (zeteo-ui)                                       |
-| `check`                               | `nx run-many -t check` (`tsc --noEmit` per package; zeteo-ui also checks its routes)      |
+| `lint`                                | ESLint, then each workspace's own `lint` (zeteo-ui)                                           |
+| `check`                               | `nx run-many -t check` (`tsc --noEmit` per package; zeteo-ui also checks its routes)          |
 | `test:e2e`                            | `packages/zeteo-e2e/run.sh`: the end-to-end run against a released Tereo (Docker; CI runs it) |
-| `test:local-instance`                 | Node's test runner over `local-instance/demo/*.test.ts`                                   |
-| `version-plan`                        | `nx release plan`: writes a file under `.nx/version-plans/`                               |
+| `test:local-instance`                 | Node's test runner over `local-instance/demo/*.test.ts`                                       |
+| `version-plan`                        | `nx release plan`: writes a file under `.nx/version-plans/`                                   |
 
 Build and unit-test through Nx or from the package.
 

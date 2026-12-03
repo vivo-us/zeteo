@@ -31,7 +31,7 @@ handler. There are two ways to give it one.
 If your service already uses `@dianemo/core` (for example `getHandler()` from
 `@tereo-io/sdk/handler`), pass that handler. The client registers itself on it.
 
-```ts
+```typescript
 import { createZeteoClient } from "@zeteo-io/sdk";
 import { getHandler } from "@tereo-io/sdk/handler";
 
@@ -53,7 +53,7 @@ await zeteo.start();
 Pass an `ioredis` connection and a key. The key is a secret string that namespaces the handler's state in Redis; every
 replica of your service must use the same one.
 
-```ts
+```typescript
 import { createZeteoClient } from "@zeteo-io/sdk";
 import { Redis } from "ioredis";
 
@@ -113,7 +113,7 @@ names the service account's user, or a person or one of their groups.
 
 Calls on `zeteo` go out as your service, with the service's own token:
 
-```ts
+```typescript
 const catalog = await zeteo.catalog.get();
 ```
 
@@ -121,7 +121,7 @@ const catalog = await zeteo.catalog.get();
 to query as the signed-in person, so they see only what their grants allow. It is cheap: make one
 per request.
 
-```ts
+```typescript
 const asPerson = zeteo.withToken(
   req.headers.authorization!.replace(/^Bearer /, "")
 );
@@ -140,7 +140,7 @@ throws. A 401 on the service's token makes the client fetch a new token and repe
 
 ## Run a query
 
-```ts
+```typescript
 const result = await zeteo.query.run({
   source: "sales-db",
   from: "orders",
@@ -165,7 +165,7 @@ Both `query.run` and `export.*` accept `{ signal }` to cancel the request.
 
 ## Health
 
-```ts
+```typescript
 const health = await zeteo.health.ready();
 if (health.status === "draining") console.warn(health);
 ```
@@ -182,7 +182,7 @@ that reads them as they arrive. The calling identity needs export permission.
 
 ### Rows
 
-```ts
+```typescript
 const out = await zeteo.export.rows({
   source: "sales-db",
   from: "orders",
@@ -216,7 +216,7 @@ const end = await out.done; // { status: "complete" | "truncated", rows: number 
 `export.stream` gives you the response body as a Node `Readable`, as NDJSON (the default) or CSV,
 to send on to a file or a download:
 
-```ts
+```typescript
 import { createWriteStream } from "node:fs";
 import { pipeline } from "node:stream/promises";
 
@@ -253,7 +253,7 @@ for await (const slug of paginate(list)) {
 
 With a client, pass its list calls, with their filters as the second argument:
 
-```ts
+```typescript
 import { paginate } from "@zeteo-io/sdk";
 
 for await (const source of paginate(zeteo.sources.list)) {
@@ -297,7 +297,7 @@ the caller's identity values (`{ identity: "netsuite_employee_id" }`). `grants.r
 `row_access`. Results carry `rows_limited` (and a catalogue table `rows_limited_reason`). See the
 service's `docs/row-rules.md`.
 
-```ts
+```typescript
 await client.grants.create({
   principal_type: "group",
   principal_id: reps,
@@ -315,7 +315,7 @@ when tereo cannot be reached or does not know the user) and held `zeteo.` `permi
 only a valid token, so `zeteo.withToken(token).me.get()` tells your service what a signed-in
 person may do.
 
-```ts
+```typescript
 const { data } = await zeteo.principals.search({
   type: "group",
   q: "analy",

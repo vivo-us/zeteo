@@ -81,7 +81,7 @@ Folders mirror the URL; each `index.ts` only wires routes; `controllers.ts`, `sc
 Follow the `openapi` skill.
 
 - [ ] Path file `openapi/paths/<area>/<resource>.yaml`, keyed by the full path (`/v1/…`), a
-      **Required permissions** block, and a root `paths:` entry; a tag in an `x-tagGroups` entry
+      **Required permissions** block with matching `security` scopes, and a root `paths:` entry; a tag in an `x-tagGroups` entry
 - [ ] Schemas in `openapi/components/<area>/schemas.yaml`
 - [ ] `npm run openapi:build` and commit `openapi/bundled-openapi.yaml`
 
