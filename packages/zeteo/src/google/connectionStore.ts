@@ -1,8 +1,8 @@
 import type { SealedSettings } from "../utils/crypto/envelope.js";
 import { GoogleNotConfiguredError } from "../utils/errors.js";
 import { openSettings } from "../utils/crypto/envelope.js";
-import { prisma } from "../utils/db/prisma.js";
 import { logger } from "../utils/logger.js";
+import { db } from "../utils/db/index.js";
 import { z } from "zod";
 
 export const PROVIDER = "google";
@@ -46,10 +46,7 @@ export interface GoogleConnection extends GoogleConnectionView {
 /** The connection's email and stamps without opening its key; null when none is set or the row is unusable. */
 export const readGoogleConnectionView =
   async (): Promise<GoogleConnectionView | null> => {
-    const row = await prisma.connection.findUnique({
-      where: { provider: PROVIDER },
-      select: { sealedSettings: true, updatedAt: true, updatedBy: true },
-    });
+    const row = await db.connections.findView(PROVIDER);
     if (!row) return null;
     const stored = StoredConnectionSchema.safeParse(row.sealedSettings);
     if (!stored.success) return null;
@@ -61,13 +58,8 @@ export const readGoogleConnectionView =
   };
 
 /** When the connection last changed, or null when none is set: the cheap check before using it. */
-export const readGoogleStamp = async (): Promise<Date | null> =>
-  (
-    await prisma.connection.findUnique({
-      where: { provider: PROVIDER },
-      select: { updatedAt: true },
-    })
-  )?.updatedAt ?? null;
+export const readGoogleStamp = (): Promise<Date | null> =>
+  db.connections.findStamp(PROVIDER);
 
 /**
  * The stored connection with its key opened, or null when none is set. A row
@@ -77,9 +69,7 @@ export const readGoogleStamp = async (): Promise<Date | null> =>
  */
 export const readGoogleConnection =
   async (): Promise<GoogleConnection | null> => {
-    const row = await prisma.connection.findUnique({
-      where: { provider: PROVIDER },
-    });
+    const row = await db.connections.findByProvider(PROVIDER);
     if (!row) return null;
     let settings: z.infer<typeof SettingsSchema>;
     try {

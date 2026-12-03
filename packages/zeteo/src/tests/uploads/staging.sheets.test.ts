@@ -1,6 +1,7 @@
 // @module-tag int
 // @module-tag platform
 import { afterAll, afterEach, describe, expect, it } from "vitest";
+import { recordStagingForTest } from "../support/recordStaging.js";
 import { removeUploadSourcesOf } from "../support/uploads.js";
 import { listStagingTables } from "../../uploads/storage.js";
 import type { Row } from "../../uploads/parse/types.js";
@@ -40,7 +41,11 @@ afterAll(async () => {
 
 describe("stageSheets", () => {
   it("stages each tab with its sheetId and a preview like an upload", async () => {
-    const result = await stageSheets({ ownerId: owner, spreadsheet: sheet() });
+    const result = await stageSheets({
+      record: recordStagingForTest,
+      ownerId: owner,
+      spreadsheet: sheet(),
+    });
     expect(result.tables.map((t) => [t.key, t.name, t.kind])).toEqual([
       ["sheet:0", "costs", "sheet"],
       ["sheet:77", "notes", "sheet"],
@@ -69,6 +74,7 @@ describe("stageSheets", () => {
 
   it("suggests the header row under a banner", async () => {
     const result = await stageSheets({
+      record: recordStagingForTest,
       ownerId: owner,
       spreadsheet: {
         id: `sheet-${randomUUID()}`,
@@ -102,7 +108,11 @@ describe("stageSheets", () => {
 
   it("records kind google-sheets and the vendor file id", async () => {
     const spreadsheet = sheet();
-    const result = await stageSheets({ ownerId: owner, spreadsheet });
+    const result = await stageSheets({
+      record: recordStagingForTest,
+      ownerId: owner,
+      spreadsheet,
+    });
     const row = await prisma.uploadStaging.findUniqueOrThrow({
       where: { id: result.stagingId },
     });
@@ -117,10 +127,18 @@ describe("stageSheets", () => {
     const max = env.UPLOAD_MAX_STAGINGS;
     env.UPLOAD_MAX_STAGINGS = 1;
     try {
-      await stageSheets({ ownerId: owner, spreadsheet: sheet() });
+      await stageSheets({
+        record: recordStagingForTest,
+        ownerId: owner,
+        spreadsheet: sheet(),
+      });
       const before = new Set(await listStagingTables());
       await expect(
-        stageSheets({ ownerId: owner, spreadsheet: sheet() })
+        stageSheets({
+          record: recordStagingForTest,
+          ownerId: owner,
+          spreadsheet: sheet(),
+        })
       ).rejects.toMatchObject({ code: "too_many_stagings" });
       // The refused staging's tables were made before recordStaging refused it.
       expect((await listStagingTables()).filter((t) => !before.has(t))).toEqual(
@@ -133,6 +151,7 @@ describe("stageSheets", () => {
 
   it("gives two tabs whose titles normalise alike distinct table names", async () => {
     const result = await stageSheets({
+      record: recordStagingForTest,
       ownerId: owner,
       spreadsheet: {
         id: `sheet-${randomUUID()}`,
@@ -152,6 +171,7 @@ describe("stageSheets", () => {
       ...Array(26 - cells.length).fill(null),
     ];
     const result = await stageSheets({
+      record: recordStagingForTest,
       ownerId: owner,
       spreadsheet: {
         id: `sheet-${randomUUID()}`,
@@ -192,9 +212,9 @@ describe("stageSheets", () => {
       })(),
     };
     const spreadsheet = { ...sheet(), tabs: [...sheet().tabs, failing] };
-    await expect(stageSheets({ ownerId: owner, spreadsheet })).rejects.toThrow(
-      "read failed"
-    );
+    await expect(
+      stageSheets({ record: recordStagingForTest, ownerId: owner, spreadsheet })
+    ).rejects.toThrow("read failed");
     expect((await listStagingTables()).sort()).toEqual(before);
     expect(
       await prisma.uploadStaging.count({ where: { ownerId: owner } })
@@ -204,6 +224,7 @@ describe("stageSheets", () => {
   it("answers EmptyFileError for a spreadsheet with no rows", async () => {
     await expect(
       stageSheets({
+        record: recordStagingForTest,
         ownerId: owner,
         spreadsheet: { id: "x", title: "T", tabs: [tab(1, "Empty", [])] },
       })

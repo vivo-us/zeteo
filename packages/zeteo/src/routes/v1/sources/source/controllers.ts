@@ -2,6 +2,7 @@ import { validateBody, validateParams } from "../../../../utils/validateReq.js";
 import { SOURCES_WRITE } from "../../../../definitions/tereoDeclaration.js";
 import { SourceParamsSchema, UpdateSourceSchema } from "./schemas.js";
 import { refreshAfterChange } from "../../../../catalog/refresh.js";
+import { withTransaction } from "../../../../utils/transaction.js";
 import { hasPermission } from "../../../../utils/permissions.js";
 import { isUploadSource } from "../../../../sources/types.js";
 import { NotFoundError } from "../../../../utils/errors.js";
@@ -16,6 +17,7 @@ import {
 import {
   deleteUploadSource,
   changeUploadSource,
+  findChangeable,
 } from "../../../../uploads/service.js";
 import {
   presentSource,
@@ -47,8 +49,9 @@ export const updateSource = async (req: Request, res: Response) => {
     )
   ) {
     const { name, description } = rest;
-    res.status(200).json(
-      await changeUploadSource(caller, sourceId, {
+    await findChangeable(caller, sourceId);
+    await withTransaction((tx) =>
+      changeUploadSource(tx, caller, sourceId, {
         ...(name !== undefined && { name }),
         ...(description !== undefined && { description }),
         ...(syncInterval !== undefined && {
@@ -56,6 +59,7 @@ export const updateSource = async (req: Request, res: Response) => {
         }),
       })
     );
+    res.status(200).json(await presentSourceById(sourceId));
     return;
   }
   if (!hasPermission(caller.permissions, SOURCES_WRITE)) {

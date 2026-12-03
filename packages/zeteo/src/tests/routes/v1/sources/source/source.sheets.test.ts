@@ -1,5 +1,6 @@
 // @module-tag int
 // @module-tag platform
+import { recordStagingForTest } from "../../../../support/recordStaging.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { stageSheets } from "../../../../../uploads/staging.js";
 import { removeRunsOf } from "../../../../support/queries.js";
@@ -59,6 +60,7 @@ afterAll(async () => {
 const makeSheets = async () => {
   const sheet = `sheet-${randomUUID()}`;
   const staged = await stageSheets({
+    record: recordStagingForTest,
     ownerId,
     spreadsheet: {
       id: sheet,

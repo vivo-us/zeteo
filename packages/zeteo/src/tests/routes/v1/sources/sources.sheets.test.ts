@@ -1,5 +1,6 @@
 // @module-tag int
 // @module-tag platform
+import { recordStagingForTest } from "../../../support/recordStaging.js";
 import { postQuery, removeRunsOf } from "../../../support/queries.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { stageSheets } from "../../../../uploads/staging.js";
@@ -63,6 +64,7 @@ const stage = (
   ]
 ) =>
   stageSheets({
+    record: recordStagingForTest,
     ownerId: userId,
     spreadsheet: {
       id,

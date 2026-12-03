@@ -1,5 +1,5 @@
 import { detectHeaderRow, TypeInferrer } from "./parse/infer.js";
-import { prisma, type Prisma } from "../utils/db/prisma.js";
+import type { Prisma } from "../utils/db/prisma.js";
 import { emptyColumnsWarning } from "./warnings.js";
 import type { UploadColumnType } from "./types.js";
 import { normalizeName } from "./parse/names.js";
@@ -7,6 +7,7 @@ import { withXlsxSlot } from "./uploadLimits.js";
 import { checkZipBounds } from "./zipGuard.js";
 import { parseXlsx } from "./parse/xlsx.js";
 import { logger } from "../utils/logger.js";
+import { db } from "../utils/db/index.js";
 import { parseCsv } from "./parse/csv.js";
 import { Readable } from "node:stream";
 import env from "../env.js";
@@ -119,9 +120,7 @@ export const getStaging = async (
   callerId: string,
   now: Date = new Date()
 ) => {
-  const row = await prisma.uploadStaging.findFirst({
-    where: { id, ownerId: callerId, expiresAt: { gt: now } },
-  });
+  const row = await db.uploadStagings.findOwned(id, callerId, now);
   if (!row) throw new StagingNotFoundError();
   return {
     ...row,
@@ -139,17 +138,13 @@ export const deleteExpiredStagings = async (
 ): Promise<number> => {
   let deleted = 0;
   for (;;) {
-    const rows = await prisma.uploadStaging.findMany({
-      where: { expiresAt: { lte: now } },
-      take: 100,
-      orderBy: { expiresAt: "asc" },
-    });
+    const rows = await db.uploadStagings.listExpired(now, 100);
     if (rows.length === 0) return deleted;
     for (const row of rows) {
       for (const table of row.tables as unknown as StagedTable[]) {
         await dropStagingTable(table.stagingTable);
       }
-      await prisma.uploadStaging.deleteMany({ where: { id: row.id } });
+      await db.uploadStagings.deleteById(row.id);
       deleted += 1;
     }
   }
@@ -164,18 +159,14 @@ export const deleteExpiredStagings = async (
 export const checkStagingRoom = async (
   ownerId: string,
   now: Date = new Date(),
-  db: Prisma.TransactionClient = prisma
+  tx?: Prisma.TransactionClient
 ): Promise<void> => {
   const max = env.UPLOAD_MAX_STAGINGS;
-  const held = await db.uploadStaging.findMany({
-    where: { ownerId, expiresAt: { gt: now } },
-    select: { expiresAt: true },
-    orderBy: { expiresAt: "asc" },
-  });
+  const held = await db.uploadStagings.listHeldExpiries(ownerId, now, tx);
   if (held.length < max) return;
   const retryAfter = Math.max(
     1,
-    Math.ceil((held[0]!.expiresAt.getTime() - now.getTime()) / 1000)
+    Math.ceil((held[0]!.getTime() - now.getTime()) / 1000)
   );
   throw new TooManyRequestsError(
     retryAfter,
@@ -422,11 +413,13 @@ export const stageUpload = async ({
   ownerId,
   filename,
   stream,
+  record,
   now = new Date(),
 }: {
   ownerId: string;
   filename: string;
   stream: Readable;
+  record: RecordStaging;
   now?: Date;
 }): Promise<StagingResult> => {
   const maxBytes = env.UPLOAD_MAX_BYTES;
@@ -489,7 +482,7 @@ export const stageUpload = async ({
     }
     if (tables.length === 0) throw new EmptyFileError();
 
-    return await recordStaging({
+    return await record({
       ownerId,
       kind: type === "csv" ? "csv" : "xlsx",
       tables,
@@ -512,38 +505,45 @@ export const dropStagingTables = async (created: string[]): Promise<void> => {
   }
 };
 
-/**
- * Records a staging row for staged tables. Stagings of one owner are
- * recorded one at a time, each counting the others first.
- */
-const recordStaging = async ({
-  ownerId,
-  kind,
-  vendorFileId,
-  tables,
-  now,
-}: {
+/** What `recordStaging` writes: the staged tables of one upload. */
+export interface StagingToRecord {
   ownerId: string;
   kind: "csv" | "xlsx" | "google-sheets";
   vendorFileId?: string;
   tables: { preview: PreviewTable; staged: StagedTable }[];
   now: Date;
-}): Promise<StagingResult> => {
+}
+
+/**
+ * Records a staging in a transaction the caller opens (a controller): given
+ * to `stageUpload` and `stageSheets`, which call it once the upload is read,
+ * so no transaction is open while they read.
+ */
+export type RecordStaging = (input: StagingToRecord) => Promise<StagingResult>;
+
+/**
+ * Records a staging row for staged tables, in the caller's transaction.
+ * Stagings of one owner are recorded one at a time, each counting the others
+ * first.
+ */
+export const recordStaging = async (
+  tx: Prisma.TransactionClient,
+  { ownerId, kind, vendorFileId, tables, now }: StagingToRecord
+): Promise<StagingResult> => {
   const preview = tables.map((t) => t.preview);
-  const row = await prisma.$transaction(async (tx) => {
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`zeteo:upload-stagings:${ownerId}`}, 0))`;
-    await checkStagingRoom(ownerId, new Date(), tx);
-    return tx.uploadStaging.create({
-      data: {
-        ownerId,
-        kind,
-        vendorFileId,
-        preview: preview as unknown as object,
-        tables: tables.map((t) => t.staged) as unknown as object,
-        expiresAt: new Date(now.getTime() + STAGING_TTL_MS),
-      },
-    });
-  });
+  await db.uploadStagings.lockOwner(ownerId, tx);
+  await checkStagingRoom(ownerId, new Date(), tx);
+  const row = await db.uploadStagings.create(
+    {
+      ownerId,
+      kind,
+      vendorFileId,
+      preview: preview as unknown as object,
+      tables: tables.map((t) => t.staged) as unknown as object,
+      expiresAt: new Date(now.getTime() + STAGING_TTL_MS),
+    },
+    tx
+  );
   return { stagingId: row.id, expiresAt: row.expiresAt, tables: preview };
 };
 
@@ -555,9 +555,11 @@ const recordStaging = async ({
 export const stageSheets = async ({
   ownerId,
   spreadsheet,
+  record,
   now = new Date(),
 }: {
   ownerId: string;
+  record: RecordStaging;
   spreadsheet: {
     id: string;
     title: string;
@@ -589,7 +591,7 @@ export const stageSheets = async ({
       }
     }
     if (tables.length === 0) throw new EmptyFileError();
-    return await recordStaging({
+    return await record({
       ownerId,
       kind: "google-sheets",
       vendorFileId: spreadsheet.id,
@@ -617,12 +619,12 @@ export const discardOwnStaging = async (
 
 /** Deletes a staging row and drops its tables; a staging already gone is fine. */
 export const discardStaging = async (id: string): Promise<void> => {
-  const row = await prisma.uploadStaging.findUnique({ where: { id } });
+  const row = await db.uploadStagings.findById(id);
   if (!row) return;
   for (const table of row.tables as unknown as StagedTable[]) {
     await dropStagingTable(table.stagingTable);
   }
-  await prisma.uploadStaging.deleteMany({ where: { id } });
+  await db.uploadStagings.deleteById(id);
 };
 
 /**
@@ -638,11 +640,7 @@ export const deleteOrphanStagingTables = async (
   let dropped = 0;
   for (const name of await listStagingTables()) {
     if (stagingCreatedAt(name).getTime() > cutoff) continue;
-    const named = await prisma.uploadStaging.findFirst({
-      where: { tables: { array_contains: [{ stagingTable: name }] } },
-      select: { id: true },
-    });
-    if (named) continue;
+    if (await db.uploadStagings.namesTable(name)) continue;
     await dropStagingTable(name);
     dropped += 1;
   }

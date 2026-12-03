@@ -4,9 +4,9 @@ import { readSpreadsheet, type SpreadsheetTab } from "../google/sheets.js";
 import { assertUploadsOn, matchColumns, writeColumns } from "./service.js";
 import { dropStoredTable, CastFailedError, swapIn } from "./storage.js";
 import { withinRedisTimeout } from "../utils/redisTimeout.js";
-import { prisma, type Prisma } from "../utils/db/prisma.js";
 import { originOf, type SheetsOrigin } from "./origin.js";
 import { isUploadSource } from "../sources/types.js";
+import type { Prisma } from "../utils/db/prisma.js";
 import { logger } from "../utils/logger.js";
 import { db } from "../utils/db/index.js";
 import { redis } from "../utils/redis.js";
@@ -104,10 +104,10 @@ const recordTableFailure = async (
     { sourceId: table.sourceId, tableId: table.id, code: error.code },
     "a Google Sheets table's sync failed"
   );
-  await prisma.sourceTable
-    .update({
-      where: { id: table.id },
-      data: { lastSyncAttemptAt: at, lastSyncError: { ...error } },
+  await db.uploadSources
+    .updateTable(table.id, {
+      lastSyncAttemptAt: at,
+      lastSyncError: { ...error },
     })
     .catch((recordErr: unknown) => {
       logger.error(
@@ -123,7 +123,7 @@ const recordTableFailure = async (
  * Google Sheets table, live or missing (`nothing_to_sync`).
  */
 const sheetsSource = async (sourceId: string) => {
-  const row = await prisma.source.findUnique({ where: { id: sourceId } });
+  const row = await db.sources.findById(sourceId);
   if (!row) throw new NotFoundError("Source not found");
   if (!isUploadSource(row)) throw new NotAnUploadSourceError();
   if (row.archivedAt) throw new SourceArchivedError();
@@ -255,16 +255,13 @@ const syncTable = async (
     await inSwap(sourceId, loaded, [table.id], async (tx) => {
       const row = await lockSyncedSource(tx, sourceId);
       // The tab's and spreadsheet's current names, from the read.
-      const current = await tx.sourceTable.findUniqueOrThrow({
-        where: { id: table.id },
-        select: { origin: true },
-      });
+      const current = await db.uploadSources.findTableOrigin(table.id, tx);
       const origin = sheetsOriginOf(current);
       await swapIn(tx, sourceId, planned.name, loaded[0]!.physicalName);
       await writeColumns(tx, table.id, planned.columns, columns, now);
-      await tx.sourceTable.update({
-        where: { id: table.id },
-        data: {
+      await db.uploadSources.updateTable(
+        table.id,
+        {
           rowCount,
           lastSyncedAt: now,
           lastSeenAt: now,
@@ -275,7 +272,8 @@ const syncTable = async (
           }),
           ...(revived && { missingSince: null }),
         },
-      });
+        tx
+      );
       await checkQuota(tx, row.ownerId!);
     });
     return rowCount;
@@ -289,8 +287,8 @@ const lockSyncedSource = async (
   tx: Prisma.TransactionClient,
   sourceId: string
 ) => {
-  await tx.$queryRaw`SELECT "id" FROM "sources"."sources" WHERE "id" = ${sourceId}::uuid FOR UPDATE`;
-  const row = await tx.source.findUniqueOrThrow({ where: { id: sourceId } });
+  const row = await db.uploadSources.lockForUpdate(sourceId, tx);
+  if (!row) throw new NotFoundError("Source not found");
   if (row.archivedAt) throw new SourceArchivedError();
   return row;
 };
@@ -300,18 +298,16 @@ const markGone = async (sourceId: string, table: SourceTable, now: Date) => {
   await inSwap(sourceId, [], [table.id], async (tx) => {
     await lockSyncedSource(tx, sourceId);
     await dropStoredTable(tx, sourceId, table.name);
-    await tx.sourceTable.update({
-      where: { id: table.id },
-      data: {
+    await db.uploadSources.updateTable(
+      table.id,
+      {
         missingSince: now,
         lastSyncAttemptAt: now,
         lastSyncError: PrismaRuntime.DbNull,
       },
-    });
-    await tx.sourceColumn.updateMany({
-      where: { tableId: table.id, missingSince: null },
-      data: { missingSince: now },
-    });
+      tx
+    );
+    await db.uploadSources.markTableColumnsMissing(table.id, now, tx);
   });
 };
 
@@ -401,10 +397,7 @@ const recordRun = async (sourceId: string, outcomes: Outcome[], now: Date) => {
       ? [{ tableId: o.table.id, name: o.table.name, ...o.error }]
       : []
   );
-  const live = await prisma.sourceTable.findMany({
-    where: { sourceId, missingSince: null },
-    select: { origin: true, lastSyncedAt: true },
-  });
+  const live = await db.uploadSources.listLiveTableSyncs(sourceId);
   const synced = live
     .filter((t) => sheetsOriginOf(t) !== null)
     .map((t) => t.lastSyncedAt);
@@ -412,18 +405,15 @@ const recordRun = async (sourceId: string, outcomes: Outcome[], now: Date) => {
   const oldest = synced.includes(null)
     ? null
     : new Date(Math.min(...synced.map((d) => d!.getTime())));
-  await prisma.source
-    .update({
-      where: { id: sourceId },
-      data: {
-        lastSyncAttemptAt: now,
-        lastSyncError:
-          failing.length > 0 ? { tables: failing } : PrismaRuntime.DbNull,
-        ...(synced.length > 0 && { lastRefreshedAt: oldest }),
-        ...(outcomes.some((o) => o.kind !== "failed") && {
-          status: "active" as const,
-        }),
-      },
+  await db.uploadSources
+    .updateSource(sourceId, {
+      lastSyncAttemptAt: now,
+      lastSyncError:
+        failing.length > 0 ? { tables: failing } : PrismaRuntime.DbNull,
+      ...(synced.length > 0 && { lastRefreshedAt: oldest }),
+      ...(outcomes.some((o) => o.kind !== "failed") && {
+        status: "active" as const,
+      }),
     })
     .catch((err: unknown) => {
       logger.error({ err, sourceId }, "recording a sync failed");
@@ -435,11 +425,7 @@ const sync = async (
   actorId: string
 ): Promise<SyncSummary> => {
   // Under the load lock nothing else changes the tables' data or columns.
-  const tables = await prisma.sourceTable.findMany({
-    where: { sourceId },
-    include: { columns: { orderBy: { position: "asc" } } },
-    orderBy: { name: "asc" },
-  });
+  const tables = await db.uploadSources.listAllTablesWithColumns(sourceId);
   const now = new Date();
   const outcomes: Outcome[] = [];
   for (const [spreadsheetId, group] of bySpreadsheet(tables)) {

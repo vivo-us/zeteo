@@ -1,5 +1,5 @@
 import { uploadsReaderSettings } from "../sources/connect.js";
-import { prisma } from "../utils/db/prisma.js";
+import { db } from "../utils/db/index.js";
 import env from "../env.js";
 import pg from "pg";
 import {
@@ -63,8 +63,7 @@ export const checkReaderRole = async (
 ): Promise<void> => {
   if (!url) throw new Error("UPLOADS_READER_URL is not set");
   const expected = readerRoleName();
-  const [{ db: own }] = await prisma.$queryRaw<Array<{ db: string }>>`
-    SELECT current_database() AS db`;
+  const own = await db.uploadStorage.currentDatabase();
   const client = new pg.Client({
     connectionString: url,
     connectionTimeoutMillis: CONNECT_TIMEOUT_MS,
@@ -177,17 +176,7 @@ export const checkUploadsSetup = async (): Promise<void> => {
     }
     throw err;
   }
-  const [own] = await prisma.$queryRaw<
-    Array<{ database: string; version_num: number; can_create: boolean }>
-  >`
-    SELECT current_database() AS database,
-           current_setting('server_version_num')::int AS version_num,
-           has_database_privilege(current_database(), 'CREATE') AS can_create`;
-  const problem = ownDatabaseProblem({
-    database: own.database,
-    versionNum: own.version_num,
-    canCreate: own.can_create,
-  });
+  const problem = ownDatabaseProblem(await db.uploadStorage.ownDatabaseFacts());
   if (problem) throw new Error(problem);
   await checkReaderRole();
 };

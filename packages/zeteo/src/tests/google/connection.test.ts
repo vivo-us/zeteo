@@ -1,6 +1,7 @@
 // @module-tag int
 // @module-tag platform
 import { initializeTereo, stopTereo } from "../../utils/tereo.js";
+import { withTransaction } from "../../utils/transaction.js";
 import { prisma } from "../../utils/db/prisma.js";
 import { randomUUID } from "crypto";
 import {
@@ -19,7 +20,7 @@ vi.mock("../../google/handler.js", () => ({
   checkServiceAccountKey: vi.fn(async () => undefined),
 }));
 
-const { putGoogleConnection, readGoogleConnection } =
+const { prepareGoogleConnection, saveGoogleConnection, readGoogleConnection } =
   await import("../../google/connection.js");
 
 const PRIVATE_KEY =
@@ -46,11 +47,14 @@ describe("the Google connection", () => {
 
   it("stores the key sealed and reads it back", async () => {
     const who = caller();
-    const view = await putGoogleConnection(who, {
+    const prepared = await prepareGoogleConnection({
       type: "service_account",
       client_email: "sa@proj.iam.gserviceaccount.com",
       private_key: PRIVATE_KEY,
     });
+    const view = await withTransaction((tx) =>
+      saveGoogleConnection(tx, who, prepared)
+    );
     expect(view).toEqual({
       provider: "google",
       serviceAccountEmail: "sa@proj.iam.gserviceaccount.com",
