@@ -2,8 +2,8 @@ import type { RunOutcome } from "../../prisma/generated/client/index.js";
 import { AUDIT_EVENTS } from "../definitions/tereoDeclaration.js";
 import { EXPORT_TIMEOUT_MS, type EntryPoint } from "./limits.js";
 import type { Caller } from "../middleware/auth.js";
-import { withAudit } from "../utils/transaction.js";
-import type { Prisma } from "../utils/db/index.js";
+import { audit, withTransaction } from "../utils/transaction.js";
+import { db } from "../utils/db/index.js";
 import { AppError } from "../utils/errors.js";
 import { logger } from "../utils/logger.js";
 
@@ -81,19 +81,25 @@ const runMetadata = (
   }),
 });
 
+// A run is recorded at the end of the engine's own work, from several places
+// (a run, an export's start and end, a placeholder when the query could not be
+// stored, the housekeeping sweep), none of them inside another transaction.
+// The three functions below therefore open their own transaction: the
+// exception to standards 5.8 for the query log.
+
 /**
  * Writes the `query_runs` row and its audit entry (`zeteo.query.run`, or
  * `zeteo.export.run` for an export) in one transaction, and returns the run's
  * id. The query is kept in the row only; neither holds any of the result.
  */
 export const recordRun = (run: RunRecord): Promise<string> =>
-  withAudit(async (tx, audit) => {
-    const row = await tx.queryRun.create({
-      data: {
+  withTransaction(async (tx) => {
+    const id = await db.queryRuns.create(
+      {
         userId: run.caller.userId,
         sourceId: run.sourceId,
         entryPoint: run.entryPoint,
-        query: run.query as Prisma.InputJsonValue,
+        query: run.query,
         durationMs: run.durationMs,
         rowCount: run.rowCount,
         outcome: run.outcome,
@@ -102,21 +108,21 @@ export const recordRun = (run: RunRecord): Promise<string> =>
         savedQueryId: run.savedQueryId ?? null,
         dashboardId: run.dashboardId ?? null,
       },
-      select: { id: true },
-    });
-    audit({
+      tx
+    );
+    audit(tx, {
       action:
         run.entryPoint === "export"
           ? AUDIT_EVENTS.exportRun
           : AUDIT_EVENTS.queryRun,
       resourceType: "query_run",
-      resourceId: row.id,
+      resourceId: id,
       actorId: run.caller.userId,
       metadata: runMetadata(run, run),
       // This entry creates the run, an export's included.
       verb: "CREATE",
     });
-    return row.id;
+    return id;
   });
 
 /** An export about to send its first row. */
@@ -132,26 +138,27 @@ export type ExportStart = Pick<
  * entry, in one transaction, and returns the run's id.
  */
 export const recordExportStart = (run: ExportStart): Promise<string> =>
-  withAudit(async (tx, audit) => {
-    const row = await tx.queryRun.create({
-      data: {
+  withTransaction(async (tx) => {
+    const id = await db.queryRuns.create(
+      {
         userId: run.caller.userId,
         sourceId: run.sourceId,
         entryPoint: "export",
-        query: run.query as Prisma.InputJsonValue,
+        query: run.query,
         durationMs: run.durationMs,
         rowCount: null,
         outcome: "running",
         errorCode: null,
         truncated: false,
         savedQueryId: run.savedQueryId ?? null,
+        dashboardId: null,
       },
-      select: { id: true },
-    });
-    audit({
+      tx
+    );
+    audit(tx, {
       action: AUDIT_EVENTS.exportStarted,
       resourceType: "query_run",
-      resourceId: row.id,
+      resourceId: id,
       actorId: run.caller.userId,
       metadata: {
         sourceId: run.sourceId,
@@ -161,7 +168,7 @@ export const recordExportStart = (run: ExportStart): Promise<string> =>
         }),
       },
     });
-    return row.id;
+    return id;
   });
 
 /** How an export ended. */
@@ -183,17 +190,18 @@ export const recordExportEnd = (
   },
   end: ExportEnd
 ): Promise<boolean> =>
-  withAudit(async (tx, audit) => {
-    const { count } = await tx.queryRun.updateMany({
-      where: { id: runId, outcome: "running" },
-      data: {
+  withTransaction(async (tx) => {
+    const count = await db.queryRuns.closeRunning(
+      runId,
+      {
         durationMs: end.durationMs,
         rowCount: end.rowCount,
         outcome: end.outcome,
         errorCode: end.errorCode,
         truncated: end.truncated,
       },
-    });
+      tx
+    );
     if (count === 0) {
       logger.warn(
         { runId, sourceId: run.sourceId },
@@ -201,7 +209,7 @@ export const recordExportEnd = (
       );
       return false;
     }
-    audit({
+    audit(tx, {
       action: AUDIT_EVENTS.exportRun,
       resourceType: "query_run",
       resourceId: runId,
