@@ -1,7 +1,6 @@
 import { grantTo, removeRunsOf, type SeededSource } from "./queries.js";
 import { fetchJson, type JsonResponse } from "./http.js";
 import { serviceCaller } from "./callers.js";
-import { randomUUID } from "crypto";
 import {
   DATA_READ,
   MEASURES_WRITE,
@@ -15,11 +14,12 @@ export const measuresAdmin = () =>
 
 /** A `zeteo_user`: may query and hold `zeteo.measures.write`, an editor only where listed. */
 export const measureUser = async () => {
-  const { userId: id, token } = await serviceCaller([
-    DATA_READ,
-    MEASURES_WRITE,
-  ]);
-  return { id, principal: { type: "user" as const, id }, token };
+  const {
+    userId: id,
+    token,
+    reissue,
+  } = await serviceCaller([DATA_READ, MEASURES_WRITE]);
+  return { id, principal: { type: "user" as const, id }, token, reissue };
 };
 
 /** `method` on `/v1/sources<path>` of the app at `baseUrl`. */

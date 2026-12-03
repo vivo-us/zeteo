@@ -8,7 +8,7 @@ import { ENGINES } from "../../../../../../support/engines.js";
 import {
   createMeasures,
   measureBody,
-  measuresAdminToken,
+  measuresAdmin,
   measureUser,
   setEditors,
   sourcesApi,
@@ -23,12 +23,14 @@ describe("/v1/sources/:sourceId/measures/:measureId", () => {
   let app: Awaited<ReturnType<typeof startV1Routes>>;
   let source: SeededSource;
   const api = sourcesApi(() => app.url);
-  const editor = measureUser();
-  const admin = measuresAdminToken();
+  let editor: Awaited<ReturnType<typeof measureUser>>;
+  let admin: string;
   let ids: Record<string, string>;
 
   beforeAll(async () => {
     app = await startV1Routes();
+    admin = (await measuresAdmin()).token;
+    editor = await measureUser();
     source = await seedQuerySource(ENGINES[0]!, {}, "measures");
     for (const table of ["orders", "customers", "accounts"]) {
       await grantTo(editor.principal, source.tables[table]!, "all");

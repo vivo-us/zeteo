@@ -10,7 +10,7 @@ import { randomUUID } from "crypto";
 import {
   createMeasures,
   measureBody,
-  measuresAdminToken,
+  measuresAdmin,
   measureUser,
   setEditors,
   sourcesApi,
@@ -30,15 +30,21 @@ describe("/v1/sources/:sourceId/measures: a measure over a column the caller lac
   let app: Awaited<ReturnType<typeof startV1Routes>>;
   let source: SeededSource;
   const api = sourcesApi(() => app.url);
-  const author = measureUser();
+  let author: Awaited<ReturnType<typeof measureUser>>;
   /** An editor without orders.status. */
-  const editor = measureUser();
+  let editor: Awaited<ReturnType<typeof measureUser>>;
   /** A reader without orders.status. */
-  const reader = newQueryUser();
+  let reader: Awaited<ReturnType<typeof newQueryUser>>;
   let ids: Record<string, string>;
 
   beforeAll(async () => {
     app = await startV1Routes();
+    author = await measureUser();
+    editor = await measureUser();
+    reader = await newQueryUser();
+    author = await measureUser();
+    editor = await measureUser();
+    reader = await newQueryUser();
     source = await seedQuerySource(ENGINES[0]!, {}, "measures");
     await grantTo(author.principal, source.tables.orders!, "all");
     await grantTo(editor.principal, source.tables.orders!, GRANTED_ORDERS);
@@ -136,11 +142,11 @@ describe("/v1/sources/:sourceId/measures: a date column the caller lacks", () =>
   let app: Awaited<ReturnType<typeof startV1Routes>>;
   let source: SeededSource;
   const api = sourcesApi(() => app.url);
-  const author = measureUser();
+  let author: Awaited<ReturnType<typeof measureUser>>;
   /** An editor granted orders' id and total: not created_at. */
-  const editor = measureUser();
+  let editor: Awaited<ReturnType<typeof measureUser>>;
   /** A reader granted orders' id and total. */
-  const reader = newQueryUser();
+  let reader: Awaited<ReturnType<typeof newQueryUser>>;
   let ids: Record<string, string>;
 
   /** A measure's view without what tells two measures apart anyway. */
@@ -158,6 +164,9 @@ describe("/v1/sources/:sourceId/measures: a date column the caller lacks", () =>
 
   beforeAll(async () => {
     app = await startV1Routes();
+    author = await measureUser();
+    editor = await measureUser();
+    reader = await newQueryUser();
     source = await seedQuerySource(ENGINES[0]!, {}, "measures");
     await grantTo(author.principal, source.tables.orders!, "all");
     for (const who of [editor.principal, reader.principal]) {
@@ -205,7 +214,7 @@ describe("/v1/sources/:sourceId/measures: a date column the caller lacks", () =>
     const res = await api(
       "GET",
       `/${source.id}/measures/${ids.dated}`,
-      measuresAdminToken()
+      (await measuresAdmin()).token
     );
     expect(res.body.dateColumn).toBe("created_at");
   });

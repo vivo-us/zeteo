@@ -28,10 +28,10 @@ describe("/v1/sources", () => {
     await app.close();
   });
 
-  const post = (body: unknown) =>
-    fetchJson("POST", `${app.url}/v1/sources`, writeToken(), body);
-  const get = (path: string) =>
-    fetchJson("GET", `${app.url}/v1/sources${path}`, writeToken());
+  const post = async (body: unknown) =>
+    fetchJson("POST", `${app.url}/v1/sources`, await writeToken(), body);
+  const get = async (path: string) =>
+    fetchJson("GET", `${app.url}/v1/sources${path}`, await writeToken());
 
   const create = async (overrides: Record<string, unknown> = {}) => {
     const res = await post(sourceBody(sourceSettings("ro"), overrides));
@@ -71,7 +71,7 @@ describe("/v1/sources", () => {
     const patched = await fetchJson(
       "PATCH",
       `${app.url}/v1/sources/${res.body.id}`,
-      writeToken(),
+      await writeToken(),
       { description: "" }
     );
     expect(patched.status).toBe(200);
@@ -345,7 +345,7 @@ describe("/v1/sources", () => {
     const archived = await fetchJson(
       "POST",
       `${app.url}/v1/sources/${archivedId}/archive`,
-      writeToken()
+      await writeToken()
     );
     expect(archived.status).toBe(204);
 

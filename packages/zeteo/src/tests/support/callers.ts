@@ -1,3 +1,4 @@
+import { BASE_URL } from "./http.js";
 import {
   admin,
   clientCredentialsToken,
@@ -17,6 +18,16 @@ export interface Caller {
   userId: string;
 }
 
+/** A service account's caller, which can be given other permissions under the same user id. */
+export interface ServiceCaller extends Caller {
+  /**
+   * A token for the same service account after its role is replaced by one
+   * holding exactly `permissions`: the account that lost (or gained) a
+   * permission. Earlier tokens are not revoked.
+   */
+  reissue: (permissions: string[]) => Promise<string>;
+}
+
 /** The request headers of a caller. */
 export const asCaller = (caller: Caller | string) => ({
   headers: {
@@ -34,7 +45,7 @@ export const asCaller = (caller: Caller | string) => ({
 export const serviceCaller = async (
   permissions: string[] = [],
   options: { organizationId?: string } = {}
-): Promise<Caller> => {
+): Promise<ServiceCaller> => {
   const slug = `t-${unique()}`;
   const token = await admin();
   const created = await tereoCall("POST", "/v1/admin/integrations", {
@@ -76,12 +87,27 @@ export const serviceCaller = async (
   if (permissions.length > 0) {
     await put("roles", "roles", { roleIds: [await roleFor(permissions)] });
   }
+  const issued = await clientCredentialsToken(
+    credentials.clientId,
+    credentials.clientSecret
+  );
   return {
-    token: await clientCredentialsToken(
-      credentials.clientId,
-      credentials.clientSecret
-    ),
+    token: issued,
     userId: serviceAccountUserId,
+    reissue: async (next) => {
+      // A token first presented after its account's roles changed is refused,
+      // one zeteo has already accepted is not: present it once.
+      await fetch(`${BASE_URL}/v1/sources?mine=true`, {
+        headers: { Authorization: `Bearer ${issued}` },
+      });
+      await put("roles", "roles", {
+        roleIds: next.length > 0 ? [await roleFor(next)] : [],
+      });
+      return clientCredentialsToken(
+        credentials.clientId,
+        credentials.clientSecret
+      );
+    },
   };
 };
 

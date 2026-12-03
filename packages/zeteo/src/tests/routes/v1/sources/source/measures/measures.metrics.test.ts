@@ -27,11 +27,12 @@ describe("/v1/sources/:sourceId/measures: measures used by metrics", () => {
   let app: Awaited<ReturnType<typeof startV1Routes>>;
   let source: SeededSource;
   const api = sourcesApi(() => app.url);
-  const editor = measureUser();
+  let editor: Awaited<ReturnType<typeof measureUser>>;
   let ids: Record<string, string>;
 
   beforeAll(async () => {
     app = await startV1Routes();
+    editor = await measureUser();
     source = await seedQuerySource(ENGINES[0]!, {}, "measures");
     for (const table of ["orders", "ad_spend"]) {
       await grantTo(editor.principal, source.tables[table]!, "all");

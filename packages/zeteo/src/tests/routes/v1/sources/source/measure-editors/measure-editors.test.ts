@@ -1,5 +1,6 @@
 // @module-tag int
 // @module-tag platform
+import { measuresAdmin, sourcesApi } from "../../../../../support/measures.js";
 import { auditRows, removeSources } from "../../../../../support/sources.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { registerSource } from "../../../../../support/grants.js";
@@ -7,38 +8,34 @@ import { startV1Routes } from "../../../../../support/v1App.js";
 import { prisma } from "../../../../../../utils/db/prisma.js";
 import { randomUUID } from "crypto";
 import {
-  addToDirectory,
-  clearDirectory,
-} from "../../../../../support/principals.js";
-import {
-  measuresAdminToken,
-  sourcesApi,
-} from "../../../../../support/measures.js";
+  createGroup,
+  createUser,
+  unique,
+} from "../../../../../support/tereo.js";
 
 describe("/v1/sources/:sourceId/measure-editors", () => {
   let app: Awaited<ReturnType<typeof startV1Routes>>;
   let sourceId: string;
   const api = sourcesApi(() => app.url);
-  const admin = measuresAdminToken();
-  const userId = randomUUID();
-  const groupId = randomUUID();
+  let admin: string;
+  let userId: string;
+  let groupId: string;
+  const userEmail = `ada-${unique()}@example.com`;
 
   beforeAll(async () => {
     app = await startV1Routes();
+    admin = (await measuresAdmin()).token;
     sourceId = await registerSource(app.url);
-    await addToDirectory([
-      {
-        type: "user",
-        id: userId,
+    userId = (
+      await createUser({
         name: "Ada Editor",
-        email: "ada@example.com",
-        status: "active",
-      },
-      { type: "group", id: groupId, name: "Analysts", status: "active" },
-    ]);
+        email: userEmail,
+        password: false,
+      })
+    ).id;
+    groupId = (await createGroup({ name: "Analysts" })).id;
   });
   afterAll(async () => {
-    await clearDirectory();
     await removeSources([sourceId]);
     await app.close();
   });
@@ -62,7 +59,7 @@ describe("/v1/sources/:sourceId/measure-editors", () => {
         type: "user",
         id: userId,
         name: "Ada Editor",
-        email: "ada@example.com",
+        email: userEmail,
         addedAt: expect.any(String),
       },
       {

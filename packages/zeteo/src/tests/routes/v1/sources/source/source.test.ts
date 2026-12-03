@@ -36,8 +36,8 @@ describe("/v1/sources/:sourceId", () => {
     await app.close();
   });
 
-  const call = (method: string, path: string, body?: unknown) =>
-    fetchJson(method, `${app.url}/v1/sources${path}`, writeToken(), body);
+  const call = async (method: string, path: string, body?: unknown) =>
+    fetchJson(method, `${app.url}/v1/sources${path}`, await writeToken(), body);
 
   const create = async () => {
     const res = await call("POST", "", sourceBody(sourceSettings("ro")));

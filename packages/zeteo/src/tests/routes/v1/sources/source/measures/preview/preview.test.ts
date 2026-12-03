@@ -26,10 +26,10 @@ describe("POST /v1/sources/:sourceId/measures/preview", () => {
   let app: Awaited<ReturnType<typeof startV1Routes>>;
   let source: SeededSource;
   const api = sourcesApi(() => app.url);
-  const editor = measureUser();
-  const stranger = measureUser();
+  let editor: Awaited<ReturnType<typeof measureUser>>;
+  let stranger: Awaited<ReturnType<typeof measureUser>>;
   /** An editor without orders.status. */
-  const limited = measureUser();
+  let limited: Awaited<ReturnType<typeof measureUser>>;
 
   const preview = (body: unknown, token = editor.token) =>
     api("POST", `/${source.id}/measures/preview`, token, body);
@@ -42,6 +42,9 @@ describe("POST /v1/sources/:sourceId/measures/preview", () => {
 
   beforeAll(async () => {
     app = await startV1Routes();
+    editor = await measureUser();
+    stranger = await measureUser();
+    limited = await measureUser();
     source = await seedQuerySource(ENGINES[0]!, {}, "measures");
     await grantTo(editor.principal, source.tables.orders!, "all");
     await grantTo(stranger.principal, source.tables.orders!, "all");
