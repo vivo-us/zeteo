@@ -1,0 +1,82 @@
+# A released Tereo with its own Postgres and Redis (tmpfs, nothing persists),
+# provisioned with zeteo's document and the test clients' document
+# (packages/zeteo/src/tests/fixtures/tereo-test-provisioning.json). Included by
+# docker/test/docker-compose.yml (one per shard) and brought up alone by the
+# integration tests' globalSetup for a local run, with docker-compose.local.yml
+# adding the published port.
+#
+# Every value here is for tests only.
+
+x-healthcheck: &fast-healthcheck
+  interval: 2s
+  timeout: 3s
+  retries: 60
+
+services:
+  tereo-postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: tereo
+      POSTGRES_PASSWORD: tereo
+      POSTGRES_DB: tereo
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      <<: *fast-healthcheck
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U tereo -d tereo"]
+
+  tereo-redis:
+    image: redis:7-alpine
+    tmpfs:
+      - /data
+    healthcheck:
+      <<: *fast-healthcheck
+      test: ["CMD", "redis-cli", "ping"]
+
+  tereo-migrate:
+    image: ghcr.io/vivo-us/tereo-migrate:${TEREO_VERSION:-0.9.1}
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: &tereo-database-url postgresql://tereo:tereo@tereo-postgres:5432/tereo
+      REDIS_URL: &tereo-redis-url redis://tereo-redis:6379
+      UI_BASE_URL: &tereo-public-url ${TEREO_PUBLIC_URL:-http://tereo:4001}
+    depends_on:
+      tereo-postgres:
+        condition: service_healthy
+
+  tereo:
+    image: ghcr.io/vivo-us/tereo:${TEREO_VERSION:-0.9.1}
+    env_file:
+      - ../../../packages/zeteo/src/tests/fixtures/tereo-test.env
+    environment:
+      # Production refuses an http PUBLIC_URL.
+      NODE_ENV: development
+      ROLE: all
+      PORT: "4001"
+      PUBLIC_URL: *tereo-public-url
+      UI_BASE_URL: *tereo-public-url
+      DATABASE_URL: *tereo-database-url
+      REDIS_URL: *tereo-redis-url
+      PROVISIONING_PATH: /etc/tereo/provisioning
+      # The tests sign in many times a second from one address.
+      RATE_LIMIT_PER_SECOND: "100000"
+      RATE_LIMIT_PRE_AUTH_PER_SECOND: "100000"
+    volumes:
+      - ../../../packages/zeteo/tereo-provisioning.json:/etc/tereo/provisioning/zeteo.json:ro
+      - ../../../packages/zeteo/src/tests/fixtures/tereo-test-provisioning.json:/etc/tereo/provisioning/test-clients.json:ro
+    healthcheck:
+      <<: *fast-healthcheck
+      test:
+        [
+          "CMD",
+          "wget",
+          "--quiet",
+          "--tries=1",
+          "--spider",
+          "http://localhost:4001/health",
+        ]
+    depends_on:
+      tereo-migrate:
+        condition: service_completed_successfully
+      tereo-redis:
+        condition: service_healthy

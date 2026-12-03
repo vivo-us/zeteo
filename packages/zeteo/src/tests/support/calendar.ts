@@ -2,10 +2,9 @@ import { CALENDAR_WRITE } from "../../definitions/tereoDeclaration.js";
 import { clearCalendarCache } from "../../calendar/service.js";
 import { prisma } from "../../utils/db/prisma.js";
 import { BASE_URL, fetchJson } from "./http.js";
-import { tokenFor } from "./tokens.js";
+import { sharedToken } from "./callers.js";
 
-export const calendarWriteToken = () =>
-  tokenFor({ permissions: [CALENDAR_WRITE] });
+export const calendarWriteToken = () => sharedToken([CALENDAR_WRITE]);
 
 export const validCalendar = (overrides: Record<string, unknown> = {}) => ({
   workingDays: [1, 2, 3, 4, 5],

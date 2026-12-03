@@ -1,5 +1,4 @@
-import { TEST_MCP_CLIENT } from "../setup/testEnv.js";
-import { tokenFor } from "./tokens.js";
+import { humanCaller } from "./callers.js";
 import { BASE_URL } from "./http.js";
 import { request } from "node:http";
 import {
@@ -10,9 +9,17 @@ import {
 /** The shared server's MCP endpoint. */
 export const MCP_URL = `${BASE_URL}/mcp`;
 
-/** A token issued to the test connector client, for a new user unless `userId` is given. */
-export const mcpToken = (permissions: string[], userId?: string): string =>
-  tokenFor({ permissions, userId, client: TEST_MCP_CLIENT });
+/**
+ * A new user holding `permissions`, signed in through the test connector
+ * client (the one `MCP_ALLOWED_CLIENTS` names): MCP takes a signed-in user's
+ * token, never a service account's.
+ */
+export const mcpCaller = (permissions: string[]) =>
+  humanCaller(permissions, { client: "connector" });
+
+/** The token of `mcpCaller`. */
+export const mcpToken = async (permissions: string[]): Promise<string> =>
+  (await mcpCaller(permissions)).token;
 
 export interface McpSession {
   client: Client;

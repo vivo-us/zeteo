@@ -1,12 +1,8 @@
 import { assertNoTransaction, getTereo } from "../utils/tereo.js";
 import { withinRedisTimeout } from "../utils/redisTimeout.js";
-import { TEST_ORPHANED_KEY } from "../grants/principals.js";
 import { TereoUnreachableError } from "../utils/errors.js";
 import { mapConcurrently } from "../utils/concurrency.js";
-import type { AuthServiceUser } from "@tereo-io/sdk";
 import { logger } from "../utils/logger.js";
-import { redis } from "../utils/redis.js";
-import env from "../env.js";
 import {
   purgeServiceToken,
   getHandler,
@@ -30,18 +26,6 @@ export interface PrincipalRef {
   type: PrincipalType;
   id: string;
 }
-
-/**
- * An entry of test mode's directory: a `Principal`, and for a group its
- * organization (null or absent: global), for a user their type.
- */
-export type TestDirectoryEntry = Principal & {
-  organizationId?: string | null;
-  user_type?: AuthServiceUser["userType"];
-};
-
-/** Test mode's directory: a Redis hash of `${type}:${id}` to a JSON `TestDirectoryEntry`. */
-export const TEST_DIRECTORY_KEY = "zeteo:test:directory";
 
 /** Tereo's most ids in one `getUsersByIds` request. */
 export const MAX_USER_IDS_PER_REQUEST = 100;
@@ -550,123 +534,6 @@ export const isServiceAccountFromTereo = async (
   }
 };
 
-/** A test-mode seam's Redis read; one that fails or does not answer in time is `tereo_unreachable`. */
-const readSeam = async <T>(command: Promise<T>, refs: number): Promise<T> => {
-  try {
-    return await withinRedisTimeout(command);
-  } catch (err) {
-    throw unreachable("reading the test directory", err, { refs });
-  }
-};
-
-/** A seam entry as the directory gives it: without the seam's own fields. */
-const asPrincipal = (json: string): Principal => {
-  const {
-    organizationId: _organization,
-    user_type: _userType,
-    ...principal
-  } = JSON.parse(json) as TestDirectoryEntry;
-  return principal;
-};
-
-const seeded = async (): Promise<TestDirectoryEntry[]> =>
-  Object.values(await readSeam(redis.hgetall(TEST_DIRECTORY_KEY), 0)).map(
-    (json) => JSON.parse(json) as TestDirectoryEntry
-  );
-
-/** The seam's entry for `ref`, or undefined when it has none or the id is marked orphaned. */
-const seamEntry = async (
-  ref: PrincipalRef
-): Promise<TestDirectoryEntry | undefined> => {
-  const [value, mark] = await readSeam(
-    Promise.all([
-      redis.hget(TEST_DIRECTORY_KEY, refKey(ref)),
-      redis.sismember(TEST_ORPHANED_KEY, ref.id),
-    ]),
-    1
-  );
-  return value === null || mark === 1
-    ? undefined
-    : (JSON.parse(value) as TestDirectoryEntry);
-};
-
-const searchSeam = async (
-  type: PrincipalType,
-  q: string,
-  limit: number,
-  scope?: SearchScope
-): Promise<Principal[]> => {
-  const needle = q.toLowerCase();
-  return (await seeded())
-    .filter(
-      (p) =>
-        p.type === type &&
-        p.status !== "orphaned" &&
-        [p.name, p.email].some((v) => v?.toLowerCase().includes(needle)) &&
-        (type === "user" ||
-          scope === undefined ||
-          (p.organizationId ?? null) === null ||
-          p.organizationId === scope.organizationId) &&
-        (type === "group" || p.user_type !== "service_account")
-    )
-    .sort((a, b) => a.id.localeCompare(b.id))
-    .slice(0, limit)
-    .map((p) => asPrincipal(JSON.stringify(p)));
-};
-
-const lookupSeam = async (refs: PrincipalRef[]): Promise<Principal[]> => {
-  const distinct = [...new Map(refs.map((r) => [refKey(r), r])).values()];
-  if (distinct.length === 0) return [];
-  const [values, marks] = await Promise.all([
-    readSeam(
-      redis.hmget(TEST_DIRECTORY_KEY, ...distinct.map(refKey)),
-      refs.length
-    ),
-    readSeam(
-      Promise.all(
-        distinct.map((r) => redis.sismember(TEST_ORPHANED_KEY, r.id))
-      ),
-      refs.length
-    ),
-  ]);
-  return distinct.map((r, i) =>
-    marks[i] === 1 || values[i] === null ? orphaned(r) : asPrincipal(values[i])
-  );
-};
-
-const listSeam = async (
-  scope: SearchScope | undefined,
-  cap: number
-): Promise<DirectoryListing> => {
-  const [entries, orphans] = await Promise.all([
-    seeded(),
-    readSeam(redis.smembers(TEST_ORPHANED_KEY), 0),
-  ]);
-  const gone = new Set(orphans);
-  const listed = entries.filter(
-    (p) =>
-      p.status !== "orphaned" &&
-      !gone.has(p.id) &&
-      (scope === undefined ||
-        (p.type === "user"
-          ? p.user_type !== "service_account"
-          : (p.organizationId ?? null) === null ||
-            p.organizationId === scope.organizationId))
-  );
-  const ofType = (type: PrincipalType) =>
-    listed
-      .filter((p) => p.type === type)
-      .sort((a, b) => a.id.localeCompare(b.id));
-  const users = ofType("user");
-  const groups = ofType("group");
-  return {
-    principals: [...users.slice(0, cap), ...groups.slice(0, cap)]
-      .map((p) => asPrincipal(JSON.stringify(p)))
-      .sort(byName),
-    truncated: users.length > cap || groups.length > cap,
-  };
-};
-
 /**
  * Users or groups whose name (or a user's email) contains `q`, at most
  * `limit`. A user search leaves out service accounts; a group search with a
@@ -678,10 +545,7 @@ export const searchPrincipals = (
   q: string,
   limit: number,
   scope?: SearchScope
-): Promise<Principal[]> =>
-  env.TEREO_TEST_MODE
-    ? searchSeam(type, q, limit, scope)
-    : searchFromTereo(type, q, limit, scope);
+): Promise<Principal[]> => searchFromTereo(type, q, limit, scope);
 
 const SNAPSHOT_TTL_MS = 15_000;
 const snapshots = new Map<string, { at: number; listing: DirectoryListing }>();
@@ -694,7 +558,6 @@ const snapshots = new Map<string, { at: number; listing: DirectoryListing }>();
 export const directorySnapshot = async (
   scope?: SearchScope
 ): Promise<DirectoryListing> => {
-  if (env.TEREO_TEST_MODE) return listAllPrincipals(scope);
   const id = scope === undefined ? "admin" : `org:${scope.organizationId}`;
   const now = Date.now();
   const kept = snapshots.get(id);
@@ -718,7 +581,7 @@ export const listAllPrincipals = (
   scope?: SearchScope,
   cap = MAX_DIRECTORY
 ): Promise<DirectoryListing> =>
-  env.TEREO_TEST_MODE ? listSeam(scope, cap) : listAllFromTereo(scope, cap);
+  listAllFromTereo(scope, cap);
 
 /**
  * One principal per ref, in the refs' order, a repeated ref collapsed to its
@@ -726,35 +589,24 @@ export const listAllPrincipals = (
  * other failure is a `TereoUnreachableError`, never `orphaned`. At most 100 refs.
  */
 export const lookupPrincipals = (refs: PrincipalRef[]): Promise<Principal[]> =>
-  env.TEREO_TEST_MODE ? lookupSeam(refs) : lookupFromTereo(refs);
+  lookupFromTereo(refs);
 
 /**
  * The organization a group belongs to: its id, null for a global group, and
  * undefined when there is no such group. An unreachable tereo is a
  * `TereoUnreachableError`. Not to be called inside a transaction.
  */
-export const groupOrganizationOf = async (
+export const groupOrganizationOf = (
   id: string
-): Promise<string | null | undefined> => {
-  if (!env.TEREO_TEST_MODE) return groupOrganizationFromTereo(id);
-  const entry = await seamEntry({ type: "group", id });
-  return entry === undefined ? undefined : (entry.organizationId ?? null);
-};
+): Promise<string | null | undefined> => groupOrganizationFromTereo(id);
 
 /**
  * Whether the user is a service account; false when there is no such user.
  * An unreachable tereo is a `TereoUnreachableError`. Not to be called
  * inside a transaction.
  */
-export const isServiceAccountUser = async (id: string): Promise<boolean> => {
-  if (!env.TEREO_TEST_MODE) return isServiceAccountFromTereo(id);
-  const entry = await seamEntry({ type: "user", id });
-  return entry?.user_type === "service_account";
-};
-
-/** Test mode's members of a group: a Redis JSON array of user ids. */
-export const testGroupMembersKey = (groupId: string) =>
-  `zeteo:test:group-members:${groupId}`;
+export const isServiceAccountUser = (id: string): Promise<boolean> =>
+  isServiceAccountFromTereo(id);
 
 /** Tereo's largest page of a group's members. */
 const MEMBERS_PAGE = 100;
@@ -799,8 +651,5 @@ export const groupMemberIdsFromTereo = async (
  * no such group. An unreachable tereo is a `TereoUnreachableError`. Not to
  * be called inside a transaction.
  */
-export const groupMemberIds = async (id: string): Promise<string[]> => {
-  if (!env.TEREO_TEST_MODE) return groupMemberIdsFromTereo(id);
-  const raw = await readSeam(redis.get(testGroupMembersKey(id)), 1);
-  return raw === null ? [] : (JSON.parse(raw) as string[]);
-};
+export const groupMemberIds = (id: string): Promise<string[]> =>
+  groupMemberIdsFromTereo(id);

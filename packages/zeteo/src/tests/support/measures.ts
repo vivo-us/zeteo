@@ -1,6 +1,6 @@
 import { grantTo, removeRunsOf, type SeededSource } from "./queries.js";
 import { fetchJson, type JsonResponse } from "./http.js";
-import { tokenFor } from "./tokens.js";
+import { serviceCaller } from "./callers.js";
 import { randomUUID } from "crypto";
 import {
   DATA_READ,
@@ -10,20 +10,13 @@ import {
 } from "../../definitions/tereoDeclaration.js";
 
 /** An admin who sees every measure and manages editors, but is no editor until listed. */
-export const measuresAdminToken = (userId: string = randomUUID()) =>
-  tokenFor({
-    userId,
-    permissions: [SOURCES_READ, SOURCES_WRITE, DATA_READ, MEASURES_WRITE],
-  });
+export const measuresAdmin = () =>
+  serviceCaller([SOURCES_READ, SOURCES_WRITE, DATA_READ, MEASURES_WRITE]);
 
 /** A `zeteo_user`: may query and hold `zeteo.measures.write`, an editor only where listed. */
-export const measureUser = () => {
-  const id = randomUUID();
-  return {
-    id,
-    principal: { type: "user" as const, id },
-    token: tokenFor({ userId: id, permissions: [DATA_READ, MEASURES_WRITE] }),
-  };
+export const measureUser = async () => {
+  const { userId: id, token } = await serviceCaller([DATA_READ, MEASURES_WRITE]);
+  return { id, principal: { type: "user" as const, id }, token };
 };
 
 /** `method` on `/v1/sources<path>` of the app at `baseUrl`. */

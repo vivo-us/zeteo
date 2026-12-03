@@ -5,7 +5,6 @@ import { ServiceUnavailableError } from "../utils/errors.js";
 import type { Caller } from "../middleware/auth.js";
 import { logger } from "../utils/logger.js";
 import { redis } from "../utils/redis.js";
-import env from "../env.js";
 
 export interface GroupRef {
   id: string;
@@ -16,8 +15,6 @@ export type PrincipalStatus = "active" | "orphaned" | "unknown";
 
 export const GROUPS_TTL_SECONDS = 30;
 export const groupsKey = (userId: string) => `zeteo:groups:${userId}`;
-export const testGroupsKey = (userId: string) => `zeteo:test:groups:${userId}`;
-export const TEST_ORPHANED_KEY = "zeteo:test:orphaned";
 
 const unavailable = () =>
   new ServiceUnavailableError("Group membership is temporarily unavailable");
@@ -71,21 +68,6 @@ export const resolveGroupsWith = async (
   return groups;
 };
 
-/** A test-mode seam's Redis read; one that fails or does not answer in time is a 503. */
-const readTestSeam = async <T>(command: Promise<T>): Promise<T> => {
-  try {
-    return await withinRedisTimeout(command);
-  } catch (err) {
-    logger.warn({ err }, "test-mode principal data unreadable");
-    throw unavailable();
-  }
-};
-
-const testGroups = async (userId: string): Promise<GroupRef[]> => {
-  const raw = await readTestSeam(redis.get(testGroupsKey(userId)));
-  return raw === null ? [] : (JSON.parse(raw) as GroupRef[]);
-};
-
 /** A user's group with its name and organization, for an admin's view. */
 export interface NamedGroup {
   id: string;
@@ -94,26 +76,12 @@ export interface NamedGroup {
   organizationName: string | null;
 }
 
-/** A test-mode group entry: a `GroupRef`, optionally with names. */
-export type TestGroupRef = GroupRef & {
-  name?: string;
-  organizationName?: string;
-};
-
 /**
  * Every unarchived group of the user, whatever their organization, with its
  * name and its organization's, asked of tereo afresh (never cached). A failed
  * request is a 503.
  */
 export const namedGroupsOf = async (userId: string): Promise<NamedGroup[]> => {
-  if (env.TEREO_TEST_MODE) {
-    return ((await testGroups(userId)) as TestGroupRef[]).map((g) => ({
-      id: g.id,
-      name: g.name ?? null,
-      organizationId: g.organizationId,
-      organizationName: g.organizationName ?? null,
-    }));
-  }
   assertNoTransaction("tereo listUserGroups()");
   let groups: Awaited<
     ReturnType<ReturnType<typeof getTereo>["auth"]["listUserGroups"]>
@@ -135,9 +103,7 @@ export const namedGroupsOf = async (userId: string): Promise<NamedGroup[]> => {
 /** Ids of the groups whose grants count for the caller: global ones and those of the token's organization. */
 export const groupIdsOf = async (caller: Caller): Promise<string[]> => {
   if (caller.isServiceAccount) return [];
-  const groups = env.TEREO_TEST_MODE
-    ? await testGroups(caller.userId)
-    : await resolveGroupsWith(fetchGroupsFromTereo, caller.userId);
+  const groups = await resolveGroupsWith(fetchGroupsFromTereo, caller.userId);
   return groups
     .filter(
       (g) =>
@@ -146,8 +112,13 @@ export const groupIdsOf = async (caller: Caller): Promise<string[]> => {
     .map((g) => g.id);
 };
 
-/** `principalStatus` against tereo itself. */
-export const statusFromTereo = async (
+/**
+ * Whether a grant's principal still exists in tereo: `orphaned` when tereo
+ * has no such user or group. An archived group still exists, so it is
+ * `active`, though its grants reach no one: tereo lists a user's unarchived
+ * groups only.
+ */
+export const principalStatus = async (
   type: "user" | "group",
   id: string
 ): Promise<PrincipalStatus> => {
@@ -167,22 +138,4 @@ export const statusFromTereo = async (
     logger.error({ err, principalId: id }, "reading a principal failed");
     throw unavailable();
   }
-};
-
-/**
- * Whether a grant's principal still exists in tereo: `orphaned` when tereo
- * has no such user or group. An archived group still exists, so it is
- * `active`, though its grants reach no one: tereo lists a user's unarchived
- * groups only.
- */
-export const principalStatus = async (
-  type: "user" | "group",
-  id: string
-): Promise<PrincipalStatus> => {
-  if (env.TEREO_TEST_MODE) {
-    return (await readTestSeam(redis.sismember(TEST_ORPHANED_KEY, id))) === 1
-      ? "orphaned"
-      : "active";
-  }
-  return statusFromTereo(type, id);
 };

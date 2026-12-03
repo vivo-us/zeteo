@@ -13,7 +13,7 @@ import {
   groupIdsOf,
   principalStatus,
   resolveGroupsWith,
-  statusFromTereo,
+  principalStatus,
 } from "../../grants/principals.js";
 
 const auth = vi.hoisted(() => ({
@@ -65,46 +65,46 @@ describe("fetchGroupsFromTereo", () => {
   });
 });
 
-describe("statusFromTereo for a group", () => {
+describe("principalStatus for a group", () => {
   it("is active when tereo has the group", async () => {
     auth.getGroup.mockResolvedValue({ id: "g" });
-    expect(await statusFromTereo("group", "g")).toBe("active");
+    expect(await principalStatus("group", "g")).toBe("active");
   });
 
   it("is orphaned on null (core's 404)", async () => {
     auth.getGroup.mockResolvedValue(null);
-    expect(await statusFromTereo("group", "g")).toBe("orphaned");
+    expect(await principalStatus("group", "g")).toBe("orphaned");
   });
 
   // 403: a deploy whose service lacks group_resolver.
   it.each([403, 500, undefined])("is a 503 on %s", async (status) => {
     auth.getGroup.mockRejectedValue(failing(status));
-    await expect(statusFromTereo("group", "g")).rejects.toBeInstanceOf(
+    await expect(principalStatus("group", "g")).rejects.toBeInstanceOf(
       ServiceUnavailableError
     );
   });
 });
 
-describe("statusFromTereo for a user", () => {
+describe("principalStatus for a user", () => {
   const getUser = () => vi.mocked(requests.auth.getUser);
 
   it("is active when tereo has the user", async () => {
     getUser().mockResolvedValue({} as never);
-    expect(await statusFromTereo("user", "u")).toBe("active");
+    expect(await principalStatus("user", "u")).toBe("active");
   });
 
   it("is orphaned on an HTTP 404 (the SDK's RequestError)", async () => {
     getUser().mockRejectedValue(
       new RequestError("AS_0001", "no user", { httpStatus: 404 })
     );
-    expect(await statusFromTereo("user", "u")).toBe("orphaned");
+    expect(await principalStatus("user", "u")).toBe("orphaned");
   });
 
   it("is a 503 on any other failure", async () => {
     getUser().mockRejectedValue(
       new RequestError("AS_0001", "boom", { httpStatus: 500 })
     );
-    await expect(statusFromTereo("user", "u")).rejects.toBeInstanceOf(
+    await expect(principalStatus("user", "u")).rejects.toBeInstanceOf(
       ServiceUnavailableError
     );
   });
@@ -116,10 +116,10 @@ describe("transaction guard", () => {
       await expect(fetchGroupsFromTereo("u")).rejects.toThrow(
         /withTransaction transaction/
       );
-      await expect(statusFromTereo("user", "u")).rejects.toThrow(
+      await expect(principalStatus("user", "u")).rejects.toThrow(
         /withTransaction transaction/
       );
-      await expect(statusFromTereo("group", "g")).rejects.toThrow(
+      await expect(principalStatus("group", "g")).rejects.toThrow(
         /withTransaction transaction/
       );
     });

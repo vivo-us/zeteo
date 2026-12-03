@@ -1,0 +1,27 @@
+{
+  "version": "0.0.0",
+  "clients": [
+    {
+      "clientId": "zeteo-test-web",
+      "name": "Zeteo test web client",
+      "description": "A public login client the tests sign users in through; its tokens are for zeteo",
+      "clientType": "public",
+      "grantTypes": ["authorization_code", "refresh_token"],
+      "redirectUris": ["http://127.0.0.1/test/callback"],
+      "scopes": ["openid", "profile", "email"],
+      "audience": ["zeteo"],
+      "consentRequired": false
+    },
+    {
+      "clientId": "zeteo-test-connector",
+      "name": "Zeteo test MCP connector",
+      "description": "A public login client for an MCP client, listed in the test server's MCP_ALLOWED_CLIENTS",
+      "clientType": "public",
+      "grantTypes": ["authorization_code", "refresh_token"],
+      "redirectUris": ["http://127.0.0.1/test/connector/callback"],
+      "scopes": ["openid", "profile", "email"],
+      "audience": ["zeteo"],
+      "consentRequired": false
+    }
+  ]
+}

@@ -5,7 +5,7 @@ import { sourceBody, uniqueSlug, writeToken } from "./sources.js";
 import type { EngineFixture } from "./engines.js";
 import { prisma } from "../../utils/db/prisma.js";
 import { grantsWriteToken } from "./grants.js";
-import { tokenFor } from "./tokens.js";
+import { serviceCaller } from "./callers.js";
 import { randomUUID } from "crypto";
 
 export interface SeededTable {
@@ -116,19 +116,15 @@ export const removeGrant = async (grantId: string): Promise<void> => {
   const res = await fetchJson(
     "DELETE",
     `${BASE_URL}/v1/grants/${grantId}`,
-    grantsWriteToken()
+    await grantsWriteToken()
   );
   if (res.status !== 204) throw new Error(`grant not removed: ${res.status}`);
 };
 
 /** A user who may query, and their token. */
-export const newQueryUser = () => {
-  const id = randomUUID();
-  return {
-    principal: { type: "user" as const, id },
-    id,
-    token: tokenFor({ userId: id, permissions: [DATA_READ] }),
-  };
+export const newQueryUser = async () => {
+  const { userId: id, token } = await serviceCaller([DATA_READ]);
+  return { principal: { type: "user" as const, id }, id, token };
 };
 
 /** `POST /v1/query` as `token`, on the shared server unless `baseUrl` says otherwise. */
