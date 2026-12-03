@@ -381,7 +381,7 @@ too). If someone changed the resource since, zeteo answers `412 precondition_fai
 `ZeteoError` with that status and code; `isStale(error)` tells it) and writes nothing. `ifMatch` is
 optional: without it the update applies to whatever is there.
 
-```ts
+```typescript
 // Read, change, write under If-Match; on a 412, read again and change again.
 const dashboard = await zeteo.dashboards.modify(id, (current) => ({
   name: current.name.trim(),
