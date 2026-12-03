@@ -1,0 +1,159 @@
+---
+name: backend
+description: Backend patterns for zeteo, one Express/Prisma/Postgres service on Tereo. Use when creating or changing routes, controllers, Zod validation, error handling, db functions, Prisma models or migrations, permissions or audit events, transactions, env vars, logging, Redis, jobs, health and shutdown, source connections, or the Docker image.
+paths:
+  - packages/zeteo/src/**
+  - packages/zeteo/prisma/**
+  - packages/zeteo/openapi/**
+---
+
+# Backend Patterns
+
+Zeteo is **one service** (`packages/zeteo`, port 4201) with **one Postgres database** (schemas
+`zeteo` for its tables and `core` for the tereo outbox, no `public` schema) and Redis. Areas
+(sources, grants, saved queries, dashboards, ...) share one Express app, one `db` object and one env
+schema; nothing calls another area over HTTP. Sign-in, permissions and audit are **tereo's**,
+reached through `@tereo-io/sdk` (MCP through `@tereo-io/mcp`). The `CLAUDE.md` Layout table lists
+every folder; this skill is how to follow the conventions. Per-area notes are in
+`packages/zeteo/docs/*.md`.
+
+## Entry Files
+
+- `src/preload.ts` is the first import of every entry point. `src/env.ts` is the one Zod env schema
+  (`import env from "./env.js"`); never read `process.env` elsewhere. Document a new variable in
+  `docs/configuration.md` and `.env.example`.
+- `src/app.ts` (`createApp`) builds the app without listening: request id, `helmet` with the CSP,
+  `cors({ origin: env.CORS_ALLOWED_ORIGINS })`, the MCP router behind Host and Origin checks (when
+  on), the UI config, `routes`, the UI, a catch-all `NotFoundError`, then `errorHandler`.
+- `src/index.ts` (`createAppServer`) is the only process: there is **no worker**. It initialises
+  the tereo client, starts the reaper (`getTereo().start()`), listens, and starts the two jobs in
+  `src/jobs/` (`refreshSources.ts`, `runsHousekeeping.ts`). On `SIGTERM`, `stop` drains requests
+  (`drainRequests`: running exports first, then HTTP), stops the jobs, source pools, the Google
+  handler and tereo, within `SHUTDOWN_TIMEOUT_SECONDS`.
+
+## Validation
+
+- Always Zod, in the folder's `schemas.ts`: `validateBody`, `validateParams`, `validateQuery`
+  (`utils/validateReq.ts`). A failure throws `ValidationError`: 400 `invalid_request` with
+  `issues`. Request bodies use `z.strictObject` so an unknown field is a 400.
+- Ids are UUIDs: use `IdSchema` (`utils/idSchema.ts`, `z.guid()` lower-cased).
+- Free-text request strings go through `noNul` (`utils/text.ts`).
+
+## Errors and API Conventions
+
+- Throw `AppError` subclasses from `utils/errors.ts`; never `res.status(400).json(...)`. The body is
+  `{ error, error_description, ...details, request_id }`; `error` is a snake_case code. Common
+  classes: `ValidationError` 400, `BadRequestError(code, msg)` 400, `UnauthorizedError` 401,
+  `ForbiddenError` 403, `NotFoundError` 404, plus domain ones (`SourceArchivedError` 409,
+  `QueryTimeoutError` 504, ...). `errorHandler` also maps database errors (`utils/prismaErrors.ts`)
+  and logs 5xx at error; nothing from the database reaches a caller.
+- A **new error code** goes in `docs/errors.md` and the operation's OpenAPI responses.
+  `tests/conventions/errorCodes.unit.test.ts` checks that every code is shaped like one and maps to
+  a status.
+- An ungranted or nonexistent table, column or row is `not_found_or_not_accessible` or
+  `not_found`; never reveal which.
+- Lists use cursors (`utils/cursor.ts`: `encodeCursor`/`decodeCursor`, keyset order with `id` as
+  tie-breaker, as in `utils/db/sources.ts`'s `listPage`); no offsets. Cursors are not signed here.
+- Request ids: `utils/requestId.ts` keeps or makes `X-Request-Id`, puts it on every response, log
+  line and error body.
+- Not implemented today, so do not assume them: `ETag`/`If-Match`, `Idempotency-Key`, a Redis rate
+  limiter on HTTP routes (MCP has its own, `mcp/redis.ts`), URI-length middleware.
+
+## Authentication and Access
+
+- `authenticate` (`middleware/auth.ts`) is mounted once on `/v1` (`routes` skill); controllers read
+  `callerOf(req)` (`userId`, `organizationId`, `permissions`, `isServiceAccount`).
+- `requirePermission(PERM)` on every protected route, with the constants in
+  `definitions/tereoDeclaration.ts`: `zeteo.sources.read|write`, `zeteo.grants.read|write`,
+  `zeteo.data.read`, `zeteo.data.export`, `zeteo.runs.read`, `zeteo.mcp.use`,
+  `zeteo.saved_queries.*`, `zeteo.dashboards.*`, `zeteo.uploads.write`, `zeteo.measures.write`,
+  `zeteo.calendar.write`. The declaration (permissions, the `zeteo_admin`, `zeteo_user` and
+  `zeteo_mcp_user` roles, audit event names) is written to `tereo-provisioning.json` by
+  `npm run tereo:provisioning`; commit both. Nothing is created over HTTP.
+- Zeteo is not organization-scoped: no permission is organization-assignable. What a caller may
+  read is decided by grants (`grants/access.ts`, `grants/visibleCatalog.ts`), upload-source
+  ownership (`uploads/ownership.ts`) and sharing, called from middleware or services, not
+  re-implemented inline.
+- MCP tools (`src/mcp/`) are each gated on `zeteo.mcp.use` plus the HTTP route's permission.
+
+## Database Layer
+
+- Prisma lives in `prisma/schema.prisma`, client generated to `prisma/generated/client`, exported
+  by `utils/db/prisma.ts`. Table access is **not** confined to `utils/db/`: `utils/db/<table>.ts`
+  (gathered as `db.sources`, `db.grants`, ... in `utils/db/index.ts`) holds the shared queries, but
+  domain modules (`uploads/`, `catalog/`, `measures/`, `row-rules/`, `identity/`) and route
+  `middleware.ts` files also call `prisma` directly. Put a query used in more than one place in
+  `utils/db/`.
+- Audited transactions use `withAudit` (`outbox` skill); nothing calls tereo, an HTTP API or Redis
+  inside a transaction. Reading from a user's source (`sources/pools.ts`, `adapters/`) happens
+  outside any transaction, and a user query on Postgres runs in `BEGIN TRANSACTION READ ONLY`.
+- Raw SQL names the schema on every table: `"zeteo"."..."`, `"core"."core_outbox"`.
+- Pools: `DB_POOL_MAX`/`DB_POOL_MIN`, `DB_TRANSACTION_TIMEOUT_MS`, `DB_LOCK_TIMEOUT_MS` (`env.ts`);
+  `/health` has its own one-connection probe pool.
+- Identifiers in SQL sent to a source come only from catalogue rows; values are bound parameters.
+  Whether zeteo may connect to a host is decided only in `sources/network.ts`.
+
+## Prisma Conventions and Migrations
+
+- Every model and enum carries `@@schema("zeteo")` (or `"core"` for the outbox). Ids are
+  `String @id @default(uuid(7)) @db.Uuid`; camelCase fields with `@map("snake_case")`,
+  `@@map("table_name")`.
+- **Catalogue ids are stable**: grants reference table, column and relation ids; a refresh marks
+  `missing_since` and never deletes or renumbers (`docs/catalog.md`). Sources are archived
+  (`archivedAt`), not deleted, except upload sources, which have an explicit delete.
+- Every mutation records the actor, a tereo user id (`SYSTEM_USER_ID`, `definitions/systemUser.ts`,
+  for background work), in its audit entry.
+- Migrations: `npm run db:migrate -- --name <name>` (`prisma migrate dev --create-only`), review
+  the SQL, then `npm run db:migrate:deploy`. Raw SQL only for what Prisma cannot express (partial
+  indexes, CHECK constraints).
+
+## Runtime
+
+- `utils/httpServer.ts` sets keep-alive and header timeouts above the load balancer's idle timeout.
+- Redis is one module, `utils/redis.ts` (with `redisRetry.ts`, `redisTimeout.ts`): reconnect with
+  backoff and every command timed out.
+- Secrets in the database (source settings, the Google key) are sealed by `utils/crypto/envelope.ts`
+  under `ZETEO_MASTER_KEY`; write-only through the API, never logged or returned.
+- Many pods: jobs take a Redis lock per source (`SET ... NX EX`); schema-affecting work takes a
+  Postgres advisory lock (`catalog/lock.ts`, `measures/lock.ts`, `uploads/`). Per-user query
+  concurrency is Redis leases (`engine/limits.ts`). Results are cached only in Redis
+  (`engine/resultCache.ts`); nothing another pod needs lives in memory.
+- Retention: `jobs/runsHousekeeping.ts` deletes runs past `QUERY_RUNS_RETENTION_DAYS` and closes
+  stale exports. There is no table partitioning.
+- Health: `GET /health` (root, public) probes Postgres and Redis and answers 200 `ok` or 503
+  `degraded`. There is no live/ready split yet.
+- Logging: Pino, object first (`logger.info({ meta }, "msg")`), errors under `err`; `request_id` is
+  added during a request.
+
+## Outbound HTTP, Deployment
+
+- Zeteo makes no third-party API calls through `@dianemo/core`; external integrations belong in
+  dianemo-plugins. Google Sheets is read through the dianemo handler client (`src/google/`).
+- `docker/Dockerfile` has `build`, `ui` and `runtime` stages; one image, which also runs
+  `migrate.sh` as the migrate step. `docker-compose.yml` runs `migrate` then zeteo. There is no
+  Helm chart yet.
+
+## Adding a Resource
+
+Declaration (permission, audit events; `npm run tereo:provisioning`) -> Prisma model and
+migration -> `src/<area>/service.ts` with `withAudit` -> route folders (`routes` skill) -> OpenAPI
+(`npm run openapi:build`, commit the bundle) -> tests mirroring `src/` -> `docs/<area>.md`. A change
+to `zeteo` needs a version plan (`npm run version-plan`).
+
+## DO
+
+- Validate every input with `validateBody/Params/Query`; throw error classes for every failure
+- `requirePermission()` on every protected route; audit every mutation in `withAudit`
+- `.js` on every relative import, directory imports included (`./health/index.js`)
+- Run `npm run format && npm run sort-imports && npm run lint && npm run check` before committing
+
+## DON'T
+
+- Never `res.status(400).json(...)`; throw
+- Never call tereo or any network service inside a transaction
+- Never read `process.env` outside `env.ts`; never write raw SQL without the schema prefix
+- Never use `any`: `unknown` and narrow
+- Never put database error text, secrets or an ungranted name's cause in a response or log
+- Never use `git stash` here (shared across worktrees)
+
+Related skills: `routes`, `outbox`.

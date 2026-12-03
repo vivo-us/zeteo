@@ -3,7 +3,7 @@
 A Node.js client for [zeteo](https://github.com/vivo-us/zeteo), the query service for apps built
 on [tereo](https://github.com/vivo-us/tereo). It calls zeteo's HTTP API: running and exporting
 queries, reading the catalog, and managing sources, grants and per-person limits. Requests go out
-through [`@dianemo/core`](https://github.com/dianemo/dianemo), which handles the service's OAuth
+through [`@dianemo/core`](https://github.com/vivo-us/dianemo), which handles the service's OAuth
 token, retries and rate-limit state.
 
 Request and response fields keep the API's names (`snake_case`). Every request and response has a
