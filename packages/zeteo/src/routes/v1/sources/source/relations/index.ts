@@ -1,4 +1,5 @@
 import { allowOwnerOr } from "../../../../../middleware/uploadOwner.js";
+import { idempotent } from "../../../../../middleware/idempotency.js";
 import { declareRelation, listRelations } from "./controllers.js";
 import { sourceOfParams } from "../middleware.js";
 import relationRouter from "./relation/index.js";
@@ -23,6 +24,7 @@ relationsRouter.post(
   "/",
   allowOwnerOr(SOURCES_WRITE, sourceOfParams),
   json64k,
+  idempotent,
   declareRelation
 );
 

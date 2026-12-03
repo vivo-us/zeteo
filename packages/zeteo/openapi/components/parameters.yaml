@@ -122,3 +122,37 @@ MetricIdParam:
   required: true
   description: The metric's id, in the source named by the path. A metric of another source, or one the caller may not see in full, is `404 not_found`; a value that is not a UUID is `400 invalid_request`.
   schema: { type: string, format: uuid }
+
+IdempotencyKeyParam:
+  name: Idempotency-Key
+  in: header
+  required: false
+  description: |
+    A client-chosen key (1 to 255 visible ASCII characters, a UUID is fine) that makes the request
+    safe to retry. The first request with a key runs and its response is kept for 24 hours under
+    the caller and key; a repeat with the same method, URL and body gets that response again, with
+    `Idempotent-Replayed: true`. The same key with another method, URL or body is
+    `409 idempotency_key_reused`; one sent while the first still runs is
+    `409 idempotency_key_in_progress`. A `5xx`, `401`, `403`, `408`, `409`, `412`, `425` or `429`
+    answer is not kept: a retry with the key runs again. A response over 1 MB is sent but not
+    kept (`409 idempotency_response_not_stored` on a repeat). `503 temporarily_unavailable` while
+    the keys cannot be checked.
+  schema:
+    type: string
+    minLength: 1
+    maxLength: 255
+    pattern: '^[\x21-\x7e]+$'
+
+IfMatchParam:
+  name: If-Match
+  in: header
+  required: false
+  description: |
+    The `ETag` of the version being changed, from the resource's `GET` or the last update's
+    response. When it is not the resource's current version the update is
+    `412 precondition_failed` and nothing is written. Optional: without it the update applies to
+    whatever is there. `*` matches any existing resource. Strong comparison: a weak tag (`W/"..."`)
+    never matches. On a sub-resource (a dashboard's panel, a table's column) the `ETag` is its
+    parent's.
+  schema:
+    type: string

@@ -114,6 +114,7 @@
           - zeteo.uploads.write
     parameters:
       - $ref: "../../components/parameters.yaml#/SourceIdParam"
+      - $ref: "../../components/parameters.yaml#/IdempotencyKeyParam"
     requestBody:
       required: true
       content:

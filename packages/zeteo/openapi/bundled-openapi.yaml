@@ -160,6 +160,15 @@ info:
     panel, their shares and what uses a saved query, and `zeteo.dashboards.write` change shares,
     transfer and delete them.
 
+    ## Retries and concurrent edits
+
+    A `POST` that changes something takes an optional `Idempotency-Key` header: the first request
+    with a key runs and its response is kept for 24 hours; a repeat gets it again with
+    `Idempotent-Replayed: true`. A resource's `GET` returns a strong `ETag`, and an update takes
+    an optional `If-Match` with it: another version is `412 precondition_failed` and nothing is
+    written. An update answers with the resource's new `ETag`. Each operation says whether it takes
+    them. See `docs/concurrency.md`.
+
     ## Pagination
 
     Lists are paged by cursor, never by page number or offset. They take `limit` (default 50, at
@@ -488,6 +497,8 @@ paths:
         - BearerAuth:
             - zeteo.data.read
             - zeteo.uploads.write
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
       requestBody:
         required: true
         content:
@@ -564,6 +575,9 @@ paths:
         - $ref: '#/components/parameters/SourceIdParam'
       responses:
         '200':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
           description: The source
           content:
             application/json:
@@ -620,6 +634,7 @@ paths:
             - zeteo.uploads.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
+        - $ref: '#/components/parameters/IfMatchParam'
       requestBody:
         required: true
         content:
@@ -628,6 +643,9 @@ paths:
               $ref: '#/components/schemas/UpdateSourceRequest'
       responses:
         '200':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
           description: The source
           content:
             application/json:
@@ -643,6 +661,8 @@ paths:
           $ref: '#/components/responses/NotFoundResponse'
         '409':
           $ref: '#/components/responses/ConflictResponse'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '422':
@@ -688,6 +708,7 @@ paths:
             - zeteo.uploads.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
+        - $ref: '#/components/parameters/IfMatchParam'
       responses:
         '204':
           $ref: '#/components/responses/NoContentResponse'
@@ -709,6 +730,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -737,6 +760,7 @@ paths:
             - zeteo.sources.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
       responses:
         '204':
           $ref: '#/components/responses/NoContentResponse'
@@ -836,6 +860,7 @@ paths:
             - zeteo.uploads.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
       requestBody:
         required: true
         content:
@@ -935,6 +960,7 @@ paths:
             - zeteo.uploads.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
       responses:
         '200':
           description: What the refresh changed (`RefreshSummary`), or for an upload source what the sync did (`SyncSummary`)
@@ -1139,6 +1165,7 @@ paths:
             - zeteo.uploads.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
       requestBody:
         required: true
         content:
@@ -1216,6 +1243,9 @@ paths:
         - $ref: '#/components/parameters/TableIdParam'
       responses:
         '200':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
           description: The table
           content:
             application/json:
@@ -1256,6 +1286,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
         - $ref: '#/components/parameters/TableIdParam'
+        - $ref: '#/components/parameters/IfMatchParam'
       requestBody:
         required: true
         content:
@@ -1264,6 +1295,9 @@ paths:
               $ref: '#/components/schemas/PatchTableRequest'
       responses:
         '200':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
           description: The table after the change
           content:
             application/json:
@@ -1279,6 +1313,8 @@ paths:
           $ref: '#/components/responses/NotFoundResponse'
         '409':
           $ref: '#/components/responses/ConflictResponse'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '500':
@@ -1318,6 +1354,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
         - $ref: '#/components/parameters/TableIdParam'
+        - $ref: '#/components/parameters/IfMatchParam'
       requestBody:
         required: true
         content:
@@ -1326,6 +1363,9 @@ paths:
               $ref: '#/components/schemas/ReuploadTableRequest'
       responses:
         '200':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
           description: The source
           content:
             application/json:
@@ -1349,6 +1389,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '422':
@@ -1405,6 +1447,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
         - $ref: '#/components/parameters/TableIdParam'
+        - $ref: '#/components/parameters/IfMatchParam'
       responses:
         '204':
           $ref: '#/components/responses/NoContentResponse'
@@ -1426,6 +1469,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -1473,6 +1518,7 @@ paths:
             - zeteo.uploads.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
       requestBody:
         required: true
         content:
@@ -1632,6 +1678,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
         - $ref: '#/components/parameters/TableIdParam'
+        - $ref: '#/components/parameters/IfMatchParam'
       requestBody:
         required: true
         content:
@@ -1640,6 +1687,9 @@ paths:
               $ref: '#/components/schemas/MergedTableRequest'
       responses:
         '200':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
           description: The merged table after the change
           content:
             application/json:
@@ -1667,6 +1717,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '500':
@@ -1717,6 +1769,7 @@ paths:
           schema:
             type: string
             format: uuid
+        - $ref: '#/components/parameters/IfMatchParam'
       requestBody:
         required: true
         content:
@@ -1725,6 +1778,9 @@ paths:
               $ref: '#/components/schemas/UpdateUploadColumnRequest'
       responses:
         '200':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
           description: The source
           content:
             application/json:
@@ -1748,6 +1804,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '422':
@@ -1923,6 +1981,7 @@ paths:
             - zeteo.uploads.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
       requestBody:
         required: true
         content:
@@ -2132,6 +2191,7 @@ paths:
             - zeteo.measures.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
       requestBody:
         required: true
         content:
@@ -2301,6 +2361,9 @@ paths:
         - $ref: '#/components/parameters/MeasureIdParam'
       responses:
         '200':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
           description: The measure
           content:
             application/json:
@@ -2345,6 +2408,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
         - $ref: '#/components/parameters/MeasureIdParam'
+        - $ref: '#/components/parameters/IfMatchParam'
       requestBody:
         required: true
         content:
@@ -2353,6 +2417,9 @@ paths:
               $ref: '#/components/schemas/UpdateMeasureRequest'
       responses:
         '200':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
           description: The measure
           content:
             application/json:
@@ -2378,6 +2445,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MeasureInUseError'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '500':
@@ -2403,6 +2472,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
         - $ref: '#/components/parameters/MeasureIdParam'
+        - $ref: '#/components/parameters/IfMatchParam'
       responses:
         '204':
           $ref: '#/components/responses/NoContentResponse'
@@ -2420,6 +2490,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MeasureInUseError'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -2491,6 +2563,7 @@ paths:
             - zeteo.measures.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
       requestBody:
         required: true
         content:
@@ -2656,6 +2729,9 @@ paths:
         - $ref: '#/components/parameters/MetricIdParam'
       responses:
         '200':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
           description: The metric
           content:
             application/json:
@@ -2693,6 +2769,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
         - $ref: '#/components/parameters/MetricIdParam'
+        - $ref: '#/components/parameters/IfMatchParam'
       requestBody:
         required: true
         content:
@@ -2701,6 +2778,9 @@ paths:
               $ref: '#/components/schemas/UpdateMetricRequest'
       responses:
         '200':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
           description: The metric
           content:
             application/json:
@@ -2722,6 +2802,8 @@ paths:
           $ref: '#/components/responses/NotFoundResponse'
         '409':
           $ref: '#/components/responses/ConflictResponse'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '500':
@@ -2746,6 +2828,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
         - $ref: '#/components/parameters/MetricIdParam'
+        - $ref: '#/components/parameters/IfMatchParam'
       responses:
         '204':
           $ref: '#/components/responses/NoContentResponse'
@@ -2759,6 +2842,8 @@ paths:
           $ref: '#/components/responses/NotFoundResponse'
         '409':
           $ref: '#/components/responses/ConflictResponse'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -2787,6 +2872,9 @@ paths:
         - $ref: '#/components/parameters/SourceIdParam'
       responses:
         '200':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
           description: The editors
           content:
             application/json:
@@ -2830,6 +2918,7 @@ paths:
             - zeteo.uploads.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
+        - $ref: '#/components/parameters/IfMatchParam'
       requestBody:
         required: true
         content:
@@ -2838,6 +2927,9 @@ paths:
               $ref: '#/components/schemas/ReplaceMeasureEditorsRequest'
       responses:
         '200':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
           description: The editors as they now stand
           content:
             application/json:
@@ -2853,6 +2945,8 @@ paths:
           $ref: '#/components/responses/NotFoundResponse'
         '409':
           $ref: '#/components/responses/ConflictResponse'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '422':
@@ -2897,6 +2991,9 @@ paths:
             - zeteo.data.read
       responses:
         '200':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
           description: The calendar
           content:
             application/json:
@@ -2924,6 +3021,8 @@ paths:
       security:
         - BearerAuth:
             - zeteo.calendar.write
+      parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
       requestBody:
         required: true
         content:
@@ -2944,6 +3043,9 @@ paths:
               timeZone: America/Chicago
       responses:
         '200':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
           description: The calendar
           content:
             application/json:
@@ -2955,6 +3057,8 @@ paths:
           $ref: '#/components/responses/UnauthorizedResponse'
         '403':
           $ref: '#/components/responses/ForbiddenResponse'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '500':
@@ -3125,6 +3229,8 @@ paths:
         - BearerAuth:
             - zeteo.data.read
             - zeteo.uploads.write
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
       requestBody:
         required: true
         content:
@@ -3190,6 +3296,9 @@ paths:
         - $ref: '#/components/parameters/GrantIdParam'
       responses:
         '200':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
           description: The grant
           content:
             application/json:
@@ -3231,6 +3340,7 @@ paths:
             - zeteo.uploads.write
       parameters:
         - $ref: '#/components/parameters/GrantIdParam'
+        - $ref: '#/components/parameters/IfMatchParam'
       requestBody:
         required: true
         content:
@@ -3239,6 +3349,9 @@ paths:
               $ref: '#/components/schemas/ReplaceGrantRequest'
       responses:
         '200':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
           description: The grant
           content:
             application/json:
@@ -3254,6 +3367,8 @@ paths:
           $ref: '#/components/responses/NotFoundResponse'
         '409':
           $ref: '#/components/responses/ConflictResponse'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '422':
@@ -3286,6 +3401,7 @@ paths:
             - zeteo.uploads.write
       parameters:
         - $ref: '#/components/parameters/GrantIdParam'
+        - $ref: '#/components/parameters/IfMatchParam'
       responses:
         '204':
           $ref: '#/components/responses/NoContentResponse'
@@ -3297,6 +3413,8 @@ paths:
           $ref: '#/components/responses/ForbiddenResponse'
         '404':
           $ref: '#/components/responses/NotFoundResponse'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -3480,6 +3598,8 @@ paths:
       security:
         - BearerAuth:
             - zeteo.grants.write
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
       requestBody:
         required: true
         content:
@@ -3704,6 +3824,7 @@ paths:
             - zeteo.grants.write
       parameters:
         - $ref: '#/components/parameters/IdentityKeyIdParam'
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
       requestBody:
         required: true
         content:
@@ -3922,6 +4043,8 @@ paths:
       security:
         - BearerAuth:
             - zeteo.grants.write
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
       requestBody:
         required: true
         content:
@@ -3974,6 +4097,9 @@ paths:
         - $ref: '#/components/parameters/PrincipalLimitIdParam'
       responses:
         '200':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
           description: The row
           content:
             application/json:
@@ -4010,6 +4136,7 @@ paths:
             - zeteo.grants.write
       parameters:
         - $ref: '#/components/parameters/PrincipalLimitIdParam'
+        - $ref: '#/components/parameters/IfMatchParam'
       requestBody:
         required: true
         content:
@@ -4018,6 +4145,9 @@ paths:
               $ref: '#/components/schemas/UpdatePrincipalLimitRequest'
       responses:
         '200':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
           description: The row
           content:
             application/json:
@@ -4031,6 +4161,8 @@ paths:
           $ref: '#/components/responses/ForbiddenResponse'
         '404':
           $ref: '#/components/responses/NotFoundResponse'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '500':
@@ -4055,6 +4187,7 @@ paths:
             - zeteo.grants.write
       parameters:
         - $ref: '#/components/parameters/PrincipalLimitIdParam'
+        - $ref: '#/components/parameters/IfMatchParam'
       responses:
         '204':
           $ref: '#/components/responses/NoContentResponse'
@@ -4066,6 +4199,8 @@ paths:
           $ref: '#/components/responses/ForbiddenResponse'
         '404':
           $ref: '#/components/responses/NotFoundResponse'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -5563,6 +5698,8 @@ paths:
         - BearerAuth:
             - zeteo.data.read
             - zeteo.uploads.write
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
       requestBody:
         required: true
         content:
@@ -5639,6 +5776,9 @@ paths:
             - zeteo.uploads.write
       responses:
         '200':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
           description: The connection
           content:
             application/json:
@@ -5677,6 +5817,8 @@ paths:
       security:
         - BearerAuth:
             - zeteo.sources.write
+      parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
       requestBody:
         required: true
         content:
@@ -5685,6 +5827,9 @@ paths:
               $ref: '#/components/schemas/PutGoogleConnectionRequest'
       responses:
         '200':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
           description: The connection now in force
           content:
             application/json:
@@ -5696,6 +5841,8 @@ paths:
           $ref: '#/components/responses/UnauthorizedResponse'
         '403':
           $ref: '#/components/responses/ForbiddenResponse'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '422':
@@ -6028,6 +6175,8 @@ paths:
       security:
         - BearerAuth:
             - zeteo.data.read
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
       requestBody:
         required: true
         content:
@@ -6082,6 +6231,9 @@ paths:
         - $ref: '#/components/parameters/SavedQueryIdParam'
       responses:
         '200':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
           description: The saved query
           content:
             application/json:
@@ -6117,6 +6269,7 @@ paths:
             - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/SavedQueryIdParam'
+        - $ref: '#/components/parameters/IfMatchParam'
       requestBody:
         required: true
         content:
@@ -6125,6 +6278,9 @@ paths:
               $ref: '#/components/schemas/UpdateSavedQueryRequest'
       responses:
         '200':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
           description: The saved query
           content:
             application/json:
@@ -6141,6 +6297,8 @@ paths:
         '409':
           $ref: '#/components/responses/RowRuleConflictResponse'
           description: Conflict - `conflict` (the caller has another saved query of this name), or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response)
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '422':
@@ -6169,6 +6327,7 @@ paths:
             - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/SavedQueryIdParam'
+        - $ref: '#/components/parameters/IfMatchParam'
       responses:
         '204':
           $ref: '#/components/responses/NoContentResponse'
@@ -6180,6 +6339,8 @@ paths:
           $ref: '#/components/responses/ForbiddenResponse'
         '404':
           $ref: '#/components/responses/NotFoundResponse'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -6201,6 +6362,7 @@ paths:
             - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/SavedQueryIdParam'
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
       requestBody:
         required: true
         content:
@@ -6490,6 +6652,9 @@ paths:
         - $ref: '#/components/parameters/SavedQueryIdParam'
       responses:
         '200':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
           description: The shares
           content:
             application/json:
@@ -6527,6 +6692,7 @@ paths:
             - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/SavedQueryIdParam'
+        - $ref: '#/components/parameters/IfMatchParam'
       requestBody:
         required: true
         content:
@@ -6535,6 +6701,9 @@ paths:
               $ref: '#/components/schemas/ReplaceSharesRequest'
       responses:
         '200':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
           description: The shares as they now stand, and the warnings
           content:
             application/json:
@@ -6560,6 +6729,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '500':
@@ -6593,6 +6764,7 @@ paths:
             - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/SavedQueryIdParam'
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
       requestBody:
         required: true
         content:
@@ -6910,6 +7082,8 @@ paths:
       security:
         - BearerAuth:
             - zeteo.data.read
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
       requestBody:
         required: true
         content:
@@ -6963,6 +7137,9 @@ paths:
         - $ref: '#/components/parameters/DashboardIdParam'
       responses:
         '200':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
           description: The dashboard
           content:
             application/json:
@@ -6998,6 +7175,7 @@ paths:
             - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/DashboardIdParam'
+        - $ref: '#/components/parameters/IfMatchParam'
       requestBody:
         required: true
         content:
@@ -7006,6 +7184,9 @@ paths:
               $ref: '#/components/schemas/UpdateDashboardRequest'
       responses:
         '200':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
           description: The dashboard
           content:
             application/json:
@@ -7025,6 +7206,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '500':
@@ -7046,6 +7229,7 @@ paths:
             - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/DashboardIdParam'
+        - $ref: '#/components/parameters/IfMatchParam'
       responses:
         '204':
           $ref: '#/components/responses/NoContentResponse'
@@ -7057,6 +7241,8 @@ paths:
           $ref: '#/components/responses/ForbiddenResponse'
         '404':
           $ref: '#/components/responses/NotFoundResponse'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -7079,6 +7265,7 @@ paths:
             - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/DashboardIdParam'
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
       requestBody:
         required: true
         content:
@@ -7211,6 +7398,9 @@ paths:
         - $ref: '#/components/parameters/DashboardIdParam'
       responses:
         '200':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
           description: The shares
           content:
             application/json:
@@ -7247,6 +7437,7 @@ paths:
             - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/DashboardIdParam'
+        - $ref: '#/components/parameters/IfMatchParam'
       requestBody:
         required: true
         content:
@@ -7255,6 +7446,9 @@ paths:
               $ref: '#/components/schemas/ReplaceSharesRequest'
       responses:
         '200':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
           description: The shares as they now stand
           content:
             application/json:
@@ -7278,6 +7472,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '500':
@@ -7310,6 +7506,7 @@ paths:
             - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/DashboardIdParam'
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
       requestBody:
         required: true
         content:
@@ -7377,6 +7574,7 @@ paths:
             - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/DashboardIdParam'
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
       requestBody:
         required: true
         content:
@@ -7398,6 +7596,8 @@ paths:
           $ref: '#/components/responses/SavedQueryNotAccessibleResponse'
         '404':
           $ref: '#/components/responses/NotFoundResponse'
+        '409':
+          $ref: '#/components/responses/ConflictResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '500':
@@ -7426,6 +7626,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/DashboardIdParam'
         - $ref: '#/components/parameters/PanelIdParam'
+        - $ref: '#/components/parameters/IfMatchParam'
       requestBody:
         required: true
         content:
@@ -7434,6 +7635,9 @@ paths:
               $ref: '#/components/schemas/UpdatePanelRequest'
       responses:
         '200':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
           description: The panel
           content:
             application/json:
@@ -7453,6 +7657,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '500':
@@ -7474,6 +7680,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/DashboardIdParam'
         - $ref: '#/components/parameters/PanelIdParam'
+        - $ref: '#/components/parameters/IfMatchParam'
       responses:
         '204':
           $ref: '#/components/responses/NoContentResponse'
@@ -7485,6 +7692,8 @@ paths:
           $ref: '#/components/responses/ForbiddenResponse'
         '404':
           $ref: '#/components/responses/NotFoundResponse'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -7509,6 +7718,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/DashboardIdParam'
         - $ref: '#/components/parameters/PanelIdParam'
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
       responses:
         '200':
           description: The panel, now an own panel
@@ -7554,6 +7764,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/DashboardIdParam'
         - $ref: '#/components/parameters/PanelIdParam'
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
       requestBody:
         required: true
         content:
@@ -7820,6 +8031,8 @@ paths:
       security:
         - BearerAuth:
             - zeteo.data.read
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
       requestBody:
         required: true
         content:
@@ -7872,6 +8085,9 @@ paths:
         - $ref: '#/components/parameters/SavedPanelIdParam'
       responses:
         '200':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
           description: The saved panel
           content:
             application/json:
@@ -7906,6 +8122,7 @@ paths:
             - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/SavedPanelIdParam'
+        - $ref: '#/components/parameters/IfMatchParam'
       requestBody:
         required: true
         content:
@@ -7914,6 +8131,9 @@ paths:
               $ref: '#/components/schemas/UpdateSavedPanelRequest'
       responses:
         '200':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
           description: The saved panel
           content:
             application/json:
@@ -7933,6 +8153,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '500':
@@ -7955,6 +8177,7 @@ paths:
             - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/SavedPanelIdParam'
+        - $ref: '#/components/parameters/IfMatchParam'
       responses:
         '204':
           $ref: '#/components/responses/NoContentResponse'
@@ -7966,6 +8189,8 @@ paths:
           $ref: '#/components/responses/ForbiddenResponse'
         '404':
           $ref: '#/components/responses/NotFoundResponse'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -7988,6 +8213,7 @@ paths:
             - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/SavedPanelIdParam'
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
       requestBody:
         required: true
         content:
@@ -8112,6 +8338,9 @@ paths:
         - $ref: '#/components/parameters/SavedPanelIdParam'
       responses:
         '200':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
           description: The shares
           content:
             application/json:
@@ -8148,6 +8377,7 @@ paths:
             - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/SavedPanelIdParam'
+        - $ref: '#/components/parameters/IfMatchParam'
       requestBody:
         required: true
         content:
@@ -8156,6 +8386,9 @@ paths:
               $ref: '#/components/schemas/ReplaceSharesRequest'
       responses:
         '200':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
           description: The shares as they now stand
           content:
             application/json:
@@ -8179,6 +8412,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '500':
@@ -8211,6 +8446,7 @@ paths:
             - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/SavedPanelIdParam'
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
       requestBody:
         required: true
         content:
@@ -8365,6 +8601,38 @@ components:
       schema:
         type: string
         format: uuid
+    IdempotencyKeyParam:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: |
+        A client-chosen key (1 to 255 visible ASCII characters, a UUID is fine) that makes the request
+        safe to retry. The first request with a key runs and its response is kept for 24 hours under
+        the caller and key; a repeat with the same method, URL and body gets that response again, with
+        `Idempotent-Replayed: true`. The same key with another method, URL or body is
+        `409 idempotency_key_reused`; one sent while the first still runs is
+        `409 idempotency_key_in_progress`. A `5xx`, `401`, `403`, `408`, `409`, `412`, `425` or `429`
+        answer is not kept: a retry with the key runs again. A response over 1 MB is sent but not
+        kept (`409 idempotency_response_not_stored` on a repeat). `503 temporarily_unavailable` while
+        the keys cannot be checked.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 255
+        pattern: ^[\x21-\x7e]+$
+    IfMatchParam:
+      name: If-Match
+      in: header
+      required: false
+      description: |
+        The `ETag` of the version being changed, from the resource's `GET` or the last update's
+        response. When it is not the resource's current version the update is
+        `412 precondition_failed` and nothing is written. Optional: without it the update applies to
+        whatever is there. `*` matches any existing resource. Strong comparison: a weak tag (`W/"..."`)
+        never matches. On a sub-resource (a dashboard's panel, a table's column) the `ETag` is its
+        parent's.
+      schema:
+        type: string
     SourceIdParam:
       name: sourceId
       in: path
@@ -8405,6 +8673,14 @@ components:
       schema:
         type: string
         format: uuid
+  headers:
+    ETagHeader:
+      description: |
+        The resource's version, to send back as `If-Match` on an update (strong, quoted). It is
+        computed over the representation in the body, leaving out what changes without anyone
+        editing the resource (a refresh's counters, a run's time, a share count).
+      schema:
+        type: string
   responses:
     BadRequestResponse:
       description: Bad request - `invalid_request`, with `issues`; on a list, `invalid_cursor` for a cursor that was changed or belongs to another list, `sort`, `sortDir` or filters; on a grant, `invalid_row_rule`, with `path` into the body (starting `rowRule`)
@@ -8431,7 +8707,13 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
     ConflictResponse:
-      description: Conflict - `slug_taken`, `grant_exists`, `source_archived` (the source is archived and takes no change), `identity_key_in_use` (an identity key a grant's rule still names; `grantIds` lists them), `identity_value_taken` (a value of the key held by another user; `value`), `conflict` (a concurrent create of the same thing), or `version_conflict` (a concurrent write; re-read and retry)
+      description: Conflict - `slug_taken`, `grant_exists`, `source_archived` (the source is archived and takes no change), `identity_key_in_use` (an identity key a grant's rule still names; `grantIds` lists them), `identity_value_taken` (a value of the key held by another user; `value`), `conflict` (a concurrent create of the same thing), `version_conflict` (a concurrent write; re-read and retry), `update_in_progress` (another conditional update of the resource is still running), or, on a request with an `Idempotency-Key`, `idempotency_key_reused` (another method, URL or body), `idempotency_key_in_progress` (the first request still runs) or `idempotency_response_not_stored`
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    PreconditionFailedResponse:
+      description: Precondition failed - `precondition_failed`, the `If-Match` names a version the resource no longer has; read it again and apply the change to that
       content:
         application/json:
           schema:

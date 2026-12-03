@@ -17,6 +17,7 @@
     parameters:
       - $ref: "../../components/parameters.yaml#/DashboardIdParam"
       - $ref: "../../components/parameters.yaml#/PanelIdParam"
+      - $ref: "../../components/parameters.yaml#/IdempotencyKeyParam"
     responses:
       "200":
         description: The panel, now an own panel

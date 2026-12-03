@@ -83,7 +83,7 @@ NotFoundResponse:
         $ref: "#/Error"
 
 ConflictResponse:
-  description: Conflict - `slug_taken`, `grant_exists`, `source_archived` (the source is archived and takes no change), `identity_key_in_use` (an identity key a grant's rule still names; `grantIds` lists them), `identity_value_taken` (a value of the key held by another user; `value`), `conflict` (a concurrent create of the same thing), or `version_conflict` (a concurrent write; re-read and retry)
+  description: Conflict - `slug_taken`, `grant_exists`, `source_archived` (the source is archived and takes no change), `identity_key_in_use` (an identity key a grant's rule still names; `grantIds` lists them), `identity_value_taken` (a value of the key held by another user; `value`), `conflict` (a concurrent create of the same thing), `version_conflict` (a concurrent write; re-read and retry), `update_in_progress` (another conditional update of the resource is still running), or, on a request with an `Idempotency-Key`, `idempotency_key_reused` (another method, URL or body), `idempotency_key_in_progress` (the first request still runs) or `idempotency_response_not_stored`
   content:
     application/json:
       schema:
@@ -197,3 +197,10 @@ RowRuleUnavailableResponse:
         oneOf:
           - $ref: "#/Error"
           - $ref: "../components/queries/schemas.yaml#/QueryError"
+
+PreconditionFailedResponse:
+  description: Precondition failed - `precondition_failed`, the `If-Match` names a version the resource no longer has; read it again and apply the change to that
+  content:
+    application/json:
+      schema:
+        $ref: "#/Error"

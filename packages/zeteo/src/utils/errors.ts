@@ -561,6 +561,53 @@ export class ConflictError extends AppError {
   }
 }
 
+/** An `Idempotency-Key` sent again with a different request. */
+export class IdempotencyKeyReusedError extends AppError {
+  constructor(
+    message = "This idempotency key was already used with a different request"
+  ) {
+    super(409, "idempotency_key_reused", message);
+    this.name = "IdempotencyKeyReusedError";
+  }
+}
+
+/** A request with the same `Idempotency-Key` is still running. */
+export class IdempotencyInProgressError extends AppError {
+  constructor() {
+    super(
+      409,
+      "idempotency_key_in_progress",
+      "A request with this idempotency key is already being processed"
+    );
+    this.name = "IdempotencyInProgressError";
+  }
+}
+
+/**
+ * An `Idempotency-Key` sent again with the same request, whose response was
+ * too large to keep: it succeeded, and cannot be replayed.
+ */
+export class IdempotencyResponseNotStoredError extends AppError {
+  constructor() {
+    super(
+      409,
+      "idempotency_response_not_stored",
+      "The request with this Idempotency-Key succeeded, but its response was too large to store, so it cannot be replayed. Look the result up instead of retrying"
+    );
+    this.name = "IdempotencyResponseNotStoredError";
+  }
+}
+
+/** An update whose `If-Match` names a version the resource no longer has. */
+export class PreconditionFailedError extends AppError {
+  constructor(
+    message = "The resource has changed since it was read; fetch it again and retry"
+  ) {
+    super(412, "precondition_failed", message);
+    this.name = "PreconditionFailedError";
+  }
+}
+
 /**
  * Every rate-limit refusal, `too_many_requests` unless a narrower code says
  * which limit, with the seconds to wait in both the `Retry-After` header and

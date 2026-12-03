@@ -18,6 +18,7 @@
           - zeteo.data.read
     parameters:
       - $ref: "../../components/parameters.yaml#/SavedQueryIdParam"
+      - $ref: "../../components/parameters.yaml#/IdempotencyKeyParam"
     requestBody:
       required: true
       content:

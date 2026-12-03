@@ -67,7 +67,10 @@ describe("savedPanels", () => {
 
   it("get sends GET by id and returns null on a 404", async () => {
     t.stub.respond(() => ({ body: saved }));
-    expect(await t.client.savedPanels.get(ID)).toEqual(saved);
+    expect(await t.client.savedPanels.get(ID)).toEqual({
+      ...saved,
+      version: "",
+    });
     expect(t.stub.requests[0]).toMatchObject({
       method: "GET",
       path: `/v1/saved-panels/${ID}`,
@@ -108,7 +111,10 @@ describe("savedPanels", () => {
   it("listShares and replaceShares send GET and PUT .../shares", async () => {
     const data = [{ type: "group", id: USER, name: "Sales", sharedAt: "t" }];
     t.stub.respond(() => ({ body: { data } }));
-    expect(await t.client.savedPanels.listShares(ID)).toEqual({ data });
+    expect(await t.client.savedPanels.listShares(ID)).toEqual({
+      data,
+      version: "",
+    });
     const principals = [{ type: "group" as const, id: USER }];
     await t.client.savedPanels.replaceShares(ID, principals);
     expect(t.stub.requests[0]).toMatchObject({

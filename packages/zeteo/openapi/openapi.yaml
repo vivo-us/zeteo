@@ -160,6 +160,15 @@ info:
     panel, their shares and what uses a saved query, and `zeteo.dashboards.write` change shares,
     transfer and delete them.
 
+    ## Retries and concurrent edits
+
+    A `POST` that changes something takes an optional `Idempotency-Key` header: the first request
+    with a key runs and its response is kept for 24 hours; a repeat gets it again with
+    `Idempotent-Replayed: true`. A resource's `GET` returns a strong `ETag`, and an update takes
+    an optional `If-Match` with it: another version is `412 precondition_failed` and nothing is
+    written. An update answers with the resource's new `ETag`. Each operation says whether it takes
+    them. See `docs/concurrency.md`.
+
     ## Pagination
 
     Lists are paged by cursor, never by page number or offset. They take `limit` (default 50, at
@@ -403,6 +412,13 @@ components:
       $ref: "./components/parameters.yaml#/PanelIdParam"
     SavedPanelIdParam:
       $ref: "./components/parameters.yaml#/SavedPanelIdParam"
+    IdempotencyKeyParam:
+      $ref: "./components/parameters.yaml#/IdempotencyKeyParam"
+    IfMatchParam:
+      $ref: "./components/parameters.yaml#/IfMatchParam"
+  headers:
+    ETagHeader:
+      $ref: "./components/headers.yaml#/ETagHeader"
   responses:
     BadRequestResponse:
       $ref: "./components/responses.yaml#/BadRequestResponse"
@@ -414,6 +430,8 @@ components:
       $ref: "./components/responses.yaml#/NotFoundResponse"
     ConflictResponse:
       $ref: "./components/responses.yaml#/ConflictResponse"
+    PreconditionFailedResponse:
+      $ref: "./components/responses.yaml#/PreconditionFailedResponse"
     PayloadTooLargeResponse:
       $ref: "./components/responses.yaml#/PayloadTooLargeResponse"
     ServerErrorResponse:

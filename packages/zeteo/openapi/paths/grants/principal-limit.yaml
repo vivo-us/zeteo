@@ -14,6 +14,8 @@
       - $ref: "../../components/parameters.yaml#/PrincipalLimitIdParam"
     responses:
       "200":
+        headers:
+          ETag: { $ref: "../../components/headers.yaml#/ETagHeader" }
         description: The row
         content:
           application/json:
@@ -44,6 +46,7 @@
           - zeteo.grants.write
     parameters:
       - $ref: "../../components/parameters.yaml#/PrincipalLimitIdParam"
+      - $ref: "../../components/parameters.yaml#/IfMatchParam"
     requestBody:
       required: true
       content:
@@ -52,6 +55,8 @@
             $ref: "../../components/grants/schemas.yaml#/UpdatePrincipalLimitRequest"
     responses:
       "200":
+        headers:
+          ETag: { $ref: "../../components/headers.yaml#/ETagHeader" }
         description: The row
         content:
           application/json:
@@ -61,6 +66,8 @@
       "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
       "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
       "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "412":
+        { $ref: "../../components/responses.yaml#/PreconditionFailedResponse" }
       "413":
         { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
       "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
@@ -83,12 +90,15 @@
           - zeteo.grants.write
     parameters:
       - $ref: "../../components/parameters.yaml#/PrincipalLimitIdParam"
+      - $ref: "../../components/parameters.yaml#/IfMatchParam"
     responses:
       "204": { $ref: "../../components/responses.yaml#/NoContentResponse" }
       "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
       "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
       "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
       "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "412":
+        { $ref: "../../components/responses.yaml#/PreconditionFailedResponse" }
       "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
       "503":
         { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }

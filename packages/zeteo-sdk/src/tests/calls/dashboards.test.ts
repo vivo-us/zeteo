@@ -125,7 +125,10 @@ describe("dashboards", () => {
 
   it("get sends GET by id and returns null on a 404", async () => {
     t.stub.respond(() => ({ body: dashboard }));
-    expect(await t.client.dashboards.get(ID)).toEqual(dashboard);
+    expect(await t.client.dashboards.get(ID)).toEqual({
+      ...dashboard,
+      version: "",
+    });
     expect(t.stub.requests[0]).toMatchObject({
       method: "GET",
       path: `/v1/dashboards/${ID}`,
@@ -176,7 +179,10 @@ describe("dashboards", () => {
       { type: "user", id: USER, name: "Ada", email: null, sharedAt: "t" },
     ];
     t.stub.respond(() => ({ body: { data } }));
-    expect(await t.client.dashboards.listShares(ID)).toEqual({ data });
+    expect(await t.client.dashboards.listShares(ID)).toEqual({
+      data,
+      version: "",
+    });
     expect(t.stub.requests[0]).toMatchObject({
       method: "GET",
       path: `/v1/dashboards/${ID}/shares`,

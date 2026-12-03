@@ -21,6 +21,8 @@ interface Row {
   query?: Record<string, string>;
   // 204 operations resolve void.
   noContent?: true;
+  // A resource with a version: the body comes back with it as `version`.
+  versioned?: true;
   // True when a 5xx is repeated by the handler, false when it is thrown.
   retried: boolean;
 }
@@ -74,6 +76,7 @@ const rows: Row[] = [
   },
   {
     name: "sources.get",
+    versioned: true,
     op: "getSource",
     retried: true,
     params: { sourceId: ID },
@@ -82,12 +85,13 @@ const rows: Row[] = [
   {
     name: "sources.create",
     op: "createSource",
-    retried: false,
+    retried: true,
     call: (c) => sourcesCalls(c).create(createSource),
     body: createSource,
   },
   {
     name: "sources.update",
+    versioned: true,
     op: "updateSource",
     retried: false,
     params: { sourceId: ID },
@@ -97,7 +101,7 @@ const rows: Row[] = [
   {
     name: "sources.archive",
     op: "archiveSource",
-    retried: false,
+    retried: true,
     params: { sourceId: ID },
     call: (c) => sourcesCalls(c).archive(ID),
     noContent: true,
@@ -112,7 +116,7 @@ const rows: Row[] = [
   {
     name: "sources.refresh",
     op: "refreshSource",
-    retried: false,
+    retried: true,
     params: { sourceId: ID },
     call: (c) => sourcesCalls(c).refresh(ID),
   },
@@ -126,6 +130,7 @@ const rows: Row[] = [
   },
   {
     name: "sources.tables.get",
+    versioned: true,
     op: "getTable",
     retried: true,
     params: { sourceId: ID, tableId: ID2 },
@@ -133,6 +138,7 @@ const rows: Row[] = [
   },
   {
     name: "sources.tables.update",
+    versioned: true,
     op: "patchTable",
     retried: false,
     params: { sourceId: ID, tableId: ID2 },
@@ -150,7 +156,7 @@ const rows: Row[] = [
   {
     name: "sources.relations.declare",
     op: "declareRelation",
-    retried: false,
+    retried: true,
     params: { sourceId: ID },
     call: (c) => sourcesCalls(c).relations.declare(ID, relation),
     body: relation,
@@ -194,6 +200,7 @@ const rows: Row[] = [
   },
   {
     name: "grants.get",
+    versioned: true,
     op: "getGrant",
     retried: true,
     params: { grantId: ID },
@@ -202,12 +209,13 @@ const rows: Row[] = [
   {
     name: "grants.create",
     op: "createGrant",
-    retried: false,
+    retried: true,
     call: (c) => grantsCalls(c).create(ruleGrant),
     body: ruleGrant,
   },
   {
     name: "grants.replace",
+    versioned: true,
     op: "replaceGrant",
     retried: true,
     params: { grantId: ID },
@@ -247,7 +255,7 @@ const rows: Row[] = [
   {
     name: "identityKeys.create",
     op: "createIdentityKey",
-    retried: false,
+    retried: true,
     call: (c) => identityKeysCalls(c).create({ name: "rep_id", label: "Rep" }),
     body: { name: "rep_id", label: "Rep" },
   },
@@ -282,7 +290,7 @@ const rows: Row[] = [
   {
     name: "identityKeys.values.add",
     op: "addIdentityValues",
-    retried: false,
+    retried: true,
     params: { keyId: ID },
     call: (c) =>
       identityKeysCalls(c).values.add(ID, [{ userId: ID2, value: "42" }]),
@@ -316,6 +324,7 @@ const rows: Row[] = [
   },
   {
     name: "principalLimits.get",
+    versioned: true,
     op: "getPrincipalLimit",
     retried: true,
     params: { principalLimitId: ID },
@@ -324,7 +333,7 @@ const rows: Row[] = [
   {
     name: "principalLimits.create",
     op: "createPrincipalLimit",
-    retried: false,
+    retried: true,
     call: (c) =>
       principalLimitsCalls(c).create({
         principalType: "user",
@@ -335,6 +344,7 @@ const rows: Row[] = [
   },
   {
     name: "principalLimits.update",
+    versioned: true,
     op: "updatePrincipalLimit",
     retried: false,
     params: { principalLimitId: ID },
@@ -369,7 +379,13 @@ describe("admin calls", () => {
     const stubbed = { id: "x", data: [], nextCursor: null };
     t.stub.respond(() => (row.noContent ? { status: 204 } : { body: stubbed }));
     const result = await row.call(t.ctx("p-1"));
-    expect(result).toEqual(row.noContent ? undefined : stubbed);
+    expect(result).toEqual(
+      row.noContent
+        ? undefined
+        : row.versioned
+          ? { ...stubbed, version: "" }
+          : stubbed
+    );
     expect(t.stub.requests).toHaveLength(1);
     const request = t.stub.requests[0];
     expect(request.method).toBe(OPERATIONS[row.op].method);

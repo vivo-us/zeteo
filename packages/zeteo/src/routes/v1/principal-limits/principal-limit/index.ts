@@ -1,3 +1,4 @@
+import { withEtag, ifMatch } from "../../../../middleware/conditional.js";
 import { requirePermission } from "../../../../middleware/auth.js";
 import express, { Router } from "express";
 import {
@@ -17,17 +18,20 @@ const json64k = express.json({ limit: "64kb" });
 principalLimitRouter.get(
   "/",
   requirePermission(GRANTS_READ),
+  withEtag,
   getPrincipalLimit
 );
 principalLimitRouter.patch(
   "/",
   requirePermission(GRANTS_WRITE),
   json64k,
+  ifMatch(getPrincipalLimit),
   updatePrincipalLimit
 );
 principalLimitRouter.delete(
   "/",
   requirePermission(GRANTS_WRITE),
+  ifMatch(getPrincipalLimit),
   deletePrincipalLimit
 );
 

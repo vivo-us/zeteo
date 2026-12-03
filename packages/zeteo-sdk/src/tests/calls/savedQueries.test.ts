@@ -120,7 +120,10 @@ describe("savedQueries", () => {
 
   it("get sends GET by id and returns null on a 404", async () => {
     t.stub.respond(() => ({ body: saved }));
-    expect(await t.client.savedQueries.get(ID)).toEqual(saved);
+    expect(await t.client.savedQueries.get(ID)).toEqual({
+      ...saved,
+      version: "",
+    });
     expect(t.stub.requests[0]).toMatchObject({
       method: "GET",
       path: `/v1/saved-queries/${ID}`,
@@ -190,7 +193,10 @@ describe("savedQueries", () => {
       { type: "user", id: USER, name: "Ada", email: null, sharedAt: "t" },
     ];
     t.stub.respond(() => ({ body: { data } }));
-    expect(await t.client.savedQueries.listShares(ID)).toEqual({ data });
+    expect(await t.client.savedQueries.listShares(ID)).toEqual({
+      data,
+      version: "",
+    });
     expect(t.stub.requests[0]).toMatchObject({
       method: "GET",
       path: `/v1/saved-queries/${ID}/shares`,

@@ -15,7 +15,10 @@ describe("calendar", () => {
 
   it("get sends GET /v1/calendar", async () => {
     t.stub.respond(() => ({ body: calendar }));
-    expect(await t.client.calendar.get()).toEqual(calendar);
+    expect(await t.client.calendar.get()).toEqual({
+      ...calendar,
+      version: "",
+    });
     expect(t.stub.requests[0]).toMatchObject({
       method: "GET",
       path: "/v1/calendar",
@@ -24,7 +27,10 @@ describe("calendar", () => {
 
   it("replace sends PUT /v1/calendar with the whole calendar", async () => {
     t.stub.respond(() => ({ body: calendar }));
-    expect(await t.client.calendar.replace(input)).toEqual(calendar);
+    expect(await t.client.calendar.replace(input)).toEqual({
+      ...calendar,
+      version: "",
+    });
     expect(t.stub.requests[0]).toMatchObject({
       method: "PUT",
       path: "/v1/calendar",

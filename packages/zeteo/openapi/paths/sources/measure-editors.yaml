@@ -21,6 +21,8 @@
       - $ref: "../../components/parameters.yaml#/SourceIdParam"
     responses:
       "200":
+        headers:
+          ETag: { $ref: "../../components/headers.yaml#/ETagHeader" }
         description: The editors
         content:
           application/json:
@@ -58,6 +60,7 @@
           - zeteo.uploads.write
     parameters:
       - $ref: "../../components/parameters.yaml#/SourceIdParam"
+      - $ref: "../../components/parameters.yaml#/IfMatchParam"
     requestBody:
       required: true
       content:
@@ -66,6 +69,8 @@
             $ref: "../../components/measures/schemas.yaml#/ReplaceMeasureEditorsRequest"
     responses:
       "200":
+        headers:
+          ETag: { $ref: "../../components/headers.yaml#/ETagHeader" }
         description: The editors as they now stand
         content:
           application/json:
@@ -76,6 +81,8 @@
       "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
       "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
       "409": { $ref: "../../components/responses.yaml#/ConflictResponse" }
+      "412":
+        { $ref: "../../components/responses.yaml#/PreconditionFailedResponse" }
       "413":
         { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
       "422":

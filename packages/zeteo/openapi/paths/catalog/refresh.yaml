@@ -45,6 +45,7 @@
           - zeteo.uploads.write
     parameters:
       - $ref: "../../components/parameters.yaml#/SourceIdParam"
+      - $ref: "../../components/parameters.yaml#/IdempotencyKeyParam"
     responses:
       "200":
         description: What the refresh changed (`RefreshSummary`), or for an upload source what the sync did (`SyncSummary`)

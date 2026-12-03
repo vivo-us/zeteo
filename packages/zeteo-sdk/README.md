@@ -363,6 +363,41 @@ for users, `email`. `search` needs `zeteo.grants.read`; `lookup` accepts `zeteo.
 `zeteo.runs.read`. A search past 60 a minute per caller throws `ZeteoError` with status 429 and
 `retryAfter`. `lookup` changes nothing, so it is repeated after a 5xx like a GET.
 
+## Retrying and concurrent edits
+
+**Idempotency keys.** Every `POST` that changes something (`create`, `declare`, `archive`,
+`refresh`, `copy`, `transfer`, `addPanel`, ...) goes out with an `Idempotency-Key`, a new UUID made
+before the first attempt, so a repeat after a 5xx or a dropped connection carries the same key and
+zeteo runs the request once, answering the repeat with the first response (`Idempotent-Replayed:
+true`). You do nothing for this. `POST`s that only read (`query.run`, `export`, `savedQueries.run`,
+`dashboards.run`, the previews, `principals.lookup`, `sources.test`) and `uploads.create` carry
+none. A key is kept for 24 hours.
+
+**Versions.** `get` of a source, table, grant, principal limit, saved query, saved panel,
+dashboard, measure, metric, the calendar or the Google connection returns the resource with a
+`version` (its `ETag`), as do `update`, `replace` and `put`, which return the version they wrote.
+An update takes it as `{ ifMatch: version }` (the last argument; `delete` and `replace` take it
+too). If someone changed the resource since, zeteo answers `412 precondition_failed` (a
+`ZeteoError` with that status and code; `isStale(error)` tells it) and writes nothing. `ifMatch` is
+optional: without it the update applies to whatever is there.
+
+```ts
+// Read, change, write under If-Match; on a 412, read again and change again.
+const dashboard = await zeteo.dashboards.modify(id, (current) => ({
+  name: current.name.trim(),
+}));
+```
+
+`modify(id, change, { attempts? })` exists for each resource that has a version (`sources`,
+`sources.tables`, `grants`, `principalLimits`, `savedQueries`, `savedPanels`, `dashboards`,
+`measures`, `metrics`, `calendar`). `change` gets the resource as read and returns the changes to
+send (for `grants.modify` and `calendar.modify`, the whole replacement), or `undefined` to write
+nothing. It may run more than once, once per attempt, so keep it free of side effects. After
+`attempts` (4) stale tries the last `412` is thrown; a resource that does not exist is a
+`ZeteoError` with code `not_found`. A panel's `updatePanel` and `removePanel` take the
+dashboard's `version`; a share list's `replaceShares` takes the `version` its `listShares`
+returned.
+
 ## Errors
 
 Every failure of a call is a `ZeteoError`, except an interrupted export:
@@ -390,7 +425,8 @@ plain `Error` holding only the underlying message.
 | 500, 503 (`temporarily_unavailable`, or `row_rule_unavailable` while Tereo cannot give the caller's reporting lines), or a 502 or 504 without one of zeteo's codes below (from a proxy or load balancer in front of zeteo), on a GET, `query.run`, `principals.lookup`, `replace` or `delete` | Repeated for that call only, up to three times with backoff (1 s, 4 s, 9 s), waiting at least as long as the response's `Retry-After` header asks, in seconds or as an HTTP date; other calls are not held back |
 | 502 whose body's `error` is `query_failed`, `source_unreachable` or `tereo_unreachable`, 504 whose body's `error` is `query_timeout`                                                                                                                                                          | Thrown; not repeated, and other calls are not held back                                                                                                                                                         |
 | Another 5xx, or a dropped connection, on a GET, `query.run`, `principals.lookup`, `replace` or `delete`                                                                                                                                                                                       | Repeated by the handler with backoff; meanwhile the client's other calls are held back                                                                                                                          |
-| `create`, `declare`, `update`, `archive`, `refresh`, `test`: 5xx or dropped connection                                                                                                                                                                                                        | Not repeated; zeteo may have acted                                                                                                                                                                              |
+| Every `POST` that changes something (`create`, `declare`, `archive`, `refresh`, `copy`, `transfer`, ...): 5xx or dropped connection                                                                                                                                                           | Repeated like a GET, with the same `Idempotency-Key`, so zeteo runs it once (below)                                                                                                                             |
+| `update`, `test`: 5xx or dropped connection                                                                                                                                                                                                                                                   | Not repeated; zeteo may have acted                                                                                                                                                                              |
 | Export                                                                                                                                                                                                                                                                                        | Never repeated (the one exception: a single renewal of a rejected service token before the stream starts)                                                                                                       |
 | 429 (`too_many_queries`, `source_busy`)                                                                                                                                                                                                                                                       | Thrown with `retryAfter`; not repeated, and other calls are not held back                                                                                                                                       |
 | Other 4xx                                                                                                                                                                                                                                                                                     | Thrown                                                                                                                                                                                                          |

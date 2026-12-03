@@ -17,6 +17,7 @@
     parameters:
       - $ref: "../../components/parameters.yaml#/DashboardIdParam"
       - $ref: "../../components/parameters.yaml#/PanelIdParam"
+      - $ref: "../../components/parameters.yaml#/IdempotencyKeyParam"
     requestBody:
       required: true
       content:

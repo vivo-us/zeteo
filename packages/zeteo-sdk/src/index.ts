@@ -6,6 +6,15 @@ export {
   ExportInterruptedError,
 } from "./errors.js";
 export { paginate } from "./paginate.js";
+export { isStale } from "./etag.js";
+export { readModifyWrite } from "./modify.js";
+export type { WithVersion, UpdateOptions } from "./etag.js";
+export type {
+  ChangeFn,
+  Changes,
+  ModifyOptions,
+  ModifiableResource,
+} from "./modify.js";
 export type {
   Page,
   ListOptions,

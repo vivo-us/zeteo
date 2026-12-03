@@ -1,3 +1,4 @@
+import { idempotent } from "../../../../../middleware/idempotency.js";
 import { getMetrics, postMetric } from "./controllers.js";
 import previewRouter from "./preview/index.js";
 import metricRouter from "./metric/index.js";
@@ -25,6 +26,12 @@ metricsRouter.get(
   requireAnyPermission([DATA_READ, SOURCES_READ, MEASURES_WRITE]),
   getMetrics
 );
-metricsRouter.post("/", requirePermission(MEASURES_WRITE), json64k, postMetric);
+metricsRouter.post(
+  "/",
+  requirePermission(MEASURES_WRITE),
+  json64k,
+  idempotent,
+  postMetric
+);
 
 export default metricsRouter;

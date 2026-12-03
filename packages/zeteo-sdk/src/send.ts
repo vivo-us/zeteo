@@ -1,8 +1,10 @@
+import { OPERATIONS, NOT_KEYED, type OperationId } from "./operations.js";
 import type { DianemoResponse, RequestConfig } from "@dianemo/core";
-import { OPERATIONS, type OperationId } from "./operations.js";
 import type { ClientNames } from "./template.js";
 import type RequestHandler from "@dianemo/core";
+import type { WithVersion } from "./etag.js";
 import type { Readable } from "node:stream";
+import { randomUUID } from "node:crypto";
 import { buildPath } from "./paths.js";
 import {
   QueryRefusedError,
@@ -38,6 +40,14 @@ export interface SendOptions {
   anonymous?: boolean;
   /** Statuses whose parsed body is returned instead of thrown. */
   acceptStatus?: number[];
+  /** An update's `If-Match`: the `version` of the resource it changes. */
+  ifMatch?: string;
+  /**
+   * A `POST`'s `Idempotency-Key`. Every `POST` that changes something gets
+   * one for the call, made before the first attempt, so a retry carries the
+   * same key and runs once; a key given here is kept.
+   */
+  idempotencyKey?: string;
 }
 
 export type Body = Record<string, unknown>;
@@ -174,12 +184,16 @@ async function execute(
   const { names } = transport;
   const op = OPERATIONS[options.op];
   const path = buildPath(op.path, options.params ?? {});
+  // A POST that changes something carries a key, which makes a repeat safe,
+  // so it may use the client that retries after a 5xx or a dropped connection.
+  const keyed = op.method === "POST" && !NOT_KEYED.has(options.op);
+  const once = options.once && !keyed;
   const clientName =
     token !== undefined || options.anonymous
-      ? options.once
+      ? once
         ? names.personOnce
         : names.person
-      : options.once
+      : once
         ? names.serviceOnce
         : names.service;
 
@@ -190,6 +204,9 @@ async function execute(
   );
   if (token !== undefined && !options.anonymous)
     headers.Authorization = `Bearer ${token}`;
+  if (keyed)
+    headers["Idempotency-Key"] = options.idempotencyKey ?? randomUUID();
+  if (options.ifMatch !== undefined) headers["If-Match"] = options.ifMatch;
   const requestId = transport.getRequestId?.();
   if (requestId) headers["X-Request-ID"] = requestId;
 
@@ -282,4 +299,37 @@ export async function send<T>(
     }
     throw error;
   }
+}
+
+/**
+ * `send` for a resource that has a version: the body with the response's
+ * `ETag` as `version`, which an update takes as `ifMatch`. A body that is
+ * not an object is returned as it is.
+ */
+export async function sendVersioned<T>(
+  ctx: CallContext,
+  options: SendOptions
+): Promise<WithVersion<T>> {
+  const response = await execute(ctx, options);
+  return withVersion<T>(response.data, response.headers);
+}
+
+/** `sendVersioned` that answers null for a `404`. */
+export async function sendVersionedOrNull<T>(
+  ctx: CallContext,
+  options: SendOptions
+): Promise<WithVersion<T> | null> {
+  try {
+    return await sendVersioned<T>(ctx, options);
+  } catch (error) {
+    if (error instanceof ZeteoError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+function withVersion<T>(data: unknown, headers: unknown): WithVersion<T> {
+  return {
+    ...(isObject(data) ? data : {}),
+    version: header(headers, "etag") ?? "",
+  } as WithVersion<T>;
 }

@@ -419,7 +419,10 @@ describe("operations against the API description", () => {
             : [];
         });
       const own = new Set(["withToken", "start", "stop"]);
-      const methods = collect(t.client, "").filter((name) => !own.has(name));
+      // `modify` composes a `get` and an update, each with its own entry.
+      const methods = collect(t.client, "").filter(
+        (name) => !own.has(name) && !name.endsWith(".modify")
+      );
       expect(methods.sort()).toEqual(calls.map(([name]) => name).sort());
     });
 

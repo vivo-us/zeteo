@@ -21,6 +21,7 @@
           - zeteo.data.read
     parameters:
       - $ref: "../../components/parameters.yaml#/DashboardIdParam"
+      - $ref: "../../components/parameters.yaml#/IdempotencyKeyParam"
     requestBody:
       required: true
       content:
@@ -41,6 +42,7 @@
           $ref: "../../components/responses.yaml#/SavedQueryNotAccessibleResponse",
         }
       "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "409": { $ref: "../../components/responses.yaml#/ConflictResponse" }
       "413":
         { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
       "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }

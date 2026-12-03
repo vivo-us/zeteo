@@ -115,3 +115,42 @@ export const requiredBy = (
   if (guards.length === 0) return [];
   return minimal(guards.reduce((all, g) => both(all, g)));
 };
+
+/**
+ * Every handler a request to `method` and `url` passes, in order: those
+ * `use`d by the routers on the way, then the route's own, its last included.
+ * Empty when no route answers.
+ */
+export const handlersOf = (
+  router: object,
+  method: string,
+  url: string
+): RequestHandler[] => {
+  const walk = (
+    r: RouterLike,
+    rest: string,
+    inherited: RequestHandler[]
+  ): RequestHandler[] | null => {
+    const chain = [...inherited];
+    for (const layer of r.stack) {
+      const matched = firstMatch(layer, rest);
+      if (!matched) continue;
+      if (layer.route) {
+        if (!layer.route.methods[method]) continue;
+        return [...chain, ...layer.route.stack.map(({ handle }) => handle)];
+      }
+      if (layer.handle.stack) {
+        const found = walk(
+          layer.handle as RouterLike,
+          rest.slice(matched.path.length) || "/",
+          chain
+        );
+        if (found) return found;
+        continue;
+      }
+      chain.push(layer.handle);
+    }
+    return null;
+  };
+  return walk(router as RouterLike, url, []) ?? [];
+};

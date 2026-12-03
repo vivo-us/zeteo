@@ -1,3 +1,4 @@
+import { withEtag, ifMatch } from "../../../../middleware/conditional.js";
 import { getGoogleConnection, putGoogle } from "./controllers.js";
 import express, { Router } from "express";
 import {
@@ -17,8 +18,15 @@ const json64k = express.json({ limit: "64kb" });
 googleRouter.get(
   "/",
   requireAnyPermission([SOURCES_READ, UPLOADS_WRITE]),
+  withEtag,
   getGoogleConnection
 );
-googleRouter.put("/", requirePermission(SOURCES_WRITE), json64k, putGoogle);
+googleRouter.put(
+  "/",
+  requirePermission(SOURCES_WRITE),
+  json64k,
+  ifMatch(getGoogleConnection),
+  putGoogle
+);
 
 export default googleRouter;

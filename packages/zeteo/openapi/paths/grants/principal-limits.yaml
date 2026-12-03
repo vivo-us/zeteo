@@ -78,6 +78,8 @@
     security:
       - BearerAuth:
           - zeteo.grants.write
+    parameters:
+      - $ref: "../../components/parameters.yaml#/IdempotencyKeyParam"
     requestBody:
       required: true
       content:

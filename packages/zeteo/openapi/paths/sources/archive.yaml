@@ -17,6 +17,7 @@
           - zeteo.sources.write
     parameters:
       - $ref: "../../components/parameters.yaml#/SourceIdParam"
+      - $ref: "../../components/parameters.yaml#/IdempotencyKeyParam"
     responses:
       "204": { $ref: "../../components/responses.yaml#/NoContentResponse" }
       "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }

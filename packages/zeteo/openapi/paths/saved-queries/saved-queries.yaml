@@ -185,6 +185,8 @@
     security:
       - BearerAuth:
           - zeteo.data.read
+    parameters:
+      - $ref: "../../components/parameters.yaml#/IdempotencyKeyParam"
     requestBody:
       required: true
       content:

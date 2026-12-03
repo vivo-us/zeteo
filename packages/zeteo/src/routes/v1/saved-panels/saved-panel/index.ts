@@ -1,4 +1,6 @@
+import { withEtagOf, ifMatch } from "../../../../middleware/conditional.js";
 import { DATA_READ } from "../../../../definitions/tereoDeclaration.js";
+import { savedPanelVersion } from "../../../../middleware/versions.js";
 import { requirePermission } from "../../../../middleware/auth.js";
 import transferRouter from "./transfer/index.js";
 import previewRouter from "./preview/index.js";
@@ -20,13 +22,24 @@ savedPanelRouter.use("/preview", previewRouter);
 savedPanelRouter.use("/shares", sharesRouter);
 savedPanelRouter.use("/transfer", transferRouter);
 
-savedPanelRouter.get("/", requirePermission(DATA_READ), getSavedPanel);
+savedPanelRouter.get(
+  "/",
+  requirePermission(DATA_READ),
+  withEtagOf(savedPanelVersion),
+  getSavedPanel
+);
 savedPanelRouter.patch(
   "/",
   requirePermission(DATA_READ),
   json256k,
+  ifMatch(getSavedPanel, savedPanelVersion),
   updateSavedPanel
 );
-savedPanelRouter.delete("/", requirePermission(DATA_READ), deleteSavedPanel);
+savedPanelRouter.delete(
+  "/",
+  requirePermission(DATA_READ),
+  ifMatch(getSavedPanel, savedPanelVersion),
+  deleteSavedPanel
+);
 
 export default savedPanelRouter;

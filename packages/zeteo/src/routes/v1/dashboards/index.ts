@@ -1,5 +1,6 @@
 import { DATA_READ } from "../../../definitions/tereoDeclaration.js";
 import { createDashboard, listDashboards } from "./controllers.js";
+import { idempotent } from "../../../middleware/idempotency.js";
 import { requirePermission } from "../../../middleware/auth.js";
 import dashboardRouter from "./dashboard/index.js";
 import express, { Router } from "express";
@@ -15,6 +16,7 @@ dashboardsRouter.post(
   "/",
   requirePermission(DATA_READ),
   json256k,
+  idempotent,
   createDashboard
 );
 

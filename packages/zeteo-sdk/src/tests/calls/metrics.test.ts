@@ -61,7 +61,10 @@ describe("metrics", () => {
 
   it("get sends GET and resolves null on 404", async () => {
     t.stub.respond(() => ({ body: metric }));
-    expect(await t.client.metrics.get(SRC, MID)).toEqual(metric);
+    expect(await t.client.metrics.get(SRC, MID)).toEqual({
+      ...metric,
+      version: "",
+    });
     t.stub.respond(() => ({
       status: 404,
       body: { error: "not_found", error_description: "Metric not found" },

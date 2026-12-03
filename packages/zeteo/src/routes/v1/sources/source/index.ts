@@ -1,5 +1,7 @@
+import { withEtagOf, ifMatch } from "../../../../middleware/conditional.js";
 import { deleteSource, getSource, updateSource } from "./controllers.js";
 import { allowOwnerOr } from "../../../../middleware/uploadOwner.js";
+import { sourceVersion } from "../../../../middleware/versions.js";
 import measureEditorsRouter from "./measure-editors/index.js";
 import mergedTablesRouter from "./merged-tables/index.js";
 import relationsRouter from "./relations/index.js";
@@ -33,16 +35,23 @@ sourceRouter.use("/test", testRouter);
 sourceRouter.use("/transfer", transferRouter);
 
 // An upload source's owner reads, renames and deletes their own source.
-sourceRouter.get("/", allowOwnerOr(SOURCES_READ, sourceOfParams), getSource);
+sourceRouter.get(
+  "/",
+  allowOwnerOr(SOURCES_READ, sourceOfParams),
+  withEtagOf(sourceVersion),
+  getSource
+);
 sourceRouter.patch(
   "/",
   allowOwnerOr(SOURCES_WRITE, sourceOfParams),
   json64k,
+  ifMatch(getSource, sourceVersion),
   updateSource
 );
 sourceRouter.delete(
   "/",
   allowOwnerOr(SOURCES_WRITE, sourceOfParams),
+  ifMatch(getSource, sourceVersion),
   deleteSource
 );
 

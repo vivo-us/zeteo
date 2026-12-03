@@ -35,6 +35,7 @@
         required: true
         description: The column's id. A value that is not a UUID is `400 invalid_request`.
         schema: { type: string, format: uuid }
+      - $ref: "../../components/parameters.yaml#/IfMatchParam"
     requestBody:
       required: true
       content:
@@ -43,6 +44,8 @@
             $ref: "../../components/uploads/schemas.yaml#/UpdateUploadColumnRequest"
     responses:
       "200":
+        headers:
+          ETag: { $ref: "../../components/headers.yaml#/ETagHeader" }
         description: The source
         content:
           application/json:
@@ -63,6 +66,8 @@
           application/json:
             schema:
               $ref: "../../components/responses.yaml#/Error"
+      "412":
+        { $ref: "../../components/responses.yaml#/PreconditionFailedResponse" }
       "413":
         { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
       "422":

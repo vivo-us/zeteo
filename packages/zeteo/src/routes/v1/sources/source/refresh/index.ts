@@ -1,5 +1,6 @@
 import { SOURCES_WRITE } from "../../../../../definitions/tereoDeclaration.js";
 import { allowOwnerOr } from "../../../../../middleware/uploadOwner.js";
+import { idempotent } from "../../../../../middleware/idempotency.js";
 import { sourceOfParams } from "../middleware.js";
 import { refreshSource } from "./controllers.js";
 import { Router } from "express";
@@ -10,6 +11,7 @@ const refreshRouter = Router({ mergeParams: true });
 refreshRouter.post(
   "/",
   allowOwnerOr(SOURCES_WRITE, sourceOfParams),
+  idempotent,
   refreshSource
 );
 

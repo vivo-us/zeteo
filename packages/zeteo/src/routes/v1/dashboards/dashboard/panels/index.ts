@@ -1,4 +1,5 @@
 import { DATA_READ } from "../../../../../definitions/tereoDeclaration.js";
+import { idempotent } from "../../../../../middleware/idempotency.js";
 import { requirePermission } from "../../../../../middleware/auth.js";
 import { addPanel } from "./controllers.js";
 import panelRouter from "./panel/index.js";
@@ -10,6 +11,12 @@ const json64k = express.json({ limit: "64kb" });
 
 panelsRouter.use("/:panelId", panelRouter);
 
-panelsRouter.post("/", requirePermission(DATA_READ), json64k, addPanel);
+panelsRouter.post(
+  "/",
+  requirePermission(DATA_READ),
+  json64k,
+  idempotent,
+  addPanel
+);
 
 export default panelsRouter;

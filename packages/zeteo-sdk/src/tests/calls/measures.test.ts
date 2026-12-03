@@ -62,7 +62,10 @@ describe("measures", () => {
 
   it("get sends GET and resolves null on 404", async () => {
     t.stub.respond(() => ({ body: measure }));
-    expect(await t.client.measures.get(SRC, MID)).toEqual(measure);
+    expect(await t.client.measures.get(SRC, MID)).toEqual({
+      ...measure,
+      version: "",
+    });
     expect(t.stub.requests[0]).toMatchObject({
       method: "GET",
       path: `/v1/sources/${SRC}/measures/${MID}`,

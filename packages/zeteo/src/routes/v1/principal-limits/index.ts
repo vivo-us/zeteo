@@ -1,4 +1,5 @@
 import { createPrincipalLimit, listPrincipalLimits } from "./controllers.js";
+import { idempotent } from "../../../middleware/idempotency.js";
 import { requirePermission } from "../../../middleware/auth.js";
 import principalLimitRouter from "./principal-limit/index.js";
 import express, { Router } from "express";
@@ -22,6 +23,7 @@ principalLimitsRouter.post(
   "/",
   requirePermission(GRANTS_WRITE),
   json64k,
+  idempotent,
   createPrincipalLimit
 );
 

@@ -38,7 +38,17 @@ export const createApp = (mcpRouter: Router | null) => {
       },
     })
   );
-  app.use(cors({ origin: env.CORS_ALLOWED_ORIGINS }));
+  app.use(
+    cors({
+      origin: env.CORS_ALLOWED_ORIGINS,
+      exposedHeaders: [
+        "ETag",
+        "Idempotent-Replayed",
+        "Location",
+        "Retry-After",
+      ],
+    })
+  );
   app.use(uriLength);
 
   if (mcpRouter) {

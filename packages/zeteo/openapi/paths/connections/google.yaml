@@ -18,6 +18,8 @@
           - zeteo.uploads.write
     responses:
       "200":
+        headers:
+          ETag: { $ref: "../../components/headers.yaml#/ETagHeader" }
         description: The connection
         content:
           application/json:
@@ -52,6 +54,8 @@
     security:
       - BearerAuth:
           - zeteo.sources.write
+    parameters:
+      - $ref: "../../components/parameters.yaml#/IfMatchParam"
     requestBody:
       required: true
       content:
@@ -60,6 +64,8 @@
             $ref: "../../components/connections/schemas.yaml#/PutGoogleConnectionRequest"
     responses:
       "200":
+        headers:
+          ETag: { $ref: "../../components/headers.yaml#/ETagHeader" }
         description: The connection now in force
         content:
           application/json:
@@ -68,6 +74,8 @@
       "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
       "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
       "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "412":
+        { $ref: "../../components/responses.yaml#/PreconditionFailedResponse" }
       "413":
         { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
       "422":

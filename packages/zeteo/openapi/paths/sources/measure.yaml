@@ -21,6 +21,8 @@
       - $ref: "../../components/parameters.yaml#/MeasureIdParam"
     responses:
       "200":
+        headers:
+          ETag: { $ref: "../../components/headers.yaml#/ETagHeader" }
         description: The measure
         content:
           application/json:
@@ -59,6 +61,7 @@
     parameters:
       - $ref: "../../components/parameters.yaml#/SourceIdParam"
       - $ref: "../../components/parameters.yaml#/MeasureIdParam"
+      - $ref: "../../components/parameters.yaml#/IfMatchParam"
     requestBody:
       required: true
       content:
@@ -67,6 +70,8 @@
             $ref: "../../components/measures/schemas.yaml#/UpdateMeasureRequest"
     responses:
       "200":
+        headers:
+          ETag: { $ref: "../../components/headers.yaml#/ETagHeader" }
         description: The measure
         content:
           application/json:
@@ -89,6 +94,8 @@
           application/json:
             schema:
               $ref: "../../components/measures/schemas.yaml#/MeasureInUseError"
+      "412":
+        { $ref: "../../components/responses.yaml#/PreconditionFailedResponse" }
       "413":
         { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
       "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
@@ -112,6 +119,7 @@
     parameters:
       - $ref: "../../components/parameters.yaml#/SourceIdParam"
       - $ref: "../../components/parameters.yaml#/MeasureIdParam"
+      - $ref: "../../components/parameters.yaml#/IfMatchParam"
     responses:
       "204": { $ref: "../../components/responses.yaml#/NoContentResponse" }
       "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
@@ -124,6 +132,8 @@
           application/json:
             schema:
               $ref: "../../components/measures/schemas.yaml#/MeasureInUseError"
+      "412":
+        { $ref: "../../components/responses.yaml#/PreconditionFailedResponse" }
       "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
       "503":
         { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }

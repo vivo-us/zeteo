@@ -1,4 +1,5 @@
 import { allowOwnerOr } from "../../../../../middleware/uploadOwner.js";
+import { idempotent } from "../../../../../middleware/idempotency.js";
 import { addTables, listTables } from "./controllers.js";
 import { sourceOfParams } from "../middleware.js";
 import tableRouter from "./table/index.js";
@@ -20,6 +21,7 @@ tablesRouter.post(
   "/",
   allowOwnerOr(SOURCES_WRITE, sourceOfParams),
   json1m,
+  idempotent,
   addTables
 );
 

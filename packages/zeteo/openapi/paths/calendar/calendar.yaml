@@ -23,6 +23,8 @@
           - zeteo.data.read
     responses:
       "200":
+        headers:
+          ETag: { $ref: "../../components/headers.yaml#/ETagHeader" }
         description: The calendar
         content:
           application/json:
@@ -46,6 +48,8 @@
     security:
       - BearerAuth:
           - zeteo.calendar.write
+    parameters:
+      - $ref: "../../components/parameters.yaml#/IfMatchParam"
     requestBody:
       required: true
       content:
@@ -60,6 +64,8 @@
             timeZone: America/Chicago
     responses:
       "200":
+        headers:
+          ETag: { $ref: "../../components/headers.yaml#/ETagHeader" }
         description: The calendar
         content:
           application/json:
@@ -68,6 +74,8 @@
       "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
       "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
       "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "412":
+        { $ref: "../../components/responses.yaml#/PreconditionFailedResponse" }
       "413":
         { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
       "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }

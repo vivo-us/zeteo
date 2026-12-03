@@ -138,7 +138,10 @@ describe("upload sources", () => {
       updatedBy: USER,
     };
     t.stub.respond(() => ({ body: connection }));
-    expect(await t.client.connections.google.get()).toEqual(connection);
+    expect(await t.client.connections.google.get()).toEqual({
+      ...connection,
+      version: "",
+    });
     expect(t.stub.requests.at(-1)).toMatchObject({
       method: "GET",
       path: "/v1/connections/google",
@@ -147,7 +150,7 @@ describe("upload sources", () => {
       await t.client.connections.google.put({
         serviceAccountKey: { client_email: "z@p" },
       })
-    ).toEqual(connection);
+    ).toEqual({ ...connection, version: "" });
     expect(t.stub.requests.at(-1)).toMatchObject({
       method: "PUT",
       path: "/v1/connections/google",

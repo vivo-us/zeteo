@@ -1,4 +1,5 @@
 import { allowOwnerOr } from "../../../../../../middleware/uploadOwner.js";
+import { tableVersion } from "../../../../../../middleware/versions.js";
 import { sourceOfParams } from "../../middleware.js";
 import columnsRouter from "./columns/index.js";
 import mergedRouter from "./merged/index.js";
@@ -7,6 +8,10 @@ import {
   SOURCES_READ,
   SOURCES_WRITE,
 } from "../../../../../../definitions/tereoDeclaration.js";
+import {
+  withEtagOf,
+  ifMatch,
+} from "../../../../../../middleware/conditional.js";
 import {
   getTable,
   patchTable,
@@ -22,11 +27,17 @@ const json1m = express.json({ limit: "1mb" });
 tableRouter.use("/columns", columnsRouter);
 tableRouter.use("/merged", mergedRouter);
 
-tableRouter.get("/", allowOwnerOr(SOURCES_READ, sourceOfParams), getTable);
+tableRouter.get(
+  "/",
+  allowOwnerOr(SOURCES_READ, sourceOfParams),
+  withEtagOf(tableVersion),
+  getTable
+);
 tableRouter.patch(
   "/",
   allowOwnerOr(SOURCES_WRITE, sourceOfParams),
   json64k,
+  ifMatch(getTable, tableVersion),
   patchTable
 );
 
@@ -35,11 +46,13 @@ tableRouter.put(
   "/",
   allowOwnerOr(SOURCES_WRITE, sourceOfParams),
   json1m,
+  ifMatch(getTable, tableVersion),
   reuploadTable
 );
 tableRouter.delete(
   "/",
   allowOwnerOr(SOURCES_WRITE, sourceOfParams),
+  ifMatch(getTable, tableVersion),
   removeTable
 );
 

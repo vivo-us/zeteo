@@ -14,6 +14,8 @@
       - $ref: "../../components/parameters.yaml#/SavedQueryIdParam"
     responses:
       "200":
+        headers:
+          ETag: { $ref: "../../components/headers.yaml#/ETagHeader" }
         description: The shares
         content:
           application/json:
@@ -45,6 +47,7 @@
           - zeteo.data.read
     parameters:
       - $ref: "../../components/parameters.yaml#/SavedQueryIdParam"
+      - $ref: "../../components/parameters.yaml#/IfMatchParam"
     requestBody:
       required: true
       content:
@@ -53,6 +56,8 @@
             $ref: "../../components/saved-queries/schemas.yaml#/ReplaceSharesRequest"
     responses:
       "200":
+        headers:
+          ETag: { $ref: "../../components/headers.yaml#/ETagHeader" }
         description: The shares as they now stand, and the warnings
         content:
           application/json:
@@ -75,6 +80,8 @@
           application/json:
             schema:
               $ref: "../../components/responses.yaml#/Error"
+      "412":
+        { $ref: "../../components/responses.yaml#/PreconditionFailedResponse" }
       "413":
         { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
       "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
