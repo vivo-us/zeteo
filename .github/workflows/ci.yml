@@ -104,3 +104,19 @@ jobs:
         run: |
           docker/test/run.sh down -v --remove-orphans || true
           docker compose -p smoke down -v --remove-orphans || true
+
+  # The chart in charts/zeteo: linted, and rendered with each of its CI values
+  # (which also runs its validation).
+  helm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Lint the chart
+        run: |
+          for values in charts/zeteo/ci/*-values.yaml; do
+            helm lint charts/zeteo --strict -f "$values"
+            helm template zeteo charts/zeteo -f "$values" > /dev/null
+          done

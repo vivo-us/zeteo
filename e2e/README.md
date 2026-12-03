@@ -34,7 +34,7 @@ minute of it in the group case, which waits out zeteo's 30 s group cache twice.
 
 - **Tereo's image** is a released one, `TEREO_IMAGE` (default `ghcr.io/vivo-us/tereo:0.8.4`),
   pulled when it is not present. If it cannot be pulled the run stops and names the image it needs.
-- **zeteo's image** is built from this checkout as `zeteo:e2e` (`ZETEO_IMAGE`; `SKIP_ZETEO_BUILD=1`
+- **zeteo's image** is built from this checkout as `zeteo:e2e`, with its migrate image `zeteo-migrate:e2e` (`ZETEO_IMAGE`, `ZETEO_MIGRATE_IMAGE`; `SKIP_ZETEO_BUILD=1`
   reuses one already built).
 - **Ports**: Tereo and both zeteo replicas are published on `127.0.0.1`; nothing else is. The
   script finds three free ports, releases them, and compose binds them a moment later. Another
@@ -57,11 +57,11 @@ minute of it in the group case, which waits out zeteo's 30 s group cache twice.
   image. Its teardown removes nothing until the run has written its own `e2e/.env.run`. It touches
   no other compose project. To run beside a stack kept with
   `KEEP=1` (from another checkout, whose `e2e/.run` and `.env.run` are its own), give this run its own
-  project and image: `E2E_PROJECT=zeteo-e2e-pr ZETEO_IMAGE=zeteo:e2e-pr e2e/run.sh`.
+  project and image: `E2E_PROJECT=zeteo-e2e-pr ZETEO_IMAGE=zeteo:e2e-pr ZETEO_MIGRATE_IMAGE=zeteo-migrate:e2e-pr e2e/run.sh`.
 - **Warning: `down` deletes volumes.** `e2e/run.sh down`, and any run's teardown, remove the
   project's containers, networks **and volumes**. Under the default project name `zeteo-e2e` that
   destroys whatever stack already uses the name, such as a long-running demo. A stack meant to
-  last must have its own project name, and a parallel run must set `E2E_PROJECT` and `ZETEO_IMAGE`.
+  last must have its own project name, and a parallel run must set `E2E_PROJECT`, `ZETEO_IMAGE` and `ZETEO_MIGRATE_IMAGE`.
   `down` refuses unless this checkout's `e2e/.env.run` records the project (`E2E_PROJECT_NAME`, so a stale file of another project does not count)
   unless the project is named on purpose: `E2E_PROJECT=<name> e2e/run.sh down`.
 - **Images left behind**: the run keeps the images, so the next one starts faster:

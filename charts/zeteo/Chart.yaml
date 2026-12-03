@@ -1,0 +1,18 @@
+apiVersion: v2
+name: zeteo
+description: Zeteo, a query service for apps built on Tereo (governed queries over your data sources, by REST and MCP)
+type: application
+# Both are set from packages/zeteo's version when publish.yml packages the
+# chart, so the chart and the image it runs are released together.
+version: 0.1.0
+appVersion: "0.1.0"
+home: https://github.com/vivo-us/zeteo
+sources:
+  - https://github.com/vivo-us/zeteo
+keywords:
+  - query
+  - sql
+  - mcp
+  - tereo
+annotations:
+  artifacthub.io/license: Apache-2.0

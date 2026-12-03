@@ -1,0 +1,133 @@
+# Zeteo's Helm chart. Postgres and Redis are not part of it: the README says
+# what Zeteo expects of them and which Secret carries their addresses.
+
+image:
+  repository: ghcr.io/vivo-us/zeteo
+  # Empty: the chart's appVersion.
+  tag: ""
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+# Zeteo's externally reachable https:// URL. Required.
+publicUrl: ""
+# Required: "1" behind a single ingress, a CIDR list, or "false" with no proxy.
+# "true" is refused.
+trustProxy: ""
+
+# The Tereo Zeteo is an app of. Required.
+tereo:
+  # As the pods reach it (an in-cluster address is fine).
+  url: ""
+  # As the browser reaches it, when that differs from url (the admin UI's
+  # sign-in). Empty: url.
+  publicUrl: ""
+  # The client id Zeteo's service account has in Tereo. Its secret and the
+  # request handler key go in the Secret below.
+  clientId: ""
+
+# The admin UI: the id of its login client in Tereo. Empty: no UI is served.
+ui:
+  clientId: ""
+
+# MCP: the OAuth client ids of the AI connectors. Empty: /mcp is not served.
+mcp:
+  allowedClients: []
+
+# Where sources may connect: hosts, *.suffix, IPs and CIDRs (SOURCE_ALLOWED_HOSTS).
+sourceAllowedHosts: []
+
+# OTLP endpoint for traces (OTEL_EXPORTER_OTLP_ENDPOINT). Empty: telemetry off.
+# Any other OTEL_* variable goes in env.
+otelExporterEndpoint: ""
+logLevel: info
+
+# Further environment variables (packages/zeteo/.env.example), as name: value.
+env: {}
+# Further envFrom entries (secretRef or configMapRef).
+extraEnvFrom: []
+
+secrets:
+  # Required: a Secret in the release's namespace holding
+  #   DATABASE_URL, REDIS_URL, ZETEO_MASTER_KEY,
+  #   TEREO_CLIENT_SECRET, REQUEST_HANDLER_KEY
+  # and, with uploads, UPLOADS_READER_URL. See the README.
+  existingSecret: ""
+
+# Migrations run as a pre-install and pre-upgrade hook Job from their own image.
+migrations:
+  enabled: true
+  image:
+    repository: ghcr.io/vivo-us/zeteo-migrate
+    # Empty: the chart's appVersion.
+    tag: ""
+    pullPolicy: IfNotPresent
+  backoffLimit: 2
+  activeDeadlineSeconds: 600
+  resources: {}
+
+# On SIGTERM, how long in-flight requests and running jobs get before they are
+# cut off. The grace period must exceed it: Redis and the database close after.
+shutdownTimeoutSeconds: 25
+terminationGracePeriodSeconds: 60
+
+# HTTP only (ROLE=api). Scale it out behind the Service.
+api:
+  replicaCount: 2
+  # How long a stopping pod keeps serving while the ingress notices it left
+  # the Service's endpoints. Counts against the grace period.
+  preStopSleepSeconds: 5
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+  podDisruptionBudget:
+    minAvailable: 1
+
+# Scheduled jobs only (ROLE=worker): catalogue refresh, Sheets sync and runs
+# housekeeping. Safe on several pods: each takes a Redis lock.
+worker:
+  replicaCount: 2
+  # Empty: api.resources.
+  resources: {}
+  podDisruptionBudget:
+    minAvailable: 1
+
+service:
+  type: ClusterIP
+  port: 80
+  annotations: {}
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  # Empty: publicUrl's host.
+  host: ""
+  tls: []
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+
+podAnnotations: {}
+podLabels: {}
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1001
+  runAsGroup: 1001
+  seccompProfile:
+    type: RuntimeDefault
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+nodeSelector: {}
+tolerations: []
+# Empty: preferred anti-affinity spreads each Deployment's pods across nodes.
+affinity: {}

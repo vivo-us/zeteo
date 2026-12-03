@@ -1,0 +1,8 @@
+# The least a release needs: used by `helm lint` and `helm template` in CI.
+publicUrl: https://zeteo.example.com
+trustProxy: "1"
+tereo:
+  url: http://tereo.tereo.svc:4001
+  clientId: zeteo
+secrets:
+  existingSecret: zeteo-secrets

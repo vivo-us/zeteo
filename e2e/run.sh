@@ -167,9 +167,11 @@ fi
 log "Tereo image: $TEREO_IMAGE"
 
 ZETEO_IMAGE="${ZETEO_IMAGE:-zeteo:e2e}"
+ZETEO_MIGRATE_IMAGE="${ZETEO_MIGRATE_IMAGE:-zeteo-migrate:e2e}"
 if [[ "${SKIP_ZETEO_BUILD:-}" != "1" ]]; then
-  log "Building $ZETEO_IMAGE from this checkout"
-  docker build -f "$ROOT/docker/Dockerfile" -t "$ZETEO_IMAGE" "$ROOT" >&2
+  log "Building $ZETEO_IMAGE and $ZETEO_MIGRATE_IMAGE from this checkout"
+  docker build -f "$ROOT/docker/Dockerfile" --target runtime -t "$ZETEO_IMAGE" "$ROOT" >&2
+  docker build -f "$ROOT/docker/Dockerfile" --target migrate -t "$ZETEO_MIGRATE_IMAGE" "$ROOT" >&2
 fi
 
 # Again after the build, which takes minutes, before anything of the run's
@@ -232,6 +234,7 @@ cat >"$ENV_FILE" <<EOF
 E2E_PROJECT_NAME=$PROJECT
 TEREO_IMAGE=$TEREO_IMAGE
 ZETEO_IMAGE=$ZETEO_IMAGE
+ZETEO_MIGRATE_IMAGE=$ZETEO_MIGRATE_IMAGE
 E2E_TEREO_PORT=$TEREO_PORT
 E2E_ZETEO_PORT=$ZETEO_PORT
 E2E_ZETEO_CA_PORT=$ZETEO_CA_PORT

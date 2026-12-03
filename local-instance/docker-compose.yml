@@ -117,9 +117,10 @@ services:
       zeteo-postgres:
         condition: service_healthy
 
+  # The migrate image carries the Prisma CLI and the migrations; the app image
+  # carries neither.
   zeteo-migrate:
-    image: ${ZETEO_IMAGE:-ghcr.io/vivo-us/zeteo:latest}
-    command: ["./migrate.sh"]
+    image: ${ZETEO_MIGRATE_IMAGE:-ghcr.io/vivo-us/zeteo-migrate:latest}
     environment:
       DATABASE_URL: &zeteo-database-url postgresql://zeteo:zeteo-local-only@zeteo-postgres:5432/zeteo
     depends_on:
@@ -130,6 +131,8 @@ services:
     image: ${ZETEO_IMAGE:-ghcr.io/vivo-us/zeteo:latest}
     environment:
       NODE_ENV: production
+      # HTTP and the scheduled jobs in this one container.
+      ROLE: all
       PORT: "4201"
       PUBLIC_URL: http://localhost:${ZETEO_PORT:-4201}
       DATABASE_URL: *zeteo-database-url
