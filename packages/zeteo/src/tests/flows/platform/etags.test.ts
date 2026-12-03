@@ -6,7 +6,7 @@ import { removeSources, writeToken } from "../../support/sources.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BASE_URL, fetchWithHeaders } from "../../support/http.js";
 import { savedPanelOf } from "../../support/savedPanels.js";
-import { tokenFor } from "../../support/tokens.js";
+import { sharedToken } from "../../support/callers.js";
 import { ENGINES } from "../../support/engines.js";
 import {
   CALENDAR_WRITE,
@@ -165,7 +165,7 @@ describe("ETag and If-Match across resources", () => {
   });
 
   it("a source", async () => {
-    await checkResource(`/v1/sources/${source.id}`, writeToken(), {
+    await checkResource(`/v1/sources/${source.id}`, await writeToken(), {
       method: "PATCH",
       path: `/v1/sources/${source.id}`,
       body: (n) => ({ description: `described ${n}` }),
@@ -175,7 +175,7 @@ describe("ETag and If-Match across resources", () => {
   it("a table", async () => {
     const table = source.tables.orders!.id;
     const path = `/v1/sources/${source.id}/tables/${table}`;
-    await checkResource(path, writeToken(), {
+    await checkResource(path, await writeToken(), {
       method: "PATCH",
       path,
       body: (n) => ({ description: `orders ${n}` }),
@@ -183,9 +183,7 @@ describe("ETag and If-Match across resources", () => {
   });
 
   it("the calendar, for a caller who may also read it", async () => {
-    const calendarEditorToken = tokenFor({
-      permissions: [CALENDAR_WRITE, DATA_READ],
-    });
+    const calendarEditorToken = await sharedToken([CALENDAR_WRITE, DATA_READ]);
     await resetCalendar();
     await checkResource("/v1/calendar", calendarEditorToken, {
       method: "PUT",

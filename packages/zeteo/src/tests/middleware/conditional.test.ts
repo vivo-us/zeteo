@@ -5,6 +5,7 @@ import { grantsWriteToken } from "../support/grants.js";
 import { fetchWithHeaders } from "../support/http.js";
 import { startV1Routes } from "../support/v1App.js";
 import { prisma } from "../../utils/db/prisma.js";
+import { createUser } from "../support/tereo.js";
 import { randomUUID } from "crypto";
 
 // ETag and If-Match (docs/concurrency.md), through the principal limits: a
@@ -12,7 +13,7 @@ import { randomUUID } from "crypto";
 describe("conditional requests", () => {
   let app: Awaited<ReturnType<typeof startV1Routes>>;
   const principals: string[] = [];
-  const token = grantsWriteToken();
+  let token: string;
 
   const call = (
     method: string,
@@ -29,7 +30,7 @@ describe("conditional requests", () => {
     );
 
   const create = async () => {
-    const principalId = randomUUID();
+    const principalId = (await createUser({ password: false })).id;
     principals.push(principalId);
     const res = await call("POST", "", {
       principalType: "user",
@@ -42,6 +43,7 @@ describe("conditional requests", () => {
 
   beforeAll(async () => {
     app = await startV1Routes();
+    token = await grantsWriteToken();
   });
   afterAll(async () => {
     await prisma.principalLimit.deleteMany({

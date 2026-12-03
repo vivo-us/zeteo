@@ -2,6 +2,7 @@
 // @module-tag platform
 import { SavedQueryNotAccessibleError } from "../../utils/errors.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { initializeTereo, stopTereo } from "../../utils/tereo.js";
 import type { Caller } from "../../middleware/auth.js";
 import { removeSources } from "../support/sources.js";
 import { planSaved } from "../../engine/savedPlan.js";
@@ -24,7 +25,7 @@ const callerOf = (userId: string): Caller => ({
 
 describe("planSaved", () => {
   let source: SeededSource;
-  const user = newQueryUser();
+  let user: Awaited<ReturnType<typeof newQueryUser>>;
 
   const saved = (query: Record<string, unknown> = {}) => ({
     sourceId: source.id,
@@ -37,10 +38,15 @@ describe("planSaved", () => {
   });
 
   beforeAll(async () => {
+    await initializeTereo();
+    user = await newQueryUser();
     source = await seedQuerySource(ENGINES[0]!, {}, "savedplan");
     await grantTo(user.principal, source.tables.orders!, ["id", "status"]);
   });
-  afterAll(() => removeSources([source.id]));
+  afterAll(async () => {
+    await removeSources([source.id]);
+    await stopTereo();
+  });
 
   it("returns the visible catalogue, the adapter and the plan, and records the source", async () => {
     const access = await loadAccess(callerOf(user.id));

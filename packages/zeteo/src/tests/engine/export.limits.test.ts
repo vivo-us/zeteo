@@ -56,7 +56,7 @@ describeEachEngine("runExport", (engine) => {
   });
 
   it("sizes its batches by bytes: one row first, then about BATCH_BYTES of rows, and the source reads no further ahead", async () => {
-    const user = newQueryUser();
+    const user = await newQueryUser();
     users.push(user.id);
     await grantTo(user.principal, source.tables.huge_rows!, "all");
     queuedBytes.reset();
@@ -106,7 +106,7 @@ describeEachEngine("runExport", (engine) => {
   });
 
   it("still holds its slots past its first lease period, renewing them while it runs", async () => {
-    const user = newQueryUser();
+    const user = await newQueryUser();
     users.push(user.id);
     await grantTo(user.principal, source.tables.customers!, "all");
     const caller = callerOf(user.id);

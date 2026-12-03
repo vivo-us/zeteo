@@ -4,10 +4,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { recordStagingForTest } from "../support/recordStaging.js";
 import { SheetInUseError } from "../../utils/errors.js";
 import { stageSheets } from "../../uploads/staging.js";
+import { serviceCaller } from "../support/callers.js";
 import { removeRunsOf } from "../support/queries.js";
 import { startV1Routes } from "../support/v1App.js";
 import { prisma } from "../../utils/db/prisma.js";
-import { tokenFor } from "../support/tokens.js";
 import { randomUUID } from "crypto";
 import {
   DATA_READ,
@@ -26,16 +26,10 @@ import {
   uploadTablesOf,
 } from "../support/uploads.js";
 
-const ownerId = randomUUID();
-const owner = tokenFor({
-  userId: ownerId,
-  permissions: [DATA_READ, UPLOADS_WRITE],
-});
-const otherId = randomUUID();
-const other = tokenFor({
-  userId: otherId,
-  permissions: [DATA_READ, UPLOADS_WRITE],
-});
+let ownerId: string;
+let owner: string;
+let otherId: string;
+let other: string;
 
 let app: Awaited<ReturnType<typeof startV1Routes>>;
 const call = (method: string, path: string, token: string, body?: unknown) =>
@@ -43,6 +37,9 @@ const call = (method: string, path: string, token: string, body?: unknown) =>
 
 beforeAll(async () => {
   app = await startV1Routes();
+  const perms = [DATA_READ, UPLOADS_WRITE];
+  ({ userId: ownerId, token: owner } = await serviceCaller(perms));
+  ({ userId: otherId, token: other } = await serviceCaller(perms));
 });
 afterAll(async () => {
   await removeRunsOf([ownerId, otherId]);

@@ -3,7 +3,8 @@
 import { ndjsonLines, newExportUser, postExport } from "../support/exports.js";
 import { describeEachEngine, type EngineFixture } from "../support/engines.js";
 import { savedQueriesCall, shareDirectly } from "../support/savedQueries.js";
-import { clearTestGroups, setTestGroups } from "../support/principals.js";
+import { initializeTereo, stopTereo } from "../../utils/tereo.js";
+import { DATA_READ } from "../../definitions/tereoDeclaration.js";
 import { removeSources, writeToken } from "../support/sources.js";
 import { fixtureAdminSettings } from "../support/fixtureDb.js";
 import { closeAllSourcePools } from "../../sources/pools.js";
@@ -12,8 +13,8 @@ import { asMssqlAdmin } from "../support/mssqlFixture.js";
 import { BASE_URL, fetchJson } from "../support/http.js";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { prisma } from "../../utils/db/prisma.js";
+import { runQuery } from "../../engine/index.js";
 import { TABLE } from "../support/dashboards.js";
-import { tokenFor } from "../support/tokens.js";
 import { randomUUID } from "node:crypto";
 import { Client } from "pg";
 import {
@@ -28,6 +29,13 @@ import {
   seedQuerySource,
   type SeededSource,
 } from "../support/queries.js";
+import {
+  admin as tereoAdmin,
+  createGroup,
+  createOrganization,
+  createUser,
+  tereoCall,
+} from "../support/tereo.js";
 
 // Every query reads only the rows the caller's row rules keep, on both
 // engines: the from table, every join (left keeps the row with nulls, inner
@@ -40,39 +48,25 @@ const US_ORDER_IDS = [3, 5, 8, 11];
 
 describeEachEngine("row rules", (engine) => {
   let source: SeededSource;
-  const admin = newQueryUser();
-  const paid = newExportUser();
-  const euCustomers = newQueryUser();
-  const lines = newQueryUser();
-  const owner = newQueryUser();
-  const recipient = newQueryUser();
-  const recent = newQueryUser();
-  const many = newQueryUser();
-  const manyText = newQueryUser();
-  const missing = newQueryUser();
-  const bigRef = newQueryUser();
-  const list100 = newQueryUser();
-  const list101 = newQueryUser();
-  const orgMember = newQueryUser();
-  const ORG = randomUUID();
-  const orgGroup = randomUUID();
-  const globalGroup = randomUUID();
-  const users = [
-    orgMember,
-    list100,
-    list101,
-    admin,
-    paid,
-    euCustomers,
-    lines,
-    owner,
-    recipient,
-    recent,
-    many,
-    manyText,
-    missing,
-    bigRef,
-  ];
+  let admin: Awaited<ReturnType<typeof newQueryUser>>;
+  let paid: Awaited<ReturnType<typeof newExportUser>>;
+  let euCustomers: Awaited<ReturnType<typeof newQueryUser>>;
+  let lines: Awaited<ReturnType<typeof newQueryUser>>;
+  let owner: Awaited<ReturnType<typeof newQueryUser>>;
+  let recipient: Awaited<ReturnType<typeof newQueryUser>>;
+  let recent: Awaited<ReturnType<typeof newQueryUser>>;
+  let many: Awaited<ReturnType<typeof newQueryUser>>;
+  let manyText: Awaited<ReturnType<typeof newQueryUser>>;
+  let missing: Awaited<ReturnType<typeof newQueryUser>>;
+  let bigRef: Awaited<ReturnType<typeof newQueryUser>>;
+  let list100: Awaited<ReturnType<typeof newQueryUser>>;
+  let list101: Awaited<ReturnType<typeof newQueryUser>>;
+  // A user of Tereo in one organization's group and a global group. Tereo
+  // allows no zeteo permission within an organization, so the sign-in to an
+  // organization (a token with an org_id) is a caller given to the engine.
+  let orgMember: string;
+  let orgId: string;
+  let users: Array<{ id: string }>;
   const keyIds: string[] = [];
 
   const ok = async (token: string, body: Record<string, unknown>) => {
@@ -86,6 +80,43 @@ describeEachEngine("row rules", (engine) => {
     rows.map((r) => Number(r[0])).sort((a, b) => a - b);
 
   beforeAll(async () => {
+    admin = await newQueryUser();
+    paid = await newExportUser();
+    euCustomers = await newQueryUser();
+    lines = await newQueryUser();
+    owner = await newQueryUser();
+    recipient = await newQueryUser();
+    recent = await newQueryUser();
+    many = await newQueryUser();
+    manyText = await newQueryUser();
+    missing = await newQueryUser();
+    bigRef = await newQueryUser();
+    list100 = await newQueryUser();
+    list101 = await newQueryUser();
+    orgId = (await createOrganization()).id;
+    orgMember = (await createUser({ password: false })).id;
+    const joined = await tereoCall(
+      "POST",
+      `/v1/admin/organizations/${orgId}/members`,
+      { token: await tereoAdmin(), body: { userId: orgMember } }
+    );
+    expect(joined.status, JSON.stringify(joined.body)).toBeLessThan(300);
+    await initializeTereo();
+    users = [
+      admin,
+      paid,
+      euCustomers,
+      lines,
+      owner,
+      recipient,
+      recent,
+      many,
+      manyText,
+      missing,
+      bigRef,
+      list100,
+      list101,
+    ];
     source = await seedQuerySource(
       engine,
       { exportEnabled: true, exportRowCap: 1_000_000 },
@@ -217,17 +248,20 @@ describeEachEngine("row rules", (engine) => {
 
     // The rule is on a group of organization ORG; a global group's grant
     // does not limit rows.
-    await grantTo({ type: "group", id: orgGroup }, orders!, "all", {
+    const orgGroup = await createGroup({
+      organizationId: orgId,
+      members: [orgMember],
+    });
+    const globalGroup = await createGroup({
+      members: [orgMember],
+    });
+    await grantTo({ type: "group", id: orgGroup.id }, orders!, "all", {
       access: "rule",
       rule: { status: { eq: "paid" } },
     });
-    await grantTo({ type: "group", id: globalGroup }, orders!, [
+    await grantTo({ type: "group", id: globalGroup.id }, orders!, [
       "id",
       "status",
-    ]);
-    await setTestGroups(orgMember.id, [
-      { id: orgGroup, organizationId: ORG },
-      { id: globalGroup, organizationId: null },
     ]);
 
     await grantTo(missing.principal, orders!, "all", {
@@ -236,7 +270,7 @@ describeEachEngine("row rules", (engine) => {
     });
   });
   afterAll(async () => {
-    await clearTestGroups(orgMember.id);
+    await stopTereo();
     await removeDashboardsOf([missing.id]);
     await removeRunsOf(users.map((u) => u.id));
     await removeSources([source.id]);
@@ -281,17 +315,25 @@ describeEachEngine("row rules", (engine) => {
   // organization. Signed in to another organization, or to none, it drops
   // out, and a global grant that does not limit rows gives every row.
   it("applies an organization-scoped group's rule only under a sign-in to that organization", async () => {
-    const as = (org?: string) =>
-      tokenFor({
-        userId: orgMember.id,
-        permissions: ["zeteo.data.read"],
-        ...(org && { org }),
-      });
-    const query = { from: "orders", select: ["id"] };
-    expect(ids(await ok(as(ORG), query))).toEqual(PAID_IDS);
+    const as = async (organizationId: string | null) =>
+      ids(
+        (
+          await runQuery({
+            caller: {
+              userId: orgMember,
+              organizationId,
+              permissions: [DATA_READ],
+              isServiceAccount: false,
+            },
+            entryPoint: "api",
+            body: { source: source.slug, from: "orders", select: ["id"] },
+          })
+        ).rows
+      );
+    expect(await as(orgId)).toEqual(PAID_IDS);
     const every = Array.from({ length: 12 }, (_, i) => i + 1);
-    expect(ids(await ok(as(), query))).toEqual(every);
-    expect(ids(await ok(as(randomUUID()), query))).toEqual(every);
+    expect(await as(null)).toEqual(every);
+    expect(await as(randomUUID())).toEqual(every);
   });
 
   it("counts and sums only the rule's rows", async () => {
@@ -544,12 +586,12 @@ describeEachEngine(
   "row rules on a column widened since the catalogue was read",
   (engine) => {
     let source: SeededSource;
-    const notIn = newQueryUser();
-    const notAroundIn = newQueryUser();
-    const ne = newQueryUser();
-    const decimalNotIn = newQueryUser();
-    const longNotIn = newQueryUser();
-    const users = [notIn, notAroundIn, ne, decimalNotIn, longNotIn];
+    let notIn: Awaited<ReturnType<typeof newQueryUser>>;
+    let notAroundIn: Awaited<ReturnType<typeof newQueryUser>>;
+    let ne: Awaited<ReturnType<typeof newQueryUser>>;
+    let decimalNotIn: Awaited<ReturnType<typeof newQueryUser>>;
+    let longNotIn: Awaited<ReturnType<typeof newQueryUser>>;
+    const users = () => [notIn, notAroundIn, ne, decimalNotIn, longNotIn];
     const drop = {
       postgres: [`DROP SCHEMA IF EXISTS ${DRIFT_SCHEMA} CASCADE`],
       mssql: [
@@ -559,6 +601,11 @@ describeEachEngine(
     };
 
     beforeAll(async () => {
+      notIn = await newQueryUser();
+      notAroundIn = await newQueryUser();
+      ne = await newQueryUser();
+      decimalNotIn = await newQueryUser();
+      longNotIn = await newQueryUser();
       await asFixtureAdmin(engine, drop);
       await asFixtureAdmin(engine, {
         postgres: [
@@ -618,22 +665,22 @@ describeEachEngine(
       }
     });
     afterAll(async () => {
-      await removeRunsOf(users.map((u) => u.id));
+      await removeRunsOf(users().map((u) => u.id));
       await removeSources([source.id]);
       await closeAllSourcePools();
       await asFixtureAdmin(engine, drop);
     });
 
     it.each([
-      ["notIn", notIn],
-      ["not around in", notAroundIn],
-      ["ne", ne],
-      ["notIn on a decimal given a scale", decimalNotIn],
-      ["a notIn of 121 values", longNotIn],
+      ["notIn", () => notIn],
+      ["not around in", () => notAroundIn],
+      ["ne", () => ne],
+      ["notIn on a decimal given a scale", () => decimalNotIn],
+      ["a notIn of 121 values", () => longNotIn],
     ] as const)(
       "refuses the query rather than compare in the old type (%s)",
-      async (_, user) => {
-        const res = await postQuery(user.token, {
+      async (_, getUser) => {
+        const res = await postQuery(getUser().token, {
           source: source.slug,
           from: "accounts",
           select: ["id"],
@@ -655,15 +702,15 @@ describeEachEngine(
       const refreshed = await fetchJson(
         "POST",
         `${BASE_URL}/v1/sources/${source.id}/refresh`,
-        writeToken()
+        await writeToken()
       );
       expect(refreshed.status).toBe(200);
-      for (const [user, expected] of [
-        [notIn, [1, 2, 5]],
-        [ne, [1, 2, 4]],
-        [decimalNotIn, [1, 2, 5]],
+      for (const [getUser, expected] of [
+        [() => notIn, [1, 2, 5]],
+        [() => ne, [1, 2, 4]],
+        [() => decimalNotIn, [1, 2, 5]],
       ] as const) {
-        const res = await postQuery(user.token, {
+        const res = await postQuery(getUser().token, {
           source: source.slug,
           from: "accounts",
           select: ["id"],

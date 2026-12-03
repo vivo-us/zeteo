@@ -2,11 +2,10 @@ import type { RowAccess, RuleFilter } from "../../row-rules/types.js";
 import { BASE_URL, fetchJson, type JsonResponse } from "./http.js";
 import { DATA_READ } from "../../definitions/tereoDeclaration.js";
 import { sourceBody, uniqueSlug, writeToken } from "./sources.js";
+import { humanCaller, serviceCaller } from "./callers.js";
 import type { EngineFixture } from "./engines.js";
 import { prisma } from "../../utils/db/prisma.js";
 import { grantsWriteToken } from "./grants.js";
-import { serviceCaller } from "./callers.js";
-import { randomUUID } from "crypto";
 
 export interface SeededTable {
   id: string;
@@ -124,6 +123,12 @@ export const removeGrant = async (grantId: string): Promise<void> => {
 /** A user who may query, and their token. */
 export const newQueryUser = async () => {
   const { userId: id, token } = await serviceCaller([DATA_READ]);
+  return { principal: { type: "user" as const, id }, id, token };
+};
+
+/** A signed-in human who may query (and with `extra` permissions): reporting lines and groups exist only for humans. */
+export const humanQueryUser = async (extra: string[] = []) => {
+  const { userId: id, token } = await humanCaller([DATA_READ, ...extra]);
   return { principal: { type: "user" as const, id }, id, token };
 };
 

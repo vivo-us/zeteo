@@ -1,10 +1,13 @@
 // @module-tag int
 // @module-tag platform
+import { GRANTS_WRITE } from "../../definitions/tereoDeclaration.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { grantsWriteToken } from "../support/grants.js";
+import { serviceCaller } from "../support/callers.js";
 import { fetchWithHeaders } from "../support/http.js";
 import { startV1Routes } from "../support/v1App.js";
 import { prisma } from "../../utils/db/prisma.js";
+import { createUser } from "../support/tereo.js";
 import { randomUUID } from "crypto";
 
 // Idempotency-Key (docs/concurrency.md), through POST /v1/principal-limits:
@@ -12,12 +15,12 @@ import { randomUUID } from "crypto";
 describe("idempotency keys", () => {
   let app: Awaited<ReturnType<typeof startV1Routes>>;
   const principals: string[] = [];
-  const token = grantsWriteToken();
+  let token: string;
 
   const post = (
     body: unknown,
     key: string | undefined,
-    as: string | null = token
+    as: string | null | undefined = token
   ) =>
     fetchWithHeaders(
       "POST",
@@ -27,14 +30,15 @@ describe("idempotency keys", () => {
       key === undefined ? {} : { "Idempotency-Key": key }
     );
 
-  const limit = () => {
-    const principalId = randomUUID();
+  const limit = async () => {
+    const principalId = (await createUser({ password: false })).id;
     principals.push(principalId);
     return { principalType: "user", principalId, queryConcurrency: 3 };
   };
 
   beforeAll(async () => {
     app = await startV1Routes();
+    token = await grantsWriteToken();
   });
   afterAll(async () => {
     await prisma.principalLimit.deleteMany({
@@ -44,13 +48,13 @@ describe("idempotency keys", () => {
   });
 
   it("runs a request without a key as usual", async () => {
-    const body = limit();
+    const body = await limit();
     expect((await post(body, undefined)).status).toBe(201);
     expect((await post(body, undefined)).status).toBe(409);
   });
 
   it("answers a repeat with the first response, marked as replayed, and runs once", async () => {
-    const body = limit();
+    const body = await limit();
     const key = randomUUID();
     const first = await post(body, key);
     const second = await post(body, key);
@@ -70,7 +74,7 @@ describe("idempotency keys", () => {
   });
 
   it("replays a 4xx the first request earned", async () => {
-    const body = { ...limit(), queryConcurrency: -1 };
+    const body = { ...(await limit()), queryConcurrency: -1 };
     const key = randomUUID();
     const first = await post(body, key);
     const second = await post(body, key);
@@ -81,23 +85,27 @@ describe("idempotency keys", () => {
 
   it("refuses the same key with another body with 409 idempotency_key_reused", async () => {
     const key = randomUUID();
-    await post(limit(), key);
-    const other = await post(limit(), key);
+    await post(await limit(), key);
+    const other = await post(await limit(), key);
     expect(other.status).toBe(409);
     expect(other.body.error).toBe("idempotency_key_reused");
   });
 
   it("keeps keys apart per caller", async () => {
     const key = randomUUID();
-    const a = await post(limit(), key);
-    const b = await post(limit(), key, grantsWriteToken());
+    const a = await post(await limit(), key);
+    const b = await post(
+      await limit(),
+      key,
+      (await serviceCaller([GRANTS_WRITE])).token
+    );
     expect(a.status).toBe(201);
     expect(b.status).toBe(201);
     expect(b.headers.get("idempotent-replayed")).toBeNull();
   });
 
   it("does not keep a conflict: a retry with the key runs again", async () => {
-    const body = limit();
+    const body = await limit();
     await post(body, undefined);
     const key = randomUUID();
     expect((await post(body, key)).status).toBe(409);
@@ -110,7 +118,7 @@ describe("idempotency keys", () => {
   });
 
   it("answers 409 idempotency_key_in_progress to a repeat while the first runs", async () => {
-    const body = limit();
+    const body = await limit();
     const key = randomUUID();
     const results = await Promise.all([post(body, key), post(body, key)]);
     const statuses = results.map((r) => r.status).sort();
@@ -133,14 +141,14 @@ describe("idempotency keys", () => {
 
   it("refuses a key that is not 1 to 255 visible characters", async () => {
     for (const key of ["", "a b", "é", "x".repeat(256)]) {
-      const res = await post(limit(), key);
+      const res = await post(await limit(), key);
       expect(res.status, JSON.stringify(key)).toBe(400);
       expect(res.body.error).toBe("invalid_idempotency_key");
     }
   });
 
   it("does not look at a key before the caller is known", async () => {
-    const res = await post(limit(), randomUUID(), null);
+    const res = await post(await limit(), randomUUID(), null);
     expect(res.status).toBe(401);
   });
 });

@@ -27,13 +27,8 @@ const SHIPPED = { status: { eq: "shipped" } };
 const LAST_SHIPPED = "2026-06-10T10:10:10.5Z";
 
 describeEachEngine("runQuery: fixed measures", (engine) => {
-  const user = newQueryUser();
-  const caller: Caller = {
-    userId: user.id,
-    organizationId: null,
-    permissions: [DATA_READ],
-    isServiceAccount: false,
-  };
+  let user: Awaited<ReturnType<typeof newQueryUser>>;
+  let caller: Caller;
   const author = randomUUID();
   let source: SeededSource;
 
@@ -69,6 +64,13 @@ describeEachEngine("runQuery: fixed measures", (engine) => {
     ).rows;
 
   beforeAll(async () => {
+    user = await newQueryUser();
+    caller = {
+      userId: user.id,
+      organizationId: null,
+      permissions: [DATA_READ],
+      isServiceAccount: false,
+    };
     await initializeTereo();
     source = await seedQuerySource(engine, {}, "fixed");
     for (const table of ["orders", "customers", "accounts", "order_lines"]) {

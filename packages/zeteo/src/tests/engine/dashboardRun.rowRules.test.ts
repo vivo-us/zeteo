@@ -1,8 +1,9 @@
 // @module-tag int
 // @module-tag platform
-import { clearTestReports, setTestReports } from "../support/hierarchy.js";
 import { initializeTereo, stopTereo } from "../../utils/tereo.js";
+import { clearHierarchyCache } from "../../grants/hierarchy.js";
 import type { SourceConnection } from "../../adapters/types.js";
+import { createUser, setReportsTo } from "../support/tereo.js";
 import { closeAllSourcePools } from "../../sources/pools.js";
 import { removeSources } from "../support/sources.js";
 import { prisma } from "../../utils/db/prisma.js";
@@ -17,6 +18,7 @@ import {
 } from "../support/dashboardRuns.js";
 import {
   grantTo,
+  humanQueryUser,
   newQueryUser,
   removeRunsOf,
   seedQuerySource,
@@ -55,17 +57,26 @@ vi.mock(import("../../sources/pools.js"), async (importOriginal) => {
 describe("a dashboard panel under row rules", () => {
   let source: SeededSource;
   let seeded: SeededDashboardQuery;
-  const owner = newQueryUser();
-  const paidA = newQueryUser();
-  const paidB = newQueryUser();
-  const shipped = newQueryUser();
-  const manager = newQueryUser();
-  const repA = newQueryUser();
-  const repB = newQueryUser();
-  const users = [owner, paidA, paidB, shipped, manager, repA, repB];
+  let owner: Awaited<ReturnType<typeof newQueryUser>>;
+  let paidA: Awaited<ReturnType<typeof newQueryUser>>;
+  let paidB: Awaited<ReturnType<typeof newQueryUser>>;
+  let shipped: Awaited<ReturnType<typeof newQueryUser>>;
+  // The manager is a human: only a human has reporting lines. The reps are
+  // users of Tereo who never sign in.
+  let manager: Awaited<ReturnType<typeof humanQueryUser>>;
+  let repA: { id: string };
+  let repB: { id: string };
+  const users = () => [owner, paidA, paidB, shipped, manager];
   let keyId: string;
 
   beforeAll(async () => {
+    owner = await newQueryUser();
+    paidA = await newQueryUser();
+    paidB = await newQueryUser();
+    shipped = await newQueryUser();
+    manager = await humanQueryUser();
+    repA = await createUser({ password: false });
+    repB = await createUser({ password: false });
     await initializeTereo();
     source = await seedQuerySource(ENGINES[0]!, {}, "dashrules");
     const orders = source.tables.orders!;
@@ -107,8 +118,7 @@ describe("a dashboard panel under row rules", () => {
     opened.count = 0;
   });
   afterAll(async () => {
-    await clearTestReports(manager.id);
-    await removeRunsOf(users.map((u) => u.id));
+    await removeRunsOf(users().map((u) => u.id));
     await removeDashboardsOf([owner.id]);
     await removeSources([source.id]);
     await prisma.identityValue.deleteMany({ where: { keyId } });
@@ -159,12 +169,15 @@ describe("a dashboard panel under row rules", () => {
   });
 
   it("serves no cached result of the old team after a reorganisation", async () => {
-    await setTestReports(manager.id, [repA.id]);
+    await setReportsTo(repA.id, manager.id);
+    clearHierarchyCache();
     const before = await runOnDashboard(manager.id, seeded);
     expect(before.rows.map((r) => Number(r[0]))).toEqual([2]);
     // repA moves away and repB comes in: the rule resolves to other values,
     // so the plan, and with it the cache key, differ.
-    await setTestReports(manager.id, [repB.id]);
+    await setReportsTo(repA.id, (await createUser({ password: false })).id);
+    await setReportsTo(repB.id, manager.id);
+    clearHierarchyCache();
     const after = await runOnDashboard(manager.id, seeded);
     expect(opened.count).toBe(2);
     expect(after.cachedAt).toBeUndefined();

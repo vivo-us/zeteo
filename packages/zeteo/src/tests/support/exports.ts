@@ -6,7 +6,6 @@ import type { EngineFixture } from "./engines.js";
 import { serviceCaller } from "./callers.js";
 import { gunzipSync } from "node:zlib";
 import { BASE_URL } from "./http.js";
-import { randomUUID } from "crypto";
 import { request } from "node:http";
 import { Client } from "pg";
 

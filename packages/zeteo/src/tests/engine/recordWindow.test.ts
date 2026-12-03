@@ -84,7 +84,7 @@ describe("the recording window of dashboard runs", () => {
   let seeded: SeededDashboardQuery;
   let refused: SeededDashboardQuery;
   let timed: SeededDashboardQuery;
-  const owner = newQueryUser();
+  let owner: Awaited<ReturnType<typeof newQueryUser>>;
 
   /** Moves the clock, the process's and Redis's for the windows, to `minutes` after T0. */
   let at = 0;
@@ -95,6 +95,7 @@ describe("the recording window of dashboard runs", () => {
   };
 
   beforeAll(async () => {
+    owner = await newQueryUser();
     await initializeTereo();
     source = await seedQuerySource(ENGINES[0]!, {}, "dashrec");
     await grantTo(owner.principal, source.tables.orders!, ["id", "status"]);

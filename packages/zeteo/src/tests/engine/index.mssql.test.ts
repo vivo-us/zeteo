@@ -24,7 +24,7 @@ const IDS = Array.from({ length: 150 }, (_, i) => i + 6);
 
 describeEachEngine("runQuery: long in lists", (engine) => {
   let source: SeededSource;
-  const user = newQueryUser();
+  let user: Awaited<ReturnType<typeof newQueryUser>>;
 
   const ok = async (body: Record<string, unknown>) => {
     const res = await postQuery(user.token, { source: source.slug, ...body });
@@ -46,6 +46,7 @@ describeEachEngine("runQuery: long in lists", (engine) => {
     rows.map(([k, v]) => [k, v === null ? null : Number(v)]);
 
   beforeAll(async () => {
+    user = await newQueryUser();
     source = await seedQuerySource(engine, {}, "inlists");
     await grantTo(user.principal, source.tables.orders!, "all");
     await prisma.measure.create({
