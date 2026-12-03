@@ -3,6 +3,7 @@
   "version": "0.2.1",
   "private": true,
   "description": "Admin UI for zeteo: sources, grants, concurrency limits and the run record",
+  "license": "Apache-2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",

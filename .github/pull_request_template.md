@@ -8,8 +8,9 @@
 
 ## Version Plan
 
-A change to `zeteo` needs a version plan: run `npm run version-plan` and commit the file it
-writes in `.nx/version-plans/`. Other changes need none (CI's version-plan check says which).
+A change to `zeteo` or `zeteo-ui` (release group `core`, which versions the image) or to
+`@zeteo-io/sdk` needs a version plan: run `npm run version-plan` and commit the file it writes in
+`.nx/version-plans/`. Other changes need none (CI's version-plan check says which).
 
 - [ ] Version plan included, or not needed
 
