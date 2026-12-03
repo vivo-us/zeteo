@@ -1,17 +1,18 @@
 // @module-tag int
 // @module-tag platform
+import { serviceCaller, sharedToken } from "../../../../../support/callers.js";
 import { removeDashboardsOf } from "../../../../../support/panelDecisions.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { removeSources } from "../../../../../support/sources.js";
-import { tokenFor } from "../../../../../support/tokens.js";
 import { ENGINES } from "../../../../../support/engines.js";
-import { randomUUID } from "crypto";
+import { absentId } from "../../../../../support/tereo.js";
 import {
   DASHBOARDS_READ,
   DASHBOARDS_WRITE,
   DATA_READ,
 } from "../../../../../../definitions/tereoDeclaration.js";
 import {
+  humanWithOrders,
   uniqueName,
   userWithOrders,
 } from "../../../../../support/savedQueries.js";
@@ -20,11 +21,6 @@ import {
   dashboardsCall,
   shareDashboardDirectly,
 } from "../../../../../support/dashboards.js";
-import {
-  addToDirectory,
-  addUserToDirectory,
-  clearDirectory,
-} from "../../../../../support/principals.js";
 import {
   removeRunsOf,
   seedQuerySource,
@@ -37,7 +33,12 @@ describe("POST /v1/dashboards/:dashboardId/transfer", () => {
   const user = async () => {
     const u = await userWithOrders(source, "all");
     users.push(u.id);
-    await addUserToDirectory(u.id);
+    return u;
+  };
+  /** The new owner: a person the directory knows, not a service account. */
+  const human = async () => {
+    const u = await humanWithOrders(source, "all");
+    users.push(u.id);
     return u;
   };
   const transfer = (id: string, token: string, body: unknown) =>
@@ -49,7 +50,6 @@ describe("POST /v1/dashboards/:dashboardId/transfer", () => {
     source = await seedQuerySource(ENGINES[0]!, {}, "dashtransfer");
   });
   afterAll(async () => {
-    await clearDirectory();
     await removeDashboardsOf(users);
     await removeRunsOf(users);
     await removeSources([source.id]);
@@ -57,7 +57,7 @@ describe("POST /v1/dashboards/:dashboardId/transfer", () => {
 
   it("hands it to the new owner; the old one keeps it as shared by default", async () => {
     const owner = await user();
-    const next = await user();
+    const next = await human();
     const id = await dashboardOf(owner.token);
     const res = await transfer(id, owner.token, { userId: next.id });
     expect(res.status).toBe(200);
@@ -78,7 +78,7 @@ describe("POST /v1/dashboards/:dashboardId/transfer", () => {
 
   it("with keepAccess false, leaves the old owner nothing", async () => {
     const owner = await user();
-    const next = await user();
+    const next = await human();
     const id = await dashboardOf(owner.token);
     const res = await transfer(id, owner.token, {
       userId: next.id,
@@ -92,7 +92,7 @@ describe("POST /v1/dashboards/:dashboardId/transfer", () => {
 
   it("drops the share the new owner held", async () => {
     const owner = await user();
-    const next = await user();
+    const next = await human();
     const id = await dashboardOf(owner.token);
     await shareDashboardDirectly(id, next.principal, owner.id);
     await transfer(id, owner.token, { userId: next.id, keepAccess: false });
@@ -103,7 +103,7 @@ describe("POST /v1/dashboards/:dashboardId/transfer", () => {
 
   it("is a 409 when the new owner has a dashboard of that name", async () => {
     const owner = await user();
-    const next = await user();
+    const next = await human();
     const name = uniqueName("clash");
     const id = await dashboardOf(owner.token, { name });
     await dashboardOf(next.token, { name: name.toUpperCase() });
@@ -120,21 +120,11 @@ describe("POST /v1/dashboards/:dashboardId/transfer", () => {
     const self = await transfer(id, owner.token, { userId: owner.id });
     expect(self.status).toBe(400);
     expect(self.body.error).toBe("invalid_transfer");
-    const service = randomUUID();
-    await addToDirectory([
-      {
-        type: "user",
-        id: service,
-        name: "Nightly job",
-        email: "job@example.com",
-        status: "active",
-        user_type: "service_account",
-      },
-    ]);
-    const svc = await transfer(id, owner.token, { userId: service });
+    const service = await serviceCaller([DATA_READ]);
+    const svc = await transfer(id, owner.token, { userId: service.userId });
     expect(svc.status).toBe(400);
     expect(svc.body.error).toBe("invalid_transfer");
-    const ghost = await transfer(id, owner.token, { userId: randomUUID() });
+    const ghost = await transfer(id, owner.token, { userId: absentId() });
     expect(ghost.status).toBe(400);
     expect(ghost.body.error).toBe("invalid_transfer");
     expect(
@@ -145,15 +135,15 @@ describe("POST /v1/dashboards/:dashboardId/transfer", () => {
   it("is a 404 to a recipient; readers get a 403; writers may transfer", async () => {
     const owner = await user();
     const recipient = await user();
-    const next = await user();
+    const next = await human();
     const id = await dashboardOf(owner.token);
     await shareDashboardDirectly(id, recipient.principal, owner.id);
     expect(
       (await transfer(id, recipient.token, { userId: next.id })).status
     ).toBe(404);
-    const reader = tokenFor({ permissions: [DATA_READ, DASHBOARDS_READ] });
+    const reader = await sharedToken([DATA_READ, DASHBOARDS_READ]);
     expect((await transfer(id, reader, { userId: next.id })).status).toBe(403);
-    const writer = tokenFor({ permissions: [DATA_READ, DASHBOARDS_WRITE] });
+    const writer = await sharedToken([DATA_READ, DASHBOARDS_WRITE]);
     const res = await transfer(id, writer, { userId: next.id });
     expect(res.status).toBe(200);
     expect(res.body.owner.id).toBe(next.id);

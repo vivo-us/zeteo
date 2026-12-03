@@ -2,9 +2,8 @@
 // @module-tag platform
 import { auditRows, removeSources } from "../../../../../support/sources.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { tokenFor } from "../../../../../support/tokens.js";
+import { sharedCaller } from "../../../../../support/callers.js";
 import { ENGINES } from "../../../../../support/engines.js";
-import { randomUUID } from "crypto";
 import {
   DATA_READ,
   SAVED_QUERIES_WRITE,
@@ -13,12 +12,9 @@ import {
   savedQueriesCall,
   savedQueryOf,
   uniqueName,
+  humanWithOrders,
   userWithOrders,
 } from "../../../../../support/savedQueries.js";
-import {
-  addUserToDirectory,
-  clearDirectory,
-} from "../../../../../support/principals.js";
 import {
   removeRunsOf,
   seedQuerySource,
@@ -31,7 +27,12 @@ describe("saved query transfer audit entries", () => {
   const user = async () => {
     const u = await userWithOrders(source);
     users.push(u.id);
-    await addUserToDirectory(u.id);
+    return u;
+  };
+  /** A person the directory knows, not a service account. */
+  const human = async () => {
+    const u = await humanWithOrders(source);
+    users.push(u.id);
     return u;
   };
 
@@ -39,14 +40,13 @@ describe("saved query transfer audit entries", () => {
     source = await seedQuerySource(ENGINES[0]!, {}, "savedtransferaudit");
   });
   afterAll(async () => {
-    await clearDirectory();
     await removeRunsOf(users);
     await removeSources([source.id]);
   });
 
   it("records from, to and keepAccess, under the new owner", async () => {
     const owner = await user();
-    const next = await user();
+    const next = await human();
     const name = uniqueName("handed");
     const id = await savedQueryOf(owner.token, source, { name });
     const res = await savedQueriesCall("POST", `/${id}/transfer`, owner.token, {
@@ -74,13 +74,12 @@ describe("saved query transfer audit entries", () => {
 
   it("records an admin's transfer with keepAccess false, the admin as actor", async () => {
     const owner = await user();
-    const next = await user();
+    const next = await human();
     const id = await savedQueryOf(owner.token, source);
-    const adminId = randomUUID();
-    const admin = tokenFor({
-      userId: adminId,
-      permissions: [DATA_READ, SAVED_QUERIES_WRITE],
-    });
+    const { token: admin, userId: adminId } = await sharedCaller([
+      DATA_READ,
+      SAVED_QUERIES_WRITE,
+    ]);
     const res = await savedQueriesCall("POST", `/${id}/transfer`, admin, {
       userId: next.id,
       keepAccess: false,

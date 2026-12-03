@@ -60,7 +60,7 @@ describe("POST /v1/dashboards/:dashboardId/run: causes of no access look the sam
       })
     );
     // 7. a time column the viewer cannot see
-    const noTime = newQueryUser();
+    const noTime = await newQueryUser();
     const orders = sources.source.tables.orders!;
     await grantTo(
       noTime.principal,

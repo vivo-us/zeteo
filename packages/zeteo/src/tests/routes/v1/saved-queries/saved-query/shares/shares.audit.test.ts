@@ -2,17 +2,13 @@
 // @module-tag platform
 import { auditRows, removeSources } from "../../../../../support/sources.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createGroup } from "../../../../../support/tereo.js";
 import { ENGINES } from "../../../../../support/engines.js";
-import { randomUUID } from "crypto";
 import {
   savedQueriesCall,
   savedQueryOf,
   userWithOrders,
 } from "../../../../../support/savedQueries.js";
-import {
-  addToDirectory,
-  clearDirectory,
-} from "../../../../../support/principals.js";
 import {
   removeRunsOf,
   seedQuerySource,
@@ -32,7 +28,6 @@ describe("saved query share audit entries", () => {
     source = await seedQuerySource(ENGINES[0]!, {}, "savedsharesaudit");
   });
   afterAll(async () => {
-    await clearDirectory();
     await removeRunsOf(users);
     await removeSources([source.id]);
   });
@@ -41,16 +36,8 @@ describe("saved query share audit entries", () => {
     const owner = await user();
     const a = await user();
     const b = await user();
-    const g = randomUUID();
-    await addToDirectory([
-      {
-        type: "group",
-        id: g,
-        name: "Audited",
-        status: "active",
-        organizationId: null,
-      },
-    ]);
+    const group = await createGroup();
+    const g = group.id;
     const id = await savedQueryOf(owner.token, source);
     const put = (principals: unknown[]) =>
       savedQueriesCall("PUT", `/${id}/shares`, owner.token, { principals });

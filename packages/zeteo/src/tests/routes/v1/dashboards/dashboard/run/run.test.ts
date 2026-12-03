@@ -96,7 +96,7 @@ const NOTICE =
 describe("POST /v1/dashboards/:dashboardId/run", () => {
   let app: Awaited<ReturnType<typeof startV1Routes>>;
   let source: SeededSource;
-  const owner = newQueryUser();
+  let owner: Awaited<ReturnType<typeof newQueryUser>>;
 
   /** The run's lines: each panel's, then `{ done: true }` last. */
   const run = async (dashboardId: string, body: unknown = {}) => {
@@ -118,6 +118,7 @@ describe("POST /v1/dashboards/:dashboardId/run", () => {
 
   beforeAll(async () => {
     app = await startV1Routes();
+    owner = await newQueryUser();
     source = await seedQuerySource(
       ENGINES[0]!,
       { schemas: ["sales", "probe"] },

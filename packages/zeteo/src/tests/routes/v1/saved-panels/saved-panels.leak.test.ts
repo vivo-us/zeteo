@@ -76,7 +76,7 @@ describe("a recipient's GET of a saved panel: causes of no access look the same"
       token: c.recipient.token,
     }));
     // 7. a time column the viewer cannot see
-    const noTime = newQueryUser();
+    const noTime = await newQueryUser();
     const orders = sources.source.tables.orders!;
     await grantTo(
       noTime.principal,
@@ -143,7 +143,7 @@ describe("a recipient's GET of a saved panel: causes of no access look the same"
   });
 
   it("does not name a third party's saved query on a not_available saved panel", async () => {
-    const viewer = newQueryUser();
+    const viewer = await newQueryUser();
     users.push(viewer.id);
     const query = await db.savedQueries.create({
       ownerId: sources.owner.id,
@@ -153,7 +153,7 @@ describe("a recipient's GET of a saved panel: causes of no access look the same"
       query: causeQueryOn(sources.source),
       availableForDashboards: false,
     });
-    const other = newQueryUser();
+    const other = await newQueryUser();
     users.push(other.id);
     const panel = await savedPanelRow(other.id, query.id, CHART);
     await shareSavedPanelDirectly(

@@ -3,9 +3,9 @@
 import { DATA_READ } from "../../../../../definitions/tereoDeclaration.js";
 import { savedQueriesCall } from "../../../../support/savedQueries.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createOrganization } from "../../../../support/tereo.js";
+import { orgHuman } from "../../../../support/orgCallers.js";
 import { prisma } from "../../../../../utils/db/prisma.js";
-import { tokenFor } from "../../../../support/tokens.js";
-import { randomUUID } from "crypto";
 import {
   removeNoAccessCases,
   seedCauseSources,
@@ -33,11 +33,19 @@ const stripped = (body: Record<string, unknown>) => {
 describe("available saved queries: six causes of no access look the same", () => {
   let sources: Awaited<ReturnType<typeof seedCauseSources>>;
   const users: string[] = [];
-  const org = randomUUID();
-  const inOrg = (id: string) =>
-    tokenFor({ userId: id, permissions: [DATA_READ], org });
+  let org: string;
+  /** A recipient signed in to the organization. */
+  const inOrg = async () => {
+    const caller = await orgHuman(org, [DATA_READ]);
+    return {
+      id: caller.userId,
+      token: caller.token,
+      principal: { type: "user" as const, id: caller.userId },
+    };
+  };
 
   beforeAll(async () => {
+    org = (await createOrganization()).id;
     sources = await seedCauseSources({}, "availleak");
     users.push(sources.owner.id);
   });
@@ -46,7 +54,7 @@ describe("available saved queries: six causes of no access look the same", () =>
   });
 
   it("answers list and get with the same body for each cause", async () => {
-    const cases = await setUpNoAccessCases(sources, sources.owner);
+    const cases = await setUpNoAccessCases(sources, sources.owner, inOrg);
     // The cases are shared; make each available too and read as the recipient in the org.
     const seen: Array<{ cause: string; list: unknown; get: unknown }> = [];
     for (const { cause, recipient, id } of cases) {
@@ -59,13 +67,9 @@ describe("available saved queries: six causes of no access look the same", () =>
       const list = await savedQueriesCall(
         "GET",
         "?scope=available",
-        inOrg(recipient.id)
+        recipient.token
       );
-      const get = await savedQueriesCall(
-        "GET",
-        `/${avail}`,
-        inOrg(recipient.id)
-      );
+      const get = await savedQueriesCall("GET", `/${avail}`, recipient.token);
       expect(list.status, cause).toBe(200);
       expect(get.status, cause).toBe(200);
       const entry = list.body.data.find((s: { id: string }) => s.id === avail);

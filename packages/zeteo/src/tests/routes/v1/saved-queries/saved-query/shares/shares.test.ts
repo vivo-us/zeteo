@@ -2,7 +2,7 @@
 // @module-tag platform
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { removeSources } from "../../../../../support/sources.js";
-import { tokenFor } from "../../../../../support/tokens.js";
+import { orgHuman } from "../../../../../support/orgCallers.js";
 import { ENGINES } from "../../../../../support/engines.js";
 import { randomUUID } from "crypto";
 import {
@@ -10,21 +10,22 @@ import {
   SAVED_QUERIES_WRITE,
 } from "../../../../../../definitions/tereoDeclaration.js";
 import {
+  humanWithOrders,
   savedQueriesCall,
   savedQueryOf,
   userWithOrders,
 } from "../../../../../support/savedQueries.js";
 import {
-  addToDirectory,
-  clearDirectory,
-  clearTestGroups,
-  setTestGroups,
-} from "../../../../../support/principals.js";
-import {
+  grantTo,
   removeRunsOf,
   seedQuerySource,
   type SeededSource,
 } from "../../../../../support/queries.js";
+import {
+  absentId,
+  createGroup,
+  createOrganization,
+} from "../../../../../support/tereo.js";
 
 const OTHER_ORG_MESSAGE =
   "Groups can only be shared with in your signed-in organization";
@@ -32,51 +33,39 @@ const OTHER_ORG_MESSAGE =
 describe("/v1/saved-queries/:savedQueryId/shares", () => {
   let source: SeededSource;
   const users: string[] = [];
-  const members: string[] = [];
+  let orgA: string;
+  let orgB: string;
   const user = async (columns: string[] | "all" = ["id", "status"]) => {
     const u = await userWithOrders(source, columns);
     users.push(u.id);
     return u;
   };
-  /** A group in the directory, of `org` or global (null). */
-  const group = async (org: string | null) => {
-    const id = randomUUID();
-    await addToDirectory([
-      {
-        type: "group",
-        id,
-        name: `Group ${id.slice(0, 6)}`,
-        status: "active",
-        organizationId: org,
-      },
-    ]);
-    return id;
+  /** A human of the organization who may run the saved query. */
+  const orgUser = async (org: string, permissions = [DATA_READ]) => {
+    const u = await orgHuman(org, permissions);
+    const principal = { type: "user" as const, id: u.userId };
+    await grantTo(principal, source.tables.orders!, ["id", "status"]);
+    users.push(u.userId);
+    return { id: u.userId, token: u.token, principal };
   };
   const put = (id: string, token: string, principals: unknown[]) =>
     savedQueriesCall("PUT", `/${id}/shares`, token, { principals });
 
   beforeAll(async () => {
     source = await seedQuerySource(ENGINES[0]!, {}, "savedshares");
+    [orgA, orgB] = (
+      await Promise.all([createOrganization(), createOrganization()])
+    ).map((o) => o.id);
   });
   afterAll(async () => {
-    for (const m of members) await clearTestGroups(m);
-    await clearDirectory();
     await removeRunsOf(users);
     await removeSources([source.id]);
   });
 
   it("shares with a user who can run it, with no warning, and lists the share", async () => {
     const owner = await user();
-    const recipient = await user();
-    await addToDirectory([
-      {
-        type: "user",
-        id: recipient.id,
-        name: "Rita",
-        email: "rita@example.com",
-        status: "active",
-      },
-    ]);
+    const recipient = await humanWithOrders(source);
+    users.push(recipient.id);
     const id = await savedQueryOf(owner.token, source);
     const res = await put(id, owner.token, [recipient.principal]);
     expect(res.status).toBe(200);
@@ -85,8 +74,8 @@ describe("/v1/saved-queries/:savedQueryId/shares", () => {
       {
         type: "user",
         id: recipient.id,
-        name: "Rita",
-        email: "rita@example.com",
+        name: recipient.user.name,
+        email: recipient.user.email,
         sharedAt: expect.any(String),
       },
     ]);
@@ -118,116 +107,104 @@ describe("/v1/saved-queries/:savedQueryId/shares", () => {
 
   it("gives a group no warning and a group item no email", async () => {
     const owner = await user();
-    const g = await group(null);
+    const g = await createGroup();
     const id = await savedQueryOf(owner.token, source);
-    const res = await put(id, owner.token, [{ type: "group", id: g }]);
+    const res = await put(id, owner.token, [{ type: "group", id: g.id }]);
     expect(res.status).toBe(200);
     expect(res.body.warnings).toEqual([]);
     expect(res.body.data).toEqual([
       {
         type: "group",
-        id: g,
-        name: `Group ${g.slice(0, 6)}`,
+        id: g.id,
+        name: g.name,
         sharedAt: expect.any(String),
       },
     ]);
   });
 
   it("shows a group share only to a member signed in to the group's organization", async () => {
-    const orgA = randomUUID();
-    const orgB = randomUUID();
-    const owner = await user();
-    const ownerInA = tokenFor({
-      userId: owner.id,
-      org: orgA,
-      permissions: [DATA_READ],
+    const owner = await orgUser(orgA);
+    const member = await orgUser(orgA);
+    const outsider = await orgUser(orgB);
+    const g = await createGroup({
+      organizationId: orgA,
+      members: [member.id],
     });
-    const g = await group(orgA);
-    const member = await user();
-    members.push(member.id);
-    await setTestGroups(member.id, [{ id: g, organizationId: orgA }]);
     const id = await savedQueryOf(owner.token, source);
-    expect((await put(id, ownerInA, [{ type: "group", id: g }])).status).toBe(
+    expect(
+      (await put(id, owner.token, [{ type: "group", id: g.id }])).status
+    ).toBe(200);
+
+    const sharedInA = await savedQueriesCall(
+      "GET",
+      "?scope=shared",
+      member.token
+    );
+    expect(sharedInA.body.data.map((s: { id: string }) => s.id)).toEqual([id]);
+    expect((await savedQueriesCall("GET", `/${id}`, member.token)).status).toBe(
       200
     );
 
-    const inA = tokenFor({
-      userId: member.id,
-      org: orgA,
-      permissions: [DATA_READ],
-    });
-    const inB = tokenFor({
-      userId: member.id,
-      org: orgB,
-      permissions: [DATA_READ],
-    });
-    const sharedInA = await savedQueriesCall("GET", "?scope=shared", inA);
-    expect(sharedInA.body.data.map((s: { id: string }) => s.id)).toEqual([id]);
-    expect((await savedQueriesCall("GET", `/${id}`, inA)).status).toBe(200);
-
-    const sharedInB = await savedQueriesCall("GET", "?scope=shared", inB);
+    const sharedInB = await savedQueriesCall(
+      "GET",
+      "?scope=shared",
+      outsider.token
+    );
     expect(sharedInB.body.data).toEqual([]);
-    expect((await savedQueriesCall("GET", `/${id}`, inB)).status).toBe(404);
+    expect(
+      (await savedQueriesCall("GET", `/${id}`, outsider.token)).status
+    ).toBe(404);
   });
 
   it("refuses a group of another organization, or one the directory does not have", async () => {
-    const orgA = randomUUID();
+    const ownerInA = await orgUser(orgA);
     const owner = await user();
-    const ownerInA = tokenFor({
-      userId: owner.id,
-      org: orgA,
-      permissions: [DATA_READ],
-    });
-    const theirs = await group(randomUUID());
-    const unknown = randomUUID();
+    const theirs = await createGroup({ organizationId: orgB });
+    const groupOfA = await createGroup({ organizationId: orgA });
+    const idInA = await savedQueryOf(ownerInA.token, source);
     const id = await savedQueryOf(owner.token, source);
-    for (const [token, g] of [
-      [ownerInA, theirs],
-      [ownerInA, unknown],
+    for (const [token, savedId, g] of [
+      [ownerInA.token, idInA, theirs.id],
+      [ownerInA.token, idInA, absentId()],
       // Signed in to no organization: only global groups.
-      [owner.token, await group(orgA)],
+      [owner.token, id, groupOfA.id],
     ] as const) {
-      const res = await put(id, token, [{ type: "group", id: g }]);
+      const res = await put(savedId, token, [{ type: "group", id: g }]);
       expect(res.status).toBe(400);
       expect(res.body).toMatchObject({
         error: "invalid_share",
         error_description: OTHER_ORG_MESSAGE,
       });
     }
-    const listed = await savedQueriesCall("GET", `/${id}/shares`, owner.token);
-    expect(listed.body.data).toEqual([]);
+    for (const [token, savedId] of [
+      [ownerInA.token, idInA],
+      [owner.token, id],
+    ] as const) {
+      const listed = await savedQueriesCall("GET", `/${savedId}/shares`, token);
+      expect(listed.body.data).toEqual([]);
+    }
   });
 
   it("checks only groups being added: another organization's admin keeps an existing group share", async () => {
-    const orgA = randomUUID();
-    const orgB = randomUUID();
-    const owner = await user();
-    const ownerInA = tokenFor({
-      userId: owner.id,
-      org: orgA,
-      permissions: [DATA_READ],
-    });
-    const groupOfA = await group(orgA);
-    const id = await savedQueryOf(owner.token, source);
-    const kept = { type: "group", id: groupOfA };
-    expect((await put(id, ownerInA, [kept])).status).toBe(200);
+    const ownerInA = await orgUser(orgA);
+    const groupOfA = await createGroup({ organizationId: orgA });
+    const id = await savedQueryOf(ownerInA.token, source);
+    const kept = { type: "group", id: groupOfA.id };
+    expect((await put(id, ownerInA.token, [kept])).status).toBe(200);
 
-    const adminInB = tokenFor({
-      org: orgB,
-      permissions: [DATA_READ, SAVED_QUERIES_WRITE],
-    });
+    const adminInB = await orgHuman(orgB, [DATA_READ, SAVED_QUERIES_WRITE]);
     const recipient = await user();
-    const resaved = await put(id, adminInB, [kept, recipient.principal]);
+    const resaved = await put(id, adminInB.token, [kept, recipient.principal]);
     expect(resaved.status).toBe(200);
     expect(resaved.body.data.map((s: { id: string }) => s.id).sort()).toEqual(
-      [groupOfA, recipient.id].sort()
+      [groupOfA.id, recipient.id].sort()
     );
 
-    const another = await group(orgA);
-    const refused = await put(id, adminInB, [
+    const another = await createGroup({ organizationId: orgA });
+    const refused = await put(id, adminInB.token, [
       kept,
       recipient.principal,
-      { type: "group", id: another },
+      { type: "group", id: another.id },
     ]);
     expect(refused.status).toBe(400);
     expect(refused.body).toMatchObject({
