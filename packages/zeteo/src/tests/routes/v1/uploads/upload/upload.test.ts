@@ -2,9 +2,9 @@
 // @module-tag platform
 import { STAGING_SCHEMA } from "../../../../../uploads/storage.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { serviceCaller } from "../../../../support/callers.js";
 import { startV1Routes } from "../../../../support/v1App.js";
 import { prisma } from "../../../../../utils/db/prisma.js";
-import { tokenFor } from "../../../../support/tokens.js";
 import env from "../../../../../env.js";
 import { randomUUID } from "crypto";
 import {
@@ -17,16 +17,14 @@ import {
   uploadsCall,
 } from "../../../../support/uploads.js";
 
-const ownerId = randomUUID();
-const owner = tokenFor({
-  userId: ownerId,
-  permissions: [DATA_READ, UPLOADS_WRITE],
-});
-const otherId = randomUUID();
-const other = tokenFor({
-  userId: otherId,
-  permissions: [DATA_READ, UPLOADS_WRITE],
-});
+const { userId: ownerId, token: owner } = await serviceCaller([
+  DATA_READ,
+  UPLOADS_WRITE,
+]);
+const { userId: otherId, token: other } = await serviceCaller([
+  DATA_READ,
+  UPLOADS_WRITE,
+]);
 
 const CSV = "a,b\n1,2\n";
 
@@ -119,7 +117,7 @@ describe("DELETE /v1/uploads/:uploadId", () => {
 
   it("needs zeteo.uploads.write", async () => {
     const staged = await stageFile(ownerId, CSV);
-    const reader = tokenFor({ userId: ownerId, permissions: [DATA_READ] });
+    const { token: reader } = await serviceCaller([DATA_READ]);
     expect((await call("DELETE", `/${staged.stagingId}`, reader)).status).toBe(
       403
     );

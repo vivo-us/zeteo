@@ -23,10 +23,15 @@ import {
 // 2026-03-01 00:00 UTC, which is 2026-02-28 18:00 in Chicago.
 describe("the stored calendar in POST /v1/query", () => {
   let source: SeededSource;
-  const user = newQueryUser();
+  let user: Awaited<ReturnType<typeof newQueryUser>>;
 
-  const put = (body: unknown) =>
-    fetchJson("PUT", `${BASE_URL}/v1/calendar`, calendarWriteToken(), body);
+  const put = async (body: unknown) =>
+    fetchJson(
+      "PUT",
+      `${BASE_URL}/v1/calendar`,
+      await calendarWriteToken(),
+      body
+    );
 
   const DAY_MS = 86_400_000;
   /** Whole days from `from` (a "YYYY-MM-DD" date) to the fixture's day. */
@@ -61,6 +66,7 @@ describe("the stored calendar in POST /v1/query", () => {
   };
 
   beforeAll(async () => {
+    user = await newQueryUser();
     source = await seedQuerySource(ENGINES[0]!, {}, "calendar");
     await grantTo(user.principal, source.tables.orders!, "all");
   });

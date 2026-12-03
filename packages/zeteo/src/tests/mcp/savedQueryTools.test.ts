@@ -2,7 +2,6 @@
 // @module-tag platform
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { removeSources } from "../support/sources.js";
-import { tokenFor } from "../support/tokens.js";
 import { ENGINES } from "../support/engines.js";
 import { randomUUID } from "crypto";
 import {
@@ -25,8 +24,9 @@ import {
 import {
   callTool,
   connectMcp,
-  mcpToken,
+  mcpCaller,
   type McpSession,
+  mcpToken,
 } from "../support/mcp.js";
 
 const postgres = ENGINES.find((e) => e.type === "postgres")!;
@@ -34,15 +34,19 @@ const postgres = ENGINES.find((e) => e.type === "postgres")!;
 describe("MCP saved query tools", () => {
   let source: SeededSource;
   let session: McpSession;
-  const userId = randomUUID();
+  let userId: string;
+  let userToken: string;
 
   beforeAll(async () => {
+    const caller = await mcpCaller([MCP_READ, DATA_READ]);
+    userId = caller.userId;
+    userToken = caller.token;
     source = await seedQuerySource(postgres, {}, "mcpsaved");
     await grantTo({ type: "user", id: userId }, source.tables.orders!, [
       "id",
       "status",
     ]);
-    session = await connectMcp(mcpToken([MCP_READ, DATA_READ], userId));
+    session = await connectMcp(caller.token);
   });
   afterAll(async () => {
     await session?.close();
@@ -156,7 +160,7 @@ describe("MCP saved query tools", () => {
       query: ordersQuery(source),
     });
     const admin = await connectMcp(
-      mcpToken([MCP_READ, DATA_READ, SAVED_QUERIES_WRITE], randomUUID())
+      await mcpToken([MCP_READ, DATA_READ, SAVED_QUERIES_WRITE])
     );
     try {
       const refused = await callTool(admin.client, "delete_saved_query", {
@@ -188,7 +192,7 @@ describe("MCP saved query tools", () => {
   });
 
   it("refuses a token without zeteo.data.read like the other tools, and annotates the tools", async () => {
-    const without = await connectMcp(mcpToken([MCP_READ]));
+    const without = await connectMcp(await mcpToken([MCP_READ]));
     try {
       const { tools } = await without.client.listTools();
       const byName = Object.fromEntries(tools.map((t) => [t.name, t]));
@@ -218,7 +222,7 @@ describe("MCP saved query tools", () => {
   });
 
   it("lists no tools to a token without zeteo.mcp.read", async () => {
-    const bare = await connectMcp(mcpToken([DATA_READ]));
+    const bare = await connectMcp(await mcpToken([DATA_READ]));
     try {
       const { tools } = await bare.client.listTools();
       expect(tools).toEqual([]);
@@ -228,10 +232,7 @@ describe("MCP saved query tools", () => {
   });
 
   it("reads a saved query created over the API by the same user", async () => {
-    const id = await savedQueryOf(
-      tokenFor({ userId, permissions: [DATA_READ] }),
-      source
-    );
+    const id = await savedQueryOf(userToken, source);
     const got = await callTool(session.client, "get_saved_query", { id });
     expect(got.isError).toBe(false);
     expect(got.json.id).toBe(id);

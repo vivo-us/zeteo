@@ -8,7 +8,6 @@ import { removeDashboardsOf } from "../support/panelDecisions.js";
 import { removeSources } from "../support/sources.js";
 import { ENGINES } from "../support/engines.js";
 import { BASE_URL } from "../support/http.js";
-import { randomUUID } from "crypto";
 import {
   grantTo,
   removeRunsOf,
@@ -18,7 +17,7 @@ import {
 import {
   callTool,
   connectMcp,
-  mcpToken,
+  mcpCaller,
   type McpSession,
 } from "../support/mcp.js";
 
@@ -29,9 +28,11 @@ const postgres = ENGINES.find((e) => e.type === "postgres")!;
 describe("MCP preview_panel over a metric query", () => {
   let source: SeededSource;
   let session: McpSession;
-  const userId = randomUUID();
+  let userId: string;
 
   beforeAll(async () => {
+    const caller = await mcpCaller([MCP_READ, DATA_READ]);
+    userId = caller.userId;
     source = await seedQuerySource(postgres, {}, "mcpmetricpanel");
     await grantTo({ type: "user", id: userId }, source.tables.orders!, "all");
     await seedMeasures(
@@ -45,7 +46,7 @@ describe("MCP preview_panel over a metric query", () => {
       ],
       [metricBody("double_revenue", { mul: [{ measure: "revenue" }, 2] })]
     );
-    session = await connectMcp(mcpToken([MCP_READ, DATA_READ], userId));
+    session = await connectMcp(caller.token);
   });
   afterAll(async () => {
     await session?.close();

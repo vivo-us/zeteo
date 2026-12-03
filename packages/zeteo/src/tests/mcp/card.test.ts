@@ -47,7 +47,9 @@ describe("MCP preview cards", () => {
     env.MCP_CARD_PATH = file;
     const { createZeteoMcp } = await import("../../mcp/index.js");
     const mcp = createZeteoMcp({ coreUrl: stubCore.coreUrl });
-    return createTestClient(mcp, { token: mcpToken([MCP_READ, DATA_READ]) });
+    return createTestClient(mcp, {
+      token: await mcpToken([MCP_READ, DATA_READ]),
+    });
   };
 
   beforeAll(async () => {

@@ -4,14 +4,13 @@ import { measureBody, metricBody, seedMeasures } from "../support/measures.js";
 import { DATA_READ, MCP_READ } from "../../definitions/tereoDeclaration.js";
 import { createTestClient, startStubCore } from "@tereo-io/mcp/testing";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { connectMcp, mcpCaller, mcpToken } from "../support/mcp.js";
 import { grantTo, seedQuerySource } from "../support/queries.js";
 import { MCP_INSTRUCTIONS } from "../../mcp/instructions.js";
-import { connectMcp, mcpToken } from "../support/mcp.js";
 import { removeSources } from "../support/sources.js";
 import { ENGINES } from "../support/engines.js";
 import { BASE_URL } from "../support/http.js";
 import { redis } from "../../utils/redis.js";
-import { randomUUID } from "crypto";
 
 const postgres = ENGINES.find((e) => e.type === "postgres")!;
 
@@ -25,14 +24,18 @@ const instructionsOf = async (token: string): Promise<string | undefined> => {
 };
 
 describe("per-caller MCP instructions", () => {
-  const userId = randomUUID();
-  const token = mcpToken([MCP_READ, DATA_READ], userId);
-  const cacheKey = `zeteo:mcp:instructions:${userId}`;
+  let userId: string;
+  let token: string;
+  let cacheKey: string;
   const sourceIds: string[] = [];
   let granted: Awaited<ReturnType<typeof seedQuerySource>>;
   let later: Awaited<ReturnType<typeof seedQuerySource>>;
 
   beforeAll(async () => {
+    const caller = await mcpCaller([MCP_READ, DATA_READ]);
+    userId = caller.userId;
+    token = caller.token;
+    cacheKey = `zeteo:mcp:instructions:${userId}`;
     granted = await seedQuerySource(
       postgres,
       { description: "Orders and customers of the web shop" },
@@ -105,7 +108,7 @@ describe("per-caller MCP instructions", () => {
   });
 
   it("say nothing is granted to a caller with no grant", async () => {
-    const text = await instructionsOf(mcpToken([MCP_READ, DATA_READ]));
+    const text = await instructionsOf(await mcpToken([MCP_READ, DATA_READ]));
     expect(text).toContain(
       "Nothing is granted to you yet; ask an admin for access."
     );
@@ -113,11 +116,14 @@ describe("per-caller MCP instructions", () => {
 });
 
 describe("per-caller MCP instructions for a caller with limited rows", () => {
-  const userId = randomUUID();
-  const token = mcpToken([MCP_READ, DATA_READ], userId);
+  let userId: string;
+  let token: string;
   let source: Awaited<ReturnType<typeof seedQuerySource>>;
 
   beforeAll(async () => {
+    const caller = await mcpCaller([MCP_READ, DATA_READ]);
+    userId = caller.userId;
+    token = caller.token;
     source = await seedQuerySource(postgres, {}, "mcp-instr-rows");
     await grantTo({ type: "user", id: userId }, source.tables.orders!, "all", {
       access: "rule",
@@ -143,13 +149,21 @@ describe("per-caller MCP instructions for a caller with limited rows", () => {
 });
 
 describe("per-caller MCP instructions for two users on one server", () => {
-  const first = randomUUID();
-  const second = randomUUID();
+  let first: string;
+  let second: string;
+  let firstToken: string;
+  let secondToken: string;
   const sourceIds: string[] = [];
   let firstSource: Awaited<ReturnType<typeof seedQuerySource>>;
   let secondSource: Awaited<ReturnType<typeof seedQuerySource>>;
 
   beforeAll(async () => {
+    const one = await mcpCaller([MCP_READ, DATA_READ]);
+    const two = await mcpCaller([MCP_READ, DATA_READ]);
+    first = one.userId;
+    firstToken = one.token;
+    second = two.userId;
+    secondToken = two.token;
     firstSource = await seedQuerySource(
       postgres,
       { description: "The first user's ledger" },
@@ -181,16 +195,12 @@ describe("per-caller MCP instructions for two users on one server", () => {
   });
 
   it("give each user only their own sources, the second connecting after the first is cached", async () => {
-    const firstText = await instructionsOf(
-      mcpToken([MCP_READ, DATA_READ], first)
-    );
+    const firstText = await instructionsOf(firstToken);
     expect(firstText).toContain(`\`${firstSource.slug}\``);
     expect(firstText).not.toContain(secondSource.slug);
     expect(await redis.get(`zeteo:mcp:instructions:${first}`)).toBe(firstText);
 
-    const secondText = await instructionsOf(
-      mcpToken([MCP_READ, DATA_READ], second)
-    );
+    const secondText = await instructionsOf(secondToken);
     expect(secondText).toContain(`\`${secondSource.slug}\``);
     expect(secondText).toContain("The second user's ledger");
     expect(secondText).not.toContain(firstSource.slug);
@@ -219,7 +229,7 @@ describe("per-caller MCP instructions when Redis fails", () => {
     vi.spyOn(redis, "get").mockRejectedValue(new Error("Redis is down"));
     const mcp = createZeteoMcp({ coreUrl: stubCore.coreUrl });
     const { client, close } = await createTestClient(mcp, {
-      token: mcpToken([MCP_READ, DATA_READ]),
+      token: await mcpToken([MCP_READ, DATA_READ]),
     });
     try {
       expect(client.getInstructions()).toBe(MCP_INSTRUCTIONS);

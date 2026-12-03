@@ -1,8 +1,8 @@
 // @module-tag int
 // @module-tag platform
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { measureUser, setEditors } from "../support/measures.js";
 import { removeSources } from "../support/sources.js";
+import { setEditors } from "../support/measures.js";
 import { ENGINES } from "../support/engines.js";
 import { BASE_URL } from "../support/http.js";
 import {
@@ -19,7 +19,7 @@ import {
 import {
   callTool,
   connectMcp,
-  mcpToken,
+  newMcpUser,
   type McpSession,
 } from "../support/mcp.js";
 
@@ -28,17 +28,16 @@ const postgres = ENGINES.find((e) => e.type === "postgres")!;
 describe("MCP measure and metric tools", () => {
   let source: SeededSource;
   let session: McpSession;
-  const editor = measureUser();
+  let editor: Awaited<ReturnType<typeof newMcpUser>>;
 
   beforeAll(async () => {
+    editor = await newMcpUser([MCP_READ, DATA_READ, MEASURES_WRITE]);
     source = await seedQuerySource(postgres, {}, "mcpmeasures");
     for (const table of ["orders", "ad_spend"]) {
       await grantTo(editor.principal, source.tables[table]!, "all");
     }
     await setEditors(BASE_URL, source.id, [editor.principal]);
-    session = await connectMcp(
-      mcpToken([MCP_READ, DATA_READ, MEASURES_WRITE], editor.id)
-    );
+    session = await connectMcp(editor.token);
   });
   afterAll(async () => {
     await session?.close();

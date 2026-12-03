@@ -1,13 +1,16 @@
 // @module-tag int
 // @module-tag platform
-import { clearTestGroups, setTestGroups } from "../../../support/principals.js";
+import { DATA_READ } from "../../../../definitions/tereoDeclaration.js";
+import { createGroup, removeMember } from "../../../support/tereo.js";
 import { describeEachEngine } from "../../../support/engines.js";
+import { groupsKey } from "../../../../grants/principals.js";
 import type { JsonResponse } from "../../../support/http.js";
 import { removeSources } from "../../../support/sources.js";
+import { humanCaller } from "../../../support/callers.js";
 import { startV1Routes } from "../../../support/v1App.js";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { prisma } from "../../../../utils/db/prisma.js";
-import { randomUUID } from "crypto";
+import { redis } from "../../../../utils/redis.js";
 import {
   closeAllSourcePools,
   isSourcePoolOpen,
@@ -79,13 +82,15 @@ const shapeOf = (res: JsonResponse, name: string) => ({
 describeEachEngine("POST /v1/query: leaks", (engine) => {
   let source: SeededSource;
   let other: SeededSource;
-  const user = newQueryUser();
-  const users = [user.id];
+  let user: Awaited<ReturnType<typeof newQueryUser>>;
+  const users: string[] = [];
 
   const query = (body: Record<string, unknown>, as = user.token) =>
     postQuery(as, { source: source.slug, from: "orders", ...body });
 
   beforeAll(async () => {
+    user = await newQueryUser();
+    users.push(user.id);
     source = await seedQuerySource(engine);
     other = await seedQuerySource(engine, {}, "nogrant");
     await grantTo(user.principal, source.tables.orders!, ["id", "status"]);
@@ -211,30 +216,30 @@ describeEachEngine("POST /v1/query: leaks", (engine) => {
   });
 
   it("counts a group's grant while the caller is in the group, and stops when they leave", async () => {
-    const member = newQueryUser();
-    users.push(member.id);
-    const groupId = randomUUID();
+    const member = await humanCaller([DATA_READ]);
+    users.push(member.userId);
+    const group = await createGroup({ members: [member.userId] });
     await grantTo(
-      { type: "group", id: groupId },
+      { type: "group", id: group.id },
       source.tables.customers!,
       "all"
     );
     const body = { from: "customers", select: ["id"] };
 
-    await setTestGroups(member.id, [{ id: groupId, organizationId: null }]);
     const inGroup = await query(body, member.token);
     expect(inGroup.status).toBe(200);
     expect(inGroup.body.rows).toEqual([[1], [2], [3]]);
 
-    await setTestGroups(member.id, []);
+    await removeMember(group.id, member.userId);
+    // A user's groups are cached 30 seconds.
+    await redis.del(groupsKey(member.userId));
     const left = await query(body, member.token);
     expect(left.status).toBe(422);
     expect(left.body.error).toBe("not_found_or_not_accessible");
-    await clearTestGroups(member.id);
   });
 
   it("stops answering on the next request once the grant is removed", async () => {
-    const holder = newQueryUser();
+    const holder = await newQueryUser();
     users.push(holder.id);
     const grantId = await grantTo(holder.principal, source.tables.accounts!, [
       "id",
@@ -253,7 +258,7 @@ describeEachEngine("POST /v1/query: leaks", (engine) => {
     // here opens only when a query reaches the source.
     const fresh = await seedQuerySource(engine);
     const app = await startV1Routes();
-    const reader = newQueryUser();
+    const reader = await newQueryUser();
     users.push(reader.id);
     try {
       const accounts = fresh.tables.accounts!;

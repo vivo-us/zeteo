@@ -1,13 +1,9 @@
 // @module-tag int
 // @module-tag platform
-import { DATA_READ, MCP_READ } from "../../definitions/tereoDeclaration.js";
-import { callTool, connectMcp, type McpSession } from "../support/mcp.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { removeSources } from "../support/sources.js";
-import { TEST_MCP_CLIENT } from "../setup/testEnv.js";
-import { tokenFor } from "../support/tokens.js";
+import { grantTo } from "../support/queries.js";
 import { ENGINES } from "../support/engines.js";
-import { randomUUID } from "crypto";
 import {
   savedQueriesCall,
   savedQueryOf,
@@ -18,11 +14,16 @@ import {
   seedQuerySource,
   type SeededSource,
 } from "../support/queries.js";
+import {
+  callTool,
+  connectMcp,
+  newMcpUser,
+  type McpSession,
+} from "../support/mcp.js";
 
 describe("MCP list_saved_queries scope available", () => {
   let source: SeededSource;
   let session: McpSession;
-  const org = randomUUID();
   const ids: string[] = [];
 
   beforeAll(async () => {
@@ -36,25 +37,15 @@ describe("MCP list_saved_queries scope available", () => {
 
   it("lists another user's available saved query", async () => {
     const owner = await userWithOrders(source);
-    const viewer = await userWithOrders(source);
+    const viewer = await newMcpUser();
+    await grantTo(viewer.principal, source.tables.orders!, ["id", "status"]);
     ids.push(owner.id, viewer.id);
-    const ownerToken = tokenFor({
-      userId: owner.id,
-      permissions: [DATA_READ],
-      org,
-    });
+    const ownerToken = owner.token;
     const id = await savedQueryOf(ownerToken, source);
     await savedQueriesCall("PATCH", `/${id}`, ownerToken, {
       availableForDashboards: true,
     });
-    session = await connectMcp(
-      tokenFor({
-        userId: viewer.id,
-        permissions: [MCP_READ, DATA_READ],
-        org,
-        client: TEST_MCP_CLIENT,
-      })
-    );
+    session = await connectMcp(viewer.token);
     const res = await callTool(session.client, "list_saved_queries", {
       scope: "available",
     });

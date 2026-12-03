@@ -56,7 +56,7 @@ describeEachEngine("drainRequests", (engine) => {
   it("stops running exports before HTTP drains, so a streaming export does not hold the drain", async () => {
     const app = await startV1Routes();
     try {
-      const user = newExportUser();
+      const user = await newExportUser();
       users.push(user.id);
       await grantTo(user.principal, source.tables.trickle!, "all");
       // 100 rows 200 ms apart: twenty seconds of stream.

@@ -11,7 +11,7 @@ import {
 
 describe("MCP server instructions", () => {
   it("are sent at initialize as MCP_INSTRUCTIONS with the caller's sources", async () => {
-    const session = await connectMcp(mcpToken([MCP_READ, DATA_READ]));
+    const session = await connectMcp(await mcpToken([MCP_READ, DATA_READ]));
     try {
       expect(session.client.getInstructions()).toBe(
         instructionsWith(sourcesSection([]))
@@ -22,7 +22,7 @@ describe("MCP server instructions", () => {
   });
 
   it("are MCP_INSTRUCTIONS alone for a caller without zeteo.data.read", async () => {
-    const session = await connectMcp(mcpToken([MCP_READ]));
+    const session = await connectMcp(await mcpToken([MCP_READ]));
     try {
       expect(session.client.getInstructions()).toBe(MCP_INSTRUCTIONS);
     } finally {

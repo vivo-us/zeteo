@@ -22,7 +22,7 @@ describeEachEngine("POST /v1/query: calculations", (engine) => {
   let source: SeededSource;
   /** Takes one join only. */
   let oneJoin: SeededSource;
-  const user = newQueryUser();
+  let user: Awaited<ReturnType<typeof newQueryUser>>;
 
   const query = (body: Record<string, unknown>) =>
     postQuery(user.token, { source: source.slug, ...body });
@@ -41,6 +41,7 @@ describeEachEngine("POST /v1/query: calculations", (engine) => {
     items.map(([as, calc]) => ({ calc, as }));
 
   beforeAll(async () => {
+    user = await newQueryUser();
     source = await seedQuerySource(engine, {}, "calc");
     for (const table of [
       "accounts",

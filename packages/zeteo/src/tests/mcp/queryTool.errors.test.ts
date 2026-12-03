@@ -3,12 +3,11 @@
 import { DATA_READ, MCP_READ } from "../../definitions/tereoDeclaration.js";
 import { createTestClient, startStubCore } from "@tereo-io/mcp/testing";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
-import { callTool, connectMcp, mcpToken } from "../support/mcp.js";
+import { callTool, connectMcp, mcpCaller } from "../support/mcp.js";
 import type { SourceConnection } from "../../adapters/types.js";
 import { closeAllSourcePools } from "../../sources/pools.js";
 import { describeEachEngine } from "../support/engines.js";
 import { removeSources } from "../support/sources.js";
-import { randomUUID } from "crypto";
 import {
   grantTo,
   removeRunsOf,
@@ -55,10 +54,13 @@ describeEachEngine("MCP query tool: errors", (engine) => {
   let stubCore: Awaited<ReturnType<typeof startStubCore>>;
   let stopTereo: () => Promise<void>;
   let mcp: Awaited<ReturnType<typeof createTestClient>>;
-  const userId = randomUUID();
-  const users = [userId];
+  let userId: string;
+  const users: string[] = [];
 
   beforeAll(async () => {
+    const caller = await mcpCaller([MCP_READ, DATA_READ]);
+    userId = caller.userId;
+    users.push(userId);
     source = await seedQuerySource(engine, {}, "mcperr");
     quick = await seedQuerySource(engine, { timeoutMs: 1000 }, "mcperrq");
     const principal = { type: "user" as const, id: userId };
@@ -70,7 +72,7 @@ describeEachEngine("MCP query tool: errors", (engine) => {
     const { createZeteoMcp } = await import("../../mcp/index.js");
     mcp = await createTestClient(
       createZeteoMcp({ coreUrl: stubCore.coreUrl }),
-      { token: mcpToken([MCP_READ, DATA_READ], userId) }
+      { token: caller.token }
     );
   });
   afterEach(() => {
@@ -101,10 +103,10 @@ describeEachEngine("MCP query tool: errors", (engine) => {
 
   /** A user granted slow_orders (three seconds a run) on `on`. */
   const slowUser = async (on: SeededSource) => {
-    const id = randomUUID();
+    const { userId: id, token } = await mcpCaller([MCP_READ, DATA_READ]);
     users.push(id);
     await grantTo({ type: "user", id }, on.tables.slow_orders!, "all");
-    return id;
+    return { id, token };
   };
 
   const slowQuery = (on: SeededSource) => ({
@@ -119,12 +121,8 @@ describeEachEngine("MCP query tool: errors", (engine) => {
   // On the shared server, so closing a client here leaves this file's server
   // running.
   it("stops the statement on the source when a client cancels the call on a 2026-era connection, recorded as client_closed", async () => {
-    const id = await slowUser(source);
-    const session = await connectMcp(
-      mcpToken([MCP_READ, DATA_READ], id),
-      undefined,
-      "modern"
-    );
+    const { id, token } = await slowUser(source);
+    const session = await connectMcp(token, undefined, "modern");
     try {
       expect(session.client.getProtocolEra()).toBe("modern");
       const controller = new AbortController();
@@ -160,8 +158,8 @@ describeEachEngine("MCP query tool: errors", (engine) => {
   // that limitation; it is not the behaviour wanted. The source's one-second
   // time limit bounds the statement.
   it("KNOWN LIMITATION: a cancel on a 2025-era (legacy) connection does not stop the statement", async () => {
-    const id = await slowUser(quick);
-    const session = await connectMcp(mcpToken([MCP_READ, DATA_READ], id));
+    const { id, token } = await slowUser(quick);
+    const session = await connectMcp(token);
     try {
       expect(session.client.getProtocolEra()).toBe("legacy");
       const controller = new AbortController();
@@ -189,8 +187,8 @@ describeEachEngine("MCP query tool: errors", (engine) => {
   });
 
   it("stops the statement on the source when the client goes away mid-call, recorded as client_closed", async () => {
-    const id = await slowUser(source);
-    const own = await connectMcp(mcpToken([MCP_READ, DATA_READ], id));
+    const { id, token } = await slowUser(source);
+    const own = await connectMcp(token);
     const sent = callTool(own.client, "query", slowQuery(source)).catch(
       (err: unknown) => err
     );

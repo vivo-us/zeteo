@@ -1,5 +1,6 @@
 // @module-tag int
 // @module-tag platform
+import { measureBody, seedMeasures, setEditors } from "../support/measures.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { removeSources } from "../support/sources.js";
 import { ENGINES } from "../support/engines.js";
@@ -10,12 +11,6 @@ import {
   MEASURES_WRITE,
 } from "../../definitions/tereoDeclaration.js";
 import {
-  measureBody,
-  measureUser,
-  seedMeasures,
-  setEditors,
-} from "../support/measures.js";
-import {
   grantTo,
   removeRunsOf,
   seedQuerySource,
@@ -24,7 +19,7 @@ import {
 import {
   callTool,
   connectMcp,
-  mcpToken,
+  newMcpUser,
   type McpSession,
 } from "../support/mcp.js";
 
@@ -38,19 +33,22 @@ const withoutRequestId = (json: Record<string, unknown>) => {
 describe("MCP measure tools: who may change what", () => {
   let source: SeededSource;
   // An editor granted only orders.id and status: the total is not theirs.
-  const partial = measureUser();
+  let partial: Awaited<ReturnType<typeof newMcpUser>>;
   // Holds zeteo.measures.write but is not on the editor list.
-  const outsider = measureUser();
-  const reader = measureUser();
+  let outsider: Awaited<ReturnType<typeof newMcpUser>>;
+  let reader: Awaited<ReturnType<typeof newMcpUser>>;
   const sessions: McpSession[] = [];
-  const connect = async (permissions: string[], userId: string) => {
-    const session = await connectMcp(mcpToken(permissions, userId));
+  const connect = async (user: { token: string }) => {
+    const session = await connectMcp(user.token);
     sessions.push(session);
     return session;
   };
   const WRITE = [MCP_READ, DATA_READ, MEASURES_WRITE];
 
   beforeAll(async () => {
+    partial = await newMcpUser(WRITE);
+    outsider = await newMcpUser(WRITE);
+    reader = await newMcpUser([MCP_READ, DATA_READ]);
     source = await seedQuerySource(postgres, {}, "mcpmeasureleak");
     await seedMeasures(BASE_URL, source, [
       measureBody("total_revenue", { sum: "total" }),
@@ -67,7 +65,7 @@ describe("MCP measure tools: who may change what", () => {
   });
 
   it("refuses every change without zeteo.measures.write", async () => {
-    const session = await connect([MCP_READ, DATA_READ], reader.id);
+    const session = await connect(reader);
     for (const [tool, args] of [
       [
         "create_measure",
@@ -105,7 +103,7 @@ describe("MCP measure tools: who may change what", () => {
   });
 
   it("refuses a writer who is not one of the source's editors", async () => {
-    const session = await connect(WRITE, outsider.id);
+    const session = await connect(outsider);
     const res = await callTool(session.client, "create_measure", {
       source: source.slug,
       name: "mine",
@@ -118,7 +116,7 @@ describe("MCP measure tools: who may change what", () => {
   });
 
   it("answers a measure the editor cannot fully see as one that does not exist", async () => {
-    const session = await connect(WRITE, partial.id);
+    const session = await connect(partial);
     const listed = await callTool(session.client, "list_measures", {
       source: source.slug,
     });
@@ -149,7 +147,7 @@ describe("MCP measure tools: who may change what", () => {
   });
 
   it("answers an unknown source as a source the caller cannot edit", async () => {
-    const session = await connect(WRITE, outsider.id);
+    const session = await connect(outsider);
     const args = {
       name: "x",
       description: "x",
