@@ -383,10 +383,8 @@ describe("admin UI settings", () => {
     ).toBe("http://tereo.internal");
   });
 
-  it("needs a Tereo URL once UI_CLIENT_ID is set", () => {
-    expect(() => parseEnv({ ...base, UI_CLIENT_ID: "ui" })).toThrow(
-      /UI_TEREO_URL/
-    );
+  it("takes TEREO_URL as the browser's Tereo URL once UI_CLIENT_ID is set", () => {
+    expect(parseEnv({ ...base, UI_CLIENT_ID: "ui" }).UI_CLIENT_ID).toBe("ui");
     expect(parseEnv(base).UI_CLIENT_ID).toBeUndefined();
   });
 

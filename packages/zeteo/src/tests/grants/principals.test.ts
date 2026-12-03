@@ -1,3 +1,5 @@
+// @module-tag int
+// @module-tag platform
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { initializeTereo, stopTereo } from "../../utils/tereo.js";
 import { ServiceUnavailableError } from "../../utils/errors.js";

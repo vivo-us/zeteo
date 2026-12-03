@@ -1,3 +1,5 @@
+// @module-tag int
+// @module-tag platform
 import { DATA_READ } from "../../../../../definitions/tereoDeclaration.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { serviceCaller } from "../../../../support/callers.js";
@@ -11,9 +13,6 @@ import {
   createUser,
   unique,
 } from "../../../../support/tereo.js";
-
-// @module-tag int
-// @module-tag platform
 
 const tag = `Zq${unique()}`;
 

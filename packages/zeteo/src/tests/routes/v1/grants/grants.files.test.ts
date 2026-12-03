@@ -1,3 +1,5 @@
+// @module-tag int
+// @module-tag platform
 import { columnsOf, registerSource, tableOf } from "../../../support/grants.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { removeSources } from "../../../support/sources.js";
@@ -27,9 +29,6 @@ import {
   setUserPermissions,
   type TestUser,
 } from "../../../support/tereo.js";
-
-// @module-tag int
-// @module-tag platform
 
 const TABLE = (name: string): UploadTableSpec => ({
   name,

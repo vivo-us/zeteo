@@ -1,10 +1,10 @@
 // @module-tag int
 // @module-tag platform
 import { serviceCaller, humanCaller } from "../../../../../support/callers.js";
-import { createGroup } from "../../../../../support/tereo.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { removeSources } from "../../../../../support/sources.js";
 import { startV1Routes } from "../../../../../support/v1App.js";
+import { createGroup } from "../../../../../support/tereo.js";
 import { ENGINES } from "../../../../../support/engines.js";
 import {
   DATA_READ,
