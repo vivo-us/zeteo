@@ -6,18 +6,13 @@ import { saveMergedTable } from "../../../../../uploads/merged.js";
 import type { Caller } from "../../../../../middleware/auth.js";
 import { removeSources } from "../../../../support/sources.js";
 import { startV1Routes } from "../../../../support/v1App.js";
+import { sharedToken } from "../../../../support/callers.js";
 import { prisma } from "../../../../../utils/db/prisma.js";
-import { tokenFor } from "../../../../support/tokens.js";
 import { fetchJson } from "../../../../support/http.js";
 import { randomUUID } from "crypto";
 import {
-  clearTestGroups,
-  setTestGroups,
-} from "../../../../support/principals.js";
-import {
   clearTestReports,
   failTestReports,
-  setTestReports,
 } from "../../../../support/hierarchy.js";
 import {
   removeUploadSources,
@@ -30,6 +25,20 @@ import {
   registerSource,
   tableOf,
 } from "../../../../support/grants.js";
+import {
+  addOrganizationMember,
+  createGroup,
+  createOrganization,
+  createUser,
+  setReportsTo,
+} from "../../../../support/tereo.js";
+
+let grantsReadTok: string;
+let grantsWriteTok: string;
+beforeAll(async () => {
+  grantsReadTok = await grantsReadToken();
+  grantsWriteTok = await grantsWriteToken();
+});
 
 describe("GET /v1/grants/effective", () => {
   let app: Awaited<ReturnType<typeof startV1Routes>>;
@@ -39,13 +48,12 @@ describe("GET /v1/grants/effective", () => {
   const keyName = `eff_${randomUUID().slice(0, 8)}`;
   let keyId: string;
   const uploadIds: string[] = [];
-  const grouped: string[] = [];
   const reporting: string[] = [];
 
   const effective = (
     userId: string,
     tableId = orders.id,
-    token = grantsReadToken()
+    token = grantsReadTok
   ) =>
     fetchJson(
       "GET",
@@ -57,7 +65,7 @@ describe("GET /v1/grants/effective", () => {
     const res = await fetchJson(
       "POST",
       `${app.url}/v1/grants`,
-      grantsWriteToken(),
+      grantsWriteTok,
       {
         principalType: "user",
         principalId: randomUUID(),
@@ -83,7 +91,6 @@ describe("GET /v1/grants/effective", () => {
     ).id;
   });
   afterAll(async () => {
-    for (const userId of grouped) await clearTestGroups(userId);
     for (const userId of reporting) await clearTestReports(userId);
     await removeSources([sourceId]);
     await removeUploadSources(uploadIds);
@@ -138,10 +145,8 @@ describe("GET /v1/grants/effective", () => {
   });
 
   it("warns that a group's all-rows grant overrides the user's rule", async () => {
-    const userId = randomUUID();
-    const groupId = randomUUID();
-    await setTestGroups(userId, [{ id: groupId, organizationId: null }]);
-    grouped.push(userId);
+    const userId = (await createUser({ password: false })).id;
+    const groupId = (await createGroup({ members: [userId] })).id;
     const own = await grant({
       principalId: userId,
       rowAccess: "rule",
@@ -166,15 +171,20 @@ describe("GET /v1/grants/effective", () => {
   });
 
   it("warns that an organization's group's rule does not apply under a sign-in to another organization or none", async () => {
-    const userId = randomUUID();
-    const org = randomUUID();
-    const reps = randomUUID();
-    const everyone = randomUUID();
-    await setTestGroups(userId, [
-      { id: reps, organizationId: org, name: "Reps", organizationName: "Acme" },
-      { id: everyone, organizationId: null, name: "Everyone" },
-    ]);
-    grouped.push(userId);
+    const userId = (await createUser({ password: false })).id;
+    const acme = await createOrganization();
+    const org = acme.id;
+    await addOrganizationMember(org, userId);
+    const reps = (
+      await createGroup({
+        name: "Reps",
+        organizationId: org,
+        members: [userId],
+      })
+    ).id;
+    const everyone = (
+      await createGroup({ name: "Everyone", members: [userId] })
+    ).id;
     await grant({
       principalType: "group",
       principalId: reps,
@@ -187,7 +197,7 @@ describe("GET /v1/grants/effective", () => {
       groupId: reps,
       groupName: "Reps",
       organizationId: org,
-      organizationName: "Acme",
+      organizationName: acme.name,
     };
     const as = (organizationId?: string) =>
       fetchJson(
@@ -195,7 +205,7 @@ describe("GET /v1/grants/effective", () => {
         `${app.url}/v1/grants/effective?userId=${userId}&tableId=${orders.id}${
           organizationId ? `&organizationId=${organizationId}` : ""
         }`,
-        grantsReadToken()
+        grantsReadTok
       );
 
     const none = await as();
@@ -203,7 +213,7 @@ describe("GET /v1/grants/effective", () => {
     expect(none.body).toMatchObject({
       rows: "all",
       warnings: [inactive],
-      organizations: [{ id: org, name: "Acme" }],
+      organizations: [{ id: org, name: acme.name }],
     });
     const other = await as(randomUUID());
     expect(other.body).toMatchObject({ rows: "all", warnings: [inactive] });
@@ -246,10 +256,9 @@ describe("GET /v1/grants/effective", () => {
   });
 
   it("describes a below rule without naming anyone, limited by a report's value", async () => {
-    const userId = randomUUID();
-    const reportId = randomUUID();
-    reporting.push(userId);
-    await setTestReports(userId, [reportId]);
+    const userId = (await createUser({ password: false })).id;
+    const reportId = (await createUser({ password: false })).id;
+    await setReportsTo(reportId, userId);
     await grant({
       principalId: userId,
       rowAccess: "rule",
@@ -270,9 +279,8 @@ describe("GET /v1/grants/effective", () => {
   });
 
   it("warns of a missing value when no one below holds one either", async () => {
-    const userId = randomUUID();
-    reporting.push(userId);
-    await setTestReports(userId, [randomUUID()]);
+    const userId = (await createUser({ password: false })).id;
+    await setReportsTo((await createUser({ password: false })).id, userId);
     await grant({
       principalId: userId,
       rowAccess: "rule",
@@ -497,7 +505,7 @@ describe("GET /v1/grants/effective", () => {
     const res = await fetchJson(
       "GET",
       `${app.url}/v1/grants/effective?tableId=${orders.id}`,
-      grantsReadToken()
+      grantsReadTok
     );
     expect(res.status).toBe(400);
   });
@@ -506,7 +514,7 @@ describe("GET /v1/grants/effective", () => {
     const res = await effective(
       randomUUID(),
       orders.id,
-      tokenFor({ permissions: [UPLOADS_WRITE] })
+      await sharedToken([UPLOADS_WRITE])
     );
     expect(res.status).toBe(403);
   });

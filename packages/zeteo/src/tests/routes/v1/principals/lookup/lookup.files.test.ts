@@ -4,58 +4,40 @@
 import { SEARCH_LIMIT_PER_MINUTE } from "../../../../../principals/searchRateLimit.js";
 import type { Principal } from "../../../../../principals/directory.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { serviceCaller } from "../../../../support/callers.js";
 import { startV1Routes } from "../../../../support/v1App.js";
 import { prisma } from "../../../../../utils/db/prisma.js";
-import { tokenFor } from "../../../../support/tokens.js";
 import { fetchJson } from "../../../../support/http.js";
-import { randomUUID } from "crypto";
 import {
   DATA_READ,
   UPLOADS_WRITE,
   GRANTS_READ,
 } from "../../../../../definitions/tereoDeclaration.js";
 import {
-  clearDirectory,
-  seedDirectory,
-} from "../../../../support/principals.js";
-import {
   removeUploadSources,
   seedUploadSource,
 } from "../../../../support/uploads.js";
+import {
+  absentId,
+  createGroup,
+  createUser,
+  unique,
+} from "../../../../support/tereo.js";
 
-const tag = randomUUID().slice(0, 8);
-const ownerId = randomUUID();
-const ADA = randomUUID();
-const TEAM = randomUUID();
-const BOB = randomUUID();
-const GONE = randomUUID();
-
-const seeded: Principal[] = [
-  {
-    type: "user",
-    id: ADA,
-    name: `Ada ${tag}`,
-    email: `ada-${tag}@example.test`,
-    status: "active",
-  },
-  { type: "group", id: TEAM, name: `Team ${tag}`, status: "active" },
-  {
-    type: "user",
-    id: BOB,
-    name: `Bob ${tag}`,
-    email: `bob-${tag}@example.test`,
-    status: "active",
-  },
-];
+const tag = `Zq${unique()}`;
+let ownerId: string;
+let ownerToken: string;
+let ADA: string;
+let TEAM: string;
+let BOB: string;
+let GONE: string;
+let seeded: Principal[];
 
 const TABLE = {
   name: "people",
   columns: [{ name: "id", type: "number" as const }],
   rows: [["1"]],
 };
-
-const ownerToken = () =>
-  tokenFor({ userId: ownerId, permissions: [DATA_READ, UPLOADS_WRITE] });
 
 describe("POST /v1/principals/lookup for an upload source owner", () => {
   let app: Awaited<ReturnType<typeof startV1Routes>>;
@@ -68,12 +50,46 @@ describe("POST /v1/principals/lookup for an upload source owner", () => {
 
   beforeAll(async () => {
     app = await startV1Routes();
-    await seedDirectory(seeded);
+    const owner = await serviceCaller([DATA_READ, UPLOADS_WRITE]);
+    ownerId = owner.userId;
+    ownerToken = owner.token;
+    const ada = await createUser({
+      name: `Ada ${tag}`,
+      email: `ada-${tag}@example.test`,
+      password: false,
+    });
+    const bob = await createUser({
+      name: `Bob ${tag}`,
+      email: `bob-${tag}@example.test`,
+      password: false,
+    });
+    const team = await createGroup({ name: `Team ${tag}` });
+    ADA = ada.id;
+    BOB = bob.id;
+    TEAM = team.id;
+    GONE = absentId();
+    seeded = [
+      {
+        type: "user",
+        id: ada.id,
+        name: ada.name,
+        email: ada.email,
+        status: "active",
+      },
+      { type: "group", id: team.id, name: team.name, status: "active" },
+      {
+        type: "user",
+        id: bob.id,
+        name: bob.name,
+        email: bob.email,
+        status: "active",
+      },
+    ];
     // Ada and the team hold grants on the owner's source; Bob only on
     // another owner's.
     const own = await seedUploadSource({ ownerId, tables: [TABLE] });
     const others = await seedUploadSource({
-      ownerId: randomUUID(),
+      ownerId: absentId(),
       tables: [TABLE],
     });
     sources.push(own.id, others.id);
@@ -92,7 +108,6 @@ describe("POST /v1/principals/lookup for an upload source owner", () => {
   });
   afterAll(async () => {
     await removeUploadSources(sources);
-    await clearDirectory();
     await app.close();
   });
 
@@ -102,7 +117,7 @@ describe("POST /v1/principals/lookup for an upload source owner", () => {
         { type: "user", id: ADA },
         { type: "group", id: TEAM },
       ],
-      ownerToken()
+      ownerToken
     );
     expect(res.status).toBe(200);
     expect(res.body.data).toEqual([seeded[0], seeded[1]]);
@@ -114,9 +129,9 @@ describe("POST /v1/principals/lookup for an upload source owner", () => {
         { type: "user", id: BOB },
         { type: "user", id: ADA },
         { type: "user", id: GONE },
-        { type: "group", id: randomUUID() },
+        { type: "group", id: absentId() },
       ],
-      ownerToken()
+      ownerToken
     );
     expect(res.status).toBe(200);
     const [bob, ada, gone, group] = res.body.data;
@@ -140,16 +155,13 @@ describe("POST /v1/principals/lookup for an upload source owner", () => {
   it("leaves an admin's lookup unchanged", async () => {
     const res = await lookup(
       [{ type: "user", id: BOB }],
-      tokenFor({ permissions: [GRANTS_READ] })
+      (await serviceCaller([GRANTS_READ])).token
     );
     expect(res.body.data).toEqual([seeded[2]]);
   });
 
   it("counts an owner's lookups against the search rate limit", async () => {
-    const token = tokenFor({
-      userId: randomUUID(),
-      permissions: [DATA_READ, UPLOADS_WRITE],
-    });
+    const { token } = await serviceCaller([DATA_READ, UPLOADS_WRITE]);
     for (let i = 0; i < SEARCH_LIMIT_PER_MINUTE; i++) {
       expect((await lookup([{ type: "user", id: ADA }], token)).status).toBe(
         200

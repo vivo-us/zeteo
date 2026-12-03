@@ -1,7 +1,6 @@
-// @module-tag int
-// @module-tag platform
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { initializeTereo, stopTereo } from "../../utils/tereo.js";
 import { ServiceUnavailableError } from "../../utils/errors.js";
-import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Caller } from "../../middleware/auth.js";
 import { redis } from "../../utils/redis.js";
 import { randomUUID } from "crypto";
@@ -11,60 +10,65 @@ import {
   resolveGroupsWith,
 } from "../../grants/principals.js";
 import {
-  clearOrphaned,
-  clearTestGroups,
-  markOrphaned,
-  setTestGroups,
-} from "../support/principals.js";
+  absentId,
+  addOrganizationMember,
+  createGroup,
+  createOrganization,
+  createUser,
+} from "../support/tereo.js";
 
-const caller = (over: Partial<Caller> = {}): Caller => ({
-  userId: randomUUID(),
+const caller = (userId: string, over: Partial<Caller> = {}): Caller => ({
+  userId,
   organizationId: null,
   permissions: [],
   isServiceAccount: false,
   ...over,
 });
 
-describe("groupIdsOf", () => {
-  const users: string[] = [];
-  afterEach(async () => {
-    for (const u of users.splice(0)) await clearTestGroups(u);
-  });
+beforeAll(() => initializeTereo());
+afterAll(() => stopTereo());
 
-  it("reads the test-mode list from Redis, none when absent", async () => {
-    const c = caller();
-    users.push(c.userId);
-    expect(await groupIdsOf(c)).toEqual([]);
-    await setTestGroups(c.userId, [{ id: "g1", organizationId: null }]);
-    expect(await groupIdsOf(c)).toEqual(["g1"]);
+describe("groupIdsOf", () => {
+  it("reads the user's groups from Tereo, none for a user in none", async () => {
+    const user = await createUser({ password: false });
+    expect(await groupIdsOf(caller(user.id))).toEqual([]);
+    const other = await createUser({ password: false });
+    const g = await createGroup({ members: [other.id] });
+    expect(await groupIdsOf(caller(other.id))).toEqual([g.id]);
   });
 
   it("counts global groups and the token's organization's, not another's", async () => {
-    const c = caller({ organizationId: "org-a" });
-    users.push(c.userId);
-    await setTestGroups(c.userId, [
-      { id: "global", organizationId: null },
-      { id: "mine", organizationId: "org-a" },
-      { id: "theirs", organizationId: "org-b" },
-    ]);
-    expect(await groupIdsOf(c)).toEqual(["global", "mine"]);
+    const orgA = await createOrganization();
+    const orgB = await createOrganization();
+    const user = await createUser({ password: false });
+    await addOrganizationMember(orgA.id, user.id);
+    await addOrganizationMember(orgB.id, user.id);
+    const global = await createGroup({ members: [user.id] });
+    const mine = await createGroup({
+      organizationId: orgA.id,
+      members: [user.id],
+    });
+    await createGroup({ organizationId: orgB.id, members: [user.id] });
+    expect(
+      (await groupIdsOf(caller(user.id, { organizationId: orgA.id }))).sort()
+    ).toEqual([global.id, mine.id].sort());
   });
 
   it("counts only global groups for a token without an organization", async () => {
-    const c = caller();
-    users.push(c.userId);
-    await setTestGroups(c.userId, [
-      { id: "global", organizationId: null },
-      { id: "theirs", organizationId: "org-b" },
-    ]);
-    expect(await groupIdsOf(c)).toEqual(["global"]);
+    const org = await createOrganization();
+    const user = await createUser({ password: false });
+    await addOrganizationMember(org.id, user.id);
+    const global = await createGroup({ members: [user.id] });
+    await createGroup({ organizationId: org.id, members: [user.id] });
+    expect(await groupIdsOf(caller(user.id))).toEqual([global.id]);
   });
 
   it("gives a service account no groups", async () => {
-    const c = caller({ isServiceAccount: true });
-    users.push(c.userId);
-    await setTestGroups(c.userId, [{ id: "g1", organizationId: null }]);
-    expect(await groupIdsOf(c)).toEqual([]);
+    const user = await createUser({ password: false });
+    await createGroup({ members: [user.id] });
+    expect(
+      await groupIdsOf(caller(user.id, { isServiceAccount: true }))
+    ).toEqual([]);
   });
 });
 
@@ -103,12 +107,12 @@ describe("resolveGroupsWith", () => {
 });
 
 describe("principalStatus", () => {
-  it("is orphaned only for ids marked so in test mode", async () => {
-    const id = randomUUID();
-    expect(await principalStatus("user", id)).toBe("active");
-    await markOrphaned(id);
-    expect(await principalStatus("user", id)).toBe("orphaned");
-    await clearOrphaned(id);
-    expect(await principalStatus("group", id)).toBe("active");
+  it("is orphaned only for a user or group Tereo has no record of", async () => {
+    const user = await createUser({ password: false });
+    const group = await createGroup();
+    expect(await principalStatus("user", user.id)).toBe("active");
+    expect(await principalStatus("group", group.id)).toBe("active");
+    expect(await principalStatus("user", absentId())).toBe("orphaned");
+    expect(await principalStatus("group", absentId())).toBe("orphaned");
   });
 });

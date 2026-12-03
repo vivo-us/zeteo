@@ -4,9 +4,9 @@ import { fetchJson, type JsonResponse } from "../../../support/http.js";
 import { auditRows, removeSources } from "../../../support/sources.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { giveOwnerGrant } from "../../../../uploads/service.js";
+import { serviceCaller } from "../../../support/callers.js";
 import { startV1Routes } from "../../../support/v1App.js";
 import { prisma } from "../../../../utils/db/prisma.js";
-import { tokenFor } from "../../../support/tokens.js";
 import { randomUUID } from "crypto";
 import {
   DATA_READ,
@@ -29,6 +29,11 @@ const RULE = {
   ],
 };
 
+let grantsWriteTok: string;
+beforeAll(async () => {
+  grantsWriteTok = await grantsWriteToken();
+});
+
 describe("/v1/grants row access", () => {
   let app: Awaited<ReturnType<typeof startV1Routes>>;
   let sourceId: string;
@@ -41,13 +46,13 @@ describe("/v1/grants row access", () => {
     method: string,
     path: string,
     body?: unknown,
-    token = grantsWriteToken()
+    token = grantsWriteTok
   ) => fetchJson(method, `${app.url}/v1/grants${path}`, token, body);
 
   const create = (
     overrides: Record<string, unknown> = {},
     table: { id: string } = orders,
-    token = grantsWriteToken()
+    token = grantsWriteTok
   ) =>
     call(
       "POST",
@@ -136,7 +141,7 @@ describe("/v1/grants row access", () => {
       const res = await fetch(`${app.url}/v1/grants${path}`, {
         method,
         headers: {
-          Authorization: `Bearer ${grantsWriteToken()}`,
+          Authorization: `Bearer ${grantsWriteTok}`,
           "Content-Type": "application/json",
         },
         body: text,
@@ -481,14 +486,14 @@ describe("/v1/grants row access", () => {
   });
 
   describe("upload sources", () => {
-    const ownerId = randomUUID();
-    const owner = tokenFor({
-      userId: ownerId,
-      permissions: [DATA_READ, UPLOADS_WRITE],
-    });
+    let ownerId: string;
+    let owner: string;
     let upload: Awaited<ReturnType<typeof seedUploadSource>>;
 
     beforeAll(async () => {
+      const caller = await serviceCaller([DATA_READ, UPLOADS_WRITE]);
+      ownerId = caller.userId;
+      owner = caller.token;
       upload = await seedUploadSource({
         ownerId,
         tables: [
