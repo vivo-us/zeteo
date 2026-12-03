@@ -3,20 +3,20 @@
 export interface Relation {
   id: string;
   name: string;
-  from_table_id: string;
-  from_columns: string[];
-  to_table_id: string;
-  to_columns: string[];
-  to_many: boolean;
+  fromTableId: string;
+  fromColumns: string[];
+  toTableId: string;
+  toColumns: string[];
+  toMany: boolean;
   origin: "discovered" | "declared";
-  missing_since: string | null;
+  missingSince: string | null;
 }
 
 export interface DeclareRelation {
   name: string;
-  from_table_id: string;
-  from_columns: string[];
-  to_table_id: string;
-  to_columns: string[];
-  to_many: boolean;
+  fromTableId: string;
+  fromColumns: string[];
+  toTableId: string;
+  toColumns: string[];
+  toMany: boolean;
 }

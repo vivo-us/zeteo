@@ -7,21 +7,21 @@ const A = "a1000000-1c7a-4a53-9d0e-6a3b1f2c4d01";
 const B = "a2000000-1c7a-4a53-9d0e-6a3b1f2c4d02";
 
 const merged = {
-  label_column: "brand",
+  labelColumn: "brand",
   members: [
     {
-      table_id: A,
+      tableId: A,
       name: "watermelon",
       label: "Watermelon Ball",
       missing: false,
     },
-    { table_id: B, name: "chomchom", label: "ChomChom", missing: true },
+    { tableId: B, name: "chomchom", label: "ChomChom", missing: true },
   ],
   columns: [
     {
       id: "c1",
       name: "sku",
-      from_name: "sku",
+      fromName: "sku",
       type: "text",
       members: [A, B],
       missing: false,
@@ -29,14 +29,14 @@ const merged = {
     {
       id: "c2",
       name: "price",
-      from_name: "price",
+      fromName: "price",
       type: "number",
       members: [A],
       missing: false,
     },
   ],
   available: [{ name: "vivo_sku", type: "text", members: [A] }],
-  warnings: [{ column_id: "c2", table_id: B }],
+  warnings: [{ columnId: "c2", tableId: B }],
 };
 
 describe("MergedDetail", () => {

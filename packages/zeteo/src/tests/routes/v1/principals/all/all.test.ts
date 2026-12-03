@@ -92,7 +92,6 @@ describe("GET /v1/principals/all", () => {
   it("lists every user, service accounts included, and every group of any organization, by name with no name last", async () => {
     const res = await list();
     expect(res.status).toBe(200);
-    expect(res.body.truncated).toBe(false);
     expect(ours(res.body.data).map((p) => p.id)).toEqual([
       ADA,
       GLOBAL,
@@ -131,8 +130,18 @@ describe("GET /v1/principals/all", () => {
     expect(res.status).toBe(200);
   });
 
-  it("answers 400 to a query parameter", async () => {
+  it("answers 400 to a plain parameter, and narrows by filter[type] and filter[name]", async () => {
     expect((await list(grantsReadToken(), "?q=ada")).status).toBe(400);
+    const groups = await list(grantsReadToken(), "?filter[type]=group");
+    expect(groups.body.data.every((p: Principal) => p.type === "group")).toBe(
+      true
+    );
+    const named = await list(
+      grantsReadToken(),
+      `?filter[name]=${tag}&filter[name_op]=contains`
+    );
+    expect(named.status).toBe(200);
+    expect(named.body).toMatchObject({ hasMore: false, limit: 50 });
   });
 
   it("answers 502 tereo_unreachable when the directory fails", async () => {

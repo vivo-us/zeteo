@@ -31,7 +31,7 @@ export interface SourceAccess {
 
 export const useSourceAccess = (source: Source): SourceAccess => {
   const { user, hasPermission } = useAuth<Me>();
-  const archived = !!source.archived_at;
+  const archived = !!source.archivedAt;
   const sourcesAdmin = hasPermission("zeteo.sources.write");
   const grantsAdmin = hasPermission("zeteo.grants.write");
   const grantsReader = hasPermission("zeteo.grants.read");
@@ -51,7 +51,7 @@ export const useSourceAccess = (source: Source): SourceAccess => {
     };
   }
 
-  const isOwner = !!user && source.owner_id === user.id;
+  const isOwner = !!user && source.ownerId === user.id;
   // The owner acts as the owner while they hold the permission; anyone else
   // needs the admin permission each action's route asks for.
   const asOwner = isOwner && hasPermission(UPLOADS_WRITE);

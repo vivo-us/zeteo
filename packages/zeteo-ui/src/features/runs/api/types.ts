@@ -14,25 +14,25 @@ export const RUN_OUTCOMES: RunOutcome[] = [
 
 export interface Run {
   id: string;
-  user_id: string;
+  userId: string;
   /** Null when the query named no source the caller could see. */
-  source_id: string | null;
-  entry_point: EntryPoint;
+  sourceId: string | null;
+  entryPoint: EntryPoint;
   /** The query as it was sent; any JSON, or absent. */
   query?: unknown;
-  duration_ms: number;
+  durationMs: number;
   /** Null unless the run succeeded (and while an export is `running`). */
-  row_count: number | null;
+  rowCount: number | null;
   outcome: RunOutcome;
-  error_code: string | null;
+  errorCode: string | null;
   truncated: boolean;
-  created_at: string;
+  createdAt: string;
   /** The saved query the run came from, when it came from one. */
-  saved_query?: { id: string; name: string };
+  savedQuery?: { id: string; name: string };
 }
 
 export interface RunFilters {
-  user_id?: string;
-  source_id?: string;
+  userId?: string;
+  sourceId?: string;
   outcome?: RunOutcome;
 }

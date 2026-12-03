@@ -30,19 +30,19 @@ describe("the audit outbox", () => {
     const res = await query(stack.zeteoUrl, e2e.alice.token, e2e.source.slug);
     expect(res.status).toBe(200);
 
-    const entries = await auditOf(res.body.run_id, ["zeteo.query.run"]);
+    const entries = await auditOf(res.body.runId, ["zeteo.query.run"]);
 
     const entry = byEvent(entries, "zeteo.query.run")!;
     expect(entry).toMatchObject({
       source: "zeteo",
       entityType: "query_run",
-      entityId: res.body.run_id,
+      entityId: res.body.runId,
       userId: e2e.alice.id,
     });
     expect(entry.metadata).toMatchObject({
-      source_id: e2e.source.id,
-      entry_point: "api",
-      row_count: 3,
+      sourceId: e2e.source.id,
+      entryPoint: "api",
+      rowCount: 3,
     });
   });
 
@@ -63,7 +63,7 @@ describe("the audit outbox", () => {
       .map((line) => JSON.parse(line) as unknown);
     // The head, three rows, and the line that says the export completed.
     expect(lines).toHaveLength(5);
-    expect(lines[0]).toMatchObject({ run_id: runId });
+    expect(lines[0]).toMatchObject({ runId: runId });
     expect(lines[4]).toEqual({ status: "complete", rows: 3 });
 
     const entries = await auditOf(runId, [
@@ -80,8 +80,8 @@ describe("the audit outbox", () => {
       });
     }
     expect(byEvent(entries, "zeteo.export.run")!.metadata).toMatchObject({
-      entry_point: "export",
-      row_count: 3,
+      entryPoint: "export",
+      rowCount: 3,
     });
   });
 });

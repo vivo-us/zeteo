@@ -97,8 +97,8 @@ describe("zeteo with the admin UI configured", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("no-cache");
     expect(res.body).toEqual({
-      tereo_url: stack.tereoUrl.replace(/\/+$/, ""),
-      client_id: "e2e-ui",
+      tereoUrl: stack.tereoUrl.replace(/\/+$/, ""),
+      clientId: "e2e-ui",
       // The stack sets UPLOADS_READER_URL.
       uploads: true,
     });

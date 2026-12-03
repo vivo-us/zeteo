@@ -21,11 +21,11 @@ interface PanelRows {
 }
 
 const PREVIEW_KEYS = [
-  "saved_query_id",
+  "savedQueryId",
   "query",
   "chart",
-  "time_column",
-  "time_range",
+  "timeColumn",
+  "timeRange",
 ] as const;
 
 /**
@@ -40,12 +40,12 @@ export const panelRowsArgs = (
   input: Record<string, unknown>,
   result: Record<string, unknown>
 ): Record<string, unknown> | null => {
-  if (typeof input.id === "string") return { saved_panel_id: input.id };
+  if (typeof input.id === "string") return { savedPanelId: input.id };
   // create_saved_panel: the saved panel it made, under its name.
   if (typeof input.name === "string" && typeof result.id === "string")
-    return { saved_panel_id: result.id };
+    return { savedPanelId: result.id };
   const previewed =
-    typeof input.saved_query_id === "string" ||
+    typeof input.savedQueryId === "string" ||
     (typeof input.query === "object" &&
       input.query !== null &&
       !Array.isArray(input.query));
@@ -55,7 +55,7 @@ export const panelRowsArgs = (
       if (input[key] !== undefined) args[key] = input[key];
     return args;
   }
-  if (typeof result.id === "string") return { saved_panel_id: result.id };
+  if (typeof result.id === "string") return { savedPanelId: result.id };
   return null;
 };
 

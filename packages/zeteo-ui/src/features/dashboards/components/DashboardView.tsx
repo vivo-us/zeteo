@@ -97,7 +97,7 @@ const DashboardPage = ({ dashboardId }: { dashboardId: string }) => {
 
   const refreshSeconds =
     refreshChoice === undefined
-      ? (dashboard?.refresh_seconds ?? null)
+      ? (dashboard?.refreshSeconds ?? null)
       : refreshChoice;
   useAutoRefresh({
     seconds: refreshSeconds,
@@ -135,7 +135,7 @@ const DashboardPage = ({ dashboardId }: { dashboardId: string }) => {
 
   const isOwner = !!user && dashboard.owner.id === user.id;
   const canManage = isOwner || hasPermission("zeteo.dashboards.write");
-  const timeRange = chosen === undefined ? dashboard.time_range : chosen;
+  const timeRange = chosen === undefined ? dashboard.timeRange : chosen;
   const close = () => setDialog(null);
   const refreshPanel = (panelId: string) =>
     void run({ panels: [panelId], timeRange: chosen });
@@ -161,9 +161,9 @@ const DashboardPage = ({ dashboardId }: { dashboardId: string }) => {
       value.kind === "own"
         ? {
             kind: "own",
-            saved_query_id: value.saved_query_id,
+            savedQueryId: value.savedQueryId,
             chart: value.chart,
-            time_column: value.time_column,
+            timeColumn: value.timeColumn,
             title: value.title,
           }
         : value
@@ -178,9 +178,9 @@ const DashboardPage = ({ dashboardId }: { dashboardId: string }) => {
         value.kind === "own"
           ? {
               title: value.title ?? null,
-              saved_query_id: value.saved_query_id,
+              savedQueryId: value.savedQueryId,
               chart: value.chart,
-              time_column: value.time_column ?? null,
+              timeColumn: value.timeColumn ?? null,
             }
           : { title: value.title ?? null },
     });
@@ -339,7 +339,7 @@ const DashboardPage = ({ dashboardId }: { dashboardId: string }) => {
     </div>
   );
 
-  const backTab = isOwner || !dashboard.shared_at ? "mine" : "shared";
+  const backTab = isOwner || !dashboard.sharedAt ? "mine" : "shared";
 
   return (
     <>
@@ -466,10 +466,10 @@ const DashboardPage = ({ dashboardId }: { dashboardId: string }) => {
           purpose="dashboard"
           initial={{
             kind: dialog.panel.kind,
-            saved_query_id: dialog.panel.saved_query_id,
-            saved_panel_id: dialog.panel.saved_panel_id,
+            savedQueryId: dialog.panel.savedQueryId,
+            savedPanelId: dialog.panel.savedPanelId,
             chart: dialog.panel.chart,
-            time_column: dialog.panel.time_column,
+            timeColumn: dialog.panel.timeColumn,
             title: dialog.panel.title ?? undefined,
           }}
           onSubmit={(value) => editPanel(dialog.panel, value)}

@@ -27,7 +27,7 @@ const DeleteSource = ({ source }: { source: Source }) => {
 
 /**
  * My Zeteo's "My sources": the Sources list of the person's own upload
- * sources (`owner_id=me&type=upload`). Kind and owner go without saying;
+ * sources (`ownerId=me&type=upload`). Kind and owner go without saying;
  * an upload is active until deleted and never refreshed.
  */
 export const MyDataPanel = () => {

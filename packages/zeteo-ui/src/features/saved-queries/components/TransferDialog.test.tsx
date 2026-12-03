@@ -40,11 +40,7 @@ describe("TransferDialog", () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const onClose = vi.fn();
     renderWithProviders(
-      <TransferDialog
-        objectType="saved_query"
-        id={SAVED_ID}
-        onClose={onClose}
-      />
+      <TransferDialog objectType="savedQuery" id={SAVED_ID} onClose={onClose} />
     );
     await user.type(
       await screen.findByLabelText("Search by name or email"),
@@ -64,7 +60,7 @@ describe("TransferDialog", () => {
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(
         `/v1/saved-queries/${SAVED_ID}/transfer`,
-        { user_id: PERSON_ID, keep_access: true }
+        { userId: PERSON_ID, keepAccess: true }
       )
     );
   });

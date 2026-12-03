@@ -18,22 +18,22 @@ const measures = [
     id: "m2222222-1c7a-4a53-9d0e-6a3b1f2c4d02",
     name: "net_revenue",
     broken: { code: "not_found_or_not_accessible", message: "No column amt" },
-    used_by: { saved_queries: 0, panels: 0 },
+    usedBy: { savedQueries: 0, panels: 0 },
   }),
   makeRedactedMeasure(),
 ];
 
-const respond = (flags: { can_edit: boolean; can_manage_editors: boolean }) =>
+const respond = (flags: { canEdit: boolean; canManageEditors: boolean }) =>
   get.mockReset().mockImplementation(async (url: string) => {
     if (url.endsWith("/measures"))
       return { data: { data: measures, ...flags } };
-    return { data: { data: [], next_cursor: null } };
+    return { data: { data: [], nextCursor: null } };
   });
 
 describe("MeasuresTab", () => {
   beforeEach(() => {
     del.mockReset().mockResolvedValue({});
-    respond({ can_edit: true, can_manage_editors: true });
+    respond({ canEdit: true, canManageEditors: true });
   });
 
   it("lists measures, flags a broken one and marks a redacted one", async () => {
@@ -86,7 +86,7 @@ describe("MeasuresTab", () => {
   });
 
   it("hides write actions from one who is not an editor, with a hint for a manager", async () => {
-    respond({ can_edit: false, can_manage_editors: true });
+    respond({ canEdit: false, canManageEditors: true });
     renderWithProviders(
       <MeasuresTab sourceId={SOURCE_ID} canWrite canManageEditors />
     );
@@ -102,7 +102,7 @@ describe("MeasuresTab", () => {
   });
 
   it("gives no hint to one who may not manage the editors", async () => {
-    respond({ can_edit: false, can_manage_editors: false });
+    respond({ canEdit: false, canManageEditors: false });
     renderWithProviders(
       <MeasuresTab sourceId={SOURCE_ID} canWrite canManageEditors={false} />
     );

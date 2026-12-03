@@ -32,15 +32,15 @@ vi.mock("@tereo-io/react", async () =>
 
 const ownerGrant = makeGrant({
   id: "e2222222-1c7a-4a53-9d0e-6a3b1f2c4d02",
-  principal_id: "0b6c3c1e-8a52-4f7e-9b1d-2f4f8f0e9a11",
+  principalId: "0b6c3c1e-8a52-4f7e-9b1d-2f4f8f0e9a11",
   source: { id: FS_ID, slug: "q3-sales" },
-  table: { id: TABLE_ID, schema_name: "zu_x", name: "orders", missing: false },
-  owner_grant: true,
+  table: { id: TABLE_ID, schemaName: "zu_x", name: "orders", missing: false },
+  ownerGrant: true,
 });
 const shared = makeGrant({
   source: { id: FS_ID, slug: "q3-sales" },
-  table: { id: TABLE_ID, schema_name: "zu_x", name: "orders", missing: false },
-  all_columns: false,
+  table: { id: TABLE_ID, schemaName: "zu_x", name: "orders", missing: false },
+  allColumns: false,
   columns: [{ id: AMOUNT_ID, name: "amount", missing: false }],
 });
 
@@ -50,13 +50,13 @@ const directory = {
   data: [
     {
       type: "user",
-      id: shared.principal_id,
+      id: shared.principalId,
       name: "Sam Shared",
       status: "active",
     },
     {
       type: "user",
-      id: ownerGrant.principal_id,
+      id: ownerGrant.principalId,
       name: "Olive Owner",
       status: "active",
     },
@@ -84,7 +84,7 @@ describe("an upload source's page", () => {
       .mockImplementation(
         uploadGet(makeUploadSource, undefined, (url) =>
           url === "/v1/grants"
-            ? { data: { data: [ownerGrant, shared], next_cursor: null } }
+            ? { data: { data: [ownerGrant, shared], nextCursor: null } }
             : url === "/v1/me/principals/all"
               ? { data: directory }
               : undefined
@@ -314,9 +314,9 @@ describe("an upload source's page", () => {
         "/v1/grants",
         expect.objectContaining({
           params: expect.objectContaining({
-            source_id: FS_ID,
-            principal_type: "user",
-            principal_id: shared.principal_id,
+            "filter[sourceId]": FS_ID,
+            "filter[principalType]": "user",
+            "filter[principalId]": shared.principalId,
           }),
         })
       )
@@ -328,8 +328,8 @@ describe("an upload source's page", () => {
         "/v1/grants",
         expect.objectContaining({
           params: expect.objectContaining({
-            principal_id: shared.principal_id,
-            table_id: TABLE_ID,
+            "filter[principalId]": shared.principalId,
+            "filter[tableId]": TABLE_ID,
           }),
         })
       )
@@ -353,8 +353,8 @@ describe("an upload source's page", () => {
         "/v1/grants",
         expect.objectContaining({
           params: expect.objectContaining({
-            principal_type: "user",
-            principal_id: NOBODY,
+            "filter[principalType]": "user",
+            "filter[principalId]": NOBODY,
           }),
         })
       )
@@ -365,7 +365,7 @@ describe("an upload source's page", () => {
     get.mockImplementation(
       uploadGet(makeUploadSource, undefined, (url) =>
         url === "/v1/grants"
-          ? { data: { data: [ownerGrant], next_cursor: null } }
+          ? { data: { data: [ownerGrant], nextCursor: null } }
           : undefined
       )
     );
@@ -383,7 +383,7 @@ describe("an upload source's page", () => {
       expect(get).toHaveBeenCalledWith(
         "/v1/grants",
         expect.objectContaining({
-          params: expect.objectContaining({ source_id: FS_ID }),
+          params: expect.objectContaining({ "filter[sourceId]": FS_ID }),
         })
       )
     );
@@ -438,8 +438,8 @@ describe("an upload source's page", () => {
     await user.click(within(dialog).getByRole("button", { name: "Transfer" }));
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(`/v1/sources/${FS_ID}/transfer`, {
-        user_id: "c1111111-1c7a-4a53-9d0e-6a3b1f2c4d01",
-        keep_access: true,
+        userId: "c1111111-1c7a-4a53-9d0e-6a3b1f2c4d01",
+        keepAccess: true,
       })
     );
     expect(await screen.findByText("My Zeteo")).toBeInTheDocument();
@@ -465,7 +465,7 @@ describe("an upload source's page", () => {
     held.permissions = ["zeteo.sources.read"];
     get.mockImplementation(
       uploadGet(() =>
-        makeUploadSource({ owner_id: "c9999999-1c7a-4a53-9d0e-6a3b1f2c4d09" })
+        makeUploadSource({ ownerId: "c9999999-1c7a-4a53-9d0e-6a3b1f2c4d09" })
       )
     );
     renderAt(TABLE_PAGE);
@@ -481,12 +481,12 @@ describe("an upload source's page", () => {
     const user = userEvent.setup();
     held.permissions = ["zeteo.data.read", "zeteo.sources.write"];
     const stored = makeUploadSource({
-      owner_id: OTHER_OWNER,
-      export_enabled: false,
-      row_cap: 50000,
+      ownerId: OTHER_OWNER,
+      exportEnabled: false,
+      rowCap: 50000,
     });
     get.mockImplementation(uploadGet(() => stored));
-    patch.mockResolvedValue({ data: { ...stored, export_enabled: true } });
+    patch.mockResolvedValue({ data: { ...stored, exportEnabled: true } });
     renderAt();
     await user.click(await screen.findByRole("button", { name: "Edit" }));
     const dialog = await screen.findByRole("dialog");
@@ -507,8 +507,8 @@ describe("an upload source's page", () => {
     );
     await waitFor(() =>
       expect(patch).toHaveBeenCalledWith(`/v1/sources/${FS_ID}`, {
-        export_enabled: true,
-        export_row_cap: 10000,
+        exportEnabled: true,
+        exportRowCap: 10000,
       })
     );
     // One PATCH, and the unchanged name is not in it.
@@ -520,7 +520,7 @@ describe("an upload source's page", () => {
     const user = userEvent.setup();
     held.permissions = ["zeteo.data.read", "zeteo.sources.write"];
     get.mockImplementation(
-      uploadGet(() => makeUploadSource({ owner_id: OTHER_OWNER }))
+      uploadGet(() => makeUploadSource({ ownerId: OTHER_OWNER }))
     );
     renderAt();
     await user.click(await screen.findByRole("button", { name: "Edit" }));
@@ -567,7 +567,7 @@ describe("an upload source's page", () => {
   it("shows a deleted source as Deleted, with when, and no actions", async () => {
     get.mockImplementation(
       uploadGet(() =>
-        makeUploadSource({ archived_at: "2026-11-16T10:00:00.000Z" })
+        makeUploadSource({ archivedAt: "2026-11-16T10:00:00.000Z" })
       )
     );
     renderAt();
@@ -583,7 +583,7 @@ describe("an upload source's page", () => {
     const user = userEvent.setup();
     held.permissions = ["zeteo.data.read", "zeteo.sources.write"];
     get.mockImplementation(
-      uploadGet(() => makeUploadSource({ owner_id: OTHER_OWNER }))
+      uploadGet(() => makeUploadSource({ ownerId: OTHER_OWNER }))
     );
     renderAt();
     const owner = (await screen.findByText("Owner", { selector: "dt" }))
@@ -611,7 +611,7 @@ describe("an upload source's page", () => {
   it("hides Shared with from a sources admin who may not read grants", async () => {
     held.permissions = ["zeteo.data.read", "zeteo.sources.write"];
     get.mockImplementation(
-      uploadGet(() => makeUploadSource({ owner_id: OTHER_OWNER }))
+      uploadGet(() => makeUploadSource({ ownerId: OTHER_OWNER }))
     );
     renderAt(SHARING_PAGE);
     await screen.findByRole("button", { name: "Edit" });
@@ -629,11 +629,11 @@ describe("an upload source's page", () => {
     ];
     get.mockImplementation(
       uploadGet(
-        () => makeUploadSource({ owner_id: OTHER_OWNER }),
+        () => makeUploadSource({ ownerId: OTHER_OWNER }),
         undefined,
         (url) =>
           url === "/v1/grants"
-            ? { data: { data: [ownerGrant, shared], next_cursor: null } }
+            ? { data: { data: [ownerGrant, shared], nextCursor: null } }
             : undefined
       )
     );
@@ -650,11 +650,11 @@ describe("an upload source's page", () => {
     held.permissions = ["zeteo.data.read", "zeteo.grants.write"];
     get.mockImplementation(
       uploadGet(
-        () => makeUploadSource({ owner_id: OTHER_OWNER }),
+        () => makeUploadSource({ ownerId: OTHER_OWNER }),
         undefined,
         (url) =>
           url === "/v1/grants"
-            ? { data: { data: [ownerGrant, shared], next_cursor: null } }
+            ? { data: { data: [ownerGrant, shared], nextCursor: null } }
             : undefined
       )
     );
@@ -671,18 +671,18 @@ describe("an upload source's page", () => {
   it("lets a grants admin remove the former owner grant of a deleted source, and nothing else", async () => {
     const user = userEvent.setup();
     held.permissions = ["zeteo.data.read", "zeteo.grants.write"];
-    const former = { ...ownerGrant, owner_grant: false };
+    const former = { ...ownerGrant, ownerGrant: false };
     get.mockImplementation(
       uploadGet(
         () =>
           makeUploadSource({
-            owner_id: OTHER_OWNER,
-            archived_at: "2026-11-16T10:00:00.000Z",
+            ownerId: OTHER_OWNER,
+            archivedAt: "2026-11-16T10:00:00.000Z",
           }),
         undefined,
         (url) =>
           url === "/v1/grants"
-            ? { data: { data: [former], next_cursor: null } }
+            ? { data: { data: [former], nextCursor: null } }
             : undefined
       )
     );

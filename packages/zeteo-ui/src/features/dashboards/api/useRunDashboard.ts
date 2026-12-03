@@ -57,8 +57,8 @@ const applyLine = (prev: PanelRun | undefined, line: PanelLine): PanelRun => {
     return {
       state: "ok",
       result: line.result,
-      rowsLimited: line.rows_limited === true,
-      updatedAt: line.cached_at ?? now,
+      rowsLimited: line.rowsLimited === true,
+      updatedAt: line.cachedAt ?? now,
       loading: false,
     };
   }
@@ -117,7 +117,7 @@ export const useRunDashboard = (
           `/v1/dashboards/${dashboardId}/run`,
           {
             ...(only && { panels: only }),
-            ...(timeRange !== undefined && { time_range: timeRange }),
+            ...(timeRange !== undefined && { timeRange: timeRange }),
           },
           {
             adapter: "fetch",
@@ -132,13 +132,10 @@ export const useRunDashboard = (
             return;
           }
           const panelLine = line as PanelLine;
-          waiting.delete(panelLine.panel_id);
+          waiting.delete(panelLine.panelId);
           setPanels((prev) => ({
             ...prev,
-            [panelLine.panel_id]: applyLine(
-              prev[panelLine.panel_id],
-              panelLine
-            ),
+            [panelLine.panelId]: applyLine(prev[panelLine.panelId], panelLine),
           }));
         });
         if (!done && !controller.signal.aborted) {

@@ -30,8 +30,8 @@ export const registerSource = (
       type: "postgres",
       settings,
       schemas: ["sales"],
-      export_enabled: true,
-      export_row_cap: 1000,
+      exportEnabled: true,
+      exportRowCap: 1000,
     },
   });
 
@@ -65,10 +65,10 @@ export const grantTable = (
   expectJson(201, "POST", `${baseUrl}/v1/grants`, {
     token,
     body: {
-      principal_type: principal.type,
-      principal_id: principal.id,
-      table_id: tableId,
-      all_columns: true,
+      principalType: principal.type,
+      principalId: principal.id,
+      tableId: tableId,
+      allColumns: true,
     },
   });
 

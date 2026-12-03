@@ -1,3 +1,4 @@
+import type { UploadColumnType } from "./uploads.js";
 import type {
   ColumnType,
   IdFilter,
@@ -5,7 +6,6 @@ import type {
   SourceType,
   TextFilter,
 } from "./common.js";
-import type { UploadColumnType } from "./uploads.js";
 
 export interface PostgresSettings {
   host: string;

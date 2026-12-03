@@ -43,14 +43,14 @@ export interface TablesListProps {
   extraColumns?: TableColumn<Table>[];
 }
 
-/** Filter params as TableFilters reports them: `filter[name]`, `filter[schema_name]`, `filter[kind]`. */
+/** Filter params as TableFilters reports them: `filter[name]`, `filter[schemaName]`, `filter[kind]`. */
 type FilterParams = Record<string, string>;
 
 const matches = (table: Table, params: FilterParams): boolean => {
   const name = params["filter[name]"]?.toLowerCase();
   if (name && !table.name.toLowerCase().includes(name)) return false;
-  const schemas = params["filter[schema_name]"]?.split(",");
-  if (schemas && !schemas.includes(table.schema_name)) return false;
+  const schemas = params["filter[schemaName]"]?.split(",");
+  if (schemas && !schemas.includes(table.schemaName)) return false;
   const kinds = params["filter[kind]"]?.split(",");
   if (kinds && !kinds.includes(table.kind)) return false;
   return true;
@@ -61,7 +61,7 @@ const databaseFilters = (schemaKey: string): InfiniteScrollMenuFilter[] => [
   {
     type: "SELECT",
     title: "Schema",
-    dataKey: "schema_name",
+    dataKey: "schemaName",
     multiSelect: true,
     options: (schemaKey ? schemaKey.split(",") : []).map((s) => ({
       id: s,
@@ -97,7 +97,7 @@ export const TablesList = ({
 
   // A stable key, so the filter definitions (and their applied values) only
   // reset when the set of schemas really changes.
-  const schemaKey = [...new Set(tables.map((t) => t.schema_name))]
+  const schemaKey = [...new Set(tables.map((t) => t.schemaName))]
     .sort()
     .join(",");
   const filters = useMemo<InfiniteScrollMenuFilter[]>(
@@ -155,7 +155,7 @@ export const TablesList = ({
                         View
                       </Badge>
                     )}
-                    {table.missing_since && (
+                    {table.missingSince && (
                       <Badge size="sm" variant="warning">
                         Missing
                       </Badge>
@@ -164,7 +164,7 @@ export const TablesList = ({
                 ),
               },
               ...(database
-                ? [{ title: "Schema", dataKey: "schema_name" as const }]
+                ? [{ title: "Schema", dataKey: "schemaName" as const }]
                 : []),
               {
                 title: "Description",

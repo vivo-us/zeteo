@@ -134,7 +134,7 @@ the JSON. A run of a saved query carries `saved_query: { id, name }` while the
 caller owns it or it is shared with them; the key is left out otherwise. Rows are `Cache-Control:
 no-store`.
 
-`GET /v1/me/principals?type=user|group&q=&limit=` is the search the sharing dialog uses: as
+`GET /v1/me/principals?filter[type]=user|group&filter[name]=&filter[name_op]=contains` is the search the sharing dialog uses: as
 `GET /v1/principals` ([admin-ui.md](admin-ui.md#the-api)) but open to `zeteo.data.read`, listing human
 users, and groups that are global or of the caller's organization.
 

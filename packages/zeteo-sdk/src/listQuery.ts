@@ -29,6 +29,18 @@ function addFilter(query: Query, field: string, value: unknown): void {
   }
 }
 
+/** The query of a principal search: its `type` and `name` are filters, the rest paging. */
+export function searchQuery(options: {
+  type: string;
+  name: string;
+  limit?: number;
+  cursor?: string;
+  sortDir?: string;
+}): Query {
+  const { type, name, ...paging } = options;
+  return listQuery({ ...paging, filter: { type, name: { contains: name } } });
+}
+
 /**
  * The query of a list call: paging and order as given, `filter` as
  * `filter[<field>]` with `filter[<field>_op]`, and any other option (a flag

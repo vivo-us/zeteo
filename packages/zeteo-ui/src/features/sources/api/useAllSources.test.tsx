@@ -26,7 +26,7 @@ const failure = (status: number) =>
     data: { error: "failed", error_description: "failed" },
   });
 const page = (slug: string, next: string | null) => ({
-  data: { data: [makeSource({ slug })], next_cursor: next },
+  data: { data: [makeSource({ slug })], nextCursor: next },
 });
 
 describe("useAllSources", () => {
@@ -45,7 +45,7 @@ describe("useAllSources", () => {
     expect(get.mock.calls).toHaveLength(2);
     expect(get.mock.calls[0][1].params).toMatchObject({
       limit: 100,
-      include_archived: true,
+      includeArchived: true,
     });
     expect(get.mock.calls[1][1].params.cursor).toBe("c1");
     expect(get.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);

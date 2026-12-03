@@ -27,19 +27,19 @@ const DatabaseOverview = () => {
         ))}
       </span>,
     ],
-    ["Last refreshed", <When iso={source.last_refreshed_at} />],
+    ["Last refreshed", <When iso={source.lastRefreshedAt} />],
     [
       "Size",
-      typeof source.size_bytes !== "number" ? (
+      typeof source.sizeBytes !== "number" ? (
         <span className="z-muted">Unknown</span>
       ) : (
-        formatBytes(source.size_bytes)
+        formatBytes(source.sizeBytes)
       ),
     ],
-    ["Added", <When iso={source.created_at} />],
+    ["Added", <When iso={source.createdAt} />],
   ];
-  if (source.archived_at) {
-    catalogueRows.push(["Archived", <When iso={source.archived_at} />]);
+  if (source.archivedAt) {
+    catalogueRows.push(["Archived", <When iso={source.archivedAt} />]);
   }
 
   return (
@@ -68,7 +68,7 @@ const DatabaseOverview = () => {
                 ["TLS", tlsName(settings.tls)],
                 [
                   "Writable login",
-                  source.writable_login_allowed ? "Allowed" : "Not allowed",
+                  source.writableLoginAllowed ? "Allowed" : "Not allowed",
                 ],
               ]}
             />

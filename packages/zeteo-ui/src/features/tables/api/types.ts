@@ -7,57 +7,57 @@ export type TableOrigin =
       kind: "file";
       filename: string;
       /** An xlsx file's worksheet or named table; absent for a CSV and for older tables. */
-      tab_title?: string;
+      tabTitle?: string;
     }
   | {
       kind: "google-sheets";
-      spreadsheet_id: string;
-      spreadsheet_title: string;
+      spreadsheetId: string;
+      spreadsheetTitle: string;
       url: string;
-      tab_id: number | string;
+      tabId: number | string;
       /** Absent only for a table added before tab titles were kept. */
-      tab_title?: string;
+      tabTitle?: string;
     }
   | { kind: "merged"; members: number };
 
 export interface Table {
   id: string;
-  source_id: string;
-  schema_name: string;
+  sourceId: string;
+  schemaName: string;
   name: string;
   kind: "table" | "view";
   description: string | null;
-  last_seen_at: string;
-  missing_since: string | null;
+  lastSeenAt: string;
+  missingSince: string | null;
   /** An upload's rows loaded; null for a database source. */
-  row_count: number | null;
+  rowCount: number | null;
   /** When an upload's table was last loaded; null for a database source. */
-  last_loaded_at: string | null;
+  lastLoadedAt: string | null;
   /** Where an upload's table came from; a merged table says how many members. */
   origin?: TableOrigin | null;
   /** A Google Sheets table's last failed sync; only its owner and `zeteo.sources.read` see it. */
-  sync_error?: { code: string; message: string } | null;
+  syncError?: { code: string; message: string } | null;
 }
 
 export interface Column {
   id: string;
   name: string;
   type: string;
-  native_type: string;
+  nativeType: string;
   nullable: boolean;
   position: number;
-  is_primary_key: boolean;
+  isPrimaryKey: boolean;
   description: string | null;
-  missing_since: string | null;
+  missingSince: string | null;
   /** An upload's column: the header text in the file; null for a database source. */
-  original_name: string | null;
+  originalName: string | null;
 }
 
 /** A merged table's definition and state, on the detail of a merged table only. */
 export interface MergedDetail {
-  label_column: string;
+  labelColumn: string;
   members: {
-    table_id: string;
+    tableId: string;
     name: string;
     label: string;
     missing: boolean;
@@ -66,7 +66,7 @@ export interface MergedDetail {
     id: string;
     name: string;
     /** The member column name it maps from. */
-    from_name: string;
+    fromName: string;
     type: string;
     members: string[];
     missing: boolean;
@@ -74,7 +74,7 @@ export interface MergedDetail {
   /** Columns the members have that the merged table does not carry. */
   available: { name: string; type: string; members: string[] }[];
   /** A member whose column cannot fill the merged column (it gives NULL). */
-  warnings: { column_id: string; table_id: string }[];
+  warnings: { columnId: string; tableId: string }[];
 }
 
 export interface TableDetail extends Table {

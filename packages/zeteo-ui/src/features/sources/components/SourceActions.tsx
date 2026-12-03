@@ -33,7 +33,7 @@ export const useSourceActions = (source: Source) => {
   const [error, setError] = useState<ApiError | null>(null);
   const [editing, setEditing] = useState(false);
 
-  const canWrite = hasPermission("zeteo.sources.write") && !source.archived_at;
+  const canWrite = hasPermission("zeteo.sources.write") && !source.archivedAt;
   const busy = test.isPending || refresh.isPending || archive.isPending;
 
   const runTest = () => {
@@ -49,7 +49,7 @@ export const useSourceActions = (source: Source) => {
     setTestResult(null);
     setSummary(null);
     refresh.mutate(undefined, {
-      onSuccess: (result) => !("synced_at" in result) && setSummary(result),
+      onSuccess: (result) => !("syncedAt" in result) && setSummary(result),
       onError: setError,
     });
   };

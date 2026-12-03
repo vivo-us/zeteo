@@ -3775,37 +3775,72 @@ paths:
         - Grants
       summary: Search tereo's users or groups by name
       description: |
-        Finds users (human ones, by name or email) or groups (by name) whose text contains `q`, at
-        most `limit`, for choosing who a grant or limit is for. Each caller may search 60 times a
+        Finds users (human ones, by name or email) or groups (by name) whose text contains `filter[name]`, for choosing who a grant or limit is for. Each caller may search 60 times a
         minute; over it the answer is `429 too_many_requests` with `Retry-After`.
+
+        Paged like every list (`docs/lists.md`): tereo cannot page under zeteo's filter and order, so
+        each request reads up to 500 matches from tereo, sorts them by name then id and returns the page
+        the signed cursor asks for; `prevCursor` works. Matches past the 500th are not reachable, and
+        `includeTotal` is not offered.
 
         **Required permissions:** `zeteo.grants.read`, which `zeteo.grants.write` includes (`403 forbidden` without).
 
-        **Errors:** `400 invalid_request` (`q` not 2 to 100 characters, `limit` outside 1 to 25, an
-        unknown `type` or query key), `429 too_many_requests`, `502 tereo_unreachable`.
+        **Errors:** `400 invalid_request` (`filter[type]` or `filter[name]` missing, the name not 2 to 100 characters,
+        `limit` outside 1 to 200, an unknown filter or query key), `400 invalid_cursor`, `429 too_many_requests`, `502 tereo_unreachable`.
       operationId: searchPrincipals
       parameters:
-        - name: type
+        - $ref: '#/components/parameters/LimitParam'
+        - $ref: '#/components/parameters/CursorParam'
+        - name: sort
+          in: query
+          required: false
+          description: The field to order by, then by `id`
+          schema:
+            type: string
+            enum:
+              - name
+            default: name
+        - name: sortDir
+          in: query
+          required: false
+          description: A principal without a name is last ascending
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: asc
+        - name: filter[type]
           in: query
           required: true
+          description: Users or groups
           schema:
             $ref: '#/components/schemas/PrincipalType'
-        - name: q
+        - name: filter[type_op]
+          in: query
+          required: false
+          description: How `filter[type]` compares
+          schema:
+            type: string
+            enum:
+              - equals
+            default: equals
+        - name: filter[name]
           in: query
           required: true
-          description: Text the name (or a user's email) contains, case-insensitively
+          description: Text the name (a user's name or email) contains, case-insensitively; 2 to 100 characters
           schema:
             type: string
             minLength: 2
             maxLength: 100
-        - name: limit
+        - name: filter[name_op]
           in: query
-          required: false
+          required: true
+          description: How `filter[name]` compares; only `contains`
           schema:
-            type: integer
-            minimum: 1
-            maximum: 25
-            default: 10
+            type: string
+            enum:
+              - contains
       responses:
         '200':
           description: The matches
@@ -3897,22 +3932,75 @@ paths:
       summary: List every user and group
       description: |
         Every user (service accounts included) and every live group in tereo, by name (one without
-        a name last), for an admin's "who" filters: at most 5000 users and 5000 groups, with
-        `truncated` true when there were more. Read page by page from tereo on each call and never
-        cached. Counts against the caller's 60 searches a minute, as `GET /v1/principals` does.
+        a name last), for an admin's "who" filters: at most 5000 users and 5000 groups. Read from tereo page by page and kept in the process for
+        15 seconds, so the pages of one walk read it once; users are never cached in Redis. A page
+        is cut from that list by name then id (`docs/lists.md`). Counts against the caller's 60 searches a minute, as `GET /v1/principals` does.
 
         **Required permissions:** `zeteo.grants.read`, which `zeteo.grants.write` includes (`403 forbidden` without).
 
-        **Errors:** `400 invalid_request` (any query parameter), `429 too_many_requests`,
+        **Errors:** `400 invalid_request` (an unknown filter or query key), `400 invalid_cursor`, `429 too_many_requests`,
         `502 tereo_unreachable`.
       operationId: listAllPrincipals
+      parameters:
+        - $ref: '#/components/parameters/LimitParam'
+        - $ref: '#/components/parameters/CursorParam'
+        - name: sort
+          in: query
+          required: false
+          description: The field to order by, then by `id`
+          schema:
+            type: string
+            enum:
+              - name
+            default: name
+        - name: sortDir
+          in: query
+          required: false
+          description: A principal without a name is last ascending
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: asc
+        - name: filter[type]
+          in: query
+          required: false
+          description: Users or groups
+          schema:
+            $ref: '#/components/schemas/PrincipalType'
+        - name: filter[type_op]
+          in: query
+          required: false
+          description: How `filter[type]` compares
+          schema:
+            type: string
+            enum:
+              - equals
+            default: equals
+        - name: filter[name]
+          in: query
+          required: false
+          description: Text the name (a user's name or email) contains, case-insensitively
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 500
+        - name: filter[name_op]
+          in: query
+          required: false
+          description: How `filter[name]` compares; only `contains`
+          schema:
+            type: string
+            enum:
+              - contains
       responses:
         '200':
           description: The directory, by name
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ListAllDirectoryPrincipalsResponse'
+                $ref: '#/components/schemas/ListDirectoryPrincipalsResponse'
         '400':
           $ref: '#/components/responses/BadRequestResponse'
         '401':
@@ -4815,38 +4903,73 @@ paths:
         - Saved queries
       summary: Search users or groups to share a saved query with
       description: |
-        Finds users (human ones, by name or email) or groups (by name) whose text contains `q`, at
-        most `limit`: groups that are global or of the caller's signed-in organization. The caller's
+        Finds users (human ones, by name or email) or groups (by name) whose text contains `filter[name]`: groups that are global or of the caller's signed-in organization. The caller's
         own searches are limited as `GET /v1/principals`'s are (60 a minute). The response is not
         cached.
 
+        Paged like every list (`docs/lists.md`): tereo cannot page under zeteo's filter and order, so
+        each request reads up to 500 matches from tereo, sorts them by name then id and returns the page
+        the signed cursor asks for; `prevCursor` works. Matches past the 500th are not reachable, and
+        `includeTotal` is not offered.
+
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
 
-        **Errors:** `400 invalid_request` (`q` not 2 to 100 characters, `limit` outside 1 to 25, an
-        unknown `type` or query key), `429 too_many_requests`, `502 tereo_unreachable`.
+        **Errors:** `400 invalid_request` (`filter[type]` or `filter[name]` missing, the name not 2 to 100 characters,
+        `limit` outside 1 to 200, an unknown filter or query key), `400 invalid_cursor`, `429 too_many_requests`, `502 tereo_unreachable`.
       operationId: searchMyPrincipals
       parameters:
-        - name: type
+        - $ref: '#/components/parameters/LimitParam'
+        - $ref: '#/components/parameters/CursorParam'
+        - name: sort
+          in: query
+          required: false
+          description: The field to order by, then by `id`
+          schema:
+            type: string
+            enum:
+              - name
+            default: name
+        - name: sortDir
+          in: query
+          required: false
+          description: A principal without a name is last ascending
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: asc
+        - name: filter[type]
           in: query
           required: true
+          description: Users or groups
           schema:
             $ref: '#/components/schemas/PrincipalType'
-        - name: q
+        - name: filter[type_op]
+          in: query
+          required: false
+          description: How `filter[type]` compares
+          schema:
+            type: string
+            enum:
+              - equals
+            default: equals
+        - name: filter[name]
           in: query
           required: true
-          description: Text the name (or a user's email) contains, case-insensitively
+          description: Text the name (a user's name or email) contains, case-insensitively; 2 to 100 characters
           schema:
             type: string
             minLength: 2
             maxLength: 100
-        - name: limit
+        - name: filter[name_op]
           in: query
-          required: false
+          required: true
+          description: How `filter[name]` compares; only `contains`
           schema:
-            type: integer
-            minimum: 1
-            maximum: 25
-            default: 10
+            type: string
+            enum:
+              - contains
       responses:
         '200':
           description: The matches
@@ -4886,22 +5009,75 @@ paths:
       summary: List every user and group the caller may share with
       description: |
         Every human user, and every live group that is global or of the caller's signed-in
-        organization, by name (one without a name last): at most 5000 users and 5000 groups, with
-        `truncated` true when there were more. Read page by page from tereo on each call and never
-        cached. Counts against the caller's 60 searches a minute, as `GET /v1/me/principals` does.
+        organization, by name (one without a name last): at most 5000 users and 5000 groups. Read from tereo page by page and kept in the process for
+        15 seconds, so the pages of one walk read it once; users are never cached in Redis. A page
+        is cut from that list by name then id (`docs/lists.md`). Counts against the caller's 60 searches a minute, as `GET /v1/me/principals` does.
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
 
-        **Errors:** `400 invalid_request` (any query parameter), `429 too_many_requests`,
+        **Errors:** `400 invalid_request` (an unknown filter or query key), `400 invalid_cursor`, `429 too_many_requests`,
         `502 tereo_unreachable`.
       operationId: listAllMyPrincipals
+      parameters:
+        - $ref: '#/components/parameters/LimitParam'
+        - $ref: '#/components/parameters/CursorParam'
+        - name: sort
+          in: query
+          required: false
+          description: The field to order by, then by `id`
+          schema:
+            type: string
+            enum:
+              - name
+            default: name
+        - name: sortDir
+          in: query
+          required: false
+          description: A principal without a name is last ascending
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: asc
+        - name: filter[type]
+          in: query
+          required: false
+          description: Users or groups
+          schema:
+            $ref: '#/components/schemas/PrincipalType'
+        - name: filter[type_op]
+          in: query
+          required: false
+          description: How `filter[type]` compares
+          schema:
+            type: string
+            enum:
+              - equals
+            default: equals
+        - name: filter[name]
+          in: query
+          required: false
+          description: Text the name (a user's name or email) contains, case-insensitively
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 500
+        - name: filter[name_op]
+          in: query
+          required: false
+          description: How `filter[name]` compares; only `contains`
+          schema:
+            type: string
+            enum:
+              - contains
       responses:
         '200':
           description: The directory, by name
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ListAllDirectoryPrincipalsResponse'
+                $ref: '#/components/schemas/ListDirectoryPrincipalsResponse'
         '400':
           $ref: '#/components/responses/BadRequestResponse'
         '401':
@@ -9508,24 +9684,23 @@ components:
       type: object
       required:
         - data
+        - hasMore
+        - limit
+        - nextCursor
+        - prevCursor
       properties:
         data:
           type: array
           items:
             $ref: '#/components/schemas/DirectoryPrincipal'
-    ListAllDirectoryPrincipalsResponse:
-      type: object
-      required:
-        - data
-        - truncated
-      properties:
-        data:
-          type: array
-          items:
-            $ref: '#/components/schemas/DirectoryPrincipal'
-        truncated:
-          type: boolean
-          description: True when tereo had more than 5000 users, or more than 5000 groups, and some are left out
+        hasMore:
+          $ref: '#/components/schemas/HasMore'
+        limit:
+          $ref: '#/components/schemas/PageLimit'
+        nextCursor:
+          $ref: '#/components/schemas/NextCursor'
+        prevCursor:
+          $ref: '#/components/schemas/PrevCursor'
     LookupPrincipalsRequest:
       type: object
       required:

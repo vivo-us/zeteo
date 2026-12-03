@@ -64,7 +64,7 @@ const all = async (path) => {
       `${path}${sep}limit=100${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`
     );
     items.push(...page.data);
-    cursor = page.next_cursor;
+    cursor = page.nextCursor;
   } while (cursor);
   return items;
 };
@@ -107,10 +107,10 @@ const source = await api("POST", "/v1/sources", {
 const tables = await all(`/v1/sources/${source.id}/tables`);
 for (const table of tables) {
   await api("POST", "/v1/grants", {
-    principal_type: "user",
-    principal_id: admin.id,
-    table_id: table.id,
-    all_columns: true,
+    principalType: "user",
+    principalId: admin.id,
+    tableId: table.id,
+    allColumns: true,
   });
 }
 console.log(

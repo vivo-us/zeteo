@@ -3,8 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 import type { Table } from "./types";
 
-export const tableLabel = (table: Pick<Table, "schema_name" | "name">) =>
-  `${table.schema_name}.${table.name}`;
+export const tableLabel = (table: Pick<Table, "schemaName" | "name">) =>
+  `${table.schemaName}.${table.name}`;
 
 // The API's largest page.
 const PAGE_LIMIT = 100;
@@ -12,7 +12,7 @@ export const MAX_PAGES = 50;
 
 interface Page {
   data: Table[];
-  next_cursor: string | null;
+  nextCursor: string | null;
 }
 
 const loadAll = async (
@@ -30,7 +30,7 @@ const loadAll = async (
         await api.get<Page>(`/v1/sources/${sourceId}/tables`, {
           params: {
             limit: PAGE_LIMIT,
-            ...(includeMissing ? { include_missing: true } : {}),
+            ...(includeMissing ? { includeMissing: true } : {}),
             ...(cursor ? { cursor } : {}),
           },
           signal,
@@ -40,8 +40,8 @@ const loadAll = async (
       throw toApiError(err);
     }
     tables.push(...body.data);
-    if (!body.next_cursor) return tables;
-    cursor = body.next_cursor;
+    if (!body.nextCursor) return tables;
+    cursor = body.nextCursor;
   }
   const tooMany: ApiError = {
     status: null,

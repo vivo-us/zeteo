@@ -96,7 +96,7 @@ export const IdentityValuesPage = () => {
             <Spinner size="lg" />
           ) : (
             <Table
-              rowKey={(row) => row.user_id}
+              rowKey={(row) => row.userId}
               emptyMessage={
                 missing.error ? undefined : (
                   <EmptyState>
@@ -109,8 +109,8 @@ export const IdentityValuesPage = () => {
                   title: "Person with no value",
                   cellElement: (row) => (
                     <PrincipalCell
-                      principal_type="user"
-                      principal_id={row.user_id}
+                      principalType="user"
+                      principalId={row.userId}
                       status="active"
                     />
                   ),
@@ -142,8 +142,8 @@ export const IdentityValuesPage = () => {
                     title: "Person",
                     cellElement: (row) => (
                       <PrincipalCell
-                        principal_type="user"
-                        principal_id={row.user_id}
+                        principalType="user"
+                        principalId={row.userId}
                         status="active"
                       />
                     ),

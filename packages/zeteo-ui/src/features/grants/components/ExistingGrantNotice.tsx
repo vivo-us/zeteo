@@ -31,10 +31,10 @@ export const ExistingGrantNotice = ({
         // With the source, an upload's owner may ask too.
         const res = await api.get<{ data: Grant[] }>("/v1/grants", {
           params: {
-            source_id: sourceId,
-            principal_type: principal.type,
-            principal_id: principal.id,
-            table_id: tableId,
+            "filter[sourceId]": sourceId,
+            "filter[principalType]": principal.type,
+            "filter[principalId]": principal.id,
+            "filter[tableId]": tableId,
             limit: 1,
           },
         });

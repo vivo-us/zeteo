@@ -11,12 +11,12 @@ import { Badge } from "@kosmeo-ui/react";
  */
 export const sourceStatusLabel = (source: Source): string => {
   if (isUploadType(source.type)) {
-    if (source.archived_at) return "Deleted";
+    if (source.archivedAt) return "Deleted";
     if (source.sync?.stale) return "Stale";
     if (source.sync && source.sync.failing.length > 0) return "Sync failing";
     return "Active";
   }
-  return source.archived_at
+  return source.archivedAt
     ? "Archived"
     : source.status === "active"
       ? "Active"
@@ -29,7 +29,7 @@ export const SourceStatus = ({ source }: { source: Source }) => {
     <Badge
       size="sm"
       variant={
-        source.archived_at
+        source.archivedAt
           ? "secondary"
           : label === "Active"
             ? "success"

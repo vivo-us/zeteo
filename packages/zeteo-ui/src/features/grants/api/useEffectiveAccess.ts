@@ -4,28 +4,28 @@ import { useQuery } from "@tanstack/react-query";
 import type { RowAccess } from "./types";
 
 export type EffectiveWarning =
-  | { code: "all_rows_overrides"; grant_id: string }
+  | { code: "all_rows_overrides"; grantId: string }
   | { code: "missing_identity_value"; key: string }
   | { code: "row_rule_unavailable"; reason: string }
-  | { code: "merged_members_limited"; member_table_ids: string[] }
+  | { code: "merged_members_limited"; memberTableIds: string[] }
   | {
       code: "org_scoped_rule_inactive";
-      group_id: string;
-      group_name: string | null;
-      organization_id: string;
-      organization_name: string | null;
+      groupId: string;
+      groupName: string | null;
+      organizationId: string;
+      organizationName: string | null;
     };
 
 /** `GET /v1/grants/effective`: what one person gets of one table, and why. */
 export interface EffectiveAccess {
   columns: "all" | string[];
   rows: "all" | "limited" | "none";
-  rule_summary: string | null;
+  ruleSummary: string | null;
   grants: {
-    grant_id: string;
-    principal_type: PrincipalType;
-    principal_id: string;
-    row_access: RowAccess;
+    grantId: string;
+    principalType: PrincipalType;
+    principalId: string;
+    rowAccess: RowAccess;
   }[];
   warnings: EffectiveWarning[];
   /** The organizations of the user's groups. */
@@ -51,9 +51,9 @@ export const useEffectiveAccess = (
         return (
           await api.get<EffectiveAccess>("/v1/grants/effective", {
             params: {
-              user_id: userId,
-              table_id: tableId,
-              ...(organizationId && { organization_id: organizationId }),
+              userId: userId,
+              tableId: tableId,
+              ...(organizationId && { organizationId: organizationId }),
             },
           })
         ).data;

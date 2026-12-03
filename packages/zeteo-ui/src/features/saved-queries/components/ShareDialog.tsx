@@ -22,7 +22,7 @@ interface ShareDialogProps {
 }
 
 const NOTES: Record<SharedObjectType, string> = {
-  saved_query:
+  savedQuery:
     "The name and description are visible to everyone it's shared with, including people who can't run it.",
   dashboard:
     "Everyone it's shared with can open it. Each panel shows only what their own access lets them run.",
@@ -54,7 +54,7 @@ export const ShareDialog = ({ objectType, id, onClose }: ShareDialogProps) => {
           id: p.id,
           name: p.name,
           email: p.email,
-          shared_at: new Date().toISOString(),
+          sharedAt: new Date().toISOString(),
         },
       ];
     });

@@ -9,7 +9,7 @@ export const PreviewResult = ({ result }: { result: Result }) => {
     typeof v === "number" ? v.toLocaleString() : v === null ? "—" : String(v);
   return (
     <div className="z-measure-preview">
-      {result.rows_limited && <RowsLimitedPill />}
+      {result.rowsLimited && <RowsLimitedPill />}
       {single ? (
         <strong
           className="z-measure-preview-value"

@@ -1,8 +1,8 @@
 /** What can be shared and transferred: each has `/shares` and `/transfer` under its own path. */
-export type SharedObjectType = "saved_query" | "dashboard" | "saved_panel";
+export type SharedObjectType = "savedQuery" | "dashboard" | "saved_panel";
 
 const RESOURCE: Record<SharedObjectType, string> = {
-  saved_query: "saved-queries",
+  savedQuery: "saved-queries",
   dashboard: "dashboards",
   saved_panel: "saved-panels",
 };
@@ -16,7 +16,7 @@ export const objectPath = (type: SharedObjectType, id: string) =>
 
 /** The object's name in a sentence ("saved query", "dashboard", "saved panel"). */
 export const NOUNS: Record<SharedObjectType, string> = {
-  saved_query: "saved query",
+  savedQuery: "saved query",
   dashboard: "dashboard",
   saved_panel: "saved panel",
 };

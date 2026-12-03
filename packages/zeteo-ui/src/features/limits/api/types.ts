@@ -4,34 +4,34 @@ import type { PrincipalStatus, PrincipalType } from "@/features/principals";
 
 export interface PrincipalLimit {
   id: string;
-  principal_type: PrincipalType;
-  principal_id: string;
-  principal_status: PrincipalStatus;
-  query_concurrency: number | null;
-  export_concurrency: number | null;
-  created_by: string;
-  created_at: string;
-  updated_at: string;
+  principalType: PrincipalType;
+  principalId: string;
+  principalStatus: PrincipalStatus;
+  queryConcurrency: number | null;
+  exportConcurrency: number | null;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface CreatePrincipalLimit {
-  principal_type: PrincipalType;
-  principal_id: string;
-  query_concurrency?: number;
-  export_concurrency?: number;
+  principalType: PrincipalType;
+  principalId: string;
+  queryConcurrency?: number;
+  exportConcurrency?: number;
 }
 
 export interface UpdatePrincipalLimit {
-  query_concurrency?: number | null;
-  export_concurrency?: number | null;
+  queryConcurrency?: number | null;
+  exportConcurrency?: number | null;
 }
 
 export interface LimitFilters {
-  principal_type?: PrincipalType;
-  principal_id?: string;
+  principalType?: PrincipalType;
+  principalId?: string;
 }
 
 export const LIMIT_FIELDS = [
-  { key: "query_concurrency", label: "Queries at once", min: 1, max: 100 },
-  { key: "export_concurrency", label: "Exports at once", min: 1, max: 10 },
+  { key: "queryConcurrency", label: "Queries at once", min: 1, max: 100 },
+  { key: "exportConcurrency", label: "Exports at once", min: 1, max: 10 },
 ] as const;

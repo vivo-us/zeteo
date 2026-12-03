@@ -23,8 +23,8 @@ vi.mock("@tereo-io/react", async () =>
 );
 
 const row = makeSavedQuery({
-  share_count: 3,
-  last_run_at: "2026-11-10T10:00:00.000Z",
+  shareCount: 3,
+  lastRunAt: "2026-11-10T10:00:00.000Z",
 });
 
 const GROUP = "f1111111-1c7a-4a53-9d0e-6a3b1f2c4d01";
@@ -68,10 +68,10 @@ describe("SavedQueriesPage", () => {
       );
     get.mockReset().mockImplementation(async (url: string) => {
       if (url === "/v1/saved-queries") {
-        return { data: { data: [row], next_cursor: null } };
+        return { data: { data: [row], nextCursor: null } };
       }
       if (url === "/v1/sources") {
-        return { data: { data: [makeSource()], next_cursor: null } };
+        return { data: { data: [makeSource()], nextCursor: null } };
       }
       if (url === "/v1/principals/all") return { data: directory };
       throw new Error(`unexpected ${url}`);
@@ -109,7 +109,7 @@ describe("SavedQueriesPage", () => {
         return {
           data: {
             data: [{ ...row, source: undefined }],
-            next_cursor: null,
+            nextCursor: null,
           },
         };
       }
@@ -160,23 +160,25 @@ describe("SavedQueriesPage", () => {
       await screen.findByRole("checkbox", { name: "Orders DB" })
     );
     await waitFor(() =>
-      expect(listParams().at(-1)).toMatchObject({ source_id: SOURCE_ID })
+      expect(listParams().at(-1)).toMatchObject({
+        "filter[sourceId]": SOURCE_ID,
+      })
     );
   });
 
   it("filters by owner given in the address", async () => {
     renderWithProviders(<SavedQueriesPage />, {
-      route: `/saved-queries?owner_id=${OWNER_ID}`,
+      route: `/saved-queries?ownerId=${OWNER_ID}`,
     });
     await screen.findByText("Weekly revenue");
-    expect(listParams()[0]).toMatchObject({ owner_id: OWNER_ID });
+    expect(listParams()[0]).toMatchObject({ "filter[ownerId]": OWNER_ID });
   });
 
   it("preselects the owner of the address in the Owner filter, users only", async () => {
     held.permissions.push("zeteo.grants.read");
     const user = userEvent.setup();
     renderWithProviders(<SavedQueriesPage />, {
-      route: `/saved-queries?owner_id=${OWNER_ID}`,
+      route: `/saved-queries?ownerId=${OWNER_ID}`,
     });
     await screen.findByText("Weekly revenue");
     expect(await filterOptionChecked(user, "Olive Owner", "Owner")).toBe(true);
@@ -192,16 +194,14 @@ describe("SavedQueriesPage", () => {
     await toggleFilterOption(user, "Analysts (group)", "Shared with");
     await waitFor(() =>
       expect(listParams().at(-1)).toMatchObject({
-        shared_with_type: "group",
-        shared_with_id: GROUP,
+        "filter[sharedWithGroupId]": GROUP,
       })
     );
     await toggleFilterOption(user, "Olive Owner", "Owner");
     await waitFor(() =>
       expect(listParams().at(-1)).toMatchObject({
-        owner_id: OWNER_ID,
-        shared_with_type: "group",
-        shared_with_id: GROUP,
+        "filter[ownerId]": OWNER_ID,
+        "filter[sharedWithGroupId]": GROUP,
       })
     );
   });
@@ -209,7 +209,7 @@ describe("SavedQueriesPage", () => {
   it("without zeteo.grants.read, has no people filters, says why, and keeps the address's owner as a chip", async () => {
     const user = userEvent.setup();
     renderWithProviders(<SavedQueriesPage />, {
-      route: `/saved-queries?owner_id=${OWNER_ID}`,
+      route: `/saved-queries?ownerId=${OWNER_ID}`,
     });
     await screen.findByText("Weekly revenue");
     expect(screen.queryByRole("button", { name: /^Owner/ })).toBeNull();
@@ -223,7 +223,7 @@ describe("SavedQueriesPage", () => {
     );
     await user.click(screen.getByRole("button", { name: "Clear owner" }));
     await waitFor(() =>
-      expect(listParams().at(-1)).not.toHaveProperty("owner_id")
+      expect(listParams().at(-1)).not.toHaveProperty("filter[ownerId]")
     );
   });
 });

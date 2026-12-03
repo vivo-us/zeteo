@@ -77,7 +77,7 @@ describe("PrincipalPicker", () => {
     ).not.toBeInTheDocument();
     await user.type(screen.getByLabelText("Search by name or email"), "ada");
     await advance(550);
-    expect(get.mock.calls[0][1].params.type).toBe("user");
+    expect(get.mock.calls[0][1].params["filter[type]"]).toBe("user");
     openPaste();
     paste(ID);
     await advance(50);
@@ -94,7 +94,7 @@ describe("PrincipalPicker", () => {
     ).not.toBeInTheDocument();
     await user.type(screen.getByLabelText("Search by group name"), "ana");
     await advance(550);
-    expect(get.mock.calls[0][1].params.type).toBe("group");
+    expect(get.mock.calls[0][1].params["filter[type]"]).toBe("group");
   });
 
   it("searches nothing for two characters", async () => {
@@ -112,8 +112,9 @@ describe("PrincipalPicker", () => {
     await advance(150);
     expect(get).toHaveBeenCalledTimes(1);
     expect(get.mock.calls[0][1].params).toEqual({
-      type: "user",
-      q: "ada",
+      "filter[type]": "user",
+      "filter[name]": "ada",
+      "filter[name_op]": "contains",
       limit: 10,
     });
 

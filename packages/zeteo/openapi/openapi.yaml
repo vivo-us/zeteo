@@ -504,8 +504,6 @@ components:
       $ref: './components/principals/schemas.yaml#/DirectoryPrincipal'
     ListDirectoryPrincipalsResponse:
       $ref: './components/principals/schemas.yaml#/ListDirectoryPrincipalsResponse'
-    ListAllDirectoryPrincipalsResponse:
-      $ref: './components/principals/schemas.yaml#/ListAllDirectoryPrincipalsResponse'
     LookupPrincipalsRequest:
       $ref: './components/principals/schemas.yaml#/LookupPrincipalsRequest'
     Query:

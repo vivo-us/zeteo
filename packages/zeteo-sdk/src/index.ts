@@ -155,7 +155,7 @@ export type {
 } from "./types/principalLimits.js";
 export type {
   Me,
-  AllPrincipals,
+  ListPrincipalsOptions,
   Principal,
   PrincipalRef,
   DirectoryPrincipalStatus,

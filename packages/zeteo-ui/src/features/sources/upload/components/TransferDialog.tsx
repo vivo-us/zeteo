@@ -59,7 +59,7 @@ export const TransferDialog = ({ source, onClose, onDone }: DialogProps) => {
         () =>
           person &&
           transfer.mutate(
-            { user_id: person.id, keep_access: keepAccess },
+            { userId: person.id, keepAccess: keepAccess },
             {
               onSuccess: () => {
                 onClose();

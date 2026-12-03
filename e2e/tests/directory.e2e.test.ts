@@ -92,7 +92,12 @@ describe("zeteo's principals endpoints", () => {
     );
   const search = (token: string, type: string, q: string) =>
     zeteo(
-      `/v1/principals?${new URLSearchParams({ type, q, limit: "25" })}`,
+      `/v1/principals?${new URLSearchParams({
+        "filter[type]": type,
+        "filter[name]": q,
+        "filter[name_op]": "contains",
+        limit: "25",
+      })}`,
       token
     );
   const lookup = (
@@ -224,7 +229,12 @@ describe("zeteo's principals endpoints", () => {
   it("an out-of-range search is 400", async () => {
     expect((await search(e2e.admin.zeteoToken, "user", "a")).status).toBe(400);
     const limit = await zeteo(
-      `/v1/principals?${new URLSearchParams({ type: "user", q: "alice", limit: "26" })}`,
+      `/v1/principals?${new URLSearchParams({
+        "filter[type]": "user",
+        "filter[name]": "alice",
+        "filter[name_op]": "contains",
+        limit: "201",
+      })}`,
       e2e.admin.zeteoToken
     );
     expect(limit.status).toBe(400);

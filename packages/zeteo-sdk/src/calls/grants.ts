@@ -1,6 +1,6 @@
-import { listQuery } from "../listQuery.js";
 import { send, type CallContext } from "../send.js";
 import type { Page } from "../types/common.js";
+import { listQuery } from "../listQuery.js";
 import type {
   CreateGrantRequest,
   EffectiveAccess,

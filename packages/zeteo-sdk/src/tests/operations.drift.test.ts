@@ -79,7 +79,7 @@ describe("operations against the API description", () => {
       ["runs.list", (c) => c.runs.list()],
       ["me.get", (c) => c.me.get()],
       ["me.runs", (c) => c.me.runs()],
-      ["me.principals", (c) => c.me.principals({ type: "user", q: "ad" })],
+      ["me.principals", (c) => c.me.principals({ type: "user", name: "ad" })],
       ["me.allPrincipals", (c) => c.me.allPrincipals()],
       ["savedQueries.list", (c) => c.savedQueries.list()],
       [
@@ -244,7 +244,7 @@ describe("operations against the API description", () => {
       ],
       [
         "principals.search",
-        (c) => c.principals.search({ type: "user", q: "ad" }),
+        (c) => c.principals.search({ type: "user", name: "ad" }),
       ],
       ["principals.all", (c) => c.principals.all()],
       [

@@ -151,12 +151,12 @@ describe("SourceForm", { timeout: 20_000 }, () => {
           ca: "-----BEGIN CERTIFICATE-----",
         },
         schemas: ["public", "sales", "ops"],
-        timeout_ms: 20000,
-        row_cap: 1000,
-        export_enabled: true,
-        export_row_cap: 5000,
-        query_concurrency: 7,
-        export_concurrency: 3,
+        timeoutMs: 20000,
+        rowCap: 1000,
+        exportEnabled: true,
+        exportRowCap: 5000,
+        queryConcurrency: 7,
+        exportConcurrency: 3,
       });
       expect(await screen.findByText("detail page")).toBeInTheDocument();
     });
@@ -184,7 +184,7 @@ describe("SourceForm", { timeout: 20_000 }, () => {
           tls: "verify",
         },
         schemas: ["public"],
-        export_enabled: false,
+        exportEnabled: false,
       });
     });
 
@@ -327,10 +327,10 @@ describe("SourceForm", { timeout: 20_000 }, () => {
       await user.clear(field("Time limit (ms)"));
       await user.click(screen.getByRole("button", { name: "Save changes" }));
       await waitFor(() => expect(patch).toHaveBeenCalled());
-      expect(patch.mock.calls[0][1]).toEqual({ row_cap: 100 });
+      expect(patch.mock.calls[0][1]).toEqual({ rowCap: 100 });
     });
 
-    it("shows findings after a 422 writable_login and resends with allow_writable_login", async () => {
+    it("shows findings after a 422 writable_login and resends with allowWritableLogin", async () => {
       const user = userEvent.setup();
       patch.mockRejectedValueOnce({
         status: 422,
@@ -349,20 +349,20 @@ describe("SourceForm", { timeout: 20_000 }, () => {
       await user.click(screen.getByRole("button", { name: "Save changes" }));
 
       expect(await screen.findByText(/can write orders/)).toBeInTheDocument();
-      expect(patch.mock.calls[0][1]).not.toHaveProperty("allow_writable_login");
+      expect(patch.mock.calls[0][1]).not.toHaveProperty("allowWritableLogin");
       await user.click(field("Allow this login although it can write"));
       await user.click(screen.getByRole("button", { name: "Save changes" }));
 
       await waitFor(() => expect(patch).toHaveBeenCalledTimes(2));
       expect(patch.mock.calls[1][1]).toMatchObject({
-        allow_writable_login: true,
+        allowWritableLogin: true,
         settings: { host: "db.example.test", password: "s3cret" },
       });
       expect(await screen.findByText("detail page")).toBeInTheDocument();
     });
 
     it("offers no edit for an archived source", () => {
-      renderEdit(makeSource({ archived_at: "2026-11-02T10:00:00.000Z" }));
+      renderEdit(makeSource({ archivedAt: "2026-11-02T10:00:00.000Z" }));
       expect(
         screen.queryByRole("button", { name: "Save changes" })
       ).not.toBeInTheDocument();
@@ -544,7 +544,7 @@ describe("SourceForm", { timeout: 20_000 }, () => {
       await user.click(screen.getByRole("button", { name: "Create source" }));
       await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
       expect(post.mock.calls[1][1]).toMatchObject({
-        allow_writable_login: true,
+        allowWritableLogin: true,
       });
     });
 
@@ -566,7 +566,7 @@ describe("SourceForm", { timeout: 20_000 }, () => {
       ).not.toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "Create source" }));
       await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
-      expect(post.mock.calls[1][1]).not.toHaveProperty("allow_writable_login");
+      expect(post.mock.calls[1][1]).not.toHaveProperty("allowWritableLogin");
     });
 
     it("shows issues at the CA field and at an unknown path", async () => {

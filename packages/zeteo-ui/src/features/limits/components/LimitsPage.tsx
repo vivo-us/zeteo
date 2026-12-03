@@ -35,13 +35,13 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The principal filter only counts as a complete, valid pair. */
 const filtersOf = (params: URLSearchParams): LimitFilters => {
-  const type = params.get("principal_type");
-  const id = params.get("principal_id");
+  const type = params.get("principalType");
+  const id = params.get("principalId");
   const valid =
     (type === "user" || type === "group") && id !== null && UUID.test(id);
   return valid
-    ? { principal_type: type, principal_id: id.toLowerCase() }
-    : { principal_type: undefined, principal_id: undefined };
+    ? { principalType: type, principalId: id.toLowerCase() }
+    : { principalType: undefined, principalId: undefined };
 };
 
 const value = (n: number | null) =>
@@ -49,9 +49,9 @@ const value = (n: number | null) =>
 
 const DeleteLimit = ({ limit }: { limit: PrincipalLimit }) => {
   const del = useDeleteLimit();
-  const ref = { type: limit.principal_type, id: limit.principal_id };
+  const ref = { type: limit.principalType, id: limit.principalId };
   const { get } = usePrincipalNames([ref]);
-  const name = get(ref)?.name ?? limit.principal_id;
+  const name = get(ref)?.name ?? limit.principalId;
   return (
     <ConfirmButton
       danger
@@ -69,7 +69,7 @@ const DeleteLimit = ({ limit }: { limit: PrincipalLimit }) => {
 export const LimitsPage = () => {
   const { hasPermission } = useAuth();
   const [filters, setFilters] = useUrlFilters(
-    ["principal_type", "principal_id"],
+    ["principalType", "principalId"],
     filtersOf
   );
   const { items, isLoading, error, hasMore, loadMore } = useLimits(filters);
@@ -81,15 +81,15 @@ export const LimitsPage = () => {
 
   const canWrite = hasPermission("zeteo.grants.write");
   const principal: PrincipalRef | null =
-    filters.principal_type && filters.principal_id
-      ? { type: filters.principal_type, id: filters.principal_id }
+    filters.principalType && filters.principalId
+      ? { type: filters.principalType, id: filters.principalId }
       : null;
 
   const filterTo = (next: PrincipalRef | null) =>
     setFilters(
       next
-        ? { principal_type: next.type, principal_id: next.id }
-        : { principal_type: undefined, principal_id: undefined }
+        ? { principalType: next.type, principalId: next.id }
+        : { principalType: undefined, principalId: undefined }
     );
 
   const selectedWho = principal ? whoId(principal.type, principal.id) : "";
@@ -104,10 +104,10 @@ export const LimitsPage = () => {
   );
   const onFiltersChange = (params: Record<string, string>) => {
     const who = parseWho(params);
-    if (who.principal_id !== filters.principal_id) {
+    if (who.principalId !== filters.principalId) {
       filterTo(
-        who.principal_type && who.principal_id
-          ? { type: who.principal_type, id: who.principal_id }
+        who.principalType && who.principalId
+          ? { type: who.principalType, id: who.principalId }
           : null
       );
     }
@@ -159,19 +159,19 @@ export const LimitsPage = () => {
                 title: "Principal",
                 cellElement: (limit) => (
                   <PrincipalCell
-                    principal_type={limit.principal_type}
-                    principal_id={limit.principal_id}
-                    status={limit.principal_status}
+                    principalType={limit.principalType}
+                    principalId={limit.principalId}
+                    status={limit.principalStatus}
                   />
                 ),
               },
               {
                 title: "Queries at once",
-                cellElement: (limit) => value(limit.query_concurrency),
+                cellElement: (limit) => value(limit.queryConcurrency),
               },
               {
                 title: "Exports at once",
-                cellElement: (limit) => value(limit.export_concurrency),
+                cellElement: (limit) => value(limit.exportConcurrency),
               },
               ...(canWrite
                 ? [

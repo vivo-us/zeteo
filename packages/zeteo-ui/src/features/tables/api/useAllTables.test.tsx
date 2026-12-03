@@ -21,7 +21,7 @@ const makeWrapper = () => {
 const page = (n: number, next: string | null) => ({
   data: {
     data: [makeTable({ id: `t${n}`, name: `t${n}` })],
-    next_cursor: next,
+    nextCursor: next,
   },
 });
 
@@ -42,7 +42,7 @@ describe("useAllTables", () => {
     expect(get).toHaveBeenCalledTimes(3);
     expect(get.mock.calls[0][1].params).toEqual({
       limit: 100,
-      include_missing: true,
+      includeMissing: true,
     });
     expect(get.mock.calls[1][1].params.cursor).toBe("c1");
     expect(result.current.labelFor("t2")).toBe("public.t2");

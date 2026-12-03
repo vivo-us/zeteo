@@ -17,7 +17,7 @@ interface List {
 
 /** When the caller last used it: their own last run, else when it was saved or shared. */
 const usedAt = (sq: SavedQuery) =>
-  sq.you_last_ran_at ?? sq.shared_at ?? sq.updated_at;
+  sq.youLastRanAt ?? sq.sharedAt ?? sq.updatedAt;
 
 /** The caller's own and shared saved queries, most recently used first. */
 export const RecentSavedQueries = ({
@@ -61,11 +61,11 @@ export const RecentSavedQueries = ({
                       : "Yours"}
                     {sq.accessible && sq.source && <> · {sq.source.slug}</>}
                     {" · "}
-                    {sq.you_last_ran_at ? (
+                    {sq.youLastRanAt ? (
                       <>
                         you ran it{" "}
-                        <time title={formatDate(sq.you_last_ran_at)}>
-                          {formatRelative(sq.you_last_ran_at)}
+                        <time title={formatDate(sq.youLastRanAt)}>
+                          {formatRelative(sq.youLastRanAt)}
                         </time>
                       </>
                     ) : (

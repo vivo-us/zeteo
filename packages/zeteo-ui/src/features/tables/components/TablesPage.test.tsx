@@ -29,11 +29,11 @@ const customers = makeTable({
 const gone = makeTable({
   id: GONE_ID,
   name: "retired",
-  missing_since: "2026-11-05T10:00:00.000Z",
+  missingSince: "2026-11-05T10:00:00.000Z",
 });
 const sales = makeTable({
   id: "a4444444-1c7a-4a53-9d0e-6a3b1f2c4d04",
-  schema_name: "sales",
+  schemaName: "sales",
   name: "invoices",
   description: null,
 });
@@ -58,10 +58,10 @@ describe("TablesPage", () => {
           }
           return {
             data: {
-              data: cfg?.params.include_missing
+              data: cfg?.params.includeMissing
                 ? [orders, customers, sales, gone]
                 : [orders, customers, sales],
-              next_cursor: null,
+              nextCursor: null,
             },
           };
         }
@@ -89,14 +89,14 @@ describe("TablesPage", () => {
     renderPage();
     await screen.findByText("orders");
     expect(screen.queryByText("retired")).not.toBeInTheDocument();
-    expect(tableCalls()[0][1].params.include_missing).toBeUndefined();
+    expect(tableCalls()[0][1].params.includeMissing).toBeUndefined();
 
     await user.click(screen.getByLabelText("Show missing"));
 
     const row = (await screen.findByText("retired")).closest("tr")!;
     expect(row).toHaveTextContent("Missing");
     expect(
-      tableCalls().some(([, cfg]) => cfg?.params?.include_missing === true)
+      tableCalls().some(([, cfg]) => cfg?.params?.includeMissing === true)
     ).toBe(true);
   });
 
@@ -154,7 +154,7 @@ describe("TablesPage", () => {
     get.mockImplementation(async (url: string) =>
       url === `/v1/sources/${SOURCE_ID}`
         ? { data: makeSource() }
-        : { data: { data: [], next_cursor: null } }
+        : { data: { data: [], nextCursor: null } }
     );
     renderPage();
     expect(await screen.findByText(/No tables yet/)).toBeInTheDocument();

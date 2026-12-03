@@ -97,7 +97,7 @@ describe("MetricForm", () => {
         ],
         rows: [["2026-11-01", 0.5]],
         truncated: false,
-        rows_limited: true,
+        rowsLimited: true,
       },
     });
     const user = userEvent.setup();

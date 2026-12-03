@@ -7,7 +7,7 @@ export const MEASURE_FIELDS = [
   "formula",
   "where",
   "fixed",
-  "date_column",
+  "dateColumn",
 ] as const;
 export type MeasureField = (typeof MEASURE_FIELDS)[number];
 

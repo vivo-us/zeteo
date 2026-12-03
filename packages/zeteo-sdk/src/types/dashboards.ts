@@ -1,15 +1,15 @@
 import type {
+  SavedQueryShare,
+  SavedQueryShares,
+  SharePrincipal,
+} from "./savedQueries.js";
+import type {
   ColumnType,
   IdFilter,
   ListOptions,
   RangeFilter,
   TextFilter,
 } from "./common.js";
-import type {
-  SavedQueryShare,
-  SavedQueryShares,
-  SharePrincipal,
-} from "./savedQueries.js";
 
 /**
  * A named time range for a dashboard, applied to each panel's time column as

@@ -287,7 +287,7 @@ console.log(first.total, first.hasMore);
 | `identityKeys.values` | `list(keyId, { filter: { userId?, value? }, limit?, cursor?, ... })`, `add(keyId, [{ userId, value }])`, `delete(keyId, valueId)` |
 | `principalLimits`     | `list`, `get`, `create`, `update`, `delete`                                                                                       |
 | `me`                  | `get()`                                                                                                                           |
-| `principals`          | `search({ type, q, limit? })`, `lookup(principals)`                                                                               |
+| `principals`          | `search({ type, name, limit?, cursor? })`, `all(options?)`, `lookup(principals)`                                                  |
 
 `sources.get`, `sources.tables.get`, `grants.get` and `principalLimits.get` resolve `null` on a
 404; every other call, `catalog.get` included, throws on it. An id that is empty, is exactly `.`
@@ -323,15 +323,16 @@ person may do.
 ```ts
 const { data } = await zeteo.principals.search({
   type: "group",
-  q: "analy",
+  name: "analy",
   limit: 5,
 });
 const named = await zeteo.principals.lookup([{ type: "user", id: userId }]);
 ```
 
-`principals.search` finds users or groups by name for choosing who a grant is for; `limit` is 1 to
-25 and `q` 2 to 100 characters. `principals.lookup` answers 1 to 100 `{ type, id }` pairs by id; one
-tereo does not have comes back `orphaned` with a `null` name. Both resolve `{ data: Principal[] }`,
+`principals.search` finds users or groups by name for choosing who a grant is for, a page at a
+time (`limit` is 1 to 200, `name` 2 to 100 characters; each call reads up to 500 matches from tereo, so
+the pages end there); `principals.all` pages the whole directory. `principals.lookup` answers 1 to 100 `{ type, id }` pairs by id; one
+tereo does not have comes back `orphaned` with a `null` name. `search` and `all` resolve a `Page<Principal>` and `lookup` `{ data: Principal[] }`,
 where a `Principal` has `type`, `id`, `name`, `status` (`active`, `inactive` or `orphaned`) and,
 for users, `email`. `search` needs `zeteo.grants.read`; `lookup` accepts `zeteo.grants.read` or
 `zeteo.runs.read`. A search past 60 a minute per caller throws `ZeteoError` with status 429 and

@@ -1,3 +1,4 @@
+import type { Query } from "./query.js";
 import type {
   IdFilter,
   ListOptions,
@@ -5,7 +6,6 @@ import type {
   RangeFilter,
   TextFilter,
 } from "./common.js";
-import type { Query } from "./query.js";
 
 /**
  * A saved query as the viewer sees it. `source` and `query` are absent, not

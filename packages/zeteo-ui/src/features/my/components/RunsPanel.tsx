@@ -19,7 +19,7 @@ import {
 /** How many runs show at first, and how many more each "Show more" adds. */
 export const RUNS_STEP = 10;
 
-const ENTRY_LABEL: Record<MyRun["entry_point"], string> = {
+const ENTRY_LABEL: Record<MyRun["entryPoint"], string> = {
   api: "API",
   mcp: "MCP",
   export: "Export",
@@ -52,7 +52,7 @@ const RunRow = ({
   const from = fieldOf(run.query, "from");
   // A saved query's name, else the table it read, as source.table.
   const what =
-    run.saved_query?.name ??
+    run.savedQuery?.name ??
     (source && from ? `${source}.${from}` : (source ?? from));
   return (
     <li className="z-run-row">
@@ -62,24 +62,22 @@ const RunRow = ({
             {what ?? <span className="z-muted">Query withheld</span>}
           </span>
           <span className="z-run-meta">
-            <time dateTime={run.created_at} title={formatDate(run.created_at)}>
-              {formatRelative(run.created_at)}
+            <time dateTime={run.createdAt} title={formatDate(run.createdAt)}>
+              {formatRelative(run.createdAt)}
             </time>
             {" · "}
-            {ENTRY_LABEL[run.entry_point]}
-            {run.row_count !== null && (
-              <> · {formatCount(run.row_count)} rows</>
-            )}
+            {ENTRY_LABEL[run.entryPoint]}
+            {run.rowCount !== null && <> · {formatCount(run.rowCount)} rows</>}
             {run.truncated && <> · truncated</>}
             {" · "}
-            {formatDuration(run.duration_ms)}
-            {run.error_code && (
+            {formatDuration(run.durationMs)}
+            {run.errorCode && (
               <>
                 {" · "}
-                <code>{run.error_code}</code>
+                <code>{run.errorCode}</code>
               </>
             )}
-            {withheld && run.saved_query && <> · Query withheld</>}
+            {withheld && run.savedQuery && <> · Query withheld</>}
           </span>
         </div>
         <OutcomeBadge outcome={run.outcome} />

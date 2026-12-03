@@ -44,10 +44,10 @@ const grantsToRemove: string[] = [];
 
 const grantOrdersToService = () =>
   zeteo.grants.create({
-    principal_type: "user",
-    principal_id: serviceUserId,
-    table_id: e2e.source.tables.orders,
-    all_columns: true,
+    principalType: "user",
+    principalId: serviceUserId,
+    tableId: e2e.source.tables.orders,
+    allColumns: true,
   });
 
 beforeAll(async () => {
@@ -103,9 +103,9 @@ describe("@zeteo-io/sdk against a real zeteo and Tereo", () => {
     // Removed in afterAll should an assertion fail before this test removes it.
     grantsToRemove.push(grant.id);
     expect(grant).toMatchObject({
-      principal_type: "user",
-      principal_id: serviceUserId,
-      principal_status: "active",
+      principalType: "user",
+      principalId: serviceUserId,
+      principalStatus: "active",
       table: { id: e2e.source.tables.orders, name: "orders" },
     });
     expect((await zeteo.grants.get(grant.id))?.id).toBe(grant.id);
@@ -131,14 +131,16 @@ describe("@zeteo-io/sdk against a real zeteo and Tereo", () => {
     expect(asErin).toBeInstanceOf(QueryRefusedError);
     expect(asErin).toMatchObject({ code: "not_found_or_not_accessible" });
 
-    const aliceRuns = await zeteo.runs.list({ user_id: e2e.alice.id });
-    const erinRuns = await zeteo.runs.list({ user_id: erin.id });
+    const aliceRuns = await zeteo.runs.list({
+      filter: { userId: e2e.alice.id },
+    });
+    const erinRuns = await zeteo.runs.list({ filter: { userId: erin.id } });
     expect(aliceRuns.data.map((run) => run.outcome)).toContain("ok");
     expect(erinRuns.data.map((run) => run.outcome)).toEqual(["refused"]);
-    expect(new Set(aliceRuns.data.map((run) => run.user_id))).toEqual(
+    expect(new Set(aliceRuns.data.map((run) => run.userId))).toEqual(
       new Set([e2e.alice.id])
     );
-    expect(erinRuns.data.map((run) => run.user_id)).toEqual([erin.id]);
+    expect(erinRuns.data.map((run) => run.userId)).toEqual([erin.id]);
   });
 
   it("exports as the service: rows read to the end match the end line, and CSV starts with a header", async () => {
@@ -198,7 +200,7 @@ describe("@zeteo-io/sdk against a real zeteo and Tereo", () => {
 
     const found = await zeteo.principals.search({
       type: "user",
-      q: "ice@e2e.ex",
+      name: "ice@e2e.ex",
     });
     expect(found.data).toContainEqual({
       type: "user",

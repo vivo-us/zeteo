@@ -45,15 +45,15 @@ const renderPage = (route = "/grants") =>
 const userGrant = makeGrant();
 const orphan = makeGrant({
   id: "e2222222-1c7a-4a53-9d0e-6a3b1f2c4d02",
-  principal_type: "group",
-  principal_id: GROUP_ID,
-  principal_status: "orphaned",
-  all_columns: false,
+  principalType: "group",
+  principalId: GROUP_ID,
+  principalStatus: "orphaned",
+  allColumns: false,
   columns: [
     { id: "c1", name: "id", missing: false },
     { id: "c2", name: "note", missing: false },
   ],
-  table: { id: ORDERS_ID, schema_name: "public", name: "gone", missing: true },
+  table: { id: ORDERS_ID, schemaName: "public", name: "gone", missing: true },
 });
 
 const lookupAnswer = async (_url: string, body: { principals: unknown[] }) => ({
@@ -101,13 +101,13 @@ describe("GrantsPage", () => {
     post.mockReset().mockImplementation(lookupAnswer);
     get.mockReset().mockImplementation(async (url: string) => {
       if (url === "/v1/grants") {
-        return { data: { data: [userGrant, orphan], next_cursor: null } };
+        return { data: { data: [userGrant, orphan], nextCursor: null } };
       }
       if (url === "/v1/sources") {
-        return { data: { data: [makeSource()], next_cursor: null } };
+        return { data: { data: [makeSource()], nextCursor: null } };
       }
       if (url.endsWith("/tables")) {
-        return { data: { data: [makeTable()], next_cursor: null } };
+        return { data: { data: [makeTable()], nextCursor: null } };
       }
       if (url === "/v1/principals/all") return { data: directory };
       throw new Error(`unexpected ${url}`);
@@ -128,24 +128,24 @@ describe("GrantsPage", () => {
   it("shows what each grant does to rows, and flags a rule needing attention", async () => {
     const limited = makeGrant({
       id: "e3333333-1c7a-4a53-9d0e-6a3b1f2c4d03",
-      row_access: "rule",
-      row_rule: { note: { eq: "a" } },
-      row_rule_description: "Only a",
-      row_rule_problems: ["note is no longer in the table."],
+      rowAccess: "rule",
+      rowRule: { note: { eq: "a" } },
+      rowRuleDescription: "Only a",
+      rowRuleProblems: ["note is no longer in the table."],
     });
     const everything = makeGrant({
       id: "e4444444-1c7a-4a53-9d0e-6a3b1f2c4d04",
-      row_access: "all",
+      rowAccess: "all",
     });
     get.mockImplementation(async (url: string) => {
       if (url === "/v1/grants")
         return {
-          data: { data: [limited, everything, orphan], next_cursor: null },
+          data: { data: [limited, everything, orphan], nextCursor: null },
         };
       if (url === "/v1/sources")
-        return { data: { data: [makeSource()], next_cursor: null } };
+        return { data: { data: [makeSource()], nextCursor: null } };
       if (url.endsWith("/tables"))
-        return { data: { data: [makeTable()], next_cursor: null } };
+        return { data: { data: [makeTable()], nextCursor: null } };
       if (url === "/v1/principals/all") return { data: directory };
       throw new Error(`unexpected ${url}`);
     });
@@ -196,16 +196,16 @@ describe("GrantsPage", () => {
     expect(within(row).getAllByText(/orphaned/i)).toHaveLength(1);
   });
 
-  it("shows Unknown for a principal_status of unknown", async () => {
+  it("shows Unknown for a principalStatus of unknown", async () => {
     get.mockImplementation(async (url: string) =>
       url === "/v1/grants"
         ? {
             data: {
-              data: [makeGrant({ principal_status: "unknown" })],
-              next_cursor: null,
+              data: [makeGrant({ principalStatus: "unknown" })],
+              nextCursor: null,
             },
           }
-        : { data: { data: [], next_cursor: null } }
+        : { data: { data: [], nextCursor: null } }
     );
     renderWithProviders(<GrantsPage />);
     expect(await screen.findByText("Unknown")).toBeInTheDocument();
@@ -213,14 +213,14 @@ describe("GrantsPage", () => {
 
   it("sends the filters of the address as the query", async () => {
     renderWithProviders(<GrantsPage />, {
-      route: `/grants?source_id=${SOURCE_ID}&table_id=${ORDERS_ID}&principal_type=user&principal_id=${USER_ID}`,
+      route: `/grants?sourceId=${SOURCE_ID}&tableId=${ORDERS_ID}&principalType=user&principalId=${USER_ID}`,
     });
     await screen.findAllByText("Ada Lovelace");
     expect(grantParams()[0]).toMatchObject({
-      source_id: SOURCE_ID,
-      table_id: ORDERS_ID,
-      principal_type: "user",
-      principal_id: USER_ID,
+      "filter[sourceId]": SOURCE_ID,
+      "filter[tableId]": ORDERS_ID,
+      "filter[principalType]": "user",
+      "filter[principalId]": USER_ID,
     });
   });
 
@@ -234,11 +234,15 @@ describe("GrantsPage", () => {
 
     await chooseFilter(user, "Source", "Orders DB");
     await waitFor(() =>
-      expect(grantParams().some((p) => p.source_id === SOURCE_ID)).toBe(true)
+      expect(
+        grantParams().some((p) => p["filter[sourceId]"] === SOURCE_ID)
+      ).toBe(true)
     );
     await chooseFilter(user, "Table", "public.orders");
     await waitFor(() =>
-      expect(grantParams().some((p) => p.table_id === ORDERS_ID)).toBe(true)
+      expect(
+        grantParams().some((p) => p["filter[tableId]"] === ORDERS_ID)
+      ).toBe(true)
     );
   });
 
@@ -253,15 +257,15 @@ describe("GrantsPage", () => {
               makeSource({
                 id: "7a1d0b0e-1c7a-4a53-9d0e-6a3b1f2c4d66",
                 name: "Legacy DB",
-                archived_at: "2026-11-02T10:00:00.000Z",
+                archivedAt: "2026-11-02T10:00:00.000Z",
               }),
             ],
-            next_cursor: null,
+            nextCursor: null,
           },
         };
       }
       if (url === "/v1/principals/all") return { data: directory };
-      return { data: { data: [userGrant], next_cursor: null } };
+      return { data: { data: [userGrant], nextCursor: null } };
     });
     renderWithProviders(<GrantsPage />);
     await screen.findByText("Ada Lovelace");
@@ -274,21 +278,21 @@ describe("GrantsPage", () => {
 
   it("drops a table from the address without a source once a source is chosen", async () => {
     const user = userEvent.setup();
-    renderPage(`/grants?table_id=${ORDERS_ID}`);
+    renderPage(`/grants?tableId=${ORDERS_ID}`);
     await screen.findByRole("button", { name: "Clear table" });
     await chooseFilter(user, "Source", "Orders DB");
     await waitFor(() =>
       expect(screen.getByTestId("where")).toHaveTextContent(
-        `?source_id=${SOURCE_ID}`
+        `?sourceId=${SOURCE_ID}`
       )
     );
-    expect(screen.getByTestId("where").textContent).not.toContain("table_id");
-    expect(grantParams().at(-1)).not.toHaveProperty("table_id");
+    expect(screen.getByTestId("where").textContent).not.toContain("tableId");
+    expect(grantParams().at(-1)).not.toHaveProperty("filter[tableId]");
   });
 
   it("drops the table when the source changes", async () => {
     const user = userEvent.setup();
-    renderPage(`/grants?source_id=${SOURCE_ID}&table_id=${ORDERS_ID}`);
+    renderPage(`/grants?sourceId=${SOURCE_ID}&tableId=${ORDERS_ID}`);
     await screen.findByText("Ada Lovelace");
     await user.click(await screen.findByRole("button", { name: /^Source/ }));
     await user.click(screen.getByRole("checkbox", { name: "Orders DB" }));
@@ -304,18 +308,18 @@ describe("GrantsPage", () => {
     await chooseFilter(user, "Who", "Nina Nobody");
     await waitFor(() =>
       expect(grantParams().at(-1)).toMatchObject({
-        principal_type: "user",
-        principal_id: NOBODY_ID,
+        "filter[principalType]": "user",
+        "filter[principalId]": NOBODY_ID,
       })
     );
     expect(screen.getByTestId("where")).toHaveTextContent(
-      `?principal_type=user&principal_id=${NOBODY_ID}`
+      `?principalType=user&principalId=${NOBODY_ID}`
     );
     await chooseFilter(user, "Who", "Analysts (group)");
     await waitFor(() =>
       expect(grantParams().at(-1)).toMatchObject({
-        principal_type: "group",
-        principal_id: GROUP_ID,
+        "filter[principalType]": "group",
+        "filter[principalId]": GROUP_ID,
       })
     );
     expect(get).toHaveBeenCalledWith("/v1/principals/all", expect.anything());
@@ -336,14 +340,14 @@ describe("GrantsPage", () => {
 
   it("preselects the principal of a deep link, and clears it", async () => {
     const user = userEvent.setup();
-    renderPage(`/grants?principal_type=user&principal_id=${USER_ID}`);
+    renderPage(`/grants?principalType=user&principalId=${USER_ID}`);
     await screen.findAllByText("Ada Lovelace");
     await user.click(await screen.findByRole("button", { name: /^Who/ }));
     const ada = screen.getByRole("checkbox", { name: "Ada Lovelace" });
     expect(ada).toBeChecked();
     await user.click(ada);
     await waitFor(() =>
-      expect(grantParams().at(-1)).not.toHaveProperty("principal_id")
+      expect(grantParams().at(-1)).not.toHaveProperty("filter[principalId]")
     );
     await waitFor(() =>
       expect(screen.getByTestId("where")).toHaveTextContent(/^$/)
@@ -353,15 +357,15 @@ describe("GrantsPage", () => {
   it("keeps a deep link to someone the directory does not list", async () => {
     const user = userEvent.setup();
     const gone = "a8888888-1c7a-4a53-9d0e-6a3b1f2c4d88";
-    renderPage(`/grants?principal_type=group&principal_id=${gone}`);
+    renderPage(`/grants?principalType=group&principalId=${gone}`);
     await screen.findByText("Ada Lovelace");
     await user.click(await screen.findByRole("button", { name: /^Who/ }));
     expect(
       screen.getByRole("checkbox", { name: "Unknown group (group)" })
     ).toBeChecked();
-    expect(grantParams().at(-1)).toMatchObject({ principal_id: gone });
+    expect(grantParams().at(-1)).toMatchObject({ "filter[principalId]": gone });
     expect(screen.getByTestId("where")).toHaveTextContent(
-      `principal_id=${gone}`
+      `principalId=${gone}`
     );
   });
 
@@ -377,14 +381,14 @@ describe("GrantsPage", () => {
       }
       return answer(url, cfg);
     });
-    renderPage(`/grants?principal_type=user&principal_id=${USER_ID}`);
+    renderPage(`/grants?principalType=user&principalId=${USER_ID}`);
     await screen.findAllByText("Ada Lovelace");
     expect(screen.queryByRole("button", { name: /^Who/ })).toBeNull();
     await user.click(
       await screen.findByRole("button", { name: "Clear person or group" })
     );
     await waitFor(() =>
-      expect(grantParams().at(-1)).not.toHaveProperty("principal_id")
+      expect(grantParams().at(-1)).not.toHaveProperty("filter[principalId]")
     );
   });
 
@@ -473,20 +477,23 @@ describe("GrantsPage", () => {
   describe("filters in the address", () => {
     it("drops invalid values from the request and the address", async () => {
       renderPage(
-        `/grants?source_id=nope&table_id=${ORDERS_ID}&principal_type=robot&principal_id=${USER_ID}`
+        `/grants?sourceId=nope&tableId=${ORDERS_ID}&principalType=robot&principalId=${USER_ID}`
       );
       await screen.findByText("Ada Lovelace");
-      expect(grantParams()[0]).toEqual({ table_id: ORDERS_ID, limit: 50 });
+      expect(grantParams()[0]).toEqual({
+        "filter[tableId]": ORDERS_ID,
+        limit: 50,
+      });
       await waitFor(() =>
         expect(screen.getByTestId("where")).toHaveTextContent(
-          `?table_id=${ORDERS_ID}`
+          `?tableId=${ORDERS_ID}`
         )
       );
       expect(screen.getByTestId("where").textContent).not.toMatch(/nope|robot/);
     });
 
     it("applies a principal only as a complete pair", async () => {
-      renderPage(`/grants?principal_type=user`);
+      renderPage(`/grants?principalType=user`);
       await screen.findByText("Ada Lovelace");
       expect(grantParams()[0]).toEqual({ limit: 50 });
       await waitFor(() =>
@@ -499,19 +506,19 @@ describe("GrantsPage", () => {
 
     it("keeps a table without a source, shows it, and lets it be cleared", async () => {
       const user = userEvent.setup();
-      renderPage(`/grants?table_id=${ORDERS_ID}`);
+      renderPage(`/grants?tableId=${ORDERS_ID}`);
       await screen.findByText("Ada Lovelace");
-      expect(grantParams()[0]).toMatchObject({ table_id: ORDERS_ID });
+      expect(grantParams()[0]).toMatchObject({ "filter[tableId]": ORDERS_ID });
       const chip = (
         await screen.findByRole("button", { name: "Clear table" })
       ).closest(".z-filter-chip")!;
       expect(chip).toHaveTextContent("Table: public.orders");
       expect(screen.getByTestId("where")).toHaveTextContent(
-        `?table_id=${ORDERS_ID}`
+        `?tableId=${ORDERS_ID}`
       );
       await user.click(screen.getByRole("button", { name: "Clear table" }));
       await waitFor(() =>
-        expect(grantParams().at(-1)).not.toHaveProperty("table_id")
+        expect(grantParams().at(-1)).not.toHaveProperty("filter[tableId]")
       );
     });
 
@@ -519,7 +526,7 @@ describe("GrantsPage", () => {
       held.permissions = ["zeteo.grants.read"];
       const user = userEvent.setup();
       renderPage(
-        `/grants?source_id=${SOURCE_ID}&table_id=${ORDERS_ID}&principal_type=user&principal_id=${USER_ID}`
+        `/grants?sourceId=${SOURCE_ID}&tableId=${ORDERS_ID}&principalType=user&principalId=${USER_ID}`
       );
       await screen.findAllByText("Ada Lovelace");
       const chip = async (name: string) =>
@@ -534,7 +541,7 @@ describe("GrantsPage", () => {
       await user.click(screen.getByRole("button", { name: "Clear source" }));
       await waitFor(() =>
         expect(screen.getByTestId("where").textContent).not.toMatch(
-          /source_id|table_id/
+          /sourceId|tableId/
         )
       );
       // The person is in the Who filter, which needs no Read sources.
@@ -547,25 +554,25 @@ describe("GrantsPage", () => {
 
     it("applies an upper-case UUID in lower case, in the request and the address", async () => {
       renderPage(
-        `/grants?principal_type=user&principal_id=${USER_ID.toUpperCase()}&table_id=${ORDERS_ID.toUpperCase()}`
+        `/grants?principalType=user&principalId=${USER_ID.toUpperCase()}&tableId=${ORDERS_ID.toUpperCase()}`
       );
       await screen.findAllByText("Ada Lovelace");
       expect(grantParams()[0]).toMatchObject({
-        principal_id: USER_ID,
-        table_id: ORDERS_ID,
+        "filter[principalId]": USER_ID,
+        "filter[tableId]": ORDERS_ID,
       });
       await waitFor(() =>
         expect(screen.getByTestId("where")).toHaveTextContent(
-          `?table_id=${ORDERS_ID}&principal_type=user&principal_id=${USER_ID}`
+          `?tableId=${ORDERS_ID}&principalType=user&principalId=${USER_ID}`
         )
       );
     });
 
     it("says no grant matches when filters are active, and no grants yet when none are", async () => {
       get.mockImplementation(async () => ({
-        data: { data: [], next_cursor: null },
+        data: { data: [], nextCursor: null },
       }));
-      renderPage(`/grants?table_id=${ORDERS_ID}`);
+      renderPage(`/grants?tableId=${ORDERS_ID}`);
       expect(
         await screen.findByText("No grant matches these filters.")
       ).toBeInTheDocument();
@@ -584,14 +591,14 @@ describe("GrantsPage", () => {
       await chooseFilter(user, "Source", "Orders DB");
       await waitFor(() =>
         expect(screen.getByTestId("where")).toHaveTextContent(
-          `source_id=${SOURCE_ID}`
+          `sourceId=${SOURCE_ID}`
         )
       );
       await user.click(screen.getByRole("button", { name: "Back" }));
       await waitFor(() =>
         expect(screen.getByTestId("where")).toHaveTextContent(/^$/)
       );
-      expect(grantParams().at(-1)).not.toHaveProperty("source_id");
+      expect(grantParams().at(-1)).not.toHaveProperty("filter[sourceId]");
     });
   });
 
@@ -599,8 +606,8 @@ describe("GrantsPage", () => {
     const only = async (grant: ReturnType<typeof makeGrant>) => {
       get.mockImplementation(async (url: string) =>
         url === "/v1/grants"
-          ? { data: { data: [grant], next_cursor: null } }
-          : { data: { data: [], next_cursor: null } }
+          ? { data: { data: [grant], nextCursor: null } }
+          : { data: { data: [], nextCursor: null } }
       );
       renderPage();
       return (await screen.findByText(/Ada Lovelace|name unavailable/)).closest(
@@ -620,7 +627,7 @@ describe("GrantsPage", () => {
           },
         })
       );
-      const row = await only(makeGrant({ principal_status: "unknown" }));
+      const row = await only(makeGrant({ principalStatus: "unknown" }));
       expect(within(row).getByText("Unknown")).toBeInTheDocument();
       expect(within(row).queryByText("Inactive")).toBeNull();
     });
@@ -655,8 +662,8 @@ describe("GrantsPage", () => {
       );
       get.mockImplementation(async (url: string) =>
         url === "/v1/grants"
-          ? { data: { data: [makeGrant()], next_cursor: null } }
-          : { data: { data: [], next_cursor: null } }
+          ? { data: { data: [makeGrant()], nextCursor: null } }
+          : { data: { data: [], nextCursor: null } }
       );
       renderPage();
       const row = (await screen.findByText(USER_ID)).closest("tr")!;
@@ -668,7 +675,7 @@ describe("GrantsPage", () => {
       post
         .mockReset()
         .mockRejectedValue({ status: 502, code: "x", message: "x" });
-      const row = await only(makeGrant({ principal_status: "orphaned" }));
+      const row = await only(makeGrant({ principalStatus: "orphaned" }));
       expect(within(row).getByText("Orphaned")).toBeInTheDocument();
       expect(row).toHaveTextContent("name unavailable");
     });

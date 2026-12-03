@@ -73,7 +73,6 @@ describe("GET /v1/me/principals/all", () => {
   it("lists human users, global groups and the caller's organization's, by name", async () => {
     const res = await list();
     expect(res.status).toBe(200);
-    expect(res.body.truncated).toBe(false);
     expect(ours(res.body.data)).toEqual([ADA, GLOBAL, IN_A]);
   });
 

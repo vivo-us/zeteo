@@ -18,14 +18,14 @@ const key = {
   name: "rep_region",
   label: "regions",
   description: "Sales regions",
-  value_count: 12,
+  valueCount: 12,
 };
 
 describe("IdentityKeysPage", () => {
   beforeEach(() => {
     get.mockReset();
     post.mockReset();
-    get.mockResolvedValue({ data: { data: [key], next_cursor: null } });
+    get.mockResolvedValue({ data: { data: [key], nextCursor: null } });
   });
 
   it("lists keys, each linking to its values", async () => {

@@ -43,15 +43,15 @@ describe("My sources", () => {
                   id: "f9999999-1c7a-4a53-9d0e-6a3b1f2c4d09",
                   slug: "budget",
                   name: "Budget 2027",
-                  share_count: 0,
-                  size_bytes: 1024,
-                  created_at: "2026-11-12T08:00:00.000Z",
+                  shareCount: 0,
+                  sizeBytes: 1024,
+                  createdAt: "2026-11-12T08:00:00.000Z",
                 }),
               ],
-              next_cursor: null,
+              nextCursor: null,
             },
           }
-        : { data: { data: [], next_cursor: null } }
+        : { data: { data: [], nextCursor: null } }
     );
     del.mockReset().mockResolvedValue({});
   });
@@ -89,7 +89,7 @@ describe("My sources", () => {
     expect(get).toHaveBeenCalledWith(
       "/v1/sources",
       expect.objectContaining({
-        params: expect.objectContaining({ owner_id: "me" }),
+        params: expect.objectContaining({ mine: true }),
       })
     );
     expect(

@@ -1,15 +1,15 @@
 import type {
-  IdFilter,
-  ListOptions,
-  RangeFilter,
-  TextFilter,
-} from "./common.js";
-import type {
   ChartProblem,
   ChartSettings,
   PanelState,
   TimeRangeKey,
 } from "./dashboards.js";
+import type {
+  IdFilter,
+  ListOptions,
+  RangeFilter,
+  TextFilter,
+} from "./common.js";
 
 /**
  * A chart on a saved query that dashboards can link. `chart`, `timeColumn`

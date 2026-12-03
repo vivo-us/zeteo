@@ -17,7 +17,7 @@ import {
 const get = vi.hoisted(() => vi.fn());
 const del = vi.hoisted(() => vi.fn());
 const held = vi.hoisted(() => ({ permissions: ["zeteo.sources.write"] }));
-const sourceOver = vi.hoisted(() => ({ archived_at: null as string | null }));
+const sourceOver = vi.hoisted(() => ({ archivedAt: null as string | null }));
 vi.mock("@tereo-io/react", async () =>
   (await import("@/test/authMock")).mockTereo({
     permissions: () => held.permissions,
@@ -35,8 +35,8 @@ const stale = makeRelation({
   id: "d3333333-1c7a-4a53-9d0e-6a3b1f2c4d03",
   name: "stale_fk",
   origin: "discovered",
-  to_table_id: GONE_ID,
-  missing_since: "2026-11-05T10:00:00.000Z",
+  toTableId: GONE_ID,
+  missingSince: "2026-11-05T10:00:00.000Z",
 });
 
 const renderPage = () =>
@@ -50,15 +50,15 @@ const renderPage = () =>
 describe("RelationsPage", () => {
   beforeEach(() => {
     held.permissions = ["zeteo.sources.write"];
-    sourceOver.archived_at = null;
+    sourceOver.archivedAt = null;
     del.mockReset().mockResolvedValue({ data: undefined });
     get.mockReset().mockImplementation(async (url: string) => {
       if (url === `/v1/sources/${SOURCE_ID}`) {
-        return { data: makeSource({ archived_at: sourceOver.archived_at }) };
+        return { data: makeSource({ archivedAt: sourceOver.archivedAt }) };
       }
       if (url.endsWith("/relations")) {
         return {
-          data: { data: [discovered, declared, stale], next_cursor: null },
+          data: { data: [discovered, declared, stale], nextCursor: null },
         };
       }
       return {
@@ -69,16 +69,16 @@ describe("RelationsPage", () => {
             makeTable({
               id: GONE_ID,
               name: "retired",
-              missing_since: "2026-11-05T10:00:00.000Z",
+              missingSince: "2026-11-05T10:00:00.000Z",
             }),
             // A second schema, so tables are named with theirs.
             makeTable({
               id: "a4444444-1c7a-4a53-9d0e-6a3b1f2c4d04",
-              schema_name: "archive",
+              schemaName: "archive",
               name: "orders",
             }),
           ],
-          next_cursor: null,
+          nextCursor: null,
         },
       };
     });
@@ -88,7 +88,7 @@ describe("RelationsPage", () => {
     get.mockImplementation(async (url: string) => {
       if (url === `/v1/sources/${SOURCE_ID}`) return { data: makeSource() };
       if (url.endsWith("/relations")) {
-        return { data: { data: [discovered], next_cursor: null } };
+        return { data: { data: [discovered], nextCursor: null } };
       }
       return {
         data: {
@@ -96,7 +96,7 @@ describe("RelationsPage", () => {
             makeTable(),
             makeTable({ id: CUSTOMERS_ID, name: "customers" }),
           ],
-          next_cursor: null,
+          nextCursor: null,
         },
       };
     });
@@ -127,16 +127,16 @@ describe("RelationsPage", () => {
           data: {
             data: [
               makeRelation({
-                from_columns: ["id"],
-                to_columns: ["id"],
-                to_many: true,
+                fromColumns: ["id"],
+                toColumns: ["id"],
+                toMany: true,
               }),
             ],
-            next_cursor: null,
+            nextCursor: null,
           },
         };
       }
-      return { data: { data: [], next_cursor: null } };
+      return { data: { data: [], nextCursor: null } };
     });
     renderPage();
     const row = (await screen.findByText("customer")).closest("tr")!;
@@ -192,7 +192,7 @@ describe("RelationsPage", () => {
     get.mockImplementation(async (url: string) =>
       url === `/v1/sources/${SOURCE_ID}`
         ? { data: makeSource() }
-        : { data: { data: [], next_cursor: null } }
+        : { data: { data: [], nextCursor: null } }
     );
     renderPage();
     expect(await screen.findByText(/No relations yet/)).toBeInTheDocument();
@@ -258,7 +258,7 @@ describe("RelationsPage", () => {
     get.mockImplementation(async (url: string) => {
       if (url === `/v1/sources/${SOURCE_ID}`) return { data: makeSource() };
       if (url.endsWith("/relations")) {
-        return { data: { data: [declared], next_cursor: null } };
+        return { data: { data: [declared], nextCursor: null } };
       }
       return new Promise(() => {});
     });
@@ -284,7 +284,7 @@ describe("RelationsPage", () => {
   });
 
   it("has no write controls on an archived source", async () => {
-    sourceOver.archived_at = "2026-11-02T10:00:00.000Z";
+    sourceOver.archivedAt = "2026-11-02T10:00:00.000Z";
     renderPage();
     await screen.findByText("customer");
     await waitFor(() =>

@@ -1,7 +1,7 @@
 import type { QueryResult } from "../types/query.js";
-import { listQuery } from "../listQuery.js";
 import { send, type CallContext } from "../send.js";
 import type { Page } from "../types/common.js";
+import { listQuery } from "../listQuery.js";
 import type {
   CopySavedPanelRequest,
   CreateSavedPanelRequest,

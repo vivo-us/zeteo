@@ -146,12 +146,12 @@ export const MetricForm = ({ sourceId, metric, onDone }: MetricFormProps) => {
   const server = fieldErrors(failure);
   const previewed = previewFieldErrors(preview.error, "metric");
   const err = (f: Field) => local[f] ?? server[f] ?? previewed[f];
-  const used = metric?.used_by;
+  const used = metric?.usedBy;
   const renaming =
     !!metric &&
     name !== metric.name &&
     !!used &&
-    (used.saved_queries > 0 || used.panels > 0);
+    (used.savedQueries > 0 || used.panels > 0);
 
   return (
     <div className="z-form-page z-measure-page">
@@ -207,8 +207,8 @@ export const MetricForm = ({ sourceId, metric, onDone }: MetricFormProps) => {
                   />
                   {renaming && used && (
                     <p className="z-muted" role="status">
-                      {metric.name} is used by {used.saved_queries}{" "}
-                      {used.saved_queries === 1
+                      {metric.name} is used by {used.savedQueries}{" "}
+                      {used.savedQueries === 1
                         ? "saved query"
                         : "saved queries"}{" "}
                       and {used.panels} {used.panels === 1 ? "panel" : "panels"}

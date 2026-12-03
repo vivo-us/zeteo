@@ -4,12 +4,12 @@ import type { Relation } from "./api/types";
 export const makeRelation = (over: Partial<Relation> = {}): Relation => ({
   id: "d1111111-1c7a-4a53-9d0e-6a3b1f2c4d01",
   name: "customer",
-  from_table_id: ORDERS_ID,
-  from_columns: ["customer_id"],
-  to_table_id: CUSTOMERS_ID,
-  to_columns: ["id"],
-  to_many: false,
+  fromTableId: ORDERS_ID,
+  fromColumns: ["customer_id"],
+  toTableId: CUSTOMERS_ID,
+  toColumns: ["id"],
+  toMany: false,
   origin: "declared",
-  missing_since: null,
+  missingSince: null,
   ...over,
 });

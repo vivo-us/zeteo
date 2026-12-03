@@ -67,18 +67,23 @@ describe("me.runs", () => {
 describe("me.principals", () => {
   const t = useStubbedClient();
 
-  it("sends GET /v1/me/principals with type, q and limit", async () => {
+  it("sends GET /v1/me/principals with the type and name filters and limit", async () => {
     const found = {
       data: [{ type: "user", id: "u1", name: "Ada", status: "active" }],
     };
     t.stub.respond(() => ({ body: found }));
     expect(
-      await t.client.me.principals({ type: "user", q: "ad", limit: 5 })
+      await t.client.me.principals({ type: "user", name: "ad", limit: 5 })
     ).toEqual(found);
     const [request] = t.stub.requests;
     expect(request.method).toBe("GET");
     expect(request.path).toBe("/v1/me/principals");
-    expect(request.query).toEqual({ type: "user", q: "ad", limit: "5" });
+    expect(request.query).toEqual({
+      "filter[type]": "user",
+      "filter[name]": "ad",
+      "filter[name_op]": "contains",
+      limit: "5",
+    });
   });
 });
 

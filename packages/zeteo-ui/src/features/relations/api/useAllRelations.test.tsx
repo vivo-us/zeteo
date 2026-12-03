@@ -21,7 +21,7 @@ const makeWrapper = () => {
 const page = (n: number, next: string | null) => ({
   data: {
     data: [makeRelation({ id: `r${n}`, name: `r${n}` })],
-    next_cursor: next,
+    nextCursor: next,
   },
 });
 

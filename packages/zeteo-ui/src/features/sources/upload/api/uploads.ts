@@ -27,7 +27,7 @@ const MAX_PAGES = 50;
 
 interface Page {
   data: Source[];
-  next_cursor: string | null;
+  nextCursor: string | null;
 }
 
 /** The caller's own sources (files and Google Sheets), deleted ones left out: My sources. */
@@ -44,7 +44,7 @@ export const useMyUploads = () => {
           api.get<Page>("/v1/sources", {
             params: {
               // Only an upload or a Google Sheets source has an owner.
-              owner_id: "me",
+              mine: true,
               limit: PAGE_LIMIT,
               ...(cursor ? { cursor } : {}),
             },
@@ -52,8 +52,8 @@ export const useMyUploads = () => {
           })
         );
         sources.push(...body.data);
-        if (!body.next_cursor) return sources;
-        cursor = body.next_cursor;
+        if (!body.nextCursor) return sources;
+        cursor = body.nextCursor;
       }
       return sources;
     },
@@ -72,13 +72,13 @@ export const useUploadFile = () => {
   });
 };
 
-/** Stages any Google Sheet from its link (for an existing source too, with its `source_id`): the answer is its preview. */
+/** Stages any Google Sheet from its link (for an existing source too, with its `sourceId`): the answer is its preview. */
 export const useStageSheet = () => {
   const api = useZeteoApi();
   return useMutation<
     SheetStaging,
     ApiError,
-    { url: string; source_id?: string }
+    { url: string; sourceId?: string }
   >({
     mutationFn: (body) =>
       call(() => api.post<SheetStaging>("/v1/uploads/links", body)),
@@ -131,12 +131,12 @@ export const useCreateUploadSource = () =>
   );
 
 export const useAddTables = (id: string) =>
-  useSourceChange<{ staging_id: string; tables: TableCorrection[] }>(
+  useSourceChange<{ stagingId: string; tables: TableCorrection[] }>(
     (api, body) => api.post(`/v1/sources/${id}/tables`, body)
   );
 
 export const useReuploadTable = (id: string, tableId: string) =>
-  useSourceChange<{ staging_id: string } & TableCorrection>((api, body) =>
+  useSourceChange<{ stagingId: string } & TableCorrection>((api, body) =>
     api.put(`/v1/sources/${id}/tables/${tableId}`, body)
   );
 
@@ -147,7 +147,7 @@ export const useUpdateColumn = (id: string, tableId: string) =>
   );
 
 export const useTransferSource = (id: string) =>
-  useSourceChange<{ user_id: string; keep_access: boolean }>((api, body) =>
+  useSourceChange<{ userId: string; keepAccess: boolean }>((api, body) =>
     api.post(`/v1/sources/${id}/transfer`, body)
   );
 

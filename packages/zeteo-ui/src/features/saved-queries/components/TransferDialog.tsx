@@ -29,7 +29,7 @@ export const TransferDialog = ({
   const submit = () =>
     person &&
     transfer.mutate(
-      { user_id: person.id, keep_access: keepAccess },
+      { userId: person.id, keepAccess: keepAccess },
       {
         onSuccess: (result) => {
           if (result.warning) setWarned(true);
@@ -102,7 +102,7 @@ export const TransferDialog = ({
         />
         <p className="z-note">
           {keepAccess
-            ? `It is shared with you afterwards, so you can still ${objectType === "saved_query" ? "run" : "open"} it.`
+            ? `It is shared with you afterwards, so you can still ${objectType === "savedQuery" ? "run" : "open"} it.`
             : "You lose access to it unless the new owner shares it back."}
         </p>
         {conflict ? (

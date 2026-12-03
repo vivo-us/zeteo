@@ -20,22 +20,16 @@ DirectoryPrincipal:
 
 ListDirectoryPrincipalsResponse:
   type: object
-  required: [data]
+  required: [data, hasMore, limit, nextCursor, prevCursor]
   properties:
     data:
       type: array
       items: { $ref: '#/DirectoryPrincipal' }
+    hasMore: { $ref: '../pagination.yaml#/HasMore' }
+    limit: { $ref: '../pagination.yaml#/PageLimit' }
+    nextCursor: { $ref: '../pagination.yaml#/NextCursor' }
+    prevCursor: { $ref: '../pagination.yaml#/PrevCursor' }
 
-ListAllDirectoryPrincipalsResponse:
-  type: object
-  required: [data, truncated]
-  properties:
-    data:
-      type: array
-      items: { $ref: '#/DirectoryPrincipal' }
-    truncated:
-      type: boolean
-      description: True when tereo had more than 5000 users, or more than 5000 groups, and some are left out
 
 LookupPrincipalsRequest:
   type: object

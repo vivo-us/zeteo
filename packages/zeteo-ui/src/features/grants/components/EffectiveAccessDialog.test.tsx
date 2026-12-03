@@ -15,19 +15,19 @@ vi.mock("@tereo-io/react", async () =>
 const effective = (over: object) => ({
   columns: "all",
   rows: "limited",
-  rule_summary: "region is one of your regions",
+  ruleSummary: "region is one of your regions",
   grants: [
     {
-      grant_id: GRANT_ID,
-      principal_type: "user",
-      principal_id: USER_ID,
-      row_access: "rule",
+      grantId: GRANT_ID,
+      principalType: "user",
+      principalId: USER_ID,
+      rowAccess: "rule",
     },
     {
-      grant_id: "g2",
-      principal_type: "group",
-      principal_id: GROUP_ID,
-      row_access: "all",
+      grantId: "g2",
+      principalType: "group",
+      principalId: GROUP_ID,
+      rowAccess: "all",
     },
   ],
   warnings: [],
@@ -69,7 +69,7 @@ describe("EffectiveAccessDialog", () => {
                 description: null,
               },
             ],
-            next_cursor: null,
+            nextCursor: null,
           },
         };
       if (url.endsWith("/tables"))
@@ -78,12 +78,12 @@ describe("EffectiveAccessDialog", () => {
             data: [
               {
                 id: "t2",
-                schema_name: "public",
+                schemaName: "public",
                 name: "orders_eu",
-                missing_since: null,
+                missingSince: null,
               },
             ],
-            next_cursor: null,
+            nextCursor: null,
           },
         };
       throw new Error(`unexpected ${url}`);
@@ -100,7 +100,7 @@ describe("EffectiveAccessDialog", () => {
       screen.getByText(/region is one of your regions/)
     ).toBeInTheDocument();
     expect(get).toHaveBeenCalledWith("/v1/grants/effective", {
-      params: { user_id: USER_ID, table_id: makeGrant().table.id },
+      params: { userId: USER_ID, tableId: makeGrant().table.id },
     });
   });
 
@@ -108,9 +108,9 @@ describe("EffectiveAccessDialog", () => {
     show(
       effective({
         warnings: [
-          { code: "all_rows_overrides", grant_id: "g2" },
+          { code: "all_rows_overrides", grantId: "g2" },
           { code: "missing_identity_value", key: "rep_region" },
-          { code: "merged_members_limited", member_table_ids: ["t2"] },
+          { code: "merged_members_limited", memberTableIds: ["t2"] },
           { code: "row_rule_unavailable", reason: "column_missing" },
         ],
       })
@@ -141,15 +141,15 @@ describe("EffectiveAccessDialog", () => {
     const ORG = "0rg00000-1c7a-4a53-9d0e-6a3b1f2c4d01";
     const inactive = {
       code: "org_scoped_rule_inactive",
-      group_id: GROUP_ID,
-      group_name: "West reps",
-      organization_id: ORG,
-      organization_name: "Acme",
+      groupId: GROUP_ID,
+      groupName: "West reps",
+      organizationId: ORG,
+      organizationName: "Acme",
     };
     show(
       effective({
         rows: "all",
-        rule_summary: null,
+        ruleSummary: null,
         warnings: [inactive],
         organizations: [{ id: ORG, name: "Acme" }],
       })
@@ -167,9 +167,9 @@ describe("EffectiveAccessDialog", () => {
     await waitFor(() =>
       expect(get).toHaveBeenCalledWith("/v1/grants/effective", {
         params: {
-          user_id: USER_ID,
-          table_id: makeGrant().table.id,
-          organization_id: ORG,
+          userId: USER_ID,
+          tableId: makeGrant().table.id,
+          organizationId: ORG,
         },
       })
     );

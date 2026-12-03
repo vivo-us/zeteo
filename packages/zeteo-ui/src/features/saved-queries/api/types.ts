@@ -1,5 +1,5 @@
 // Field for field the saved-query views of the API. `source`, `query` and
-// `shared_at` are left out (never null) when they do not apply.
+// `sharedAt` are left out (never null) when they do not apply.
 
 export interface SavedQuery {
   id: string;
@@ -8,18 +8,18 @@ export interface SavedQuery {
   owner: { id: string; name: string | null };
   /** False when the viewer cannot run it now; then no `source` or `query`. */
   accessible: boolean;
-  created_at: string;
-  updated_at: string;
+  createdAt: string;
+  updatedAt: string;
   /** Only when it was shared with the viewer. */
-  shared_at?: string;
-  last_run_at: string | null;
-  you_last_ran_at: string | null;
+  sharedAt?: string;
+  lastRunAt: string | null;
+  youLastRanAt: string | null;
   /** Direct and group shares, on the admin list; absent until the server sends it. */
-  share_count?: number;
+  shareCount?: number;
   /** Whether its owner made it available for dashboards. */
-  available_for_dashboards?: boolean;
+  availableForDashboards?: boolean;
   /** What uses it: on the single read, for its owner and admins. */
-  used_by?: { dashboards: number; saved_panels: number };
+  usedBy?: { dashboards: number; savedPanels: number };
   source?: { id: string; slug: string };
   query?: unknown;
 }
@@ -35,7 +35,7 @@ export interface CreateSavedQuery {
 export interface UpdateSavedQuery {
   name?: string;
   description?: string;
-  available_for_dashboards?: boolean;
+  availableForDashboards?: boolean;
 }
 
 export interface ShareRef {
@@ -46,7 +46,7 @@ export interface ShareRef {
 export interface Share extends ShareRef {
   name: string | null;
   email?: string | null;
-  shared_at: string;
+  sharedAt: string;
 }
 
 export interface ShareWarning {

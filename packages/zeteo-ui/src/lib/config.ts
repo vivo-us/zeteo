@@ -18,34 +18,34 @@ const parseConfig = (body: unknown): UiConfig => {
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
     throw new ConfigError(`${CONFIG_PATH} is not a JSON object`);
   }
-  const { tereo_url, client_id, uploads } = body as Record<string, unknown>;
-  if (typeof client_id !== "string" || client_id === "") {
-    throw new ConfigError(`${CONFIG_PATH} has no client_id`);
+  const { tereoUrl, clientId, uploads } = body as Record<string, unknown>;
+  if (typeof clientId !== "string" || clientId === "") {
+    throw new ConfigError(`${CONFIG_PATH} has no clientId`);
   }
-  if (typeof tereo_url !== "string") {
-    throw new ConfigError(`${CONFIG_PATH} has no tereo_url`);
+  if (typeof tereoUrl !== "string") {
+    throw new ConfigError(`${CONFIG_PATH} has no tereoUrl`);
   }
   let url: URL;
   try {
-    url = new URL(tereo_url);
+    url = new URL(tereoUrl);
   } catch {
-    throw new ConfigError(`${CONFIG_PATH}'s tereo_url is not a URL`);
+    throw new ConfigError(`${CONFIG_PATH}'s tereoUrl is not a URL`);
   }
   if (url.protocol !== "https:" && url.protocol !== "http:") {
-    throw new ConfigError(`${CONFIG_PATH}'s tereo_url is not an http(s) URL`);
+    throw new ConfigError(`${CONFIG_PATH}'s tereoUrl is not an http(s) URL`);
   }
   if (url.username || url.password) {
-    throw new ConfigError(`${CONFIG_PATH}'s tereo_url carries credentials`);
+    throw new ConfigError(`${CONFIG_PATH}'s tereoUrl carries credentials`);
   }
   // `url.search`/`url.hash` are empty for a bare "?" or "#", hence the raw check.
-  if (url.search || url.hash || /[?#]/.test(tereo_url)) {
+  if (url.search || url.hash || /[?#]/.test(tereoUrl)) {
     throw new ConfigError(
-      `${CONFIG_PATH}'s tereo_url has a query string or a fragment`
+      `${CONFIG_PATH}'s tereoUrl has a query string or a fragment`
     );
   }
   return {
     tereoUrl: `${url.origin}${url.pathname}`.replace(/\/+$/, ""),
-    clientId: client_id,
+    clientId: clientId,
     // Anything but a plain true (an older zeteo sends nothing) is off.
     uploads: uploads === true,
   };

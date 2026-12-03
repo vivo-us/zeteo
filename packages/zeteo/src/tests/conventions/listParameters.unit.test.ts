@@ -10,6 +10,7 @@ import { sourcesList } from "../../routes/v1/sources/schemas.js";
 import { savedQueriesList } from "../../saved-queries/list.js";
 import { grantsList } from "../../routes/v1/grants/schemas.js";
 import { savedPanelsList } from "../../saved-panels/list.js";
+import { principalsList } from "../../principals/page.js";
 import { dashboardsList } from "../../dashboards/list.js";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
@@ -36,6 +37,10 @@ const LISTS = {
   listSavedQueries: savedQueriesList,
   listDashboards: dashboardsList,
   listSavedPanels: savedPanelsList,
+  searchPrincipals: principalsList,
+  searchMyPrincipals: principalsList,
+  listAllPrincipals: principalsList,
+  listAllMyPrincipals: principalsList,
 };
 
 interface Parameter {

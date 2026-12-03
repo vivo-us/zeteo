@@ -33,12 +33,12 @@ describe("Callback", () => {
   });
 
   it("lands on the page sign-in started from", async () => {
-    complete.mockResolvedValue({ returnTo: "/grants?source_id=x" });
+    complete.mockResolvedValue({ returnTo: "/grants?sourceId=x" });
     renderCallback();
 
     expect(screen.getByText("Signing you in…")).toBeInTheDocument();
     expect(
-      await screen.findByText("at /grants?source_id=x")
+      await screen.findByText("at /grants?sourceId=x")
     ).toBeInTheDocument();
     expect(complete).toHaveBeenCalledWith(
       new URLSearchParams("code=c&state=s")

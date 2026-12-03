@@ -28,8 +28,8 @@ const plural = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
 
 const usedText = (m: Metric) =>
-  m.used_by
-    ? `${plural(m.used_by.saved_queries, "saved query", "saved queries")} and ${plural(m.used_by.panels, "panel", "panels")}`
+  m.usedBy
+    ? `${plural(m.usedBy.savedQueries, "saved query", "saved queries")} and ${plural(m.usedBy.panels, "panel", "panels")}`
     : null;
 
 /** The measures a formula names, in order of first use. */
@@ -52,7 +52,7 @@ const FILTERS: InfiniteScrollMenuFilter[] = [
 
 interface MetricsTabProps {
   sourceId: string;
-  /** May hold `zeteo.measures.write`; the list's `can_edit` decides whether the actions show. */
+  /** May hold `zeteo.measures.write`; the list's `canEdit` decides whether the actions show. */
   canWrite: boolean;
   /** Replaces the editor list (shared with measures): a sources admin, or an upload's owner. */
   canManageEditors: boolean;
@@ -66,9 +66,8 @@ export const MetricsTab = ({
 }: MetricsTabProps) => {
   const { data: list, isLoading, error } = useMetrics(sourceId);
   const data = list?.data ?? [];
-  const canEdit = canWrite && !!list?.can_edit;
-  const joinHint =
-    canWrite && !!list && !list.can_edit && list.can_manage_editors;
+  const canEdit = canWrite && !!list?.canEdit;
+  const joinHint = canWrite && !!list && !list.canEdit && list.canManageEditors;
   const del = useDeleteMetric(sourceId);
   const navigate = useNavigate();
   const base = `/sources/${sourceId}/metrics`;
@@ -201,7 +200,7 @@ export const MetricsTab = ({
                               label="Delete"
                               confirmTitle="Delete this metric?"
                               confirmText={
-                                m.used_by
+                                m.usedBy
                                   ? `${m.name} is used by ${usedText(m)}; they will stop working.`
                                   : `${m.name} may be used by saved queries and panels; they will stop working.`
                               }

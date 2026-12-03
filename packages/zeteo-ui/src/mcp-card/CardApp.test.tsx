@@ -75,7 +75,7 @@ describe("CardApp", () => {
     expect(fake.host.callTool).not.toHaveBeenCalled();
     act(() => fake.sendResult({ ok: true, value: { id: "p1" } }));
     expect(await screen.findByText("Revenue")).toBeInTheDocument();
-    expect(fake.callsTo("card_panel_rows")).toEqual([{ saved_panel_id: "p1" }]);
+    expect(fake.callsTo("card_panel_rows")).toEqual([{ savedPanelId: "p1" }]);
   });
 
   it("shows the tool's own error and reads nothing", async () => {
@@ -102,7 +102,7 @@ describe("CardApp", () => {
         id: "d1",
         name: "Sales",
         url: null,
-        time_range: null,
+        timeRange: null,
         panels: [],
       }),
     });

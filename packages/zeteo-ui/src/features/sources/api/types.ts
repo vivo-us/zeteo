@@ -29,10 +29,10 @@ export type SourceSettings = PostgresSettings | AzureSqlSettings;
 
 /** A source that has Google Sheets tables: its sync state; only its owner and `zeteo.sources.read` see it. */
 export interface SyncInfo {
-  interval_minutes: number;
-  last_attempt_at: string | null;
+  intervalMinutes: number;
+  lastAttemptAt: string | null;
   /** The Sheets tables whose last sync failed. */
-  failing: { table_id: string; name: string; code: string; message: string }[];
+  failing: { tableId: string; name: string; code: string; message: string }[];
   stale: boolean;
 }
 
@@ -46,39 +46,39 @@ export interface Source {
   /** Redacted (no `password`, no `ca`); null when the stored settings cannot be decrypted. */
   settings: Record<string, unknown> | null;
   schemas: string[];
-  timeout_ms: number;
-  row_cap: number;
-  export_enabled: boolean;
-  export_row_cap: number;
-  query_concurrency: number;
-  export_concurrency: number;
-  writable_login_allowed: boolean;
+  timeoutMs: number;
+  rowCap: number;
+  exportEnabled: boolean;
+  exportRowCap: number;
+  queryConcurrency: number;
+  exportConcurrency: number;
+  writableLoginAllowed: boolean;
   /** An upload source's owner; null for a database source. */
-  owner_id: string | null;
+  ownerId: string | null;
   status: "active" | "unreachable";
-  last_refreshed_at: string | null;
+  lastRefreshedAt: string | null;
   /**
    * A database source: the tables of its schemas on disk, measured at the
    * last refresh, null when it could not be read. An upload: its stored bytes.
    */
-  size_bytes: number | null;
+  sizeBytes: number | null;
   /** When a database source's size was measured; null for an upload. */
-  size_measured_at: string | null;
+  sizeMeasuredAt: string | null;
   /** People and groups its tables are shared with, an upload owner's own grants not counted. */
-  share_count: number;
-  created_at: string;
-  archived_at: string | null;
+  shareCount: number;
+  createdAt: string;
+  archivedAt: string | null;
   /** Present only when the source has Google Sheets tables. */
   sync?: SyncInfo;
 }
 
 interface SourceLimits {
-  timeout_ms?: number;
-  row_cap?: number;
-  export_enabled?: boolean;
-  export_row_cap?: number;
-  query_concurrency?: number;
-  export_concurrency?: number;
+  timeoutMs?: number;
+  rowCap?: number;
+  exportEnabled?: boolean;
+  exportRowCap?: number;
+  queryConcurrency?: number;
+  exportConcurrency?: number;
 }
 
 export interface CreateSource extends SourceLimits {
@@ -88,7 +88,7 @@ export interface CreateSource extends SourceLimits {
   type: SourceType;
   settings: SourceSettings;
   schemas: string[];
-  allow_writable_login?: boolean;
+  allowWritableLogin?: boolean;
 }
 
 /** An upload's owner may send only `name` and `description`; a sources admin the limits too. */
@@ -98,9 +98,9 @@ export interface UpdateSource extends SourceLimits {
   settings?: SourceSettings;
   schemas?: string[];
   /** Accepted only together with `settings`. */
-  allow_writable_login?: boolean;
+  allowWritableLogin?: boolean;
   /** A source with Google Sheets tables: minutes between syncs, 15 to 1440. */
-  sync_interval_minutes?: number;
+  syncIntervalMinutes?: number;
 }
 
 export interface LoginFinding {
@@ -116,11 +116,11 @@ export interface TestResult {
 
 /** What a refresh answers for a source with Google Sheets tables: what it synced, and which tables failed. */
 export interface SyncSummary {
-  synced_at: string;
+  syncedAt: string;
   tables: {
     id: string;
     name: string;
-    row_count: number;
+    rowCount: number;
     missing: boolean;
     error: { code: string; message: string } | null;
   }[];

@@ -35,12 +35,12 @@ describe("identity keys: users missing a value, through a group", () => {
     expect(key.status).toBe(201);
     keyId = key.body.id as string;
     const grant = await zeteo("POST", "/grants", {
-      principal_type: "group",
-      principal_id: groupId,
-      table_id: e2e.source.tables.customers,
-      all_columns: true,
-      row_access: "rule",
-      row_rule: { name: { in: { identity: name } } },
+      principalType: "group",
+      principalId: groupId,
+      tableId: e2e.source.tables.customers,
+      allColumns: true,
+      rowAccess: "rule",
+      rowRule: { name: { in: { identity: name } } },
     });
     expect(grant.status).toBe(201);
     grantId = grant.body.id as string;
@@ -48,16 +48,16 @@ describe("identity keys: users missing a value, through a group", () => {
     const both = await zeteo("GET", `/identity-keys/${keyId}/missing`);
     expect(both.status).toBe(200);
     expect(
-      both.body.users.map((u: { user_id: string }) => u.user_id).sort()
+      both.body.users.map((u: { userId: string }) => u.userId).sort()
     ).toEqual([e2e.bob.id, e2e.dave.id].sort());
-    expect(both.body.users[0].via_grant_ids).toEqual([grantId]);
+    expect(both.body.users[0].viaGrantIds).toEqual([grantId]);
 
     const given = await zeteo("POST", `/identity-keys/${keyId}/values`, {
-      values: [{ user_id: e2e.dave.id, value: "Ada" }],
+      values: [{ userId: e2e.dave.id, value: "Ada" }],
     });
     expect(given.status).toBe(201);
     const left = await zeteo("GET", `/identity-keys/${keyId}/missing`);
-    expect(left.body.users.map((u: { user_id: string }) => u.user_id)).toEqual([
+    expect(left.body.users.map((u: { userId: string }) => u.userId)).toEqual([
       e2e.bob.id,
     ]);
   });

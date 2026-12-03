@@ -20,17 +20,17 @@ export const useDateColumns = (sourceId: string, tableName: string) => {
   const home = tables.find((t) =>
     counts.get(t.name) === 1
       ? t.name === tableName
-      : `${t.schema_name}.${t.name}` === tableName
+      : `${t.schemaName}.${t.name}` === tableName
   );
   const reached = home
     ? relations.filter(
-        (r) => r.from_table_id === home.id && !r.to_many && !r.missing_since
+        (r) => r.fromTableId === home.id && !r.toMany && !r.missingSince
       )
     : [];
   const wanted = home
     ? [
         { prefix: "", id: home.id },
-        ...reached.map((r) => ({ prefix: `${r.name}.`, id: r.to_table_id })),
+        ...reached.map((r) => ({ prefix: `${r.name}.`, id: r.toTableId })),
       ]
     : [];
   const details = useQueries({
@@ -44,7 +44,7 @@ export const useDateColumns = (sourceId: string, tableName: string) => {
   });
   const options = wanted.flatMap(({ prefix }, i) =>
     (details[i]?.data?.columns ?? [])
-      .filter((c) => !c.missing_since && isTime(c.type))
+      .filter((c) => !c.missingSince && isTime(c.type))
       .map((c) => `${prefix}${c.name}`)
   );
   return [...new Set(options)];

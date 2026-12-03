@@ -34,14 +34,14 @@ describe("SourceTablesPage (database)", () => {
         ? {
             data: {
               data: [
-                makeTable({ row_count: 1234567 }),
+                makeTable({ rowCount: 1234567 }),
                 makeTable({
                   id: "a2222222-1c7a-4a53-9d0e-6a3b1f2c4d02",
                   name: "never_analyzed",
-                  row_count: null,
+                  rowCount: null,
                 }),
               ],
-              next_cursor: null,
+              nextCursor: null,
             },
           }
         : { data: makeSource() }
@@ -71,8 +71,8 @@ describe("SourceMeasuresPage", () => {
         ? {
             data: {
               data: [makeMeasure()],
-              can_edit: true,
-              can_manage_editors: false,
+              canEdit: true,
+              canManageEditors: false,
             },
           }
         : { data: makeSource() }

@@ -30,7 +30,7 @@ const monthly = makeSavedQuery({
     source: "sales-db",
     from: "orders",
     select: [
-      { bucket: "month", column: "created_at", as: "month" },
+      { bucket: "month", column: "createdAt", as: "month" },
       { sum: "total", as: "revenue" },
     ],
     groupBy: ["month"],
@@ -48,7 +48,7 @@ const catalog = {
           name: "orders",
           kind: "table",
           columns: [
-            { name: "created_at", type: "timestamp" },
+            { name: "createdAt", type: "timestamp" },
             { name: "shipped_at", type: "timestamp" },
             { name: "total", type: "number" },
           ],
@@ -70,7 +70,7 @@ const result = {
   ],
   truncated: false,
   warnings: [],
-  run_id: "r1",
+  runId: "r1",
 };
 
 const field = (label: string) => screen.getByLabelText(label);
@@ -106,13 +106,13 @@ describe("PanelEditor", () => {
         return {
           data: {
             data: opts?.params?.scope === "mine" ? [monthly] : [],
-            next_cursor: null,
+            nextCursor: null,
           },
         };
       }
       if (url === `/v1/saved-queries/${SAVED_ID}`) return { data: monthly };
       if (url === "/v1/catalog") return { data: catalog };
-      return { data: { data: [], next_cursor: null } };
+      return { data: { data: [], nextCursor: null } };
     });
     post.mockReset().mockImplementation(async (url: string) => {
       if (url === `/v1/saved-queries/${SAVED_ID}/run`) return { data: result };
@@ -123,7 +123,7 @@ describe("PanelEditor", () => {
   it("suggests a line for a date bucket and a number, and preselects the bucket's column as the time column", async () => {
     await open();
     await waitFor(() => expect(field("Chart type")).toHaveValue("Line"));
-    await waitFor(() => expect(field("Time column")).toHaveValue("created_at"));
+    await waitFor(() => expect(field("Time column")).toHaveValue("createdAt"));
     expect(await screen.findByTestId("chart")).toHaveTextContent("line chart");
     expect(field("X axis")).toHaveValue("month");
     expect(screen.getByRole("checkbox", { name: "revenue" })).toBeChecked();
@@ -131,21 +131,21 @@ describe("PanelEditor", () => {
 
   it("offers every reachable date or timestamp column as the time column", async () => {
     const { user } = await open();
-    await waitFor(() => expect(field("Time column")).toHaveValue("created_at"));
+    await waitFor(() => expect(field("Time column")).toHaveValue("createdAt"));
     await pickOption(user, field("Time column"), "shipped_at");
     expect(field("Time column")).toHaveValue("shipped_at");
   });
 
   it("sends the saved query, chart and time column", async () => {
     const { user, onSubmit } = await open();
-    await waitFor(() => expect(field("Time column")).toHaveValue("created_at"));
+    await waitFor(() => expect(field("Time column")).toHaveValue("createdAt"));
     await user.click(screen.getByRole("button", { name: "Add panel" }));
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith({
         kind: "own",
-        saved_query_id: SAVED_ID,
+        savedQueryId: SAVED_ID,
         chart: { type: "line", version: 1, x: "month", y: ["revenue"] },
-        time_column: "created_at",
+        timeColumn: "createdAt",
       })
     );
   });
@@ -171,7 +171,7 @@ describe("PanelEditor", () => {
     post.mockImplementation(async (url: string) => {
       if (url === `/v1/saved-queries/${SAVED_ID}/run`)
         return {
-          data: { ...result, rows_limited: true },
+          data: { ...result, rowsLimited: true },
         };
       throw new Error(`unexpected POST ${url}`);
     });

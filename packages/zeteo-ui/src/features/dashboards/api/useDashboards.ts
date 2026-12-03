@@ -1,5 +1,5 @@
+import { filterParams, nameContains, useCursorList } from "@/lib/api";
 import type { DashboardSummary } from "./types";
-import { useCursorList } from "@/lib/api";
 
 /** The caller's own dashboards, or those shared with them; newest first. */
 export const useDashboards = (scope: "mine" | "shared") =>
@@ -8,7 +8,7 @@ export const useDashboards = (scope: "mine" | "shared") =>
   });
 
 export interface AllFilters {
-  owner_id?: string;
+  ownerId?: string;
   q?: string;
 }
 
@@ -16,5 +16,6 @@ export interface AllFilters {
 export const useAllDashboards = (filters: AllFilters = {}) =>
   useCursorList<DashboardSummary>(["dashboards", "all"], "/v1/dashboards", {
     scope: "all",
-    ...filters,
+    ...filterParams({ ownerId: filters.ownerId }),
+    ...nameContains(filters.q),
   });

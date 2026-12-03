@@ -68,7 +68,7 @@ describe("access through a Tereo group", () => {
     expect(res.status).toBe(200);
     // zeteo holds group_resolver, so Tereo describes the group. Tereo logs
     // only the requests it refuses, so the status is the evidence here.
-    expect(res.body.principal_status).toBe("active");
+    expect(res.body.principalStatus).toBe("active");
 
     // Tereo never deletes a group, so the orphaned one is an id it never had.
     const missingGroupId = randomUUID();
@@ -78,7 +78,7 @@ describe("access through a Tereo group", () => {
       { type: "group", id: missingGroupId },
       e2e.source.tables.orders
     );
-    expect(orphaned.principal_status).toBe("orphaned");
+    expect(orphaned.principalStatus).toBe("orphaned");
     expect(
       await waitForTereoStatus(since, `/v1/admin/groups/${missingGroupId}`, 404)
     ).toEqual([404]);

@@ -227,7 +227,7 @@ export const TableView = ({
 
   /** The editable columns: those still in the table. */
   const editable = (id: string) =>
-    !!columnEditing && !table.columns.find((c) => c.id === id)?.missing_since;
+    !!columnEditing && !table.columns.find((c) => c.id === id)?.missingSince;
   const nameError = (id: string): string | undefined => {
     if (!columnEditing || !snapshot || !editable(id)) return undefined;
     const name = columnName[id] ?? "";
@@ -357,12 +357,12 @@ export const TableView = ({
       <span className="z-tables-name">
         {column.name}
         {columnNote?.(column)}
-        {column.is_primary_key && (
+        {column.isPrimaryKey && (
           <Badge size="sm" variant="secondary">
             Primary key
           </Badge>
         )}
-        {column.missing_since && (
+        {column.missingSince && (
           <Badge size="sm" variant="warning">
             Missing
           </Badge>
@@ -386,9 +386,9 @@ export const TableView = ({
     ) : (
       <span className="z-column-type">
         {column.type}
-        {database && column.native_type !== column.type && (
+        {database && column.nativeType !== column.type && (
           <code className="z-muted" title="Type in the database">
-            {column.native_type}
+            {column.nativeType}
           </code>
         )}
       </span>
@@ -445,7 +445,7 @@ export const TableView = ({
               <Badge size="sm" variant="secondary">
                 {table.kind === "view" ? "View" : "Table"}
               </Badge>
-              {table.missing_since && (
+              {table.missingSince && (
                 <Badge size="sm" variant="warning">
                   Missing
                 </Badge>
@@ -574,7 +574,7 @@ export const TableView = ({
                   cellElement: (relation) => (
                     <span className="z-tables-name">
                       {relation.name}
-                      {relation.missing_since && (
+                      {relation.missingSince && (
                         <Badge size="sm" variant="warning">
                           Missing
                         </Badge>
@@ -584,21 +584,21 @@ export const TableView = ({
                 },
                 {
                   title: "To table",
-                  cellElement: (relation) => nameOf(relation.to_table_id),
+                  cellElement: (relation) => nameOf(relation.toTableId),
                 },
                 {
                   title: "Columns",
                   cellElement: (relation) => (
                     <code>
-                      {relation.from_columns
-                        .map((c, i) => `${c} → ${relation.to_columns[i]}`)
+                      {relation.fromColumns
+                        .map((c, i) => `${c} → ${relation.toColumns[i]}`)
                         .join(", ")}
                     </code>
                   ),
                 },
                 {
                   title: "To many",
-                  cellElement: (relation) => <YesNo value={relation.to_many} />,
+                  cellElement: (relation) => <YesNo value={relation.toMany} />,
                 },
                 { title: "Origin", dataKey: "origin" },
               ]}

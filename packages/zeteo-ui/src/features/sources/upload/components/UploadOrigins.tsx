@@ -44,7 +44,7 @@ export const uploadOrigins = (tables: Table[]): UploadOrigin[] => {
     const o = t.origin;
     if (o?.kind !== "file" && o?.kind !== "google-sheets") continue;
     const key =
-      o.kind === "file" ? `file:${o.filename}` : `sheet:${o.spreadsheet_id}`;
+      o.kind === "file" ? `file:${o.filename}` : `sheet:${o.spreadsheetId}`;
     let origin = byKey.get(key);
     if (!origin) {
       origin = {
@@ -52,7 +52,7 @@ export const uploadOrigins = (tables: Table[]): UploadOrigin[] => {
         ...(o.kind === "file"
           ? { name: o.filename, kind: fileKind(o.filename) }
           : {
-              name: o.spreadsheet_title,
+              name: o.spreadsheetTitle,
               // The spreadsheet, not one tab.
               url: o.url.replace(/#gid=\d+$/, ""),
               kind: "Google Sheet" as const,
@@ -63,9 +63,9 @@ export const uploadOrigins = (tables: Table[]): UploadOrigin[] => {
       };
       byKey.set(key, origin);
     }
-    origin.tables.push({ id: t.id, name: t.name, tab: o.tab_title });
-    origin.lastLoadedAt = later(origin.lastLoadedAt, t.last_loaded_at);
-    if (t.sync_error) origin.failing += 1;
+    origin.tables.push({ id: t.id, name: t.name, tab: o.tabTitle });
+    origin.lastLoadedAt = later(origin.lastLoadedAt, t.lastLoadedAt);
+    if (t.syncError) origin.failing += 1;
   }
   return [...byKey.values()];
 };
