@@ -3,8 +3,7 @@
   "reasons": {
     "buffers": "MIT/X11 in its README; package.json has no license field (exceljs > unzipper > binary)",
     "chainsaw": "MIT/X11, an old spelling of MIT (exceljs > unzipper > binary)",
-    "elkjs": "EPL-2.0, weak copyleft; Prisma Studio's layout engine (prisma > @prisma/studio-core), never modified here",
     "pako": "(MIT AND Zlib), both permissive; the Zlib license is not on the allowlist (jszip)"
   },
-  "packages": ["buffers", "chainsaw", "elkjs", "pako"]
+  "packages": ["buffers", "chainsaw", "pako"]
 }
