@@ -1,7 +1,11 @@
-# Isolated integration-test stack: throwaway Postgres, SQL Server and Redis, no
+# Isolated integration-test stack: throwaway Postgres, SQL Server and Redis, a
+# released Tereo with its own Postgres and Redis (tereo/docker-compose.yml), no
 # published ports, and the test runner. Driven by docker/test/run.sh, which
 # starts one of these per shard of the suite.
 name: zeteo-test
+
+include:
+  - path: tereo/docker-compose.yml
 
 services:
   postgres:
@@ -63,6 +67,8 @@ services:
         condition: service_healthy
       mssql:
         condition: service_healthy
+      tereo:
+        condition: service_healthy
     environment:
       DOCKER_TEST: "true"
       # This stack's shard of the suite, `<index>/<count>`; unset runs it all.
@@ -71,7 +77,9 @@ services:
       # carries what a local run takes from .env.
       NODE_ENV: "test"
       LOG_LEVEL: "silent"
-      TEREO_TEST_MODE: "true"
+      # This stack's Tereo; the client secret and the rest come from
+      # tests/setup/testEnv.ts (the fixtures' tereo-test.env).
+      TEREO_URL: http://tereo:4001
       # Tests only: 32 bytes of 0x07.
       ZETEO_MASTER_KEY: BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc
       # Tests only: the keys tests/setup/testEnv.ts names (32 bytes of 11 and 12).

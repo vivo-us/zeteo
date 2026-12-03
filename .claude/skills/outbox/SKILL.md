@@ -76,7 +76,7 @@ const updated = await withTransaction(async (tx) => {
    (description-only path), `engine/record.ts` (records at the end of a run from several places).
    `utils/db/uploadStorage.ts` keeps its own 600 s load transaction.
 2. **No network call inside the transaction**: no tereo call, HTTP request or Redis command between
-   opening and committing it. In test mode (`TEREO_TEST_MODE`) `utils/tereo.ts` throws when tereo's
+   opening and committing it. With the test hooks on (`TEST_HOOKS`) `utils/tereo.ts` throws when tereo's
    `auth`, `files`, `webhooks`, `audit` or `notifications` is called inside `withTransaction`
    (`assertNoTransaction`); production does not check, so keep to the rule yourself.
 3. **Reading from a source happens outside any transaction.**

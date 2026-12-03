@@ -17,6 +17,8 @@ permissions:
   contents: read
   # nx-set-shas looks up this workflow's last successful run on master.
   actions: read
+  # The test stacks pull the released Tereo image from ghcr.io.
+  packages: read
 
 jobs:
   ci:
@@ -102,6 +104,14 @@ jobs:
       # (docker/test/run.sh). Each stack has its own SQL Server, which wants
       # about 2 GB, so on this runner (4 CPUs, 16 GB) two shards leave room for
       # Postgres, Redis, the test runners and the OS; four would be tight.
+      # Each stack also runs the released Tereo the suite signs in to, so the
+      # runner pulls its image (and the migrate image) from ghcr.io.
+      - name: Log in to ghcr.io
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+        run: echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+
       - name: Test
         run: npx nx $NX_SCOPE -t test:docker --parallel=4
         env:
