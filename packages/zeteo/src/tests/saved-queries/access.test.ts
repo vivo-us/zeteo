@@ -5,9 +5,10 @@ import { loadSourceVisibleCatalog } from "../../grants/visibleCatalog.js";
 import { canUse, decideAccess } from "../../saved-queries/access.js";
 import type { Caller } from "../../middleware/auth.js";
 import { removeSources } from "../support/sources.js";
-import { db, prisma } from "../../utils/db/index.js";
 import { loadAccess } from "../../grants/access.js";
+import { prisma } from "../../utils/db/prisma.js";
 import { ENGINES } from "../support/engines.js";
+import { db } from "../../utils/db/index.js";
 import { randomUUID } from "crypto";
 import {
   grantTo,

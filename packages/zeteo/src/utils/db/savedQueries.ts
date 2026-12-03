@@ -245,17 +245,35 @@ export const stampRun = async (
   at: Date,
   tx?: Prisma.TransactionClient
 ): Promise<void> => {
-  const run = async (db: Db) => {
-    // Raw, so `updatedAt` (when it was last edited) stays as it is, and a
-    // saved query deleted meanwhile is skipped, not an error.
-    await db.$executeRaw`UPDATE "saved_queries"."saved_queries" SET last_run_at = ${at} WHERE id = ${savedQueryId}::uuid`;
-    await db.$executeRaw`INSERT INTO "saved_queries"."saved_query_user_runs" (saved_query_id, user_id, last_run_at)
-      SELECT id, ${userId}::uuid, ${at} FROM "saved_queries"."saved_queries" WHERE id = ${savedQueryId}::uuid
-      ON CONFLICT (saved_query_id, user_id) DO UPDATE SET last_run_at = EXCLUDED.last_run_at`;
-  };
-  if (tx) await run(tx);
-  else await prisma.$transaction((t) => run(t));
+  const c = tx ?? prisma;
+  // Raw, so `updatedAt` (when it was last edited) stays as it is, and a
+  // saved query deleted meanwhile is skipped, not an error.
+  await c.$executeRaw`UPDATE "saved_queries"."saved_queries" SET last_run_at = ${at} WHERE id = ${savedQueryId}::uuid`;
+  await c.$executeRaw`INSERT INTO "saved_queries"."saved_query_user_runs" (saved_query_id, user_id, last_run_at)
+    SELECT id, ${userId}::uuid, ${at} FROM "saved_queries"."saved_queries" WHERE id = ${savedQueryId}::uuid
+    ON CONFLICT (saved_query_id, user_id) DO UPDATE SET last_run_at = EXCLUDED.last_run_at`;
 };
+
+/** Locks the saved query's row until the transaction ends. */
+export const lockRow = async (
+  tx: Prisma.TransactionClient,
+  id: string
+): Promise<void> => {
+  await tx.$queryRaw`SELECT "id" FROM "saved_queries"."saved_queries" WHERE "id" = ${id}::uuid FOR UPDATE`;
+};
+
+/** The slugs of the sources `ids` name, by id. */
+export const sourceSlugs = async (
+  ids: readonly string[]
+): Promise<Map<string, string>> =>
+  new Map(
+    (
+      await prisma.source.findMany({
+        where: { id: { in: [...ids] } },
+        select: { id: true, slug: true },
+      })
+    ).map((s) => [s.id, s.slug])
+  );
 
 const reaching = (
   userId: string,

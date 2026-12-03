@@ -184,6 +184,21 @@ export const updatePanel = (
 ): Promise<DashboardPanel> =>
   tx.dashboardPanel.update({ where: { id }, data: panelChanges(changes) });
 
+/** Updates a panel with Prisma update data as given (a panel replacement's kept panels). */
+export const updatePanelData = (
+  id: string,
+  data: Prisma.DashboardPanelUpdateInput,
+  tx: Db = prisma
+): Promise<DashboardPanel> => tx.dashboardPanel.update({ where: { id }, data });
+
+/** Locks the dashboard's row until the transaction ends. */
+export const lockRow = async (
+  tx: Prisma.TransactionClient,
+  id: string
+): Promise<void> => {
+  await tx.$queryRaw`SELECT "id" FROM "dashboards"."dashboards" WHERE "id" = ${id}::uuid FOR UPDATE`;
+};
+
 export const removePanel = (
   id: string,
   tx: Db = prisma

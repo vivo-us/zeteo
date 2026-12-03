@@ -2,8 +2,9 @@
 // @module-tag platform
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { removeSources } from "../../support/sources.js";
-import { db, prisma } from "../../../utils/db/index.js";
+import { prisma } from "../../../utils/db/prisma.js";
 import { windowOf } from "../../support/windows.js";
+import { db } from "../../../utils/db/index.js";
 import { randomUUID } from "crypto";
 
 const suffix = randomUUID().slice(0, 8);

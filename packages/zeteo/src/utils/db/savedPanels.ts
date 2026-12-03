@@ -21,6 +21,14 @@ export interface SavedPanelInput {
 
 export type SavedPanelChanges = Partial<Omit<SavedPanelInput, "ownerId">>;
 
+/** Locks the saved panel's row until the transaction ends. */
+export const lockRow = async (
+  tx: Prisma.TransactionClient,
+  id: string
+): Promise<void> => {
+  await tx.$queryRaw`SELECT "id" FROM "dashboards"."saved_panels" WHERE "id" = ${id}::uuid FOR UPDATE`;
+};
+
 export const findById = (
   id: string,
   tx: Db = prisma

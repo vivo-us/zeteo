@@ -1,11 +1,12 @@
 import { validateBody, validateParams } from "../../../../utils/validateReq.js";
 import { DashboardParamsSchema, UpdateDashboardSchema } from "./schemas.js";
+import { withTransaction } from "../../../../utils/transaction.js";
 import { callerOf } from "../../../../middleware/auth.js";
 import type { Request, Response } from "express";
 import {
-  deleteDashboard as remove,
+  prepareDeleteDashboard,
+  prepareUpdateDashboard,
   getDashboard as get,
-  updateDashboard as update,
 } from "../../../../dashboards/service.js";
 
 export const getDashboard = async (req: Request, res: Response) => {
@@ -16,11 +17,13 @@ export const getDashboard = async (req: Request, res: Response) => {
 export const updateDashboard = async (req: Request, res: Response) => {
   const { dashboardId } = validateParams(DashboardParamsSchema, req);
   const body = validateBody(UpdateDashboardSchema, req);
-  res.status(200).json(await update(callerOf(req), dashboardId, body));
+  const op = await prepareUpdateDashboard(callerOf(req), dashboardId, body);
+  res.status(200).json(await op.finish(await withTransaction(op.write)));
 };
 
 export const deleteDashboard = async (req: Request, res: Response) => {
   const { dashboardId } = validateParams(DashboardParamsSchema, req);
-  await remove(callerOf(req), dashboardId);
+  const op = await prepareDeleteDashboard(callerOf(req), dashboardId);
+  await withTransaction(op.write);
   res.status(204).end();
 };

@@ -1,10 +1,11 @@
+import { withTransaction } from "../../../../../utils/transaction.js";
 import { callerOf } from "../../../../../middleware/auth.js";
 import { DashboardParamsSchema } from "../schemas.js";
 import { ReplaceSharesSchema } from "./schemas.js";
 import type { Request, Response } from "express";
 import {
+  prepareReplaceShares,
   listShares as list,
-  replaceShares as replace,
 } from "../../../../../dashboards/service.js";
 import {
   validateBody,
@@ -19,5 +20,6 @@ export const listShares = async (req: Request, res: Response) => {
 export const replaceShares = async (req: Request, res: Response) => {
   const { dashboardId } = validateParams(DashboardParamsSchema, req);
   const { principals } = validateBody(ReplaceSharesSchema, req);
-  res.status(200).json(await replace(callerOf(req), dashboardId, principals));
+  const op = await prepareReplaceShares(callerOf(req), dashboardId, principals);
+  res.status(200).json(await op.finish(await withTransaction(op.write)));
 };

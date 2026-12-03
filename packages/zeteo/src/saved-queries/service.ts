@@ -4,16 +4,17 @@ import { loadSourceVisibleCatalog } from "../grants/visibleCatalog.js";
 import { savedQueriesList, type SavedQueriesQuery } from "./list.js";
 import { loadCatalogFor, sourceSlugOf } from "../engine/index.js";
 import type { SavedQueryRow } from "../utils/db/savedQueries.js";
-import { db, prisma, type Prisma } from "../utils/db/index.js";
 import { mapUniqueViolation } from "../utils/prismaErrors.js";
 import { planFor, type Progress } from "../engine/plan.js";
 import { mapConcurrently } from "../utils/concurrency.js";
 import { hasPermission } from "../utils/permissions.js";
+import { db, type Prisma } from "../utils/db/index.js";
+import type { Prepared } from "../sharing/prepared.js";
 import { groupIdsOf } from "../grants/principals.js";
 import type { Caller } from "../middleware/auth.js";
-import { withAudit } from "../utils/transaction.js";
 import { canUse, decideAccess } from "./access.js";
 import type { ListAt } from "../utils/cursor.js";
+import { audit } from "../utils/transaction.js";
 import {
   AUDIT_EVENTS,
   SAVED_QUERIES_READ,
@@ -74,10 +75,6 @@ const mayManage = (
   row.ownerId === caller.userId ||
   hasPermission(caller.permissions, permission);
 
-/** Locks the saved query's row until the transaction ends. */
-const lockRow = (tx: Prisma.TransactionClient, id: string) =>
-  tx.$queryRaw`SELECT "id" FROM "saved_queries"."saved_queries" WHERE "id" = ${id}::uuid FOR UPDATE`;
-
 /**
  * `rows` as views for the caller: whether each can be run by them (planned as
  * them, so no cause is told apart), the owners' names, and the source slug
@@ -93,14 +90,9 @@ const present = async (
   const decided = await decideAccess(access, rows);
   const showSource = hasPermission(caller.permissions, SOURCES_READ);
   const wanted = rows.filter((r) => decided.get(r.id) || showSource);
-  const slugs = new Map(
-    (
-      await prisma.source.findMany({
-        where: { id: { in: [...new Set(wanted.map((r) => r.sourceId))] } },
-        select: { id: true, slug: true },
-      })
-    ).map((s) => [s.id, s.slug])
-  );
+  const slugs = await db.savedQueries.sourceSlugs([
+    ...new Set(wanted.map((r) => r.sourceId)),
+  ]);
   const names = await ownerNames([...new Set(rows.map((r) => r.ownerId))]);
   const counts = await db.savedQueries.countShares(
     rows
@@ -261,15 +253,15 @@ export interface CreateSavedQueryInput {
  * grants exactly as `POST /v1/query` plans it, so the same errors, with their
  * detail, come back: it is their own query.
  */
-export const createSavedQuery = async (
+export const prepareCreateSavedQuery = async (
   caller: Caller,
   input: CreateSavedQueryInput
-): Promise<SavedQueryView> => {
+): Promise<Prepared<SavedQuery, SavedQueryView>> => {
   const progress = freshProgress();
   const slug = sourceSlugOf(input.query);
   const { access, catalog } = await loadCatalogFor(caller, slug, progress);
   planFor(input.query, access, catalog, progress);
-  const row = await withAudit(async (tx, audit) => {
+  const write = async (tx: Prisma.TransactionClient) => {
     const created = await mapUniqueViolation(
       () =>
         db.savedQueries.create(
@@ -285,7 +277,7 @@ export const createSavedQuery = async (
       nameTaken(),
       "conflict"
     );
-    audit({
+    audit(tx, {
       action: AUDIT_EVENTS.savedQueryCreated,
       resourceType: "saved_query",
       resourceId: created.id,
@@ -293,8 +285,8 @@ export const createSavedQuery = async (
       metadata: auditMetadata(created),
     });
     return created;
-  });
-  return presentOne(caller, access, row);
+  };
+  return { write, finish: (row) => presentOne(caller, access, row) };
 };
 
 export interface UpdateSavedQueryInput {
@@ -309,11 +301,11 @@ export interface UpdateSavedQueryInput {
  * against their grants, and the saved query moves to its source. The owner
  * need not be able to run it to rename or describe it.
  */
-export const updateSavedQuery = async (
+export const prepareUpdateSavedQuery = async (
   caller: Caller,
   id: string,
   patch: UpdateSavedQueryInput
-): Promise<SavedQueryView> => {
+): Promise<Prepared<SavedQuery, SavedQueryView>> => {
   await findOwned(caller, id);
   let access: CallerAccess;
   let sourceId: string | undefined;
@@ -327,8 +319,8 @@ export const updateSavedQuery = async (
   } else {
     access = await loadAccess(caller);
   }
-  const row = await withAudit(async (tx, audit) => {
-    await lockRow(tx, id);
+  const write = async (tx: Prisma.TransactionClient) => {
+    await db.savedQueries.lockRow(tx, id);
     const current = await db.savedQueries.findById(id, tx);
     if (!current || current.ownerId !== caller.userId) throw notFound();
     const updated = await mapUniqueViolation(
@@ -356,7 +348,7 @@ export const updateSavedQuery = async (
       nameTaken(),
       "conflict"
     );
-    audit({
+    audit(tx, {
       action: AUDIT_EVENTS.savedQueryUpdated,
       resourceType: "saved_query",
       resourceId: id,
@@ -380,15 +372,15 @@ export const updateSavedQuery = async (
       },
     });
     return updated;
-  });
-  return presentOne(caller, access, row);
+  };
+  return { write, finish: (row) => presentOne(caller, access, row) };
 };
 
 /** Deletes a saved query: its owner may, and so may a holder of `zeteo.saved_queries.write`. Anyone else is told it does not exist. */
-export const deleteSavedQuery = async (
+export const prepareDeleteSavedQuery = async (
   caller: Caller,
   id: string
-): Promise<void> => {
+): Promise<Prepared<void>> => {
   const found = await db.savedQueries.findById(id);
   if (
     !found ||
@@ -397,30 +389,31 @@ export const deleteSavedQuery = async (
   ) {
     throw notFound();
   }
-  await withAudit(async (tx, audit) => {
-    await lockRow(tx, id);
+  const write = async (tx: Prisma.TransactionClient) => {
+    await db.savedQueries.lockRow(tx, id);
     const current = await db.savedQueries.findById(id, tx);
     if (!current) throw notFound();
     await db.savedQueries.remove(id, tx);
-    audit({
+    audit(tx, {
       action: AUDIT_EVENTS.savedQueryDeleted,
       resourceType: "saved_query",
       resourceId: id,
       actorId: caller.userId,
       metadata: auditMetadata(current),
     });
-  });
+  };
+  return { write, finish: async () => {} };
 };
 
 /**
  * The caller's own copy of a saved query they can see and run. A saved query
  * they cannot run is `SavedQueryNotAccessibleError`, whatever the cause.
  */
-export const copySavedQuery = async (
+export const prepareCopySavedQuery = async (
   caller: Caller,
   id: string,
   name: string
-): Promise<SavedQueryView> => {
+): Promise<Prepared<SavedQuery, SavedQueryView>> => {
   const access = await loadAccess(caller);
   const source = await findForViewer(caller, id, access.groupIds);
   // Copying needs access to the query, not to its rows: no row rule applies.
@@ -433,7 +426,7 @@ export const copySavedQuery = async (
   ) {
     throw new SavedQueryNotAccessibleError();
   }
-  const row = await withAudit(async (tx, audit) => {
+  const write = async (tx: Prisma.TransactionClient) => {
     const created = await mapUniqueViolation(
       () =>
         db.savedQueries.create(
@@ -449,7 +442,7 @@ export const copySavedQuery = async (
       nameTaken(),
       "conflict"
     );
-    audit({
+    audit(tx, {
       action: AUDIT_EVENTS.savedQueryCopied,
       resourceType: "saved_query",
       resourceId: created.id,
@@ -457,8 +450,8 @@ export const copySavedQuery = async (
       metadata: { ...auditMetadata(created), copiedFrom: source.id },
     });
     return created;
-  });
-  return presentOne(caller, access, row);
+  };
+  return { write, finish: (row) => presentOne(caller, access, row) };
 };
 
 /** What a run or export of a saved query may change: its paging only. */
@@ -522,7 +515,7 @@ const lockManaged = async (
   caller: Caller,
   id: string
 ): Promise<SavedQuery> => {
-  await lockRow(tx, id);
+  await db.savedQueries.lockRow(tx, id);
   const current = await db.savedQueries.findById(id, tx);
   if (!current || !mayManage(caller, current, SAVED_QUERIES_WRITE)) {
     throw notFound();
@@ -572,14 +565,19 @@ export const listShares = async (
  * judged as if signed in to that organization, is in `warnings`; groups never
  * are. Replacements of one saved query's shares run one at a time.
  */
-export const replaceShares = async (
+export const prepareReplaceShares = async (
   caller: Caller,
   id: string,
   principals: SharePrincipal[]
-): Promise<{
-  data: ShareView[];
-  warnings: Array<{ type: "user"; id: string; accessible: false }>;
-}> => {
+): Promise<
+  Prepared<
+    { row: SavedQuery; added: SharePrincipal[] },
+    {
+      data: ShareView[];
+      warnings: Array<{ type: "user"; id: string; accessible: false }>;
+    }
+  >
+> => {
   const found = await findManaged(caller, id, SAVED_QUERIES_WRITE);
   if (includesOwner(principals, found.ownerId)) {
     throw ownerShareError(NOUN);
@@ -599,7 +597,7 @@ export const replaceShares = async (
     .map((p) => p.id);
   const unable = await unableToRun(found, newUsers, caller.organizationId);
 
-  const { row, added } = await withAudit(async (tx, audit) => {
+  const write = async (tx: Prisma.TransactionClient) => {
     const current = await lockManaged(tx, caller, id);
     if (includesOwner(principals, current.ownerId)) {
       throw ownerShareError(NOUN);
@@ -613,7 +611,7 @@ export const replaceShares = async (
     // A group removed by someone else meanwhile would be added here unchecked.
     assertGroupsChecked(changes.added, newGroups);
     if (changes.added.length > 0 || changes.removed.length > 0) {
-      audit({
+      audit(tx, {
         action: AUDIT_EVENTS.savedQueryShared,
         resourceType: "saved_query",
         resourceId: id,
@@ -626,24 +624,33 @@ export const replaceShares = async (
       });
     }
     return { row: current, added: changes.added };
-  });
-
-  const addedUsers = added.filter((p) => p.type === "user").map((p) => p.id);
-  // A user added meanwhile by someone else's change was not judged above.
-  const unjudged = addedUsers.filter((u) => !newUsers.includes(u));
-  for (const u of await unableToRun(row, unjudged, caller.organizationId)) {
-    unable.add(u);
-  }
-  return {
-    data: await shareViewsOf(id),
-    warnings: addedUsers
-      .filter((u) => unable.has(u))
-      .map((u) => ({
-        type: "user" as const,
-        id: u,
-        accessible: false as const,
-      })),
   };
+
+  const finish = async ({
+    row,
+    added,
+  }: {
+    row: SavedQuery;
+    added: SharePrincipal[];
+  }) => {
+    const addedUsers = added.filter((p) => p.type === "user").map((p) => p.id);
+    // A user added meanwhile by someone else's change was not judged above.
+    const unjudged = addedUsers.filter((u) => !newUsers.includes(u));
+    for (const u of await unableToRun(row, unjudged, caller.organizationId)) {
+      unable.add(u);
+    }
+    return {
+      data: await shareViewsOf(id),
+      warnings: addedUsers
+        .filter((u) => unable.has(u))
+        .map((u) => ({
+          type: "user" as const,
+          id: u,
+          accessible: false as const,
+        })),
+    };
+  };
+  return { write, finish };
 };
 
 /**
@@ -654,11 +661,16 @@ export const replaceShares = async (
  * new owner could not run it, judged as if signed in to the caller's
  * organization.
  */
-export const transferSavedQuery = async (
+export const prepareTransferSavedQuery = async (
   caller: Caller,
   id: string,
   { userId, keepAccess }: { userId: string; keepAccess: boolean }
-): Promise<{ data: SavedQueryView; warning?: { accessible: false } }> => {
+): Promise<
+  Prepared<
+    SavedQuery,
+    { data: SavedQueryView; warning?: { accessible: false } }
+  >
+> => {
   const found = await findManaged(caller, id, SAVED_QUERIES_WRITE);
   if (found.ownerId === userId) throw alreadyOwnerError(NOUN);
   // Tereo is asked here, before the transaction.
@@ -666,7 +678,7 @@ export const transferSavedQuery = async (
   const accessible = await canRunAs(found, userId, caller.organizationId);
   const access = await loadAccess(caller);
 
-  const row = await withAudit(async (tx, audit) => {
+  const write = async (tx: Prisma.TransactionClient) => {
     const current = await lockManaged(tx, caller, id);
     if (current.ownerId === userId) throw alreadyOwnerError(NOUN);
     const updated = await mapUniqueViolation(
@@ -680,7 +692,7 @@ export const transferSavedQuery = async (
       transferNameTaken(NOUN),
       "conflict"
     );
-    audit({
+    audit(tx, {
       action: AUDIT_EVENTS.savedQueryTransferred,
       resourceType: "saved_query",
       resourceId: id,
@@ -693,10 +705,13 @@ export const transferSavedQuery = async (
       },
     });
     return updated;
-  });
+  };
   return {
-    data: await presentOne(caller, access, row),
-    ...(!accessible && { warning: { accessible: false as const } }),
+    write,
+    finish: async (row) => ({
+      data: await presentOne(caller, access, row),
+      ...(!accessible && { warning: { accessible: false as const } }),
+    }),
   };
 };
 

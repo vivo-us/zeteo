@@ -1,10 +1,11 @@
+import { withTransaction } from "../../../../../utils/transaction.js";
 import { callerOf } from "../../../../../middleware/auth.js";
 import { SavedQueryParamsSchema } from "../schemas.js";
 import { ReplaceSharesSchema } from "./schemas.js";
 import type { Request, Response } from "express";
 import {
+  prepareReplaceShares,
   listShares as list,
-  replaceShares as replace,
 } from "../../../../../saved-queries/service.js";
 import {
   validateBody,
@@ -19,5 +20,10 @@ export const listShares = async (req: Request, res: Response) => {
 export const replaceShares = async (req: Request, res: Response) => {
   const { savedQueryId } = validateParams(SavedQueryParamsSchema, req);
   const { principals } = validateBody(ReplaceSharesSchema, req);
-  res.status(200).json(await replace(callerOf(req), savedQueryId, principals));
+  const op = await prepareReplaceShares(
+    callerOf(req),
+    savedQueryId,
+    principals
+  );
+  res.status(200).json(await op.finish(await withTransaction(op.write)));
 };

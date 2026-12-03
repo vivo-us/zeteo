@@ -1,10 +1,11 @@
 import { CreateDashboardSchema, ListDashboardsQuerySchema } from "./schemas.js";
 import { validateBody, validateQuery } from "../../../utils/validateReq.js";
+import { withTransaction } from "../../../utils/transaction.js";
 import { ValidationError } from "../../../utils/errors.js";
 import { callerOf } from "../../../middleware/auth.js";
 import type { Request, Response } from "express";
 import {
-  createDashboard as create,
+  prepareCreateDashboard,
   listDashboards as list,
 } from "../../../dashboards/service.js";
 
@@ -21,5 +22,6 @@ export const listDashboards = async (req: Request, res: Response) => {
 
 export const createDashboard = async (req: Request, res: Response) => {
   const body = validateBody(CreateDashboardSchema, req);
-  res.status(201).json(await create(callerOf(req), body));
+  const op = await prepareCreateDashboard(callerOf(req), body);
+  res.status(201).json(await op.finish(await withTransaction(op.write)));
 };

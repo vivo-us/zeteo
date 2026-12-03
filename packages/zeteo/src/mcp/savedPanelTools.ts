@@ -19,17 +19,18 @@ import type { TereoMcp } from "@tereo-io/mcp";
 import { requireDataRead } from "./caller.js";
 import { db } from "../utils/db/index.js";
 import { inToolCall } from "./errors.js";
+import { commit } from "./commit.js";
 import { z } from "zod";
 import {
   SavedPanelDescriptionSchema,
   SavedPanelNameSchema,
 } from "../routes/v1/saved-panels/schemas.js";
 import {
-  createSavedPanel,
-  deleteSavedPanel,
+  prepareCreateSavedPanel,
+  prepareDeleteSavedPanel,
   getSavedPanel,
   listSavedPanels,
-  updateSavedPanel,
+  prepareUpdateSavedPanel,
 } from "../saved-panels/service.js";
 
 /** The most one list returns; `truncated` says when it stopped there. */
@@ -162,13 +163,15 @@ export const defineSavedPanelTools = (mcp: TereoMcp, cards: boolean): void => {
       inToolCall(ctx, async () => {
         const caller = requireDataRead(ctx.auth);
         return forModel(
-          await createSavedPanel(caller, {
-            name: input.name,
-            description: input.description ?? "",
-            savedQueryId: input.savedQueryId,
-            chart: input.chart,
-            timeColumn: input.timeColumn,
-          })
+          await commit(
+            await prepareCreateSavedPanel(caller, {
+              name: input.name,
+              description: input.description ?? "",
+              savedQueryId: input.savedQueryId,
+              chart: input.chart,
+              timeColumn: input.timeColumn,
+            })
+          )
         );
       }),
   });
@@ -198,7 +201,9 @@ export const defineSavedPanelTools = (mcp: TereoMcp, cards: boolean): void => {
       inToolCall(ctx, async () => {
         const caller = requireDataRead(ctx.auth);
         const { id, ...patch } = input;
-        return forModel(await updateSavedPanel(caller, id, patch));
+        return forModel(
+          await commit(await prepareUpdateSavedPanel(caller, id, patch))
+        );
       }),
   });
 
@@ -221,7 +226,7 @@ export const defineSavedPanelTools = (mcp: TereoMcp, cards: boolean): void => {
         if (!row || row.ownerId !== caller.userId) {
           throw new NotFoundError("Saved panel not found");
         }
-        await deleteSavedPanel(caller, input.id);
+        await commit(await prepareDeleteSavedPanel(caller, input.id));
         return { deleted: true };
       }),
   });
