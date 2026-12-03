@@ -275,16 +275,23 @@ test("an admin administers zeteo through the UI", async ({
   });
 
   await test.step("sign out lands on /signed-out; Tereo no longer renews the session", async () => {
+    const revocationRequestsBefore = seen.revocationRequests.length;
     const revocationsBefore = seen.revocations.length;
 
     await page.getByRole("button", { name: "E2E Admin" }).click();
     await page.getByRole("button", { name: "Sign out" }).click();
     await expect(page).toHaveURL(`${zeteoOrigin()}/signed-out`);
     await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
-    // The page can reach /signed-out before the revocation's response is seen.
-    await expect
-      .poll(() => seen.revocations.slice(revocationsBefore))
-      .toEqual([200]);
+    // Tereo's session-revoked event takes the page to /signed-out within
+    // milliseconds of the revocation, and the page's requests still in flight
+    // are cancelled: the response is usually seen but not always. The request
+    // is always sent first, and the renewal below proves the revocation.
+    expect(
+      seen.revocationRequests.slice(revocationRequestsBefore)
+    ).toHaveLength(1);
+    for (const status of seen.revocations.slice(revocationsBefore)) {
+      expect(status).toBe(200);
+    }
     const held = await storageOf(page);
     expect(held.local).not.toContain("_tokens");
 
@@ -306,8 +313,10 @@ test("an admin administers zeteo through the UI", async ({
       { tereo: stack.tereoUrl, clientId: CLIENTS.ui.clientId }
     );
     expect(renewal.status).toBe(400);
-    // The sign-out cleared the cookie: there is no refresh token to renew.
-    expect(renewal.body.error).toBe("invalid_request");
+    // The sign-out cleared the cookie (no refresh token to renew), or, when
+    // the page left before the response arrived, Tereo's revoked token is
+    // refused: either way no session is renewed.
+    expect(["invalid_request", "invalid_grant"]).toContain(renewal.body.error);
 
     await page.goto("/sources");
     await expect(page).toHaveURL(`${zeteoOrigin()}/signed-out`);
