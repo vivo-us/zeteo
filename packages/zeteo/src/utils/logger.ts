@@ -1,3 +1,4 @@
+import { isSpanContextValid, trace } from "@opentelemetry/api";
 import { getRequestId } from "./requestId.js";
 import type { LoggerOptions } from "pino";
 import pino from "pino";
@@ -10,10 +11,24 @@ if (!process.env.SERVICE_NAME) {
   throw new Error("SERVICE_NAME is not defined in environment variables");
 }
 
-/** Tags every line logged during a request with its id. */
-export const requestIdMixin = (): { request_id?: string } => {
+/**
+ * Tags every line logged during a request with its id, and during a traced
+ * one with the trace and span ids. Without telemetry (no OTLP endpoint) there
+ * is no active span, so the ids are left out.
+ */
+export const requestIdMixin = (): {
+  request_id?: string;
+  trace_id?: string;
+  span_id?: string;
+} => {
   const requestId = getRequestId();
-  return requestId ? { request_id: requestId } : {};
+  const span = trace.getActiveSpan()?.spanContext();
+  return {
+    ...(requestId ? { request_id: requestId } : {}),
+    ...(span && isSpanContextValid(span)
+      ? { trace_id: span.traceId, span_id: span.spanId }
+      : {}),
+  };
 };
 
 const isSilent = process.env.LOG_LEVEL === "silent";

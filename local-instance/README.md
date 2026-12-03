@@ -266,7 +266,7 @@ in `local-instance/provisioning/clients.json`. More in [docs/mcp.md](../packages
 `packages/zeteo/tereo-provisioning.json` and this folder's `provisioning/clients.json` (the admin
 UI's login client `zeteo-ui`, which `start.sh` points at your Zeteo port, and `zeteo-mcp`); Zeteo
 (`ghcr.io/vivo-us/zeteo:latest`, which each release moves; `zeteo:local-instance` with `--build`;
-or `ZETEO_IMAGE`, such as a pinned `ghcr.io/vivo-us/zeteo:0.2.1`) in production mode with its Postgres, Redis and
+or `ZETEO_IMAGE`, such as a pinned `ghcr.io/vivo-us/zeteo:0.2.1`, with `ZETEO_MIGRATE_IMAGE` the same release of `ghcr.io/vivo-us/zeteo-migrate`) in production mode with its Postgres, Redis and
 the uploads reader role. With `--demo`, `demo-db` (compose profile `demo`, image
 `zeteo-local-demo-db` built from `demo/`): Postgres with AdventureWorks, loaded on its first start
 by `demo/init.sh`, and a read-only login (`demo/reader.sql`); `demo/register.mjs` then registers it

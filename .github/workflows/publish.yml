@@ -156,6 +156,49 @@ jobs:
           # job and skip the tag.
           cache-to: type=gha,mode=max,ignore-error=true
 
+      # Migrations run from their own image, with the same tags: the app image
+      # carries no Prisma CLI.
+      - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        if: steps.version.outputs.release == 'true'
+        id: migrate-meta
+        with:
+          context: git
+          images: ghcr.io/${{ github.repository }}-migrate
+          tags: |
+            type=semver,pattern={{version}},value=${{ steps.version.outputs.version }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ steps.version.outputs.version }}
+            type=raw,value=latest
+          labels: |
+            org.opencontainers.image.title=zeteo-migrate
+            org.opencontainers.image.description=Zeteo's database migrations, run once per deploy
+
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        if: steps.version.outputs.release == 'true'
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: migrate
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.migrate-meta.outputs.tags }}
+          labels: ${{ steps.migrate-meta.outputs.labels }}
+          annotations: ${{ steps.migrate-meta.outputs.annotations }}
+          sbom: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max,ignore-error=true
+
+      # The chart is released at the image's version.
+      - name: Publish the Helm chart
+        if: steps.version.outputs.release == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          helm package charts/zeteo --version "$VERSION" --app-version "$VERSION" --destination /tmp/chart
+          echo "$GH_TOKEN" | helm registry login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          helm push "/tmp/chart/zeteo-$VERSION.tgz" "oci://ghcr.io/$OWNER/charts"
+
       - name: Tag the release
         if: steps.version.outputs.release == 'true'
         env:

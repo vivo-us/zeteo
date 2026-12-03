@@ -152,7 +152,13 @@ const EnvFields = z
     LOG_LEVEL: z
       .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
       .default("info"),
+    // `all` runs HTTP and background work in one process; `api` serves HTTP
+    // only and `worker` runs the scheduled jobs only, so each scales alone.
+    ROLE: z.enum(["all", "api", "worker"]).default("all"),
     PORT: int(1, 65535, 4201),
+    // ROLE=worker serves no API; it answers /health/live and /health/ready on
+    // this port instead.
+    WORKER_HEALTH_PORT: int(0, 65535, 4202),
     // Externally reachable base URL of this service. Required in production.
     PUBLIC_URL: z.string().url().optional(),
     DATABASE_URL: z.string(),

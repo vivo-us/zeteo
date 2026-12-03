@@ -1,0 +1,22 @@
+publicUrl: https://zeteo.example.com
+trustProxy: "1"
+tereo:
+  url: http://tereo.tereo.svc:4001
+  publicUrl: https://tereo.example.com
+  clientId: zeteo
+secrets:
+  existingSecret: zeteo-secrets
+ui:
+  clientId: zeteo-ui
+mcp:
+  allowedClients: [claude, cursor]
+sourceAllowedHosts: ["*.example.com", "10.0.0.0/8"]
+otelExporterEndpoint: http://otel-collector.observability.svc:4318
+ingress:
+  enabled: true
+  className: nginx
+  tls:
+    - secretName: zeteo-tls
+      hosts: [zeteo.example.com]
+env:
+  QUERY_RUNS_RETENTION_DAYS: 30

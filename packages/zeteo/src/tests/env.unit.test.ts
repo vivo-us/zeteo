@@ -68,6 +68,17 @@ describe("env schema", () => {
     }
   );
 
+  it("runs every role by default and takes api, worker or all only", () => {
+    expect(parseEnv(base)).toMatchObject({
+      ROLE: "all",
+      WORKER_HEALTH_PORT: 4202,
+    });
+    for (const role of ["all", "api", "worker"]) {
+      expect(parseEnv({ ...base, ROLE: role }).ROLE).toBe(role);
+    }
+    expect(() => parseEnv({ ...base, ROLE: "jobs" })).toThrow(/ROLE/);
+  });
+
   it("refuses a PORT that is not a number", () => {
     expect(() => parseEnv({ ...base, PORT: "abc" })).toThrow(/PORT/);
   });

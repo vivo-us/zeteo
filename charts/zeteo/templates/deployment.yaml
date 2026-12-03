@@ -1,0 +1,112 @@
+{{- include "zeteo.validate" . }}
+{{- $roles := list
+  (dict "component" "api" "role" "api" "replicas" .Values.api.replicaCount "port" 4201 "portName" "http" "resources" .Values.api.resources)
+  (dict "component" "worker" "role" "worker" "replicas" .Values.worker.replicaCount "port" 4202 "portName" "health" "resources" (default .Values.api.resources .Values.worker.resources))
+}}
+{{- range $roles }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "zeteo.fullname" $ }}{{ if eq .component "worker" }}-worker{{ end }}
+  labels:
+    {{- include "zeteo.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ .component }}
+spec:
+  replicas: {{ .replicas }}
+  selector:
+    matchLabels:
+      {{- include "zeteo.selectorLabels" (dict "root" $ "component" .component) | nindent 6 }}
+  template:
+    metadata:
+      {{- with $.Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "zeteo.labels" $ | nindent 8 }}
+        {{- include "zeteo.selectorLabels" (dict "root" $ "component" .component) | nindent 8 }}
+        {{- with $.Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      serviceAccountName: {{ include "zeteo.serviceAccountName" $ }}
+      automountServiceAccountToken: false
+      {{- with $.Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      # Zeteo's own drain (shutdownTimeoutSeconds, then closing Redis and the
+      # database) must fit inside this, after any preStop sleep.
+      terminationGracePeriodSeconds: {{ add (int $.Values.terminationGracePeriodSeconds) (ternary (int $.Values.api.preStopSleepSeconds) 0 (eq .component "api")) }}
+      securityContext:
+        {{- toYaml $.Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: zeteo
+          image: {{ include "zeteo.image" $ }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          env:
+            - name: ROLE
+              value: {{ .role }}
+            {{- include "zeteo.env" $ | nindent 12 }}
+          envFrom:
+            {{- include "zeteo.envFrom" $ | nindent 12 }}
+          ports:
+            - name: {{ .portName }}
+              containerPort: {{ .port }}
+          # Liveness only asks whether the process answers (/health/live): a
+          # Postgres or Redis outage is not fixed by a restart. Readiness
+          # (/health/ready) drops while starting and for shutdown, never for a
+          # dependency: one slow under load would fail every pod at once.
+          startupProbe:
+            httpGet:
+              path: /health/live
+              port: {{ .portName }}
+            periodSeconds: 5
+            failureThreshold: 36
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: {{ .portName }}
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: {{ .portName }}
+            periodSeconds: 10
+            timeoutSeconds: 5
+          {{- if and (eq .component "api") (gt (int $.Values.api.preStopSleepSeconds) 0) }}
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "{{ int $.Values.api.preStopSleepSeconds }}"]
+          {{- end }}
+          securityContext:
+            {{- toYaml $.Values.securityContext | nindent 12 }}
+          resources:
+            {{- toYaml .resources | nindent 12 }}
+      {{- with $.Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- if $.Values.affinity }}
+      affinity:
+        {{- toYaml $.Values.affinity | nindent 8 }}
+      {{- else }}
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    {{- include "zeteo.selectorLabels" (dict "root" $ "component" .component) | nindent 20 }}
+      {{- end }}
+      {{- with $.Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}

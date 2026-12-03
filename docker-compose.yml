@@ -83,11 +83,11 @@ services:
 
   # Migrations, once per `up`, before zeteo starts.
   migrate:
-    image: zeteo:local
+    image: zeteo-migrate:local
     build:
       context: .
       dockerfile: docker/Dockerfile
-    command: ["./migrate.sh"]
+      target: migrate
     environment:
       # The image defaults to production, whose PUBLIC_URL and TRUST_PROXY
       # checks refuse a localhost stack.
@@ -100,11 +100,18 @@ services:
 
   zeteo:
     image: zeteo:local
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: runtime
     env_file:
       - path: packages/zeteo/.env
         required: false
     environment:
       NODE_ENV: *node-env
+      # One process serves HTTP and runs the scheduled jobs. The chart splits
+      # them (ROLE=api and ROLE=worker); here `all` keeps one container.
+      ROLE: all
       # Pinned over packages/zeteo/.env, which is written for a service run
       # with `npm run dev`: inside the container it listens on 4201, and its
       # public URL is wherever ZETEO_PORT publishes it.

@@ -150,7 +150,7 @@ jobs:
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           check-latest: true
 
       - run: npm ci
@@ -212,3 +212,19 @@ jobs:
           name: e2e-report
           path: packages/zeteo-e2e/browser-results/
           retention-days: 14
+
+  # The chart in charts/zeteo: linted, and rendered with each of its CI values
+  # (which also runs its validation).
+  helm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Lint the chart
+        run: |
+          for values in charts/zeteo/ci/*-values.yaml; do
+            helm lint charts/zeteo --strict -f "$values"
+            helm template zeteo charts/zeteo -f "$values" > /dev/null
+          done
