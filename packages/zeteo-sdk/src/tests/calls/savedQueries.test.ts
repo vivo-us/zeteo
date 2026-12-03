@@ -15,11 +15,11 @@ const saved: SavedQuery = {
   description: "",
   owner: { id: USER, name: "Ada" },
   accessible: true,
-  available_for_dashboards: false,
-  created_at: "2026-11-17T10:00:00.000Z",
-  updated_at: "2026-11-17T10:00:00.000Z",
-  last_run_at: null,
-  you_last_ran_at: null,
+  availableForDashboards: false,
+  createdAt: "2026-11-17T10:00:00.000Z",
+  updatedAt: "2026-11-17T10:00:00.000Z",
+  lastRunAt: null,
+  youLastRanAt: null,
   source: { id: ID, slug: "sales-db" },
   query,
 };
@@ -34,14 +34,15 @@ describe("savedQueries", () => {
   const t = useStubbedClient();
 
   it("list sends GET /v1/saved-queries with its filters", async () => {
-    t.stub.respond(() => ({ body: { data: [saved], next_cursor: null } }));
+    t.stub.respond(() => ({ body: { data: [saved], nextCursor: null } }));
     const page = await t.client.savedQueries.list({
       scope: "all",
-      q: "ord",
-      source_id: ID,
-      owner_id: USER,
-      shared_with_type: "group",
-      shared_with_id: ID,
+      filter: {
+        name: { contains: "ord" },
+        sourceId: ID,
+        ownerId: USER,
+        sharedWithGroupId: ID,
+      },
       limit: 5,
       cursor: "c",
     });
@@ -51,11 +52,11 @@ describe("savedQueries", () => {
       path: "/v1/saved-queries",
       query: {
         scope: "all",
-        q: "ord",
-        source_id: ID,
-        owner_id: USER,
-        shared_with_type: "group",
-        shared_with_id: ID,
+        "filter[name]": "ord",
+        "filter[name_op]": "contains",
+        "filter[sourceId]": ID,
+        "filter[ownerId]": USER,
+        "filter[sharedWithGroupId]": ID,
         limit: "5",
         cursor: "c",
       },
@@ -63,7 +64,7 @@ describe("savedQueries", () => {
   });
 
   it("list without options sends no query", async () => {
-    t.stub.respond(() => ({ body: { data: [], next_cursor: null } }));
+    t.stub.respond(() => ({ body: { data: [], nextCursor: null } }));
     await t.client.savedQueries.list();
     expect(t.stub.requests[0].query).toEqual({});
   });
@@ -80,23 +81,23 @@ describe("savedQueries", () => {
   });
 
   it("list takes the available scope", async () => {
-    t.stub.respond(() => ({ body: { data: [], next_cursor: null } }));
+    t.stub.respond(() => ({ body: { data: [], nextCursor: null } }));
     await t.client.savedQueries.list({ scope: "available" });
     expect(t.stub.requests[0].query).toEqual({ scope: "available" });
   });
 
   it("update can offer it to dashboards", async () => {
     t.stub.respond(() => ({
-      body: { ...saved, available_for_dashboards: true },
+      body: { ...saved, availableForDashboards: true },
     }));
     const out = await t.client.savedQueries.update(ID, {
-      available_for_dashboards: true,
+      availableForDashboards: true,
     });
-    expect(out.available_for_dashboards).toBe(true);
+    expect(out.availableForDashboards).toBe(true);
     expect(t.stub.requests[0]).toMatchObject({
       method: "PATCH",
       path: `/v1/saved-queries/${ID}`,
-      body: { available_for_dashboards: true },
+      body: { availableForDashboards: true },
     });
   });
 
@@ -186,7 +187,7 @@ describe("savedQueries", () => {
 
   it("listShares sends GET .../shares", async () => {
     const data = [
-      { type: "user", id: USER, name: "Ada", email: null, shared_at: "t" },
+      { type: "user", id: USER, name: "Ada", email: null, sharedAt: "t" },
     ];
     t.stub.respond(() => ({ body: { data } }));
     expect(await t.client.savedQueries.listShares(ID)).toEqual({ data });
@@ -218,14 +219,14 @@ describe("savedQueries", () => {
       body: { data: saved, warning: { accessible: false } },
     }));
     const out = await t.client.savedQueries.transfer(ID, {
-      user_id: USER,
-      keep_access: false,
+      userId: USER,
+      keepAccess: false,
     });
     expect(out.warning).toEqual({ accessible: false });
     expect(t.stub.requests[0]).toMatchObject({
       method: "POST",
       path: `/v1/saved-queries/${ID}/transfer`,
-      body: { user_id: USER, keep_access: false },
+      body: { userId: USER, keepAccess: false },
     });
   });
 
@@ -233,7 +234,7 @@ describe("savedQueries", () => {
     const head = `${JSON.stringify({
       columns: [{ name: "id", type: "number" }],
       warnings: [],
-      run_id: RUN,
+      runId: RUN,
     })}\n`;
     const end = `${JSON.stringify({ status: "complete", rows: 2 })}\n`;
 

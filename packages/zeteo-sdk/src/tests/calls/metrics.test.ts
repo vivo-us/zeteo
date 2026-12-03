@@ -18,10 +18,10 @@ const input: MetricInput = {
 const metric: Metric = {
   id: MID,
   ...input,
-  created_at: "2026-11-19T10:00:00.000Z",
-  updated_at: "2026-11-19T10:00:00.000Z",
+  createdAt: "2026-11-19T10:00:00.000Z",
+  updatedAt: "2026-11-19T10:00:00.000Z",
   usable: true,
-  used_by: { saved_queries: 1, panels: 0 },
+  usedBy: { savedQueries: 1, panels: 0 },
   broken: null,
 };
 
@@ -37,8 +37,8 @@ describe("metrics", () => {
     t.stub.respond(() => ({
       body: {
         data: [metric, redacted],
-        can_edit: true,
-        can_manage_editors: false,
+        canEdit: true,
+        canManageEditors: false,
       },
     }));
     const out = await t.client.metrics.list(SRC);
@@ -94,7 +94,7 @@ describe("metrics", () => {
       rows: [["0.2"]],
       truncated: false,
       warnings: [],
-      run_id: "0193f1c2-7a4e-7c3d-9b1a-2f6e8d0c4b5a",
+      runId: "0193f1c2-7a4e-7c3d-9b1a-2f6e8d0c4b5a",
     };
     t.stub.respond(() => ({ body: result }));
     const body = {

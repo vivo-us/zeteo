@@ -53,7 +53,7 @@ describe("query types", () => {
       from: "orders",
       select: ["id"],
       where: {
-        created_at: { gte: { relative: { unit: "day", offset: -30 } } },
+        createdAt: { gte: { relative: { unit: "day", offset: -30 } } },
         shipped_at: {
           between: [
             { relative: { unit: "month", offset: 0, startOf: true } },
@@ -77,7 +77,7 @@ describe("query types", () => {
     const items: SelectItem[] = [
       { measure: "total_revenue" },
       { measure: "orders", as: "n" },
-      { bucket: "fiscal_quarter", column: "created_at", as: "q" },
+      { bucket: "fiscal_quarter", column: "createdAt", as: "q" },
       {
         count: {
           case: {

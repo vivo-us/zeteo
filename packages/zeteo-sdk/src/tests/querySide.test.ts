@@ -108,7 +108,7 @@ describe("query-side calls", () => {
       rows: [[1]],
       truncated: false,
       warnings: [],
-      run_id: "r1",
+      runId: "r1",
     };
     t.stub.respond(() => ({ body: result }));
     const query: Query = {
@@ -153,16 +153,14 @@ describe("query-side calls", () => {
   });
 
   it("runs.list calls GET /v1/runs with its filters", async () => {
-    const page = { data: [], next_cursor: null };
+    const page = { data: [], nextCursor: null };
     t.stub.respond(() => ({ body: page }));
     const calls = runsCalls(t.ctx("p-1"));
     expect(await calls.list()).toEqual(page);
     await calls.list({
       limit: 10,
       cursor: "c1",
-      user_id: "u1",
-      source_id: "s1",
-      outcome: "refused",
+      filter: { userId: "u1", sourceId: "s1", outcome: "refused" },
     });
     expect(t.stub.requests[0]).toMatchObject({
       method: "GET",
@@ -172,9 +170,9 @@ describe("query-side calls", () => {
     expect(t.stub.requests[1].query).toEqual({
       limit: "10",
       cursor: "c1",
-      user_id: "u1",
-      source_id: "s1",
-      outcome: "refused",
+      "filter[userId]": "u1",
+      "filter[sourceId]": "s1",
+      "filter[outcome]": "refused",
     });
   });
 });

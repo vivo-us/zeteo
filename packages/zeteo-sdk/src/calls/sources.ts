@@ -1,4 +1,5 @@
-import type { ListOptions, Page } from "../types/common.js";
+import type { Page } from "../types/common.js";
+import { listQuery } from "../listQuery.js";
 import { send, type CallContext } from "../send.js";
 import type {
   AddTablesRequest,
@@ -12,6 +13,7 @@ import type {
   DeclareRelationRequest,
   RenameRelationRequest,
   ListSourcesOptions,
+  ListRelationsOptions,
   ListTablesOptions,
   MergedColumnsResponse,
   MergedTableRequest,
@@ -28,7 +30,7 @@ import type {
 
 export const sourcesCalls = (ctx: CallContext) => ({
   list: (options?: ListSourcesOptions): Promise<Page<Source>> =>
-    send(ctx, { op: "listSources", query: { ...options } }),
+    send(ctx, { op: "listSources", query: listQuery(options) }),
   get: (sourceId: string): Promise<Source | null> =>
     send(ctx, { op: "getSource", params: { sourceId }, nullOn404: true }),
   /** A database, or (`type: "upload"`) a source from the caller's staging of a file or a spreadsheet. */
@@ -149,7 +151,7 @@ export const sourcesCalls = (ctx: CallContext) => ({
       send(ctx, {
         op: "listTables",
         params: { sourceId },
-        query: { ...options },
+        query: listQuery(options),
       }),
     get: (sourceId: string, tableId: string): Promise<TableDetail | null> =>
       send(ctx, {
@@ -170,11 +172,14 @@ export const sourcesCalls = (ctx: CallContext) => ({
       }),
   },
   relations: {
-    list: (sourceId: string, options?: ListOptions): Promise<Page<Relation>> =>
+    list: (
+      sourceId: string,
+      options?: ListRelationsOptions
+    ): Promise<Page<Relation>> =>
       send(ctx, {
         op: "listRelations",
         params: { sourceId },
-        query: { ...options },
+        query: listQuery(options),
       }),
     declare: (
       sourceId: string,

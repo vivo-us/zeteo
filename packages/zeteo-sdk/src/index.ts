@@ -9,6 +9,11 @@ export { paginate } from "./paginate.js";
 export type {
   Page,
   ListOptions,
+  FilterOperator,
+  IdFilter,
+  TextFilter,
+  RangeFilter,
+  SortDirection,
   ColumnType,
   PrincipalType,
   SourceType,
@@ -97,6 +102,7 @@ export type {
   RenameRelationRequest,
   ListSourcesOptions,
   ListTablesOptions,
+  ListRelationsOptions,
 } from "./types/sources.js";
 export type {
   UploadColumnType,
@@ -132,6 +138,7 @@ export type {
   UpdateIdentityKeyRequest,
   IdentityValue,
   ListIdentityValuesOptions,
+  ListIdentityKeysOptions,
   NewIdentityValue,
   AddIdentityValuesResult,
   IdentityValueWarning,

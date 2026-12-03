@@ -1,3 +1,4 @@
+import { listQuery } from "../listQuery.js";
 import { isObject, sendRaw, send, type CallContext } from "../send.js";
 import type { Page } from "../types/common.js";
 import type { Readable } from "node:stream";
@@ -32,7 +33,7 @@ const interrupted = (message: string): ZeteoError =>
 
 const isPanelLine = (value: unknown): value is PanelLine =>
   isObject(value) &&
-  typeof value.panel_id === "string" &&
+  typeof value.panelId === "string" &&
   typeof value.state === "string";
 
 /**
@@ -48,13 +49,13 @@ async function* runLines(
   id: string,
   options: RunDashboardOptions | undefined
 ): AsyncGenerator<PanelLine> {
-  const { panels, time_range: timeRange, signal } = options ?? {};
+  const { panels, timeRange: timeRange, signal } = options ?? {};
   const body =
     panels === undefined && timeRange === undefined
       ? undefined
       : {
           ...(panels !== undefined && { panels }),
-          ...(timeRange !== undefined && { time_range: timeRange }),
+          ...(timeRange !== undefined && { timeRange: timeRange }),
         };
   const response = await sendRaw(ctx, {
     op: "runDashboard",
@@ -97,7 +98,7 @@ async function* runLines(
 
 export const dashboardsCalls = (ctx: CallContext) => ({
   list: (options?: ListDashboardsOptions): Promise<Page<DashboardSummary>> =>
-    send(ctx, { op: "listDashboards", query: { ...options } }),
+    send(ctx, { op: "listDashboards", query: listQuery(options) }),
   create: (body: CreateDashboardRequest): Promise<Dashboard> =>
     send(ctx, { op: "createDashboard", body, once: true }),
   get: (id: string): Promise<Dashboard | null> =>

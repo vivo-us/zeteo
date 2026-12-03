@@ -15,7 +15,7 @@ const query: Query = { source: "sales-db", from: "orders", select: ["id"] };
 const head = `${JSON.stringify({
   columns: [{ name: "id", type: "number" }],
   warnings: [],
-  run_id: RUN,
+  runId: RUN,
 })}\n`;
 const end = (status: string, rows: number) =>
   `${JSON.stringify({ status, rows })}\n`;
@@ -209,7 +209,7 @@ describe("export", () => {
       t.stub.respond(() => ({
         status: 429,
         headers: { "retry-after": "30" },
-        body: { error: "too_many_exports", retry_after: 12 },
+        body: { error: "too_many_exports", retryAfter: 12 },
       }));
       const error = await caught(exportCalls(t.ctx("p-1")).rows(query));
       expect(error).toBeInstanceOf(ZeteoError);

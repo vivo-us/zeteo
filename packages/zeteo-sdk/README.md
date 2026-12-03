@@ -6,7 +6,9 @@ queries, reading the catalog, and managing sources, grants and per-person limits
 through [`@dianemo/core`](https://github.com/dianemo/dianemo), which handles the service's OAuth
 token, retries and rate-limit state.
 
-Request and response fields keep the API's names (`snake_case`). Every request and response has a
+Request and response fields keep the API's names (`camelCase`; only the error body's `error`,
+`error_description` and `request_id`, error codes and enum values such as `unlimited_default` are
+snake_case). Every request and response has a
 TypeScript type.
 
 Requires Node.js 22.
@@ -122,8 +124,14 @@ to query as the signed-in person, so they see only what their grants allow. It i
 per request.
 
 ```ts
-const asPerson = zeteo.withToken(req.headers.authorization!.replace(/^Bearer /, ""));
-const result = await asPerson.query.run({ source: "sales-db", from: "orders", select: ["id"] });
+const asPerson = zeteo.withToken(
+  req.headers.authorization!.replace(/^Bearer /, "")
+);
+const result = await asPerson.query.run({
+  source: "sales-db",
+  from: "orders",
+  select: ["id"],
+});
 ```
 
 The token is used as given, after `Bearer `. `withToken("")` or a value that is not a string
@@ -139,10 +147,7 @@ const result = await zeteo.query.run({
   source: "sales-db",
   from: "orders",
   join: ["customers"],
-  select: [
-    "customers.region",
-    { sum: "total", as: "revenue" },
-  ],
+  select: ["customers.region", { sum: "total", as: "revenue" }],
   where: { status: { in: ["paid", "shipped"] } },
   groupBy: ["customers.region"],
   orderBy: [{ revenue: "desc" }],
@@ -150,7 +155,7 @@ const result = await zeteo.query.run({
 });
 
 console.log(result.columns); // [{ name: "region", type: "text" }, ...]
-console.log(result.rows);    // [["EMEA", "1200.50"], ...]
+console.log(result.rows); // [["EMEA", "1200.50"], ...]
 if (result.truncated) console.log(`cut by ${result.truncated_by}`);
 ```
 
@@ -228,8 +233,18 @@ trailers). Use `export.rows` when you need that check done.
 
 ## Pagination
 
-List calls take `{ limit?, cursor?, ...filters }` and return `{ data, next_cursor }`. `paginate`
-walks every page:
+List calls take `{ limit?, cursor?, sort?, sortDir?, filter?, includeTotal? }` (plus a flag or two on some
+lists: `scope`, `includeArchived`, `mine`, `includeMissing`) and return
+`{ data, hasMore, limit, nextCursor, prevCursor, total? }`; `total` is there only with
+`includeTotal: true`, on the lists that count. `limit` is 1 to 200 (default 50). A cursor works only
+with the `sort`, `sortDir` and `filter` it came from; anything else is `400 invalid_cursor`.
+
+`filter` is an object with one typed key per field the list allows. A bare value means equals, an
+array means `in`, and an object names the operators (`equals`, `in`, `contains`, `startsWith`,
+`endsWith`, `gt`, `gte`, `lt`, `lte`; a range can hold two bounds). The sorts and filters of each
+list are in the API's `docs/lists.md`.
+
+`paginate` walks every page (it follows `nextCursor`):
 
 ```ts
 import { paginate } from "@zeteo-io/sdk";
@@ -238,29 +253,41 @@ for await (const source of paginate(zeteo.sources.list)) {
   console.log(source.slug);
 }
 
-for await (const run of paginate(zeteo.runs.list, { outcome: "failed" })) {
+for await (const run of paginate(zeteo.runs.list, {
+  filter: { outcome: "failed", createdAt: { gte: "2026-01-01" } },
+  sort: "createdAt",
+  sortDir: "desc",
+})) {
   console.log(run.id);
 }
+
+const first = await zeteo.savedQueries.list({
+  scope: "all",
+  filter: { name: { contains: "revenue" } },
+  includeTotal: true,
+  limit: 20,
+});
+console.log(first.total, first.hasMore);
 ```
 
 ## The other calls
 
-| Group | Calls |
-|---|---|
-| `health` | `get()` |
-| `catalog` | `get({ source? })` |
-| `query` | `run(query, { signal? })` |
-| `export` | `rows(query, { signal? })`, `stream(query, { format?, signal? })` |
-| `runs` | `list(options?)` |
-| `sources` | `list`, `get`, `create`, `update`, `archive`, `test`, `refresh` |
-| `sources.tables` | `list(sourceId)`, `get(sourceId, tableId)`, `update(sourceId, tableId, body)` |
-| `sources.relations` | `list(sourceId)`, `declare(sourceId, body)`, `delete(sourceId, relationId)` |
-| `grants` | `list`, `get`, `create`, `replace`, `delete`, `effective({ user_id, table_id, organization_id? })` |
-| `identityKeys` | `list`, `create`, `update`, `delete`, `missing(keyId)` |
-| `identityKeys.values` | `list(keyId, { user_id?, limit?, cursor? })`, `add(keyId, [{ user_id, value }])`, `delete(keyId, valueId)` |
-| `principalLimits` | `list`, `get`, `create`, `update`, `delete` |
-| `me` | `get()` |
-| `principals` | `search({ type, q, limit? })`, `lookup(principals)` |
+| Group                 | Calls                                                                                                                             |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `health`              | `get()`                                                                                                                           |
+| `catalog`             | `get({ source? })`                                                                                                                |
+| `query`               | `run(query, { signal? })`                                                                                                         |
+| `export`              | `rows(query, { signal? })`, `stream(query, { format?, signal? })`                                                                 |
+| `runs`                | `list(options?)`                                                                                                                  |
+| `sources`             | `list`, `get`, `create`, `update`, `archive`, `test`, `refresh`                                                                   |
+| `sources.tables`      | `list(sourceId)`, `get(sourceId, tableId)`, `update(sourceId, tableId, body)`                                                     |
+| `sources.relations`   | `list(sourceId)`, `declare(sourceId, body)`, `delete(sourceId, relationId)`                                                       |
+| `grants`              | `list`, `get`, `create`, `replace`, `delete`, `effective({ userId, tableId, organizationId? })`                                   |
+| `identityKeys`        | `list` (paged), `create`, `update`, `delete`, `missing(keyId)`                                                                    |
+| `identityKeys.values` | `list(keyId, { filter: { userId?, value? }, limit?, cursor?, ... })`, `add(keyId, [{ userId, value }])`, `delete(keyId, valueId)` |
+| `principalLimits`     | `list`, `get`, `create`, `update`, `delete`                                                                                       |
+| `me`                  | `get()`                                                                                                                           |
+| `principals`          | `search({ type, q, limit? })`, `lookup(principals)`                                                                               |
 
 `sources.get`, `sources.tables.get`, `grants.get` and `principalLimits.get` resolve `null` on a
 404; every other call, `catalog.get` included, throws on it. An id that is empty, is exactly `.`
@@ -269,20 +296,20 @@ request is made.
 
 ### Row rules
 
-A grant carries `row_access` (`unlimited_default`, `all` or `rule`) with, for `rule`, a `row_rule`
+A grant carries `rowAccess` (`unlimited_default`, `all` or `rule`) with, for `rule`, a `rowRule`
 in the query language's `where` syntax over the grant's own table, which may compare a column with
 the caller's identity values (`{ identity: "netsuite_employee_id" }`). `grants.replace` **requires**
-`row_access`. Results carry `rows_limited` (and a catalogue table `rows_limited_reason`). See the
+`rowAccess`. Results carry `rowsLimited` (and a catalogue table `rowsLimitedReason`). See the
 service's `docs/row-rules.md`.
 
 ```ts
 await client.grants.create({
-  principal_type: "group",
-  principal_id: reps,
-  table_id: orders,
-  all_columns: true,
-  row_access: "rule",
-  row_rule: { sales_rep: { in: { identity: "netsuite_employee_id" } } },
+  principalType: "group",
+  principalId: reps,
+  tableId: orders,
+  allColumns: true,
+  rowAccess: "rule",
+  rowRule: { sales_rep: { in: { identity: "netsuite_employee_id" } } },
 });
 ```
 
@@ -294,7 +321,11 @@ only a valid token, so `zeteo.withToken(token).me.get()` tells your service what
 person may do.
 
 ```ts
-const { data } = await zeteo.principals.search({ type: "group", q: "analy", limit: 5 });
+const { data } = await zeteo.principals.search({
+  type: "group",
+  q: "analy",
+  limit: 5,
+});
 const named = await zeteo.principals.lookup([{ type: "user", id: userId }]);
 ```
 
@@ -310,14 +341,14 @@ for users, `email`. `search` needs `zeteo.grants.read`; `lookup` accepts `zeteo.
 
 Every failure of a call is a `ZeteoError`, except an interrupted export:
 
-| Field | Meaning |
-|---|---|
-| `status` | HTTP status, or `null` when there was no response |
-| `code` | The API's `error` code; `http_<status>` (for example `http_502`) when the body has none; or one the package raises itself: `unreachable`, `aborted`, `invalid_id`, `invalid_token`, `invalid_response`, `pagination_stuck` |
-| `message` | The API's `error_description`, else the HTTP status text |
-| `requestId` | zeteo's request id, when it sent one |
-| `issues`, `findings` | Validation issues, or the findings of a source login check, when present |
-| `retryAfter` | Seconds, on a 429 or 503 |
+| Field                | Meaning                                                                                                                                                                                                                    |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `status`             | HTTP status, or `null` when there was no response                                                                                                                                                                          |
+| `code`               | The API's `error` code; `http_<status>` (for example `http_502`) when the body has none; or one the package raises itself: `unreachable`, `aborted`, `invalid_id`, `invalid_token`, `invalid_response`, `pagination_stuck` |
+| `message`            | The API's `error_description`, else the HTTP status text                                                                                                                                                                   |
+| `requestId`          | zeteo's request id, when it sent one                                                                                                                                                                                       |
+| `issues`, `findings` | Validation issues, or the findings of a source login check, when present                                                                                                                                                   |
+| `retryAfter`         | Seconds, on a 429 or 503                                                                                                                                                                                                   |
 
 - `QueryRefusedError` (a `ZeteoError`) is thrown for a 422 from `query.run` or `export.*`. It adds
   `path`, where in the query the problem is, and `suggestions`, close names that exist.
@@ -328,15 +359,15 @@ plain `Error` holding only the underlying message.
 
 ### Retries
 
-| Case | Behaviour |
-|---|---|
+| Case                                                                                                                                                                                                                                                                                          | Behaviour                                                                                                                                                                                                       |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 500, 503 (`temporarily_unavailable`, or `row_rule_unavailable` while Tereo cannot give the caller's reporting lines), or a 502 or 504 without one of zeteo's codes below (from a proxy or load balancer in front of zeteo), on a GET, `query.run`, `principals.lookup`, `replace` or `delete` | Repeated for that call only, up to three times with backoff (1 s, 4 s, 9 s), waiting at least as long as the response's `Retry-After` header asks, in seconds or as an HTTP date; other calls are not held back |
-| 502 whose body's `error` is `query_failed`, `source_unreachable` or `tereo_unreachable`, 504 whose body's `error` is `query_timeout` | Thrown; not repeated, and other calls are not held back |
-| Another 5xx, or a dropped connection, on a GET, `query.run`, `principals.lookup`, `replace` or `delete` | Repeated by the handler with backoff; meanwhile the client's other calls are held back |
-| `create`, `declare`, `update`, `archive`, `refresh`, `test`: 5xx or dropped connection | Not repeated; zeteo may have acted |
-| Export | Never repeated (the one exception: a single renewal of a rejected service token before the stream starts) |
-| 429 (`too_many_queries`, `source_busy`) | Thrown with `retryAfter`; not repeated, and other calls are not held back |
-| Other 4xx | Thrown |
+| 502 whose body's `error` is `query_failed`, `source_unreachable` or `tereo_unreachable`, 504 whose body's `error` is `query_timeout`                                                                                                                                                          | Thrown; not repeated, and other calls are not held back                                                                                                                                                         |
+| Another 5xx, or a dropped connection, on a GET, `query.run`, `principals.lookup`, `replace` or `delete`                                                                                                                                                                                       | Repeated by the handler with backoff; meanwhile the client's other calls are held back                                                                                                                          |
+| `create`, `declare`, `update`, `archive`, `refresh`, `test`: 5xx or dropped connection                                                                                                                                                                                                        | Not repeated; zeteo may have acted                                                                                                                                                                              |
+| Export                                                                                                                                                                                                                                                                                        | Never repeated (the one exception: a single renewal of a rejected service token before the stream starts)                                                                                                       |
+| 429 (`too_many_queries`, `source_busy`)                                                                                                                                                                                                                                                       | Thrown with `retryAfter`; not repeated, and other calls are not held back                                                                                                                                       |
+| Other 4xx                                                                                                                                                                                                                                                                                     | Thrown                                                                                                                                                                                                          |
 
 A 429 means one person or one source is at its concurrency limit, not that your service is over a
 rate, so the client keeps serving other calls.

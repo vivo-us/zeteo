@@ -18,11 +18,11 @@ const summary: DashboardSummary = {
   name: "Sales",
   description: "",
   owner: { id: USER, name: "Ada" },
-  time_range: "last_30_days",
-  refresh_seconds: null,
+  timeRange: "last_30_days",
+  refreshSeconds: null,
   theme: "auto",
-  created_at: "2026-11-17T10:00:00.000Z",
-  updated_at: "2026-11-17T10:00:00.000Z",
+  createdAt: "2026-11-17T10:00:00.000Z",
+  updatedAt: "2026-11-17T10:00:00.000Z",
 };
 const panel: Panel = {
   id: PANEL,
@@ -34,7 +34,7 @@ const panel: Panel = {
   title: "Revenue",
   state: "ok",
   chart: { type: "stat", version: 1, value: "revenue" },
-  saved_query_id: SQ,
+  savedQueryId: SQ,
 };
 const dashboard: Dashboard = { ...summary, panels: [panel] };
 
@@ -48,11 +48,10 @@ describe("dashboards", () => {
   const t = useStubbedClient();
 
   it("list sends GET /v1/dashboards with its filters", async () => {
-    t.stub.respond(() => ({ body: { data: [summary], next_cursor: null } }));
+    t.stub.respond(() => ({ body: { data: [summary], nextCursor: null } }));
     const page = await t.client.dashboards.list({
       scope: "all",
-      q: "sal",
-      owner_id: USER,
+      filter: { name: { contains: "sal" }, ownerId: USER },
       limit: 5,
       cursor: "c",
     });
@@ -62,8 +61,9 @@ describe("dashboards", () => {
       path: "/v1/dashboards",
       query: {
         scope: "all",
-        q: "sal",
-        owner_id: USER,
+        "filter[name]": "sal",
+        "filter[name_op]": "contains",
+        "filter[ownerId]": USER,
         limit: "5",
         cursor: "c",
       },
@@ -71,7 +71,7 @@ describe("dashboards", () => {
   });
 
   it("list without options sends no query", async () => {
-    t.stub.respond(() => ({ body: { data: [], next_cursor: null } }));
+    t.stub.respond(() => ({ body: { data: [], nextCursor: null } }));
     await t.client.dashboards.list();
     expect(t.stub.requests[0].query).toEqual({});
   });
@@ -80,11 +80,11 @@ describe("dashboards", () => {
     t.stub.respond(() => ({ status: 201, body: dashboard }));
     const body = {
       name: "Sales",
-      time_range: "last_30_days" as const,
+      timeRange: "last_30_days" as const,
       panels: [
         {
           kind: "own" as const,
-          saved_query_id: SQ,
+          savedQueryId: SQ,
           chart: {
             type: "stat" as const,
             version: 1 as const,
@@ -92,7 +92,7 @@ describe("dashboards", () => {
           },
           w: 3,
         },
-        { kind: "linked" as const, saved_panel_id: ID },
+        { kind: "linked" as const, savedPanelId: ID },
       ],
     };
     expect(await t.client.dashboards.create(body)).toEqual(dashboard);
@@ -138,10 +138,10 @@ describe("dashboards", () => {
     t.stub.respond(() => ({ body: dashboard }));
     const body = {
       theme: "dark" as const,
-      refresh_seconds: null,
+      refreshSeconds: null,
       panels: [
         { id: PANEL, x: 3, y: 0, title: null },
-        { kind: "linked" as const, saved_panel_id: ID },
+        { kind: "linked" as const, savedPanelId: ID },
       ],
     };
     await t.client.dashboards.update(ID, body);
@@ -173,7 +173,7 @@ describe("dashboards", () => {
 
   it("listShares and replaceShares send GET and PUT .../shares", async () => {
     const data = [
-      { type: "user", id: USER, name: "Ada", email: null, shared_at: "t" },
+      { type: "user", id: USER, name: "Ada", email: null, sharedAt: "t" },
     ];
     t.stub.respond(() => ({ body: { data } }));
     expect(await t.client.dashboards.listShares(ID)).toEqual({ data });
@@ -195,21 +195,21 @@ describe("dashboards", () => {
   it("transfer sends POST .../transfer and returns the dashboard", async () => {
     t.stub.respond(() => ({ body: dashboard }));
     const out = await t.client.dashboards.transfer(ID, {
-      user_id: USER,
-      keep_access: false,
+      userId: USER,
+      keepAccess: false,
     });
     expect(out).toEqual(dashboard);
     expect(t.stub.requests[0]).toMatchObject({
       method: "POST",
       path: `/v1/dashboards/${ID}/transfer`,
-      body: { user_id: USER, keep_access: false },
+      body: { userId: USER, keepAccess: false },
     });
   });
 
   describe("panels", () => {
     it("addPanel sends POST .../panels with the panel", async () => {
       t.stub.respond(() => ({ status: 201, body: panel }));
-      const input = { kind: "linked" as const, saved_panel_id: ID, title: "T" };
+      const input = { kind: "linked" as const, savedPanelId: ID, title: "T" };
       expect(await t.client.dashboards.addPanel(ID, input)).toEqual(panel);
       expect(t.stub.requests[0]).toMatchObject({
         method: "POST",
@@ -221,13 +221,13 @@ describe("dashboards", () => {
     it("updatePanel sends PATCH .../panels/{id}", async () => {
       t.stub.respond(() => ({ body: panel }));
       await t.client.dashboards.updatePanel(ID, PANEL, {
-        time_column: null,
+        timeColumn: null,
         w: 6,
       });
       expect(t.stub.requests[0]).toMatchObject({
         method: "PATCH",
         path: `/v1/dashboards/${ID}/panels/${PANEL}`,
-        body: { time_column: null, w: 6 },
+        body: { timeColumn: null, w: 6 },
       });
     });
 
@@ -266,7 +266,7 @@ describe("dashboards", () => {
 
   describe("run", () => {
     const first: PanelLine = {
-      panel_id: PANEL,
+      panelId: PANEL,
       state: "ok",
       result: {
         columns: [{ name: "revenue", type: "number" }],
@@ -275,12 +275,12 @@ describe("dashboards", () => {
       },
     };
     const second: PanelLine = {
-      panel_id: ID,
+      panelId: ID,
       state: "not_accessible",
       message: "You need expanded permissions to run this saved query.",
     };
     const third: PanelLine = {
-      panel_id: SQ,
+      panelId: SQ,
       state: "ok",
       error: { error: "query_timeout", error_description: "Too slow" },
     };
@@ -290,7 +290,7 @@ describe("dashboards", () => {
 
     it("yields each panel's line from a body split mid-line", async () => {
       // Cuts fall inside the second line and inside the third's key.
-      const cut1 = body.indexOf(second.panel_id) + 5;
+      const cut1 = body.indexOf(second.panelId) + 5;
       const cut2 = body.indexOf('"error"') + 2;
       t.stub.respond(() => ({
         chunks: [body.slice(0, cut1), body.slice(cut1, cut2), body.slice(cut2)],
@@ -311,11 +311,11 @@ describe("dashboards", () => {
     it("sends the panels and time range, null included", async () => {
       t.stub.respond(() => ({ chunks: ['{"done":true}\n'] }));
       await collect(
-        t.client.dashboards.run(ID, { panels: [PANEL], time_range: null })
+        t.client.dashboards.run(ID, { panels: [PANEL], timeRange: null })
       );
       expect(t.stub.requests[0].body).toEqual({
         panels: [PANEL],
-        time_range: null,
+        timeRange: null,
       });
     });
 
@@ -357,7 +357,7 @@ describe("dashboards", () => {
 
     it("throws when the connection is cut", async () => {
       t.stub.respond(() => ({
-        chunks: [`${JSON.stringify(first)}\n`, '{"panel_id":"x'],
+        chunks: [`${JSON.stringify(first)}\n`, '{"panelId":"x'],
         cutAfterChunks: true,
       }));
       await expect(collect(t.client.dashboards.run(ID))).rejects.toMatchObject({

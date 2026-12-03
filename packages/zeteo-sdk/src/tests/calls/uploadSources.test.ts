@@ -11,40 +11,43 @@ const source: Source = {
   name: "People",
   description: "",
   type: "upload",
-  owner_id: USER,
+  ownerId: USER,
   settings: null,
   schemas: ["zu_11111111111141118111111111111111"],
-  timeout_ms: 30000,
-  row_cap: 50000,
-  max_joins: 4,
-  export_enabled: false,
-  export_row_cap: 0,
-  query_concurrency: 5,
-  export_concurrency: 2,
-  writable_login_allowed: false,
+  timeoutMs: 30000,
+  rowCap: 50000,
+  maxJoins: 4,
+  exportEnabled: false,
+  exportRowCap: 0,
+  queryConcurrency: 5,
+  exportConcurrency: 2,
+  writableLoginAllowed: false,
   status: "active",
-  last_refreshed_at: null,
-  size_bytes: 10,
-  size_measured_at: null,
-  share_count: 0,
-  created_at: "2026-11-17T10:00:00.000Z",
-  archived_at: null,
+  lastRefreshedAt: null,
+  sizeBytes: 10,
+  sizeMeasuredAt: null,
+  shareCount: 0,
+  createdAt: "2026-11-17T10:00:00.000Z",
+  archivedAt: null,
 };
 
 describe("upload sources", () => {
   const t = useStubbedClient();
 
   it("sources.list sends the owner and type filters", async () => {
-    t.stub.respond(() => ({ body: { data: [source], next_cursor: null } }));
-    const out = await t.client.sources.list({ owner_id: "me", type: "upload" });
+    t.stub.respond(() => ({ body: { data: [source], nextCursor: null } }));
+    const out = await t.client.sources.list({
+      mine: true,
+      filter: { type: "upload" },
+    });
     expect(out.data).toEqual([source]);
     expect(t.stub.requests.at(-1)).toMatchObject({
       method: "GET",
       path: "/v1/sources",
     });
     expect(t.stub.requests.at(-1)?.query).toMatchObject({
-      owner_id: "me",
-      type: "upload",
+      mine: "true",
+      "filter[type]": "upload",
     });
   });
 
@@ -52,7 +55,7 @@ describe("upload sources", () => {
     t.stub.respond(() => ({ status: 201, body: source }));
     const body = {
       type: "upload" as const,
-      staging_id: USER,
+      stagingId: USER,
       name: "People",
       tables: [{ key: "csv" }],
     };
@@ -67,13 +70,13 @@ describe("upload sources", () => {
   it("uploads.create sends multipart to /v1/uploads", async () => {
     t.stub.respond(() => ({
       status: 201,
-      body: { staging_id: ID, expires_at: "x", tables: [] },
+      body: { stagingId: ID, expiresAt: "x", tables: [] },
     }));
     const out = await t.client.uploads.create(
       new Blob(["a,b\n1,2\n"]),
       "a.csv"
     );
-    expect(out.staging_id).toBe(ID);
+    expect(out.stagingId).toBe(ID);
     const req = t.stub.requests.at(-1)!;
     expect(req).toMatchObject({ method: "POST", path: "/v1/uploads" });
     expect(String(req.headers["content-type"])).toContain(
@@ -107,8 +110,8 @@ describe("upload sources", () => {
     t.stub.respond(() => ({
       status: 201,
       body: {
-        staging_id: ID,
-        expires_at: "x",
+        stagingId: ID,
+        expiresAt: "x",
         tables: [],
         spreadsheet: { id: "abc", title: "Sheet" },
       },
@@ -120,9 +123,9 @@ describe("upload sources", () => {
       path: "/v1/uploads/links",
       body: { url: "https://x/abc" },
     });
-    await t.client.uploads.fromLink({ source_id: ID, url: "https://x/abc" });
+    await t.client.uploads.fromLink({ sourceId: ID, url: "https://x/abc" });
     expect(t.stub.requests.at(-1)?.body).toEqual({
-      source_id: ID,
+      sourceId: ID,
       url: "https://x/abc",
     });
   });
@@ -130,9 +133,9 @@ describe("upload sources", () => {
   it("connections.google.get and put use /v1/connections/google", async () => {
     const connection = {
       provider: "google",
-      service_account_email: "z@p.iam.gserviceaccount.com",
-      updated_at: "2026-11-18T10:00:00.000Z",
-      updated_by: USER,
+      serviceAccountEmail: "z@p.iam.gserviceaccount.com",
+      updatedAt: "2026-11-18T10:00:00.000Z",
+      updatedBy: USER,
     };
     t.stub.respond(() => ({ body: connection }));
     expect(await t.client.connections.google.get()).toEqual(connection);
@@ -142,13 +145,13 @@ describe("upload sources", () => {
     });
     expect(
       await t.client.connections.google.put({
-        service_account_key: { client_email: "z@p" },
+        serviceAccountKey: { client_email: "z@p" },
       })
     ).toEqual(connection);
     expect(t.stub.requests.at(-1)).toMatchObject({
       method: "PUT",
       path: "/v1/connections/google",
-      body: { service_account_key: { client_email: "z@p" } },
+      body: { serviceAccountKey: { client_email: "z@p" } },
     });
   });
 
@@ -156,34 +159,34 @@ describe("upload sources", () => {
     t.stub.respond(() => ({ status: 201, body: source }));
     await t.client.sources.create({
       type: "upload",
-      staging_id: ID,
+      stagingId: ID,
       name: "Budget",
       tables: [{ key: "sheet:Q1" }],
-      sync_interval_minutes: 30,
+      syncIntervalMinutes: 30,
     });
     expect(t.stub.requests.at(-1)?.body).toMatchObject({
       type: "upload",
-      sync_interval_minutes: 30,
+      syncIntervalMinutes: 30,
     });
     const summary = {
-      synced_at: "2026-11-18T10:00:00.000Z",
+      syncedAt: "2026-11-18T10:00:00.000Z",
       tables: [
-        { id: ID, name: "q1", row_count: 3, missing: false, error: null },
+        { id: ID, name: "q1", rowCount: 3, missing: false, error: null },
       ],
     };
     t.stub.respond(() => ({ body: summary }));
     const out = await t.client.sources.refresh(ID);
-    expect("synced_at" in out && out.synced_at).toBe(summary.synced_at);
+    expect("syncedAt" in out && out.syncedAt).toBe(summary.syncedAt);
   });
 
   const merged = {
     name: "all_years",
-    label_column: "year",
+    labelColumn: "year",
     members: [
-      { table_id: ID, label: "2025" },
-      { table_id: USER, label: "2026" },
+      { tableId: ID, label: "2025" },
+      { tableId: USER, label: "2026" },
     ],
-    columns: [{ name: "amount", from_name: "amount", include: true }],
+    columns: [{ name: "amount", fromName: "amount", include: true }],
   };
 
   it("sources.createMergedTable posts the definition", async () => {

@@ -42,18 +42,22 @@ describe("me.runs", () => {
 
   it("sends GET /v1/me/runs with its filters and returns the page", async () => {
     const page = {
-      data: [{ id: "r1", saved_query: { id: "s1", name: "Orders" } }],
-      next_cursor: null,
+      data: [{ id: "r1", savedQuery: { id: "s1", name: "Orders" } }],
+      nextCursor: null,
     };
     t.stub.respond(() => ({ body: page }));
     expect(
-      await t.client.me.runs({ outcome: "refused", limit: 3, cursor: "c" })
+      await t.client.me.runs({
+        filter: { outcome: "refused" },
+        limit: 3,
+        cursor: "c",
+      })
     ).toEqual(page);
     const [request] = t.stub.requests;
     expect(request.method).toBe("GET");
     expect(request.path).toBe("/v1/me/runs");
     expect(request.query).toEqual({
-      outcome: "refused",
+      "filter[outcome]": "refused",
       limit: "3",
       cursor: "c",
     });

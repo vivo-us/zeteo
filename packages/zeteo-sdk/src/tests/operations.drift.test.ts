@@ -113,7 +113,7 @@ describe("operations against the API description", () => {
       ],
       [
         "savedQueries.transfer",
-        (c) => c.savedQueries.transfer(ID, { user_id: ID2 }),
+        (c) => c.savedQueries.transfer(ID, { userId: ID2 }),
       ],
       ["savedQueries.dashboards", (c) => c.savedQueries.dashboards(ID)],
       ["measures.list", (c) => c.measures.list(ID)],
@@ -177,10 +177,10 @@ describe("operations against the API description", () => {
         "calendar.replace",
         (c) =>
           c.calendar.replace({
-            working_days: [1, 2, 3, 4, 5],
+            workingDays: [1, 2, 3, 4, 5],
             holidays: [],
-            fiscal_year_start_month: 1,
-            time_zone: "UTC",
+            fiscalYearStartMonth: 1,
+            timeZone: "UTC",
           }),
       ],
       ["savedPanels.list", (c) => c.savedPanels.list()],
@@ -189,7 +189,7 @@ describe("operations against the API description", () => {
         (c) =>
           c.savedPanels.create({
             name: "n",
-            saved_query_id: ID,
+            savedQueryId: ID,
             chart: { type: "table", version: 1 },
           }),
       ],
@@ -204,7 +204,7 @@ describe("operations against the API description", () => {
       ],
       [
         "savedPanels.transfer",
-        (c) => c.savedPanels.transfer(ID, { user_id: ID2 }),
+        (c) => c.savedPanels.transfer(ID, { userId: ID2 }),
       ],
       ["savedPanels.preview", (c) => c.savedPanels.preview(ID)],
       ["dashboards.list", (c) => c.dashboards.list()],
@@ -220,12 +220,11 @@ describe("operations against the API description", () => {
       ],
       [
         "dashboards.transfer",
-        (c) => c.dashboards.transfer(ID, { user_id: ID2 }),
+        (c) => c.dashboards.transfer(ID, { userId: ID2 }),
       ],
       [
         "dashboards.addPanel",
-        (c) =>
-          c.dashboards.addPanel(ID, { kind: "linked", saved_panel_id: ID2 }),
+        (c) => c.dashboards.addPanel(ID, { kind: "linked", savedPanelId: ID2 }),
       ],
       [
         "dashboards.updatePanel",
@@ -263,12 +262,12 @@ describe("operations against the API description", () => {
         (c) =>
           c.sources.createMergedTable(ID, {
             name: "m",
-            label_column: "l",
+            labelColumn: "l",
             members: [
-              { table_id: ID, label: "a" },
-              { table_id: ID2, label: "b" },
+              { tableId: ID, label: "a" },
+              { tableId: ID2, label: "b" },
             ],
-            columns: [{ name: "x", from_name: "x", include: true }],
+            columns: [{ name: "x", fromName: "x", include: true }],
           }),
       ],
       [
@@ -276,19 +275,19 @@ describe("operations against the API description", () => {
         (c) =>
           c.sources.updateMergedTable(ID, ID2, {
             name: "m",
-            label_column: "l",
+            labelColumn: "l",
             members: [
-              { table_id: ID, label: "a" },
-              { table_id: ID2, label: "b" },
+              { tableId: ID, label: "a" },
+              { tableId: ID2, label: "b" },
             ],
-            columns: [{ name: "x", from_name: "x", include: true }],
+            columns: [{ name: "x", fromName: "x", include: true }],
           }),
       ],
       ["sources.mergedColumns", (c) => c.sources.mergedColumns(ID, [ID, ID2])],
       ["connections.google.get", (c) => c.connections.google.get()],
       [
         "connections.google.put",
-        (c) => c.connections.google.put({ service_account_key: "{}" }),
+        (c) => c.connections.google.put({ serviceAccountKey: "{}" }),
       ],
       ["sources.list", (c) => c.sources.list()],
       [
@@ -305,18 +304,18 @@ describe("operations against the API description", () => {
       ["sources.get", (c) => c.sources.get(ID)],
       ["sources.update", (c) => c.sources.update(ID, { name: "n" })],
       ["sources.delete", (c) => c.sources.delete(ID)],
-      ["sources.transfer", (c) => c.sources.transfer(ID, { user_id: ID2 })],
+      ["sources.transfer", (c) => c.sources.transfer(ID, { userId: ID2 })],
       [
         "sources.addTables",
         (c) =>
           c.sources.addTables(ID, {
-            staging_id: ID2,
+            stagingId: ID2,
             tables: [{ key: "csv" }],
           }),
       ],
       [
         "sources.reuploadTable",
-        (c) => c.sources.reuploadTable(ID, ID2, { staging_id: ID, key: "csv" }),
+        (c) => c.sources.reuploadTable(ID, ID2, { stagingId: ID, key: "csv" }),
       ],
       ["sources.removeTable", (c) => c.sources.removeTable(ID, ID2)],
       [
@@ -338,11 +337,11 @@ describe("operations against the API description", () => {
         (c) =>
           c.sources.relations.declare(ID, {
             name: "r",
-            from_table_id: ID,
-            from_columns: ["a"],
-            to_table_id: ID2,
-            to_columns: ["b"],
-            to_many: false,
+            fromTableId: ID,
+            fromColumns: ["a"],
+            toTableId: ID2,
+            toColumns: ["b"],
+            toMany: false,
           }),
       ],
       [
@@ -355,16 +354,16 @@ describe("operations against the API description", () => {
         "grants.create",
         (c) =>
           c.grants.create({
-            principal_type: "user",
-            principal_id: ID,
-            table_id: ID2,
-            all_columns: true,
+            principalType: "user",
+            principalId: ID,
+            tableId: ID2,
+            allColumns: true,
           }),
       ],
       ["grants.get", (c) => c.grants.get(ID)],
       [
         "grants.replace",
-        (c) => c.grants.replace(ID, { all_columns: true, row_access: "all" }),
+        (c) => c.grants.replace(ID, { allColumns: true, rowAccess: "all" }),
       ],
       ["grants.delete", (c) => c.grants.delete(ID)],
       ["principalLimits.list", (c) => c.principalLimits.list()],
@@ -372,20 +371,20 @@ describe("operations against the API description", () => {
         "principalLimits.create",
         (c) =>
           c.principalLimits.create({
-            principal_type: "user",
-            principal_id: ID,
-            query_concurrency: 1,
+            principalType: "user",
+            principalId: ID,
+            queryConcurrency: 1,
           }),
       ],
       ["principalLimits.get", (c) => c.principalLimits.get(ID)],
       [
         "principalLimits.update",
-        (c) => c.principalLimits.update(ID, { query_concurrency: 2 }),
+        (c) => c.principalLimits.update(ID, { queryConcurrency: 2 }),
       ],
       ["principalLimits.delete", (c) => c.principalLimits.delete(ID)],
       [
         "grants.effective",
-        (c) => c.grants.effective({ user_id: ID, table_id: ID2 }),
+        (c) => c.grants.effective({ userId: ID, tableId: ID2 }),
       ],
       ["identityKeys.list", (c) => c.identityKeys.list()],
       [
@@ -400,7 +399,7 @@ describe("operations against the API description", () => {
       ["identityKeys.values.list", (c) => c.identityKeys.values.list(ID)],
       [
         "identityKeys.values.add",
-        (c) => c.identityKeys.values.add(ID, [{ user_id: ID2, value: "42" }]),
+        (c) => c.identityKeys.values.add(ID, [{ userId: ID2, value: "42" }]),
       ],
       [
         "identityKeys.values.delete",
@@ -431,7 +430,7 @@ describe("operations against the API description", () => {
           return {
             headers: { "x-zeteo-run-id": run },
             chunks: [
-              `${JSON.stringify({ columns: [], warnings: [], run_id: run })}\n`,
+              `${JSON.stringify({ columns: [], warnings: [], runId: run })}\n`,
               `${JSON.stringify({ status: "complete", rows: 0 })}\n`,
             ],
           };

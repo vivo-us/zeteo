@@ -25,10 +25,10 @@ export interface MeasureInput {
   /** One value that ignores a query's filters and grouping; default false. See `Measure.fixed`. */
   fixed?: boolean;
   /** A date or timestamp column path from the home table, through to-one relations: what a metric query's `bucket` and `range` apply to. Null for none. */
-  date_column?: string | null;
+  dateColumn?: string | null;
 }
 
-/** At least one field; `where: null` removes the filter and `date_column: null` the date column. */
+/** At least one field; `where: null` removes the filter and `dateColumn: null` the date column. */
 export type UpdateMeasureRequest = Partial<MeasureInput>;
 
 /** Why a measure does not plan against its source's whole catalogue. */
@@ -39,7 +39,7 @@ export interface MeasureBroken {
 }
 
 export interface MeasureUsedBy {
-  saved_queries: number;
+  savedQueries: number;
   panels: number;
 }
 
@@ -58,13 +58,13 @@ export interface Measure {
    */
   fixed: boolean;
   /** What a metric query's `bucket` and `range` apply to; null for none (`measure_has_no_date`). */
-  date_column: string | null;
-  created_at: string;
-  updated_at: string;
+  dateColumn: string | null;
+  createdAt: string;
+  updatedAt: string;
   /** Whether it plans against the caller's own visible catalogue. */
   usable: boolean;
   /** For measure editors and those who see every measure. */
-  used_by?: MeasureUsedBy;
+  usedBy?: MeasureUsedBy;
   /** For those who see every measure; null when it plans cleanly. */
   broken?: MeasureBroken | null;
 }
@@ -83,9 +83,9 @@ export interface RedactedMeasure {
 export interface ListMeasuresResponse {
   data: (Measure | RedactedMeasure)[];
   /** Whether the caller may create, change and delete measures now: `zeteo.measures.write`, an editor, and the source not archived. */
-  can_edit: boolean;
+  canEdit: boolean;
   /** Whether the caller may replace the editor list now: `zeteo.sources.write` or the upload's owner, and the source not archived. */
-  can_manage_editors: boolean;
+  canManageEditors: boolean;
 }
 
 /** A draft measure, not saved, and the optional date bucket its value is grouped by. */
@@ -108,7 +108,7 @@ export interface MeasureEditor {
   name: string | null;
   /** Users only. */
   email?: string | null;
-  added_at: string;
+  addedAt: string;
 }
 
 export interface MeasureEditors {
@@ -138,12 +138,12 @@ export interface Metric {
   name: string;
   description: string;
   formula: CalcExpr;
-  created_at: string;
-  updated_at: string;
+  createdAt: string;
+  updatedAt: string;
   /** Whether every measure it uses is in the caller's own visible catalogue. */
   usable: boolean;
   /** For measure editors and those who see every metric. */
-  used_by?: MeasureUsedBy;
+  usedBy?: MeasureUsedBy;
   /** For those who see every metric; null when it plans cleanly. */
   broken?: MeasureBroken | null;
 }
@@ -161,9 +161,9 @@ export interface RedactedMetric {
 export interface ListMetricsResponse {
   data: (Metric | RedactedMetric)[];
   /** Whether the caller may create, change and delete metrics now. */
-  can_edit: boolean;
+  canEdit: boolean;
   /** Whether the caller may replace the editor list now. */
-  can_manage_editors: boolean;
+  canManageEditors: boolean;
 }
 
 /** A draft metric, not saved, and the optional bucket and range of the metric query it runs in. */

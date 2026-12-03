@@ -182,7 +182,7 @@ async function readRows(
   const head = first.done ? undefined : first.value;
   if (
     !isObject(head) ||
-    typeof head.run_id !== "string" ||
+    typeof head.runId !== "string" ||
     !Array.isArray(head.columns) ||
     !Array.isArray(head.warnings)
   ) {
@@ -192,7 +192,7 @@ async function readRows(
         : "the export stream's first line is not its head"
     );
   }
-  runId = head.run_id;
+  runId = head.runId;
 
   const finish = async (end: ExportEnd): Promise<void> => {
     finished = true;
