@@ -5,6 +5,18 @@ import { stack } from "./stack.js";
 
 const url = (path: string) => `${stack.tereoUrl}${path}`;
 
+/** The ETag of a resource's `GET`, for the `If-Match` of its update (a sub-collection's update takes its parent's). */
+const etagOf = async (token: string, path: string): Promise<string> => {
+  const res = await requestJson("GET", url(path), { token });
+  const etag = res.headers.get("ETag");
+  if (res.status !== 200 || !etag) {
+    throw new Error(
+      `GET ${path}: expected 200 with an ETag, got ${res.status}`
+    );
+  }
+  return etag;
+};
+
 export const ADMIN_EMAIL = "admin@e2e.example.com";
 
 /** Creates the first admin with the run's setup token, unless setup is done. */
@@ -87,6 +99,7 @@ export const ensureRole = async (
   await expectJson(200, "PUT", url(`/v1/admin/roles/${id}/permissions`), {
     token,
     body: { permissionIds },
+    ifMatch: await etagOf(token, `/v1/admin/roles/${id}`),
   });
   return id;
 };
@@ -101,17 +114,12 @@ export const createUser = async (
     token,
     body: { email, name: email.split("@")[0], password: stack.userPassword },
   });
-  if (roleIds.length > 0) {
-    await expectJson(200, "PUT", url(`/v1/admin/users/${user.id}/roles`), {
-      token,
-      body: { roleIds },
-    });
-  }
+  if (roleIds.length > 0) await setUserRoles(token, user.id, roleIds);
   return user.id as string;
 };
 
 /** Replaces the user's directly held roles (an empty list removes them all). */
-export const setUserRoles = (
+export const setUserRoles = async (
   token: string,
   userId: string,
   roleIds: string[]
@@ -119,6 +127,7 @@ export const setUserRoles = (
   expectJson(200, "PUT", url(`/v1/admin/users/${userId}/roles`), {
     token,
     body: { roleIds },
+    ifMatch: await etagOf(token, `/v1/admin/users/${userId}/roles`),
   });
 
 export const createGroup = async (
@@ -155,7 +164,7 @@ export const removeGroupMember = (
   );
 
 /** Sets who `userId` reports to in Tereo's reporting lines (`users.reports.write`). */
-export const setReportsTo = (
+export const setReportsTo = async (
   token: string,
   userId: string,
   managerId: string
@@ -163,13 +172,15 @@ export const setReportsTo = (
   expectJson(200, "PUT", url(`/v1/admin/users/${userId}/reports-to`), {
     token,
     body: { userId: managerId },
+    ifMatch: await etagOf(token, `/v1/admin/users/${userId}`),
   });
 
 /** Deactivates a user: they can no longer sign in, but stay in the reporting lines. */
-export const deactivateUser = (token: string, userId: string) =>
+export const deactivateUser = async (token: string, userId: string) =>
   expectJson(200, "PATCH", url(`/v1/admin/users/${userId}`), {
     token,
     body: { isActive: false },
+    ifMatch: await etagOf(token, `/v1/admin/users/${userId}`),
   });
 
 /** The user's groups as Tereo answers zeteo's own lookup. */
@@ -309,6 +320,8 @@ export const usersByIds = (token: string, ids: string[]) =>
 export const searchGroups = (token: string, q: string) =>
   requestJson(
     "GET",
-    url(`/v1/admin/groups?${new URLSearchParams({ q, limit: "20" })}`),
+    url(
+      `/v1/admin/groups?${new URLSearchParams({ "filter[q]": q, limit: "20" })}`
+    ),
     { token }
   );

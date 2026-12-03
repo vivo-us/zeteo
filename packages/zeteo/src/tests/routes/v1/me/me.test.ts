@@ -73,11 +73,18 @@ describe("GET /v1/me", () => {
     expect(res.body.permissions).toEqual(["zeteo.sources.admin"]);
   });
 
-  it("includes a bare admin permission, which covers every zeteo one", async () => {
+  it("leaves out a plain admin permission, which is not the superuser", async () => {
     const res = await me(
       tokenFor({ userId: ADA, permissions: ["admin", "zeteo.data.read"] })
     );
-    expect(res.body.permissions).toEqual(["admin", "zeteo.data.read"]);
+    expect(res.body.permissions).toEqual(["zeteo.data.read"]);
+  });
+
+  it("includes tereo.admin, the superuser permission of Tereo 0.9", async () => {
+    const res = await me(
+      tokenFor({ userId: ADA, permissions: ["tereo.admin", "zeteo.data.read"] })
+    );
+    expect(res.body.permissions).toEqual(["tereo.admin", "zeteo.data.read"]);
   });
 
   it("answers type service for a service account", async () => {

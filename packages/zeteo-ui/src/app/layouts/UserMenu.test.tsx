@@ -5,7 +5,7 @@ import { UserMenu } from "./UserMenu";
 
 vi.mock("@tereo-io/react", async () =>
   (await import("@/test/authMock")).mockTereo({
-    permissions: ["admin"],
+    permissions: ["tereo.admin"],
     me: { name: "Ada Lovelace", email: "ada@x.test" },
   })
 );
