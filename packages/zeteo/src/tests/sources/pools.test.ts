@@ -554,14 +554,14 @@ describe("withSourceConnection", () => {
     const one = await fetchJson(
       "GET",
       `${routes.url}/v1/sources/${source.id}`,
-      writeToken()
+      await writeToken()
     );
     expect(one.status).toBe(200);
     expect(one.body.settings).toBeNull();
     const list = await fetchJson(
       "GET",
       `${routes.url}/v1/sources?limit=100`,
-      writeToken()
+      await writeToken()
     );
     const listed = list.body.data.find(
       (s: { id: string }) => s.id === source.id

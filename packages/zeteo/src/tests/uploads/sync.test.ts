@@ -5,12 +5,12 @@ import { postQuery, removeRunsOf } from "../support/queries.js";
 import { presentSourceById } from "../../sources/present.js";
 import { LOAD_LOCKING } from "../../uploads/loading.js";
 import type { Caller } from "../../middleware/auth.js";
+import { serviceCaller } from "../support/callers.js";
 import { schemaFor } from "../../uploads/storage.js";
 import { storedTables } from "../support/uploads.js";
 import { startV1Routes } from "../support/v1App.js";
 import { syncSource } from "../../uploads/sync.js";
 import { prisma } from "../../utils/db/prisma.js";
-import { tokenFor } from "../support/tokens.js";
 import { randomUUID } from "crypto";
 import {
   DATA_READ,
@@ -52,7 +52,8 @@ vi.mock("../../google/handler.js", () => ({
 }));
 
 const ownerId = randomUUID();
-const granteeId = randomUUID();
+let granteeId: string;
+let granteeToken: string;
 const owner: Caller = {
   userId: ownerId,
   organizationId: null,
@@ -65,6 +66,9 @@ let app: Awaited<ReturnType<typeof startV1Routes>>;
 
 beforeAll(async () => {
   app = await startV1Routes();
+  ({ userId: granteeId, token: granteeToken } = await serviceCaller([
+    DATA_READ,
+  ]));
 });
 beforeEach(() => {
   serveSheets(google, sheets);
@@ -308,7 +312,7 @@ describe("syncSource", () => {
     expect(await storedTables(id)).toEqual(["costs", "notes"]);
     const { slug } = await prisma.source.findUniqueOrThrow({ where: { id } });
     const res = await postQuery(
-      tokenFor({ userId: granteeId, permissions: [DATA_READ] }),
+      granteeToken,
       {
         source: slug,
         from: "notes",
@@ -345,7 +349,7 @@ describe("syncSource", () => {
     expect(await storedTables(id)).toEqual(["costs"]);
     const { slug } = await prisma.source.findUniqueOrThrow({ where: { id } });
     const res = await postQuery(
-      tokenFor({ userId: granteeId, permissions: [DATA_READ] }),
+      granteeToken,
       { source: slug, from: "notes", select: ["note"] },
       app.url
     );

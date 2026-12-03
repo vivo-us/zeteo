@@ -46,9 +46,10 @@ const DROP = [`DROP SCHEMA IF EXISTS ${SCHEMA} CASCADE`];
 
 describe("row rules, Postgres live metadata check", () => {
   let source: SeededSource;
-  const caller = newQueryUser();
+  let caller: Awaited<ReturnType<typeof newQueryUser>>;
 
   beforeAll(async () => {
+    caller = await newQueryUser();
     await asAdmin(DROP);
     await asAdmin([
       `CREATE SCHEMA ${SCHEMA}`,
