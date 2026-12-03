@@ -1,10 +1,10 @@
 import { AUDIT_EVENTS } from "../definitions/tereoDeclaration.js";
 import { mapUniqueViolation } from "../utils/prismaErrors.js";
-import { audit } from "../utils/transaction.js";
 import type { Prisma } from "../utils/db/prisma.js";
+import { audit } from "../utils/transaction.js";
 import { lockSourceCatalog } from "./lock.js";
-import { db } from "../utils/db/index.js";
 import { typeOf } from "../sources/types.js";
+import { db } from "../utils/db/index.js";
 import type {
   Relation,
   Source,

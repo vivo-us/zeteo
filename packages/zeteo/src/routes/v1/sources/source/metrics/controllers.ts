@@ -1,10 +1,5 @@
-import { prepareCreate } from "../../../../../measures/service.js";
 import { withTransaction } from "../../../../../utils/transaction.js";
-import {
-  createMetric,
-  listMetrics,
-  writtenMetricView,
-} from "../../../../../measures/metrics.js";
+import { prepareCreate } from "../../../../../measures/service.js";
 import { callerOf } from "../../../../../middleware/auth.js";
 import { SourceParamsSchema } from "../schemas.js";
 import { CreateMetricSchema } from "./schemas.js";
@@ -13,6 +8,11 @@ import {
   validateBody,
   validateParams,
 } from "../../../../../utils/validateReq.js";
+import {
+  createMetric,
+  listMetrics,
+  writtenMetricView,
+} from "../../../../../measures/metrics.js";
 
 export const getMetrics = async (req: Request, res: Response) => {
   const { sourceId } = validateParams(SourceParamsSchema, req);

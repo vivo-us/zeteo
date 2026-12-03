@@ -1,3 +1,4 @@
+import { withTransaction } from "../../../../../utils/transaction.js";
 import { callerOf } from "../../../../../middleware/auth.js";
 import { ReplaceEditorsSchema } from "./schemas.js";
 import { SourceParamsSchema } from "../schemas.js";
@@ -6,7 +7,6 @@ import {
   validateBody,
   validateParams,
 } from "../../../../../utils/validateReq.js";
-import { withTransaction } from "../../../../../utils/transaction.js";
 import {
   listEditors,
   prepareEditorsReplacement,

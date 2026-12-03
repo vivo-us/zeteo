@@ -2,8 +2,8 @@ import type { Source } from "../../prisma/generated/client/index.js";
 import { sourceStoredBytes } from "../uploads/storage.js";
 import { NotFoundError } from "../utils/errors.js";
 import { originOf } from "../uploads/origin.js";
-import { db } from "../utils/db/index.js";
 import { isUploadSource } from "./types.js";
+import { db } from "../utils/db/index.js";
 import {
   sourceView,
   STALE_AFTER_MS,

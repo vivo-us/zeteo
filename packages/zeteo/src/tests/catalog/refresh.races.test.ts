@@ -2,29 +2,19 @@
 // @module-tag platform
 import { createThrowawayDb, type ThrowawayDb } from "../support/throwawayDb.js";
 import { closeAllSourcePools, closeSourcePool } from "../../sources/pools.js";
+import { prepareUpdateSource, updateSource } from "../../sources/service.js";
+import { postgresAdapter } from "../../adapters/postgres/index.js";
+import { initializeTereo, stopTereo } from "../../utils/tereo.js";
+import { sealSettings } from "../../utils/crypto/envelope.js";
+import { withTransaction } from "../../utils/transaction.js";
+import { lockSourceCatalog } from "../../catalog/lock.js";
+import { refreshSource } from "../../catalog/refresh.js";
+import { prisma } from "../../utils/db/prisma.js";
+import { randomUUID } from "crypto";
 import {
   declareRelation as declareIn,
   removeRelation as removeIn,
 } from "../../catalog/service.js";
-import { postgresAdapter } from "../../adapters/postgres/index.js";
-import { initializeTereo, stopTereo } from "../../utils/tereo.js";
-import { sealSettings } from "../../utils/crypto/envelope.js";
-import { lockSourceCatalog } from "../../catalog/lock.js";
-import { refreshSource } from "../../catalog/refresh.js";
-import { prepareUpdateSource, updateSource } from "../../sources/service.js";
-import { withTransaction } from "../../utils/transaction.js";
-
-// What the controllers do: the write in a transaction they open.
-const declareRelation = (
-  ...args: Parameters<typeof declareIn> extends [unknown, ...infer R]
-    ? R
-    : never
-) => withTransaction((tx) => declareIn(tx, ...args));
-const removeRelation = (
-  ...args: Parameters<typeof removeIn> extends [unknown, ...infer R] ? R : never
-) => withTransaction((tx) => removeIn(tx, ...args));
-import { prisma } from "../../utils/db/prisma.js";
-import { randomUUID } from "crypto";
 import {
   removeSources,
   sourceSettings,
@@ -40,6 +30,16 @@ import {
   it,
   vi,
 } from "vitest";
+
+// What the controllers do: the write in a transaction they open.
+const declareRelation = (
+  ...args: Parameters<typeof declareIn> extends [unknown, ...infer R]
+    ? R
+    : never
+) => withTransaction((tx) => declareIn(tx, ...args));
+const removeRelation = (
+  ...args: Parameters<typeof removeIn> extends [unknown, ...infer R] ? R : never
+) => withTransaction((tx) => removeIn(tx, ...args));
 
 const ACTOR = randomUUID();
 

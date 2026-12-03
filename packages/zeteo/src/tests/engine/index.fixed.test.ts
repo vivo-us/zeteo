@@ -7,7 +7,7 @@ import { describeEachEngine } from "../support/engines.js";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import type { Caller } from "../../middleware/auth.js";
 import { removeSources } from "../support/sources.js";
-import { prisma } from "../../utils/db/index.js";
+import { prisma } from "../../utils/db/prisma.js";
 import { runQuery } from "../../engine/index.js";
 import { randomUUID } from "node:crypto";
 import {

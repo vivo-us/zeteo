@@ -1,6 +1,6 @@
 import type { Source } from "../../../prisma/generated/client/index.js";
-import type { ListWindow } from "../cursor.js";
 import { prisma, type Prisma } from "./prisma.js";
+import type { ListWindow } from "../cursor.js";
 import env from "../../env.js";
 
 export const findById = (
@@ -223,5 +223,19 @@ export const markRefreshed = async (
         sizeMeasuredAt: size.measuredAt,
       }),
     },
+  });
+};
+
+/** Marks the source unreachable, only while no refresh has landed and its settings have not changed since `row` was read. */
+export const markUnreachable = async (
+  row: Pick<Source, "id" | "lastRefreshedAt" | "updatedAt">
+): Promise<void> => {
+  await prisma.source.updateMany({
+    where: {
+      id: row.id,
+      lastRefreshedAt: row.lastRefreshedAt,
+      updatedAt: row.updatedAt,
+    },
+    data: { status: "unreachable" },
   });
 };

@@ -1,6 +1,6 @@
 import { RelationParamsSchema, RenameRelationSchema } from "../schemas.js";
-import { relationView } from "../../../../../../views/catalog.js";
 import { withTransaction } from "../../../../../../utils/transaction.js";
+import { relationView } from "../../../../../../views/catalog.js";
 import { callerOf } from "../../../../../../middleware/auth.js";
 import type { Request, Response } from "express";
 import {

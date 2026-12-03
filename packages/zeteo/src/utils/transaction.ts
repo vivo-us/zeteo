@@ -1,17 +1,13 @@
-import {
-  runInTransactionScope,
-  insideTransaction,
-  getTereo,
-} from "./tereo.js";
 import type { AuditLogWritableAction } from "@tereo-io/sdk";
-import { collector } from "./db/outbox.js";
 import type { Prisma } from "./db/prisma.js";
+import { collector } from "./db/outbox.js";
 import { prisma } from "./db/prisma.js";
 import env from "../env.js";
 import {
   AUDIT_EVENTS,
   type AuditEvent,
 } from "../definitions/tereoDeclaration.js";
+import { runInTransactionScope, insideTransaction, getTereo } from "./tereo.js";
 
 export interface AuditEntry {
   action: AuditEvent;
@@ -99,7 +95,10 @@ const pendingAudit = new WeakMap<Prisma.TransactionClient, AuditEntry[]>();
  * rest of the transaction when the callback returns, in call order, so it
  * exists exactly when the change commits.
  */
-export const audit = (tx: Prisma.TransactionClient, entry: AuditEntry): void => {
+export const audit = (
+  tx: Prisma.TransactionClient,
+  entry: AuditEntry
+): void => {
   const entries = pendingAudit.get(tx);
   if (!entries) throw new Error("audit() called outside withTransaction");
   entries.push(entry);

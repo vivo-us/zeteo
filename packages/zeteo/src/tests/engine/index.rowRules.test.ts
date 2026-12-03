@@ -12,7 +12,7 @@ import { asMssqlAdmin } from "../support/mssqlFixture.js";
 import { BASE_URL, fetchJson } from "../support/http.js";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { TABLE } from "../support/dashboards.js";
-import { prisma } from "../../utils/db/index.js";
+import { prisma } from "../../utils/db/prisma.js";
 import { tokenFor } from "../support/tokens.js";
 import { randomUUID } from "node:crypto";
 import { Client } from "pg";

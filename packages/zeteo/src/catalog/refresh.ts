@@ -1,13 +1,13 @@
 import type { Source } from "../../prisma/generated/client/index.js";
 import { syncSource, type SyncSummary } from "../uploads/sync.js";
 import { AUDIT_EVENTS } from "../definitions/tereoDeclaration.js";
+import { audit, withTransaction } from "../utils/transaction.js";
 import { isUploadSource, typeOf } from "../sources/types.js";
 import { withSourceConnection } from "../sources/pools.js";
 import type { Prisma } from "../utils/db/prisma.js";
-import { audit, withTransaction } from "../utils/transaction.js";
-import { db } from "../utils/db/index.js";
 import { lockSourceCatalog } from "./lock.js";
 import { logger } from "../utils/logger.js";
+import { db } from "../utils/db/index.js";
 import type {
   SchemaSnapshot,
   SnapshotColumn,
@@ -138,21 +138,12 @@ const readSource = async (row: Source): Promise<SourceRead> => {
       // Only the status changes; the catalogue keeps what it knew. Only while
       // no refresh has landed and the settings have not changed since the read
       // began: a newer success, or a failure of settings since replaced, stands.
-      await prisma.source
-        .updateMany({
-          where: {
-            id: row.id,
-            lastRefreshedAt: row.lastRefreshedAt,
-            updatedAt: row.updatedAt,
-          },
-          data: { status: "unreachable" },
-        })
-        .catch((cause: unknown) => {
-          logger.error(
-            { err: cause, sourceId: row.id },
-            "marking the source unreachable failed"
-          );
-        });
+      await db.sources.markUnreachable(row).catch((cause: unknown) => {
+        logger.error(
+          { err: cause, sourceId: row.id },
+          "marking the source unreachable failed"
+        );
+      });
     }
     throw err;
   }

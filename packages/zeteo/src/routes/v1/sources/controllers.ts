@@ -1,12 +1,8 @@
 import { validateBody, validateQuery } from "../../../utils/validateReq.js";
 import { presentSource, presentSources } from "../../../sources/present.js";
 import { mayActAsOwner, lacking } from "../../../uploads/ownership.js";
-import { withTransaction } from "../../../utils/transaction.js";
-import {
-  createSource as create,
-  prepareCreateSource,
-} from "../../../sources/service.js";
 import { refreshAfterChange } from "../../../catalog/refresh.js";
+import { withTransaction } from "../../../utils/transaction.js";
 import { hasPermission } from "../../../utils/permissions.js";
 import { callerOf } from "../../../middleware/auth.js";
 import type { Request, Response } from "express";
@@ -17,6 +13,10 @@ import {
   SOURCES_READ,
   SOURCES_WRITE,
 } from "../../../definitions/tereoDeclaration.js";
+import {
+  createSource as create,
+  prepareCreateSource,
+} from "../../../sources/service.js";
 import {
   assertUploadsOn,
   createUploadSource,

@@ -1,9 +1,9 @@
+import { prisma, type Prisma } from "./prisma.js";
+import type { ListWindow } from "../cursor.js";
 import type {
   QueryRun,
   RunOutcome,
 } from "../../../prisma/generated/client/index.js";
-import type { ListWindow } from "../cursor.js";
-import { prisma, type Prisma } from "./prisma.js";
 
 /** The runs a list window reads (one past the page, to tell whether another follows). */
 export const listPage = (window: ListWindow): Promise<QueryRun[]> =>

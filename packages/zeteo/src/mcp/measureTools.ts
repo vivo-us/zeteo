@@ -6,6 +6,7 @@ import { CreateMeasureSchema } from "../routes/v1/sources/source/measures/schema
 import { CreateMetricSchema } from "../routes/v1/sources/source/metrics/schemas.js";
 import { MCP_READ, MEASURES_WRITE } from "../definitions/tereoDeclaration.js";
 import { ForbiddenError, NotFoundError } from "../utils/errors.js";
+import { withTransaction } from "../utils/transaction.js";
 import { invalidRequest } from "../utils/validateReq.js";
 import { hasPermission } from "../utils/permissions.js";
 import { QUERY_TOOL_TIMEOUT_MS } from "./queryTool.js";
@@ -15,7 +16,6 @@ import type { AuthContext } from "@tereo-io/sdk";
 import type { TereoMcp } from "@tereo-io/mcp";
 import { requireDataRead } from "./caller.js";
 import { db } from "../utils/db/index.js";
-import { withTransaction } from "../utils/transaction.js";
 import { inToolCall } from "./errors.js";
 import { z, type ZodType } from "zod";
 import {

@@ -3,11 +3,11 @@
 import { refreshDatabaseSource as refreshSource } from "../../catalog/refresh.js";
 import { createThrowawayDb, type ThrowawayDb } from "../support/throwawayDb.js";
 import { closeAllSourcePools, closeSourcePool } from "../../sources/pools.js";
+import { renameRelation as renameIn } from "../../catalog/service.js";
 import { postgresAdapter } from "../../adapters/postgres/index.js";
 import { initializeTereo, stopTereo } from "../../utils/tereo.js";
 import { SourceUnreachableError } from "../../utils/errors.js";
 import { sealSettings } from "../../utils/crypto/envelope.js";
-import { renameRelation as renameIn } from "../../catalog/service.js";
 import { withTransaction } from "../../utils/transaction.js";
 import { prisma } from "../../utils/db/prisma.js";
 import { randomUUID } from "crypto";

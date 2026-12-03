@@ -88,7 +88,10 @@ export const create = (
       name: data.name,
       description: data.description,
       formula: data.formula as Prisma.InputJsonValue,
-      ...(data.where && { where: data.where as Prisma.InputJsonValue }),
+      ...(data.where !== null &&
+        data.where !== undefined && {
+          where: data.where as Prisma.InputJsonValue,
+        }),
       fixed: data.fixed,
       dateColumn: data.dateColumn,
       createdBy: actorId,

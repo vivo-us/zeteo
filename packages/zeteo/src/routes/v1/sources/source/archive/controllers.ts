@@ -1,7 +1,7 @@
 import { archiveSource as archive } from "../../../../../sources/service.js";
 import { withTransaction } from "../../../../../utils/transaction.js";
-import { closeSourcePool } from "../../../../../sources/pools.js";
 import { validateParams } from "../../../../../utils/validateReq.js";
+import { closeSourcePool } from "../../../../../sources/pools.js";
 import { callerOf } from "../../../../../middleware/auth.js";
 import { SourceParamsSchema } from "../schemas.js";
 import type { Request, Response } from "express";

@@ -1,6 +1,6 @@
+import { withTransaction } from "../../../../../../utils/transaction.js";
 import { tableDetailView } from "../../../../../../views/catalog.js";
 import { describeTable } from "../../../../../../catalog/service.js";
-import { withTransaction } from "../../../../../../utils/transaction.js";
 import { mergedDetail } from "../../../../../../uploads/merged.js";
 import { NotFoundError } from "../../../../../../utils/errors.js";
 import { callerOf } from "../../../../../../middleware/auth.js";

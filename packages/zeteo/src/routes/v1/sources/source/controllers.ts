@@ -2,6 +2,7 @@ import { validateBody, validateParams } from "../../../../utils/validateReq.js";
 import { SOURCES_WRITE } from "../../../../definitions/tereoDeclaration.js";
 import { SourceParamsSchema, UpdateSourceSchema } from "./schemas.js";
 import { refreshAfterChange } from "../../../../catalog/refresh.js";
+import { withTransaction } from "../../../../utils/transaction.js";
 import { hasPermission } from "../../../../utils/permissions.js";
 import { isUploadSource } from "../../../../sources/types.js";
 import { NotFoundError } from "../../../../utils/errors.js";
@@ -9,7 +10,6 @@ import { lacking } from "../../../../uploads/ownership.js";
 import { callerOf } from "../../../../middleware/auth.js";
 import { db } from "../../../../utils/db/index.js";
 import type { Request, Response } from "express";
-import { withTransaction } from "../../../../utils/transaction.js";
 import {
   prepareUpdateSource,
   retirePoolAfterUpdate,

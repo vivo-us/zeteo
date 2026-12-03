@@ -1,5 +1,5 @@
-import type { ListWindow } from "../cursor.js";
 import { prisma, type Prisma } from "./prisma.js";
+import type { ListWindow } from "../cursor.js";
 import type {
   Relation,
   SourceColumn,

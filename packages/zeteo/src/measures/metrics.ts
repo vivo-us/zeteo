@@ -10,9 +10,9 @@ import type { PreviewProfile } from "../engine/limits.js";
 import { checkMetricSet, usedBy } from "./dependents.js";
 import { toMetricRow } from "../utils/db/metrics.js";
 import type { Caller } from "../middleware/auth.js";
-import { audit } from "../utils/transaction.js";
 import type { Prisma } from "../utils/db/prisma.js";
 import { loadAccess } from "../grants/access.js";
+import { audit } from "../utils/transaction.js";
 import { db } from "../utils/db/index.js";
 import type {
   BUCKET_UNITS,
@@ -34,7 +34,6 @@ import {
 import {
   editableSource,
   lockedCatalogs,
-  loadCatalogBase,
   loadCatalogs,
   nameInUse,
   nameTaken,
