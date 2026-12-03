@@ -23,4 +23,6 @@
             schema:
               $ref: "../../components/platform/schemas.yaml#/Me"
       "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
       "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }

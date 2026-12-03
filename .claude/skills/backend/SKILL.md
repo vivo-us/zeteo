@@ -68,8 +68,12 @@ prevCursor }`. Cursors are signed (`CURSOR_KEYS`, `CURSOR_KEY_ID`) and a changed
   error body's `error_description` and `request_id`, error codes and enum values stay snake_case.
 - Request ids: `utils/requestId.ts` keeps or makes `X-Request-Id`, puts it on every response, log
   line and error body.
-- Not implemented today, so do not assume them: `ETag`/`If-Match`, `Idempotency-Key`, a Redis rate
-  limiter on HTTP routes (MCP has its own, `mcp/redis.ts`), URI-length middleware.
+- Rate limits: `middleware/rateLimit.ts` (`rateLimitPreAuth` per client address before `authenticate`,
+  `rateLimitGeneral` per user after it, both mounted in `routes/v1/index.ts`; one-second Redis window,
+  `RATE_LIMIT_PER_SECOND` / `RATE_LIMIT_PRE_AUTH_PER_SECOND`, `429 too_many_requests` with
+  `Retry-After` and `X-RateLimit-*`, open when Redis is down, as tereo's `rateLimitGeneral`). MCP
+  (`mcp/redis.ts`) and the principal search (`principals/searchRateLimit.ts`) keep their own. The
+  test environment sets the limits to 100000 (`testEnv.ts`, `docker/test`).
 
 ## Authentication and Access
 

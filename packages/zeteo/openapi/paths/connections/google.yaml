@@ -26,6 +26,8 @@
             schema:
               $ref: "../../components/connections/schemas.yaml#/GoogleConnection"
       "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
       "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
       "404":
         description: Not found - `google_not_configured`
@@ -73,6 +75,8 @@
               $ref: "../../components/connections/schemas.yaml#/GoogleConnection"
       "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
       "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
       "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
       "412":
         { $ref: "../../components/responses.yaml#/PreconditionFailedResponse" }

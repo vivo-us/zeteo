@@ -20,6 +20,21 @@ describe("env schema", () => {
     });
   });
 
+  it("defaults the rate limits to 100 and 300 a second and refuses a pre-auth limit below the general one", () => {
+    expect(parseEnv(base)).toMatchObject({
+      RATE_LIMIT_PER_SECOND: 100,
+      RATE_LIMIT_PRE_AUTH_PER_SECOND: 300,
+    });
+    expect(() =>
+      parseEnv({
+        ...base,
+        RATE_LIMIT_PER_SECOND: "50",
+        RATE_LIMIT_PRE_AUTH_PER_SECOND: "10",
+      })
+    ).toThrow(/RATE_LIMIT_PRE_AUTH_PER_SECOND/);
+    expect(() => parseEnv({ ...base, RATE_LIMIT_PER_SECOND: "0" })).toThrow();
+  });
+
   it("defaults QUERY_RUNS_RETENTION_DAYS to 90 and takes 0 to 3650 only", () => {
     expect(parseEnv(base).QUERY_RUNS_RETENTION_DAYS).toBe(90);
     expect(

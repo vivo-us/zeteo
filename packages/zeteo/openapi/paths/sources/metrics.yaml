@@ -33,6 +33,8 @@
               $ref: "../../components/measures/schemas.yaml#/ListMetricsResponse"
       "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
       "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
       "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
       "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
       "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
@@ -85,6 +87,8 @@
             schema:
               $ref: "../../components/measures/schemas.yaml#/InvalidMeasureError"
       "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
       "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
       "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
       "409": { $ref: "../../components/responses.yaml#/ConflictResponse" }

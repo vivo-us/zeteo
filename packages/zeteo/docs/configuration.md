@@ -46,6 +46,21 @@ local and test runs set `DATABASE_URL` and `REDIS_URL` themselves.
 | `CURSOR_KEY_ID`       | required outside `NODE_ENV=test` | The id of the key in `CURSOR_KEYS` that signs new cursors; must name one. Rotate by adding a key, pointing this at it, and dropping the old key once its cursors are no longer wanted                                                                                                |
 | `ZETEO_MASTER_KEY`    | required outside `NODE_ENV=test` | Exactly 32 random bytes as base64url (43 characters). Wraps the keys that seal each source's settings; keep it, as sources sealed under a lost key cannot be read. The published development key is refused in production                                                            |
 
+## Rate limits
+
+Every `/v1` request counts against a one-second window kept in Redis, so every replica enforces
+the same budget. One past the limit is `429 too_many_requests` with `Retry-After` (seconds); every
+answer carries `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`. If Redis is
+not ready, fails or does not answer within a second, the request is let through (a warning is
+logged): an outage of Redis does not take the API down. `/health`, `/mcp` (which has
+`MCP_RATE_LIMIT_PER_MINUTE`) and the admin UI's files are not counted, and the people and groups
+search keeps its own 60 a minute.
+
+| Variable                         | Default | Meaning                                                                                                                                                                                                                |
+| -------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RATE_LIMIT_PER_SECOND`          | `100`   | 1 to 100000. Requests per second one user (or service account) may make, counted after sign-in                                                                                                                         |
+| `RATE_LIMIT_PRE_AUTH_PER_SECOND` | `300`   | 1 to 100000, and not below `RATE_LIMIT_PER_SECOND`. Requests per second one client address may make, counted before the token is checked. Set `TRUST_PROXY` behind a proxy, or every client shares the proxy's address |
+
 ## Sources and querying
 
 | Variable                    | Default | Meaning                                                                                                                                                                                                                          |

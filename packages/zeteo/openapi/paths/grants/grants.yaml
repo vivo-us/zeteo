@@ -88,6 +88,8 @@
               $ref: "../../components/grants/schemas.yaml#/ListGrantsResponse"
       "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
       "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
       "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
       "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
       "503":
@@ -134,6 +136,8 @@
               $ref: "../../components/grants/schemas.yaml#/Grant"
       "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
       "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
       "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
       "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
       "409": { $ref: "../../components/responses.yaml#/ConflictResponse" }

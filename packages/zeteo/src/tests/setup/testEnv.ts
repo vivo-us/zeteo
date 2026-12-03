@@ -118,6 +118,9 @@ export function loadTestEnv(): Record<string, string> {
     // The shared server serves MCP; its PUBLIC_URL above is the Host the
     // endpoint accepts.
     MCP_ALLOWED_CLIENTS: TEST_MCP_CLIENT,
+    // Limits no suite reaches; the limiter's own tests build their own.
+    RATE_LIMIT_PER_SECOND: "100000",
+    RATE_LIMIT_PRE_AUTH_PER_SECOND: "100000",
     MCP_ALLOWED_ORIGINS: TEST_MCP_ORIGIN,
     // A fixed card, so the tools the shared server lists do not depend on
     // whether zeteo-ui has been built.

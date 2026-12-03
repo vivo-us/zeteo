@@ -204,3 +204,32 @@ PreconditionFailedResponse:
     application/json:
       schema:
         $ref: "#/Error"
+
+TooManyRequestsResponse:
+  description: |
+    Too many requests - `too_many_requests`. A caller may make `RATE_LIMIT_PER_SECOND` requests a
+    second (a client address `RATE_LIMIT_PRE_AUTH_PER_SECOND`, before its token is checked);
+    wait `Retry-After` seconds. Operations with their own limits (`too_many_queries`,
+    `source_busy`) say so.
+  headers:
+    Retry-After:
+      description: Seconds to wait before asking again
+      schema:
+        type: integer
+    X-RateLimit-Limit:
+      description: Requests allowed per second
+      schema:
+        type: integer
+    X-RateLimit-Remaining:
+      description: Requests left in the current second
+      schema:
+        type: integer
+    X-RateLimit-Reset:
+      description: When the current second ends, as an ISO 8601 time
+      schema:
+        type: string
+        format: date-time
+  content:
+    application/json:
+      schema:
+        $ref: "#/Error"

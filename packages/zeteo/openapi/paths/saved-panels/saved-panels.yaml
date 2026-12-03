@@ -144,6 +144,8 @@
               $ref: "../../components/saved-panels/schemas.yaml#/ListSavedPanelsResponse"
       "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
       "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
       "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
       "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
       "503":
@@ -180,6 +182,8 @@
               $ref: "../../components/saved-panels/schemas.yaml#/SavedPanel"
       "400": { $ref: "../../components/responses.yaml#/InvalidPanelResponse" }
       "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
       "403":
         {
           $ref: "../../components/responses.yaml#/SavedQueryNotAccessibleResponse",

@@ -182,6 +182,14 @@ info:
     a changed or foreign one is `400 invalid_cursor`. A parameter the list does not know is
     `400 invalid_request`.
 
+    ## Rate limits
+
+    Every `/v1` request counts against a per-second limit kept in Redis, so every replica enforces
+    the same one: per user after sign-in, per client address before it. Each answer carries
+    `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`. One over the limit is
+    `429 too_many_requests` with `Retry-After`. If Redis cannot be reached, requests are let
+    through. `/health` and the admin UI are not counted. See `docs/configuration.md`.
+
     ## Field names
 
     Every field of a request or a response, and every query parameter, is camelCase
@@ -298,6 +306,8 @@ paths:
                 $ref: '#/components/schemas/Me'
         '401':
           $ref: '#/components/responses/UnauthorizedResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
   /v1/sources:
@@ -447,6 +457,8 @@ paths:
           $ref: '#/components/responses/UnauthorizedResponse'
         '403':
           $ref: '#/components/responses/ForbiddenResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -540,6 +552,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '502':
@@ -591,6 +605,8 @@ paths:
           $ref: '#/components/responses/ForbiddenResponse'
         '404':
           $ref: '#/components/responses/NotFoundResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -671,6 +687,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '502':
@@ -732,6 +750,8 @@ paths:
                 $ref: '#/components/schemas/Error'
         '412':
           $ref: '#/components/responses/PreconditionFailedResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -774,6 +794,8 @@ paths:
           $ref: '#/components/responses/NotFoundResponse'
         '409':
           $ref: '#/components/responses/ConflictResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -822,6 +844,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '502':
@@ -898,6 +922,8 @@ paths:
                 $ref: '#/components/schemas/Error'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '502':
@@ -1128,6 +1154,8 @@ paths:
           $ref: '#/components/responses/ForbiddenResponse'
         '404':
           $ref: '#/components/responses/NotFoundResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -1205,6 +1233,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -1259,6 +1289,8 @@ paths:
           $ref: '#/components/responses/ForbiddenResponse'
         '404':
           $ref: '#/components/responses/NotFoundResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -1317,6 +1349,8 @@ paths:
           $ref: '#/components/responses/PreconditionFailedResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -1399,6 +1433,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -1471,6 +1507,8 @@ paths:
                 $ref: '#/components/schemas/Error'
         '412':
           $ref: '#/components/responses/PreconditionFailedResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -1556,6 +1594,8 @@ paths:
                 $ref: '#/components/schemas/Error'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -1630,6 +1670,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -1721,6 +1763,8 @@ paths:
           $ref: '#/components/responses/PreconditionFailedResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -1814,6 +1858,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -1953,6 +1999,8 @@ paths:
           $ref: '#/components/responses/ForbiddenResponse'
         '404':
           $ref: '#/components/responses/NotFoundResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -2013,6 +2061,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -2071,6 +2121,8 @@ paths:
           $ref: '#/components/responses/ConflictResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -2110,6 +2162,8 @@ paths:
           $ref: '#/components/responses/NotFoundResponse'
         '409':
           $ref: '#/components/responses/ConflictResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -2157,6 +2211,8 @@ paths:
           $ref: '#/components/responses/ForbiddenResponse'
         '404':
           $ref: '#/components/responses/NotFoundResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -2235,6 +2291,8 @@ paths:
           $ref: '#/components/responses/ConflictResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -2377,6 +2435,8 @@ paths:
           $ref: '#/components/responses/ForbiddenResponse'
         '404':
           $ref: '#/components/responses/NotFoundResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -2449,6 +2509,8 @@ paths:
           $ref: '#/components/responses/PreconditionFailedResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -2492,6 +2554,8 @@ paths:
                 $ref: '#/components/schemas/MeasureInUseError'
         '412':
           $ref: '#/components/responses/PreconditionFailedResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -2538,6 +2602,8 @@ paths:
           $ref: '#/components/responses/ForbiddenResponse'
         '404':
           $ref: '#/components/responses/NotFoundResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -2602,6 +2668,8 @@ paths:
           $ref: '#/components/responses/ConflictResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -2745,6 +2813,8 @@ paths:
           $ref: '#/components/responses/ForbiddenResponse'
         '404':
           $ref: '#/components/responses/NotFoundResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -2806,6 +2876,8 @@ paths:
           $ref: '#/components/responses/PreconditionFailedResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -2844,6 +2916,8 @@ paths:
           $ref: '#/components/responses/ConflictResponse'
         '412':
           $ref: '#/components/responses/PreconditionFailedResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -2888,6 +2962,8 @@ paths:
           $ref: '#/components/responses/ForbiddenResponse'
         '404':
           $ref: '#/components/responses/NotFoundResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -2955,6 +3031,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '502':
@@ -3003,6 +3081,8 @@ paths:
           $ref: '#/components/responses/UnauthorizedResponse'
         '403':
           $ref: '#/components/responses/ForbiddenResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -3061,6 +3141,8 @@ paths:
           $ref: '#/components/responses/PreconditionFailedResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -3199,6 +3281,8 @@ paths:
           $ref: '#/components/responses/UnauthorizedResponse'
         '403':
           $ref: '#/components/responses/ForbiddenResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -3262,6 +3346,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -3312,6 +3398,8 @@ paths:
           $ref: '#/components/responses/ForbiddenResponse'
         '404':
           $ref: '#/components/responses/NotFoundResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -3377,6 +3465,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -3415,6 +3505,8 @@ paths:
           $ref: '#/components/responses/NotFoundResponse'
         '412':
           $ref: '#/components/responses/PreconditionFailedResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -3478,6 +3570,8 @@ paths:
           $ref: '#/components/responses/ForbiddenResponse'
         '404':
           $ref: '#/components/responses/NotFoundResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '502':
@@ -3578,6 +3672,8 @@ paths:
           $ref: '#/components/responses/UnauthorizedResponse'
         '403':
           $ref: '#/components/responses/ForbiddenResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -3623,6 +3719,8 @@ paths:
           $ref: '#/components/responses/ConflictResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -3668,6 +3766,8 @@ paths:
           $ref: '#/components/responses/NotFoundResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -3703,6 +3803,8 @@ paths:
           $ref: '#/components/responses/NotFoundResponse'
         '409':
           $ref: '#/components/responses/ConflictResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -3797,6 +3899,8 @@ paths:
           $ref: '#/components/responses/ForbiddenResponse'
         '404':
           $ref: '#/components/responses/NotFoundResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -3850,6 +3954,8 @@ paths:
           $ref: '#/components/responses/ConflictResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -3884,6 +3990,8 @@ paths:
           $ref: '#/components/responses/ForbiddenResponse'
         '404':
           $ref: '#/components/responses/NotFoundResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -3922,6 +4030,8 @@ paths:
           $ref: '#/components/responses/ForbiddenResponse'
         '404':
           $ref: '#/components/responses/NotFoundResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '502':
@@ -4019,6 +4129,8 @@ paths:
           $ref: '#/components/responses/UnauthorizedResponse'
         '403':
           $ref: '#/components/responses/ForbiddenResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -4076,6 +4188,8 @@ paths:
                 $ref: '#/components/schemas/Error'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -4113,6 +4227,8 @@ paths:
           $ref: '#/components/responses/ForbiddenResponse'
         '404':
           $ref: '#/components/responses/NotFoundResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -4165,6 +4281,8 @@ paths:
           $ref: '#/components/responses/PreconditionFailedResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -4201,6 +4319,8 @@ paths:
           $ref: '#/components/responses/NotFoundResponse'
         '412':
           $ref: '#/components/responses/PreconditionFailedResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -4364,6 +4484,8 @@ paths:
           $ref: '#/components/responses/ForbiddenResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '502':
@@ -4519,6 +4641,8 @@ paths:
           $ref: '#/components/responses/UnauthorizedResponse'
         '403':
           $ref: '#/components/responses/ForbiddenResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -5131,6 +5255,8 @@ paths:
           $ref: '#/components/responses/UnauthorizedResponse'
         '403':
           $ref: '#/components/responses/ForbiddenResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -5358,6 +5484,8 @@ paths:
           $ref: '#/components/responses/UnauthorizedResponse'
         '403':
           $ref: '#/components/responses/ForbiddenResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -5794,6 +5922,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -5851,6 +5981,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '502':
@@ -5900,6 +6032,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -6156,6 +6290,8 @@ paths:
           $ref: '#/components/responses/UnauthorizedResponse'
         '403':
           $ref: '#/components/responses/ForbiddenResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -6207,6 +6343,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/QueryError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -6247,6 +6385,8 @@ paths:
           $ref: '#/components/responses/ForbiddenResponse'
         '404':
           $ref: '#/components/responses/NotFoundResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -6307,6 +6447,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/QueryError'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -6341,6 +6483,8 @@ paths:
           $ref: '#/components/responses/NotFoundResponse'
         '412':
           $ref: '#/components/responses/PreconditionFailedResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -6392,6 +6536,8 @@ paths:
                 $ref: '#/components/schemas/Error'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -6668,6 +6814,8 @@ paths:
           $ref: '#/components/responses/ForbiddenResponse'
         '404':
           $ref: '#/components/responses/NotFoundResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -6733,6 +6881,8 @@ paths:
           $ref: '#/components/responses/PreconditionFailedResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '502':
@@ -6800,6 +6950,8 @@ paths:
                 $ref: '#/components/schemas/Error'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '502':
@@ -6844,6 +6996,8 @@ paths:
           $ref: '#/components/responses/ForbiddenResponse'
         '404':
           $ref: '#/components/responses/NotFoundResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -7063,6 +7217,8 @@ paths:
           $ref: '#/components/responses/UnauthorizedResponse'
         '403':
           $ref: '#/components/responses/ForbiddenResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -7113,6 +7269,8 @@ paths:
                 $ref: '#/components/schemas/Error'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -7153,6 +7311,8 @@ paths:
           $ref: '#/components/responses/ForbiddenResponse'
         '404':
           $ref: '#/components/responses/NotFoundResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -7210,6 +7370,8 @@ paths:
           $ref: '#/components/responses/PreconditionFailedResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -7243,6 +7405,8 @@ paths:
           $ref: '#/components/responses/NotFoundResponse'
         '412':
           $ref: '#/components/responses/PreconditionFailedResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -7295,6 +7459,8 @@ paths:
                 $ref: '#/components/schemas/Error'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -7377,6 +7543,8 @@ paths:
           $ref: '#/components/responses/NotFoundResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -7414,6 +7582,8 @@ paths:
           $ref: '#/components/responses/ForbiddenResponse'
         '404':
           $ref: '#/components/responses/NotFoundResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -7476,6 +7646,8 @@ paths:
           $ref: '#/components/responses/PreconditionFailedResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '502':
@@ -7540,6 +7712,8 @@ paths:
                 $ref: '#/components/schemas/Error'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '502':
@@ -7600,6 +7774,8 @@ paths:
           $ref: '#/components/responses/ConflictResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -7661,6 +7837,8 @@ paths:
           $ref: '#/components/responses/PreconditionFailedResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -7694,6 +7872,8 @@ paths:
           $ref: '#/components/responses/NotFoundResponse'
         '412':
           $ref: '#/components/responses/PreconditionFailedResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -7740,6 +7920,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -7794,6 +7976,8 @@ paths:
                 $ref: '#/components/schemas/Error'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -8011,6 +8195,8 @@ paths:
           $ref: '#/components/responses/UnauthorizedResponse'
         '403':
           $ref: '#/components/responses/ForbiddenResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -8062,6 +8248,8 @@ paths:
                 $ref: '#/components/schemas/Error'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -8101,6 +8289,8 @@ paths:
           $ref: '#/components/responses/ForbiddenResponse'
         '404':
           $ref: '#/components/responses/NotFoundResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -8157,6 +8347,8 @@ paths:
           $ref: '#/components/responses/PreconditionFailedResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -8191,6 +8383,8 @@ paths:
           $ref: '#/components/responses/NotFoundResponse'
         '412':
           $ref: '#/components/responses/PreconditionFailedResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -8243,6 +8437,8 @@ paths:
                 $ref: '#/components/schemas/Error'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -8354,6 +8550,8 @@ paths:
           $ref: '#/components/responses/ForbiddenResponse'
         '404':
           $ref: '#/components/responses/NotFoundResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
@@ -8416,6 +8614,8 @@ paths:
           $ref: '#/components/responses/PreconditionFailedResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '502':
@@ -8480,6 +8680,8 @@ paths:
                 $ref: '#/components/schemas/Error'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '502':
@@ -8766,6 +8968,34 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/InvalidPanelError'
+    TooManyRequestsResponse:
+      description: |
+        Too many requests - `too_many_requests`. A caller may make `RATE_LIMIT_PER_SECOND` requests a
+        second (a client address `RATE_LIMIT_PRE_AUTH_PER_SECOND`, before its token is checked);
+        wait `Retry-After` seconds. Operations with their own limits (`too_many_queries`,
+        `source_busy`) say so.
+      headers:
+        Retry-After:
+          description: Seconds to wait before asking again
+          schema:
+            type: integer
+        X-RateLimit-Limit:
+          description: Requests allowed per second
+          schema:
+            type: integer
+        X-RateLimit-Remaining:
+          description: Requests left in the current second
+          schema:
+            type: integer
+        X-RateLimit-Reset:
+          description: When the current second ends, as an ISO 8601 time
+          schema:
+            type: string
+            format: date-time
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
     RowRuleConflictResponse:
       description: |
         Conflict - `row_rule_unavailable`: a table the request reads has a row rule of the caller's that

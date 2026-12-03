@@ -91,6 +91,9 @@ services:
       TEST_MSSQL_URL: mssql://sa:Zeteo-test-1@mssql:1433
       # The shared server serves MCP to this client; testEnv.ts names the same.
       MCP_ALLOWED_CLIENTS: zeteo-test-connector
+      # Limits no suite reaches, as testEnv.ts.
+      RATE_LIMIT_PER_SECOND: "100000"
+      RATE_LIMIT_PRE_AUTH_PER_SECOND: "100000"
       MCP_ALLOWED_ORIGINS: https://connector.example.com
       # The card fixture, as testEnv.ts's TEST_MCP_CARD_PATH.
       MCP_CARD_PATH: src/tests/fixtures/mcp-card/card.html

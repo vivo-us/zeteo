@@ -16,27 +16,27 @@ body as `retryAfter`.
 
 ## Any route
 
-| Status | Code                              | Meaning                                                                                                                                   |
-| ------ | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| 400    | `invalid_request`                 | The body, query string or path failed validation, or the body is malformed. `issues` lists `path` and `message`                           |
-| 400    | `invalid_cursor`                  | A list's `cursor` is malformed, changed, signed by an unknown key, or came from another list, sort or filter ([lists.md](lists.md))       |
-| 401    | `unauthorized`                    | No token, or Tereo refused it                                                                                                             |
-| 403    | `forbidden`                       | The caller lacks the permission the route needs                                                                                           |
-| 404    | `not_found`                       | The thing does not exist, or the caller may not know of it                                                                                |
-| 409    | `conflict`                        | A unique or foreign-key violation no route mapped to a narrower code                                                                      |
-| 409    | `version_conflict`                | A concurrent update (deadlock, serialization failure); re-read and retry                                                                  |
-| 400    | `invalid_idempotency_key`         | The `Idempotency-Key` is not 1 to 255 visible ASCII characters, or the route's body cannot be compared ([concurrency.md](concurrency.md)) |
-| 409    | `idempotency_key_reused`          | The key was used with another method, URL or body                                                                                         |
-| 409    | `idempotency_key_in_progress`     | A request with the key is still running; retry shortly                                                                                    |
-| 409    | `idempotency_response_not_stored` | The request succeeded earlier but its response was over 1 MB, so it cannot be replayed; look the result up                                |
-| 409    | `update_in_progress`              | Another conditional update of the same resource ran for over 5 seconds; retry                                                             |
-| 412    | `precondition_failed`             | The `If-Match` names a version the resource no longer has; read it again and apply the change to that                                     |
-| 413    | `payload_too_large`               | The request body is over the limit                                                                                                        |
-| 414    | `uri_too_long`                    | The request path is over 4 KiB or its query string over 8 KiB                                                                             |
-| 429    | `too_many_requests`               | A rate limit (for example the people and groups search)                                                                                   |
-| 500    | `server_error`                    | Unexpected; the cause is in the log under `request_id`                                                                                    |
-| 502    | `tereo_unreachable`               | Tereo could not be reached                                                                                                                |
-| 503    | `temporarily_unavailable`         | The database or a pool was busy, or a lock wait or transaction ran out; retry                                                             |
+| Status | Code                              | Meaning                                                                                                                                                                                                                       |
+| ------ | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 400    | `invalid_request`                 | The body, query string or path failed validation, or the body is malformed. `issues` lists `path` and `message`                                                                                                               |
+| 400    | `invalid_cursor`                  | A list's `cursor` is malformed, changed, signed by an unknown key, or came from another list, sort or filter ([lists.md](lists.md))                                                                                           |
+| 401    | `unauthorized`                    | No token, or Tereo refused it                                                                                                                                                                                                 |
+| 403    | `forbidden`                       | The caller lacks the permission the route needs                                                                                                                                                                               |
+| 404    | `not_found`                       | The thing does not exist, or the caller may not know of it                                                                                                                                                                    |
+| 409    | `conflict`                        | A unique or foreign-key violation no route mapped to a narrower code                                                                                                                                                          |
+| 409    | `version_conflict`                | A concurrent update (deadlock, serialization failure); re-read and retry                                                                                                                                                      |
+| 400    | `invalid_idempotency_key`         | The `Idempotency-Key` is not 1 to 255 visible ASCII characters, or the route's body cannot be compared ([concurrency.md](concurrency.md))                                                                                     |
+| 409    | `idempotency_key_reused`          | The key was used with another method, URL or body                                                                                                                                                                             |
+| 409    | `idempotency_key_in_progress`     | A request with the key is still running; retry shortly                                                                                                                                                                        |
+| 409    | `idempotency_response_not_stored` | The request succeeded earlier but its response was over 1 MB, so it cannot be replayed; look the result up                                                                                                                    |
+| 409    | `update_in_progress`              | Another conditional update of the same resource ran for over 5 seconds; retry                                                                                                                                                 |
+| 412    | `precondition_failed`             | The `If-Match` names a version the resource no longer has; read it again and apply the change to that                                                                                                                         |
+| 413    | `payload_too_large`               | The request body is over the limit                                                                                                                                                                                            |
+| 414    | `uri_too_long`                    | The request path is over 4 KiB or its query string over 8 KiB                                                                                                                                                                 |
+| 429    | `too_many_requests`               | The caller is over `RATE_LIMIT_PER_SECOND` (or its client address over `RATE_LIMIT_PRE_AUTH_PER_SECOND`), or over a route's own limit such as the people and groups search ([configuration.md](configuration.md#rate-limits)) |
+| 500    | `server_error`                    | Unexpected; the cause is in the log under `request_id`                                                                                                                                                                        |
+| 502    | `tereo_unreachable`               | Tereo could not be reached                                                                                                                                                                                                    |
+| 503    | `temporarily_unavailable`         | The database or a pool was busy, or a lock wait or transaction ran out; retry                                                                                                                                                 |
 
 ## Sources and the catalogue
 

@@ -30,6 +30,8 @@
               $ref: "../../components/saved-queries/schemas.yaml#/SavedQuery"
       "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
       "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
       "403":
         {
           $ref: "../../components/responses.yaml#/SavedQueryNotAccessibleResponse",

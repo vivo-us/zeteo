@@ -290,6 +290,12 @@ const EnvFields = z
     // from any other origin is refused; one without an Origin (an AI's
     // server) is not checked.
     MCP_ALLOWED_ORIGINS: originList,
+    // Requests per second to /v1: per user after sign-in, per client address
+    // before it (so it must not be below the per-user limit, or users behind
+    // one address would meet it first). Counted in Redis, across every
+    // replica. Health probes and the UI are not counted.
+    RATE_LIMIT_PER_SECOND: int(1, 100_000, 100),
+    RATE_LIMIT_PRE_AUTH_PER_SECOND: int(1, 100_000, 300),
     // MCP tool calls one user may make per minute, across every replica.
     MCP_RATE_LIMIT_PER_MINUTE: int(1, 10_000, 120),
     // The MCP preview card (zeteo-ui's build, dist-mcp/card.html), read once at
@@ -406,6 +412,14 @@ const EnvFields = z
         path: ["UI_TEREO_URL"],
         message:
           "UI_TEREO_URL must be https when PUBLIC_URL is https: a page served over https cannot call an http origin",
+      });
+    }
+    if (val.RATE_LIMIT_PRE_AUTH_PER_SECOND < val.RATE_LIMIT_PER_SECOND) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["RATE_LIMIT_PRE_AUTH_PER_SECOND"],
+        message:
+          "RATE_LIMIT_PRE_AUTH_PER_SECOND must not be below RATE_LIMIT_PER_SECOND",
       });
     }
     if (val.NODE_ENV === "production") {

@@ -64,6 +64,8 @@
             schema:
               $ref: "../../components/responses.yaml#/Error"
       "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
       "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
       "404":
         description: Not found - `not_found` (no such source or merged table), or `uploads_not_configured`

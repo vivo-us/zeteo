@@ -182,6 +182,14 @@ info:
     a changed or foreign one is `400 invalid_cursor`. A parameter the list does not know is
     `400 invalid_request`.
 
+    ## Rate limits
+
+    Every `/v1` request counts against a per-second limit kept in Redis, so every replica enforces
+    the same one: per user after sign-in, per client address before it. Each answer carries
+    `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`. One over the limit is
+    `429 too_many_requests` with `Retry-After`. If Redis cannot be reached, requests are let
+    through. `/health` and the admin UI are not counted. See `docs/configuration.md`.
+
     ## Field names
 
     Every field of a request or a response, and every query parameter, is camelCase

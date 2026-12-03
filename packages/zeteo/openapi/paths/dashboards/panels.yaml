@@ -37,6 +37,8 @@
               $ref: "../../components/dashboards/schemas.yaml#/Panel"
       "400": { $ref: "../../components/responses.yaml#/InvalidPanelResponse" }
       "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
       "403":
         {
           $ref: "../../components/responses.yaml#/SavedQueryNotAccessibleResponse",

@@ -31,6 +31,8 @@
             schema:
               $ref: "../../components/calendar/schemas.yaml#/Calendar"
       "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
       "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
       "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
       "503":
@@ -73,6 +75,8 @@
               $ref: "../../components/calendar/schemas.yaml#/Calendar"
       "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
       "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
       "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
       "412":
         { $ref: "../../components/responses.yaml#/PreconditionFailedResponse" }

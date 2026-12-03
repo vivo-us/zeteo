@@ -17,11 +17,17 @@ import queryRouter from "./query/index.js";
 import runsRouter from "./runs/index.js";
 import meRouter from "./me/index.js";
 import { Router } from "express";
+import {
+  rateLimitGeneral,
+  rateLimitPreAuth,
+} from "../../middleware/rateLimit.js";
 
 const v1Router = Router();
 
+v1Router.use(rateLimitPreAuth);
 v1Router.use("/me", dropCachedIntrospection);
 v1Router.use(authenticate);
+v1Router.use(rateLimitGeneral);
 v1Router.use("/calendar", calendarRouter);
 v1Router.use("/catalog", catalogRouter);
 v1Router.use("/connections", connectionsRouter);
