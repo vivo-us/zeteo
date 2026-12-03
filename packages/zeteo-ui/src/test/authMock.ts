@@ -39,7 +39,7 @@ export type ApiMock = Partial<
  * Everything not replaced is the real package.
  */
 export const mockTereo = async ({
-  permissions = ["admin"],
+  permissions = ["tereo.admin"],
   me = {},
   api = {},
 }: { permissions?: Permissions; me?: Partial<Me>; api?: ApiMock } = {}) => {
