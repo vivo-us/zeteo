@@ -6,6 +6,7 @@ import { CreateMeasureSchema } from "../routes/v1/sources/source/measures/schema
 import { CreateMetricSchema } from "../routes/v1/sources/source/metrics/schemas.js";
 import { MCP_READ, MEASURES_WRITE } from "../definitions/tereoDeclaration.js";
 import { ForbiddenError, NotFoundError } from "../utils/errors.js";
+import { withTransaction } from "../utils/transaction.js";
 import { invalidRequest } from "../utils/validateReq.js";
 import { hasPermission } from "../utils/permissions.js";
 import { QUERY_TOOL_TIMEOUT_MS } from "./queryTool.js";
@@ -23,13 +24,17 @@ import {
   listMetrics,
   previewMetric,
   updateMetric,
+  writtenMetricView,
 } from "../measures/metrics.js";
 import {
   createMeasure,
   deleteMeasure,
   listMeasures,
+  prepareChange,
+  prepareCreate,
   previewMeasure,
   updateMeasure,
+  writtenView,
 } from "../measures/service.js";
 
 // Measures and metrics belong to a source and everyone who queries it uses
@@ -176,9 +181,11 @@ export const defineMeasureTools = (mcp: TereoMcp): void => {
         const caller = requireWriter(ctx.auth);
         const { source, ...fields } = input;
         const body = parse(CreateMeasureSchema, fields);
-        return withoutId(
-          await createMeasure(caller, await sourceIdOf(source), body)
+        const prepared = await prepareCreate(caller, await sourceIdOf(source));
+        const written = await withTransaction((tx) =>
+          createMeasure(tx, caller, prepared, body)
         );
+        return withoutId(await writtenView(caller, prepared.source, written));
       }),
   });
 
@@ -208,7 +215,11 @@ export const defineMeasureTools = (mcp: TereoMcp): void => {
         const patch = parse(UpdateMeasureSchema, fields);
         const sourceId = await sourceIdOf(source);
         const id = await measureIdOf(caller, sourceId, measure);
-        return withoutId(await updateMeasure(caller, sourceId, id, patch));
+        const prepared = await prepareChange(caller, sourceId);
+        const written = await withTransaction((tx) =>
+          updateMeasure(tx, caller, prepared, id, patch)
+        );
+        return withoutId(await writtenView(caller, prepared.source, written));
       }),
   });
 
@@ -229,7 +240,8 @@ export const defineMeasureTools = (mcp: TereoMcp): void => {
         const caller = requireWriter(ctx.auth);
         const sourceId = await sourceIdOf(input.source);
         const id = await measureIdOf(caller, sourceId, input.measure);
-        await deleteMeasure(caller, sourceId, id);
+        const prepared = await prepareChange(caller, sourceId);
+        await withTransaction((tx) => deleteMeasure(tx, caller, prepared, id));
         return { deleted: true };
       }),
   });
@@ -306,8 +318,12 @@ export const defineMeasureTools = (mcp: TereoMcp): void => {
         const caller = requireWriter(ctx.auth);
         const { source, ...fields } = input;
         const body = parse(CreateMetricSchema, fields);
+        const prepared = await prepareCreate(caller, await sourceIdOf(source));
+        const record = await withTransaction((tx) =>
+          createMetric(tx, caller, prepared, body)
+        );
         return withoutId(
-          await createMetric(caller, await sourceIdOf(source), body)
+          await writtenMetricView(caller, prepared.source, record)
         );
       }),
   });
@@ -334,7 +350,13 @@ export const defineMeasureTools = (mcp: TereoMcp): void => {
         const patch = parse(UpdateMetricSchema, fields);
         const sourceId = await sourceIdOf(source);
         const id = await metricIdOf(caller, sourceId, metric);
-        return withoutId(await updateMetric(caller, sourceId, id, patch));
+        const prepared = await prepareChange(caller, sourceId);
+        const record = await withTransaction((tx) =>
+          updateMetric(tx, caller, prepared, id, patch)
+        );
+        return withoutId(
+          await writtenMetricView(caller, prepared.source, record)
+        );
       }),
   });
 
@@ -355,7 +377,8 @@ export const defineMeasureTools = (mcp: TereoMcp): void => {
         const caller = requireWriter(ctx.auth);
         const sourceId = await sourceIdOf(input.source);
         const id = await metricIdOf(caller, sourceId, input.metric);
-        await deleteMetric(caller, sourceId, id);
+        const prepared = await prepareChange(caller, sourceId);
+        await withTransaction((tx) => deleteMetric(tx, caller, prepared, id));
         return { deleted: true };
       }),
   });

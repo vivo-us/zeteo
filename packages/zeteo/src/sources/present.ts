@@ -2,8 +2,8 @@ import type { Source } from "../../prisma/generated/client/index.js";
 import { sourceStoredBytes } from "../uploads/storage.js";
 import { NotFoundError } from "../utils/errors.js";
 import { originOf } from "../uploads/origin.js";
-import { prisma } from "../utils/db/prisma.js";
 import { isUploadSource } from "./types.js";
+import { db } from "../utils/db/index.js";
 import {
   sourceView,
   STALE_AFTER_MS,
@@ -18,41 +18,13 @@ import {
  */
 const shareCounts = async (ids: string[]): Promise<Map<string, number>> => {
   if (ids.length === 0) return new Map();
-  const grants = await prisma.grant.findMany({
-    where: { table: { sourceId: { in: ids } }, ownerGrant: false },
-    select: {
-      principalType: true,
-      principalId: true,
-      table: { select: { sourceId: true } },
-    },
-  });
-  const principals = new Map<string, Set<string>>();
-  for (const g of grants) {
-    const set = principals.get(g.table.sourceId) ?? new Set<string>();
-    set.add(`${g.principalType}:${g.principalId}`);
-    principals.set(g.table.sourceId, set);
-  }
+  const principals = await db.sources.grantedPrincipals(ids);
   return new Map([...principals].map(([id, set]) => [id, set.size]));
 };
 
 /** Per upload source, when a table of it was last loaded. */
-const lastLoads = async (ids: string[]): Promise<Map<string, Date>> => {
-  if (ids.length === 0) return new Map();
-  const loads = await prisma.sourceTable.groupBy({
-    by: ["sourceId"],
-    where: {
-      sourceId: { in: ids },
-      missingSince: null,
-      lastSyncedAt: { not: null },
-    },
-    _max: { lastSyncedAt: true },
-  });
-  return new Map(
-    loads
-      .filter((l) => l._max.lastSyncedAt !== null)
-      .map((l) => [l.sourceId, l._max.lastSyncedAt!])
-  );
-};
+const lastLoads = async (ids: string[]): Promise<Map<string, Date>> =>
+  ids.length === 0 ? new Map() : db.sources.lastLoads(ids);
 
 /** An upload source's Google Sheets state: its sync state and its live tables' oldest good sync. */
 interface SheetsState {
@@ -73,22 +45,7 @@ const sheetsStates = async (
   now: Date
 ): Promise<Map<string, SheetsState>> => {
   if (ids.length === 0) return new Map();
-  const tables = await prisma.sourceTable.findMany({
-    where: {
-      sourceId: { in: ids },
-      origin: { path: ["kind"], equals: "google-sheets" },
-    },
-    select: {
-      id: true,
-      sourceId: true,
-      name: true,
-      origin: true,
-      missingSince: true,
-      lastSyncedAt: true,
-      lastSyncError: true,
-    },
-    orderBy: { name: "asc" },
-  });
+  const tables = await db.sources.sheetsTables(ids);
   const found = new Map<string, SheetsState>();
   for (const t of tables) {
     const origin = originOf(t);
@@ -159,7 +116,7 @@ export const presentSource = async (row: Source): Promise<SourceView> =>
 
 /** The view of the source of `id` as it is now; 404 when there is none. */
 export const presentSourceById = async (id: string): Promise<SourceView> => {
-  const row = await prisma.source.findUnique({ where: { id } });
+  const row = await db.sources.findById(id);
   if (!row) throw new NotFoundError("Source not found");
   return presentSource(row);
 };

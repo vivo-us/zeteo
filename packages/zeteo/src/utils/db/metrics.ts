@@ -30,3 +30,43 @@ export const listRecordsBySource = (
     where: { sourceId },
     orderBy: { name: "asc" },
   });
+
+export const create = (
+  sourceId: string,
+  data: { name: string; description: string; formula: unknown },
+  actorId: string,
+  tx: Prisma.TransactionClient
+): Promise<Metric> =>
+  tx.metric.create({
+    data: {
+      sourceId,
+      name: data.name,
+      description: data.description,
+      formula: data.formula as Prisma.InputJsonValue,
+      createdBy: actorId,
+      updatedBy: actorId,
+    },
+  });
+
+export const update = (
+  id: string,
+  data: { name: string; description: string; formula: unknown },
+  actorId: string,
+  tx: Prisma.TransactionClient
+): Promise<Metric> =>
+  tx.metric.update({
+    where: { id },
+    data: {
+      name: data.name,
+      description: data.description,
+      formula: data.formula as Prisma.InputJsonValue,
+      updatedBy: actorId,
+    },
+  });
+
+export const remove = async (
+  id: string,
+  tx: Prisma.TransactionClient
+): Promise<void> => {
+  await tx.metric.delete({ where: { id } });
+};

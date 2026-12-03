@@ -2,7 +2,7 @@ import type { CalcExpr, Filter } from "../adapters/sql/language.js";
 import { planSql, queryNameOf } from "../adapters/sql/plan.js";
 import { MeasureError } from "../adapters/sql/measures.js";
 import { QueryError } from "../engine/errors.js";
-import { prisma } from "../utils/db/prisma.js";
+import { db } from "../utils/db/index.js";
 import type {
   MeasureRow,
   MetricRow,
@@ -271,48 +271,13 @@ export const checkMetricSet = (
     });
 };
 
-/** The saved queries' JSON conditions for a use of a measure or a metric named `n`. */
-const IN_METRICS = `$.metrics[*] ? (@ == $n)`;
-const AS_MEASURE = `$.** ? (@.measure == $n)`;
-
 /**
  * The saved queries of the source whose JSON uses the measure or metric
- * `name` (a measure anywhere as `{ measure }` or by name in a metric query's
- * `metrics`; a metric in `metrics`), and the dashboard panels showing one of
- * them, directly or through a saved panel.
+ * `name`, and the dashboard panels showing one of them.
  */
-export const usedBy = async (
+export const usedBy = (
   sourceId: string,
   name: string,
   kind: "measure" | "metric" = "measure"
-): Promise<{ savedQueries: number; panels: number }> => {
-  const asMeasure = kind === "measure";
-  const [row] = await prisma.$queryRaw<
-    { savedQueries: number; panels: number }[]
-  >`
-    WITH used AS (
-      SELECT q."id" FROM "saved_queries"."saved_queries" q
-       WHERE q."source_id" = ${sourceId}::uuid
-         AND (
-           jsonb_path_exists(
-             q."query",
-             ${IN_METRICS}::jsonpath,
-             jsonb_build_object('n', ${name}::text)
-           )
-           OR (${asMeasure} AND jsonb_path_exists(
-             q."query",
-             ${AS_MEASURE}::jsonpath,
-             jsonb_build_object('n', ${name}::text)
-           ))
-         )
-    )
-    SELECT
-      (SELECT count(*)::int FROM used) AS "savedQueries",
-      (SELECT count(*)::int FROM "dashboards"."dashboard_panels" p
-        WHERE p."saved_query_id" IN (SELECT "id" FROM used)
-           OR p."saved_panel_id" IN (
-             SELECT sp."id" FROM "dashboards"."saved_panels" sp
-              WHERE sp."saved_query_id" IN (SELECT "id" FROM used)
-           )) AS "panels"`;
-  return row ?? { savedQueries: 0, panels: 0 };
-};
+): Promise<{ savedQueries: number; panels: number }> =>
+  db.measures.usedBy(sourceId, name, kind);

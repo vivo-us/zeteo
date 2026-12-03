@@ -1,10 +1,43 @@
 import type { Source } from "../../../prisma/generated/client/index.js";
+import { prisma, type Prisma } from "./prisma.js";
 import type { ListWindow } from "../cursor.js";
-import { prisma } from "./prisma.js";
 import env from "../../env.js";
 
-export const findById = (id: string): Promise<Source | null> =>
-  prisma.source.findUnique({ where: { id } });
+export const findById = (
+  id: string,
+  tx?: Prisma.TransactionClient
+): Promise<Source | null> =>
+  (tx ?? prisma).source.findUnique({ where: { id } });
+
+export const findByIdOrThrow = (
+  id: string,
+  tx: Prisma.TransactionClient
+): Promise<Source> => tx.source.findUniqueOrThrow({ where: { id } });
+
+export const create = (
+  data: Prisma.SourceUncheckedCreateInput,
+  tx: Prisma.TransactionClient
+): Promise<Source> => tx.source.create({ data });
+
+/** Changes an unarchived source; resolves how many rows changed (0 when it was archived meanwhile). */
+export const updateActive = async (
+  id: string,
+  data: Prisma.SourceUncheckedUpdateManyInput,
+  tx: Prisma.TransactionClient
+): Promise<number> => {
+  const { count } = await tx.source.updateMany({
+    where: { id, archivedAt: null },
+    data,
+  });
+  return count;
+};
+
+/** Archives an unarchived source; resolves how many rows changed (0 when it was archived already). */
+export const archive = (
+  id: string,
+  at: Date,
+  tx: Prisma.TransactionClient
+): Promise<number> => updateActive(id, { archivedAt: at }, tx);
 
 export const findBySlug = (slug: string): Promise<Source | null> =>
   prisma.source.findUnique({ where: { slug } });
@@ -109,3 +142,100 @@ export const listSlugs = async (ids: Iterable<string>): Promise<string[]> =>
       select: { slug: true },
     })
   ).map((s) => s.slug);
+
+/**
+ * Per source among `ids`, the distinct principals its tables are granted to
+ * (`"user:<id>"`, `"group:<id>"`), an upload source's owner grants left out.
+ */
+export const grantedPrincipals = async (
+  ids: string[]
+): Promise<Map<string, Set<string>>> => {
+  const grants = await prisma.grant.findMany({
+    where: { table: { sourceId: { in: ids } }, ownerGrant: false },
+    select: {
+      principalType: true,
+      principalId: true,
+      table: { select: { sourceId: true } },
+    },
+  });
+  const principals = new Map<string, Set<string>>();
+  for (const g of grants) {
+    const set = principals.get(g.table.sourceId) ?? new Set<string>();
+    set.add(`${g.principalType}:${g.principalId}`);
+    principals.set(g.table.sourceId, set);
+  }
+  return principals;
+};
+
+/** Per source among `ids`, when a live table of it was last synced or loaded. */
+export const lastLoads = async (ids: string[]): Promise<Map<string, Date>> => {
+  const loads = await prisma.sourceTable.groupBy({
+    by: ["sourceId"],
+    where: {
+      sourceId: { in: ids },
+      missingSince: null,
+      lastSyncedAt: { not: null },
+    },
+    _max: { lastSyncedAt: true },
+  });
+  return new Map(
+    loads
+      .filter((l) => l._max.lastSyncedAt !== null)
+      .map((l) => [l.sourceId, l._max.lastSyncedAt!])
+  );
+};
+
+/** The Google Sheets tables of the sources among `ids`, by name, with what their sync state is read from. */
+export const sheetsTables = (ids: string[]) =>
+  prisma.sourceTable.findMany({
+    where: {
+      sourceId: { in: ids },
+      origin: { path: ["kind"], equals: "google-sheets" },
+    },
+    select: {
+      id: true,
+      sourceId: true,
+      name: true,
+      origin: true,
+      missingSince: true,
+      lastSyncedAt: true,
+      lastSyncError: true,
+    },
+    orderBy: { name: "asc" },
+  });
+
+/** What a refresh records on the source: active, the time and, when measured, the size of its schemas. */
+export const markRefreshed = async (
+  id: string,
+  at: Date,
+  size: { bytes: number; measuredAt: Date } | null | undefined,
+  tx: Prisma.TransactionClient
+): Promise<void> => {
+  await tx.source.update({
+    where: { id },
+    data: {
+      status: "active",
+      lastRefreshedAt: at,
+      // Kept as it was when the source would not tell: the last
+      // measurement stands, dated by when it was taken.
+      ...(size && {
+        sizeBytes: BigInt(size.bytes),
+        sizeMeasuredAt: size.measuredAt,
+      }),
+    },
+  });
+};
+
+/** Marks the source unreachable, only while no refresh has landed and its settings have not changed since `row` was read. */
+export const markUnreachable = async (
+  row: Pick<Source, "id" | "lastRefreshedAt" | "updatedAt">
+): Promise<void> => {
+  await prisma.source.updateMany({
+    where: {
+      id: row.id,
+      lastRefreshedAt: row.lastRefreshedAt,
+      updatedAt: row.updatedAt,
+    },
+    data: { status: "unreachable" },
+  });
+};

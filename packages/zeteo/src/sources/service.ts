@@ -4,9 +4,9 @@ import { AUDIT_EVENTS } from "../definitions/tereoDeclaration.js";
 import { isUploadSource, storedType, typeOf } from "./types.js";
 import { mapUniqueViolation } from "../utils/prismaErrors.js";
 import { sealSettings } from "../utils/crypto/envelope.js";
-import { withAudit } from "../utils/transaction.js";
 import type { Prisma } from "../utils/db/prisma.js";
 import { adapterFor } from "../adapters/index.js";
+import { audit } from "../utils/transaction.js";
 import { closeSourcePool } from "./pools.js";
 import { logger } from "../utils/logger.js";
 import { db } from "../utils/db/index.js";
@@ -159,11 +159,19 @@ const overrideMetadata = (verdict: ReturnType<typeof judgeLogin>) =>
 const slugTaken = () =>
   new ConflictError("A source with this slug already exists", "slug_taken");
 
-/** Registers a source. Nothing is stored unless the destination is allowed, the login connects and the check passes or is overridden. */
-export const createSource = async (
-  input: CreateSourceInput,
-  actorId: string
-): Promise<Source> => {
+/** What registering a source checks outside its transaction: the destination is allowed, the login connects and the check passes or is overridden. */
+export interface PreparedCreate {
+  id: string;
+  adapter: SourceAdapter;
+  settings: unknown;
+  verdict: ReturnType<typeof judgeLogin>;
+  sealed: unknown;
+}
+
+/** The checks before a create; nothing is stored unless they pass. Connects to the destination, so never inside a transaction. */
+export const prepareCreateSource = async (
+  input: CreateSourceInput
+): Promise<PreparedCreate> => {
   const adapter = adapterFor(input.type);
   const settings = parseSettings(adapter, input.settings);
   if (await db.sources.findBySlug(input.slug)) throw slugTaken();
@@ -172,41 +180,49 @@ export const createSource = async (
   const findings = await inspectLogin(adapter, settings);
   const verdict = judgeLogin(findings, input.allowWritableLogin ?? false);
   const sealed = sealSettings(settings, id);
+  return { id, adapter, settings, verdict, sealed };
+};
 
-  return withAudit(async (tx, audit) => {
-    const row = await mapUniqueViolation(
-      () =>
-        tx.source.create({
-          data: {
-            id,
-            slug: input.slug,
-            type: storedType(input.type),
-            sealedSettings: sealed as unknown as Prisma.InputJsonObject,
-            writableLoginAllowed: verdict.overridden,
-            createdBy: actorId,
-            ...optionalColumns(input),
-            name: input.name,
-            schemas: input.schemas,
-          },
-        }),
-      slugTaken().message,
-      "slug_taken"
-    );
-    audit({
-      action: AUDIT_EVENTS.sourceCreated,
-      resourceType: "source",
-      resourceId: id,
-      actorId,
-      metadata: {
-        slug: row.slug,
-        type: input.type,
-        settings: adapter.redact(settings),
-        limits: limitsMetadata(row),
-        ...overrideMetadata(verdict),
-      },
-    });
-    return row;
+/** Registers a source in `tx`, after `prepareCreateSource`. */
+export const createSource = async (
+  tx: Prisma.TransactionClient,
+  { id, adapter, settings, verdict, sealed }: PreparedCreate,
+  input: CreateSourceInput,
+  actorId: string
+): Promise<Source> => {
+  const row = await mapUniqueViolation(
+    () =>
+      db.sources.create(
+        {
+          id,
+          slug: input.slug,
+          type: storedType(input.type),
+          sealedSettings: sealed as unknown as Prisma.InputJsonObject,
+          writableLoginAllowed: verdict.overridden,
+          createdBy: actorId,
+          ...optionalColumns(input),
+          name: input.name,
+          schemas: input.schemas,
+        },
+        tx
+      ),
+    slugTaken().message,
+    "slug_taken"
+  );
+  audit(tx, {
+    action: AUDIT_EVENTS.sourceCreated,
+    resourceType: "source",
+    resourceId: id,
+    actorId,
+    metadata: {
+      slug: row.slug,
+      type: input.type,
+      settings: adapter.redact(settings),
+      limits: limitsMetadata(row),
+      ...overrideMetadata(verdict),
+    },
   });
+  return row;
 };
 
 /** Refuses an upload source: its uploads, not these routes, manage it. */
@@ -223,15 +239,30 @@ const requireActive = async (id: string): Promise<Source> => {
   return row;
 };
 
+/** What changing a source checks outside its transaction. */
+export interface PreparedUpdate {
+  /** The source as it stood when read. */
+  row: Source;
+  type: ReturnType<typeof typeOf>;
+  settingsChange:
+    | {
+        sealed: unknown;
+        redacted: Record<string, unknown>;
+        verdict: ReturnType<typeof judgeLogin>;
+      }
+    | undefined;
+}
+
 /**
- * Changes a source. New settings go through the same checks as a create and
- * replace the old ones whole; a change that omits them never contacts the source.
+ * The checks before a change of a source. New settings go through the same
+ * checks as a create and replace the old ones whole; a change that omits
+ * them never contacts the source (which it does here, so never inside a
+ * transaction).
  */
-export const updateSource = async (
+export const prepareUpdateSource = async (
   id: string,
-  input: UpdateSourceInput,
-  actorId: string
-): Promise<Source> => {
+  input: UpdateSourceInput
+): Promise<PreparedUpdate> => {
   const row = await db.sources.findById(id);
   if (!row) throw new NotFoundError("Source not found");
   // An upload source's name, description and limits are an admin's, as a
@@ -253,13 +284,7 @@ export const updateSource = async (
   if (row.archivedAt) throw new SourceArchivedError();
   const type = typeOf(row);
 
-  let settingsChange:
-    | {
-        sealed: unknown;
-        redacted: Record<string, unknown>;
-        verdict: ReturnType<typeof judgeLogin>;
-      }
-    | undefined;
+  let settingsChange: PreparedUpdate["settingsChange"];
   if (input.settings !== undefined) {
     const adapter = adapterFor(type);
     const settings = parseSettings(adapter, input.settings);
@@ -271,75 +296,82 @@ export const updateSource = async (
       verdict,
     };
   }
-
-  const updated = await withAudit(async (tx, audit) => {
-    const { count } = await tx.source.updateMany({
-      // Archived since it was read: the change must not land.
-      where: { id, archivedAt: null },
-      data: {
-        ...optionalColumns(input),
-        ...(input.syncIntervalMinutes !== undefined && {
-          syncIntervalMinutes: input.syncIntervalMinutes,
-        }),
-        ...(settingsChange && {
-          sealedSettings: settingsChange.sealed as Prisma.InputJsonObject,
-          writableLoginAllowed: settingsChange.verdict.overridden,
-        }),
-      },
-    });
-    if (count === 0) throw new SourceArchivedError();
-    const current = await tx.source.findUniqueOrThrow({ where: { id } });
-    audit({
-      action: AUDIT_EVENTS.sourceUpdated,
-      resourceType: "source",
-      resourceId: id,
-      actorId,
-      metadata: {
-        slug: current.slug,
-        type,
-        changed: Object.keys(input).filter(
-          (key) => key !== "allowWritableLogin"
-        ),
-        limits: limitsMetadata(current),
-        ...(settingsChange && {
-          settings: settingsChange.redacted,
-          ...overrideMetadata(settingsChange.verdict),
-        }),
-      },
-    });
-    return current;
-  });
-
-  // The pool is sized from the concurrency settings, so a new size retires it.
-  if (settingsChange || poolSizeFor(updated) !== poolSizeFor(row)) {
-    await closeSourcePool(id, updated.updatedAt);
-  }
-  return updated;
+  return { row, type, settingsChange };
 };
 
+/** Changes a source in `tx`, after `prepareUpdateSource`. Call `retirePoolAfterUpdate` once it commits. */
+export const updateSource = async (
+  tx: Prisma.TransactionClient,
+  { type, settingsChange }: PreparedUpdate,
+  id: string,
+  input: UpdateSourceInput,
+  actorId: string
+): Promise<Source> => {
+  const count = await db.sources.updateActive(
+    id,
+    {
+      ...optionalColumns(input),
+      ...(input.syncIntervalMinutes !== undefined && {
+        syncIntervalMinutes: input.syncIntervalMinutes,
+      }),
+      ...(settingsChange && {
+        sealedSettings: settingsChange.sealed as Prisma.InputJsonObject,
+        writableLoginAllowed: settingsChange.verdict.overridden,
+      }),
+    },
+    tx
+  );
+  // Archived since it was read: the change must not land.
+  if (count === 0) throw new SourceArchivedError();
+  const current = await db.sources.findByIdOrThrow(id, tx);
+  audit(tx, {
+    action: AUDIT_EVENTS.sourceUpdated,
+    resourceType: "source",
+    resourceId: id,
+    actorId,
+    metadata: {
+      slug: current.slug,
+      type,
+      changed: Object.keys(input).filter((key) => key !== "allowWritableLogin"),
+      limits: limitsMetadata(current),
+      ...(settingsChange && {
+        settings: settingsChange.redacted,
+        ...overrideMetadata(settingsChange.verdict),
+      }),
+    },
+  });
+  return current;
+};
+
+/** After an update commits: the pool is sized from the concurrency settings, so a new size or new settings retire it. */
+export const retirePoolAfterUpdate = async (
+  { row, settingsChange }: PreparedUpdate,
+  updated: Source
+): Promise<void> => {
+  if (settingsChange || poolSizeFor(updated) !== poolSizeFor(row)) {
+    await closeSourcePool(updated.id, updated.updatedAt);
+  }
+};
+
+/** Archives a database source in `tx`. Call `closeSourcePool` once it commits. */
 export const archiveSource = async (
+  tx: Prisma.TransactionClient,
   id: string,
   actorId: string
 ): Promise<void> => {
-  await withAudit(async (tx, audit) => {
-    const row = await tx.source.findUnique({ where: { id } });
-    if (!row) throw new NotFoundError("Source not found");
-    // An upload source is archived by deleting it, which also drops its data.
-    refuseUploadSource(row);
-    const { count } = await tx.source.updateMany({
-      where: { id, archivedAt: null },
-      data: { archivedAt: new Date() },
-    });
-    if (count === 0) throw new SourceArchivedError();
-    audit({
-      action: AUDIT_EVENTS.sourceArchived,
-      resourceType: "source",
-      resourceId: id,
-      actorId,
-      metadata: { slug: row.slug, type: typeOf(row) },
-    });
+  const row = await db.sources.findById(id, tx);
+  if (!row) throw new NotFoundError("Source not found");
+  // An upload source is archived by deleting it, which also drops its data.
+  refuseUploadSource(row);
+  const count = await db.sources.archive(id, new Date(), tx);
+  if (count === 0) throw new SourceArchivedError();
+  audit(tx, {
+    action: AUDIT_EVENTS.sourceArchived,
+    resourceType: "source",
+    resourceId: id,
+    actorId,
+    metadata: { slug: row.slug, type: typeOf(row) },
   });
-  await closeSourcePool(id);
 };
 
 /** Runs the login check against the stored settings on a fresh connection; changes nothing. */

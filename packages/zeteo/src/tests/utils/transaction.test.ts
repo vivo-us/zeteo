@@ -1,9 +1,9 @@
 // @module-tag int
 // @module-tag platform
 import { AUDIT_EVENTS } from "../../definitions/tereoDeclaration.js";
+import { audit, withTransaction } from "../../utils/transaction.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { initializeTereo, stopTereo } from "../../utils/tereo.js";
-import { audit, withTransaction } from "../../utils/transaction.js";
 import { prisma } from "../../utils/db/prisma.js";
 import { randomUUID } from "crypto";
 

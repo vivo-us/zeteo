@@ -2,6 +2,7 @@ import { validateBody, validateParams } from "../../../../utils/validateReq.js";
 import { SOURCES_WRITE } from "../../../../definitions/tereoDeclaration.js";
 import { SourceParamsSchema, UpdateSourceSchema } from "./schemas.js";
 import { refreshAfterChange } from "../../../../catalog/refresh.js";
+import { withTransaction } from "../../../../utils/transaction.js";
 import { hasPermission } from "../../../../utils/permissions.js";
 import { isUploadSource } from "../../../../sources/types.js";
 import { NotFoundError } from "../../../../utils/errors.js";
@@ -10,6 +11,8 @@ import { callerOf } from "../../../../middleware/auth.js";
 import { db } from "../../../../utils/db/index.js";
 import type { Request, Response } from "express";
 import {
+  prepareUpdateSource,
+  retirePoolAfterUpdate,
   UPLOAD_SOURCE_FIELDS,
   updateSource as update,
 } from "../../../../sources/service.js";
@@ -63,7 +66,11 @@ export const updateSource = async (req: Request, res: Response) => {
   }
   // A Sheets source's interval is changed with its limits, in one entry;
   // any other source answers `not_synced`.
-  const updated = await update(sourceId, body, caller.userId);
+  const prepared = await prepareUpdateSource(sourceId, body);
+  const updated = await withTransaction((tx) =>
+    update(tx, prepared, sourceId, body, caller.userId)
+  );
+  await retirePoolAfterUpdate(prepared, updated);
   // New settings or schemas describe another target: the catalogue follows now,
   // not at the next daily refresh. The change stands whether or not this works.
   if (body.settings === undefined && body.schemas === undefined) {

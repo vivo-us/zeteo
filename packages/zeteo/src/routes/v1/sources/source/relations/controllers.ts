@@ -1,4 +1,5 @@
 import { declareRelation as declare } from "../../../../../catalog/service.js";
+import { withTransaction } from "../../../../../utils/transaction.js";
 import { NotFoundError } from "../../../../../utils/errors.js";
 import { relationView } from "../../../../../views/catalog.js";
 import { callerOf } from "../../../../../middleware/auth.js";
@@ -38,17 +39,21 @@ export const listRelations = async (req: Request, res: Response) => {
 export const declareRelation = async (req: Request, res: Response) => {
   const { sourceId } = validateParams(SourceParamsSchema, req);
   const body = validateBody(DeclareRelationSchema, req);
-  const relation = await declare(
-    sourceId,
-    {
-      name: body.name,
-      fromTableId: body.fromTableId,
-      fromColumns: body.fromColumns,
-      toTableId: body.toTableId,
-      toColumns: body.toColumns,
-      toMany: body.toMany,
-    },
-    callerOf(req).userId
+  const { userId } = callerOf(req);
+  const relation = await withTransaction((tx) =>
+    declare(
+      tx,
+      sourceId,
+      {
+        name: body.name,
+        fromTableId: body.fromTableId,
+        fromColumns: body.fromColumns,
+        toTableId: body.toTableId,
+        toColumns: body.toColumns,
+        toMany: body.toMany,
+      },
+      userId
+    )
   );
   res.status(201).json(relationView(relation));
 };

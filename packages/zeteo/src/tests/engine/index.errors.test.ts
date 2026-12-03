@@ -7,7 +7,7 @@ import { closeAllSourcePools } from "../../sources/pools.js";
 import { asMssqlAdmin } from "../support/mssqlFixture.js";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { removeSources } from "../support/sources.js";
-import { prisma } from "../../utils/db/index.js";
+import { prisma } from "../../utils/db/prisma.js";
 import { randomUUID } from "node:crypto";
 import { Client } from "pg";
 import {
