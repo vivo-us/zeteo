@@ -4,7 +4,9 @@ import { calendarView } from "../../../views/calendar.js";
 import { callerOf } from "../../../middleware/auth.js";
 import { PutCalendarSchema } from "./schemas.js";
 import type { Request, Response } from "express";
+import { withTransaction } from "../../../utils/transaction.js";
 import {
+  clearCalendarCache,
   loadStoredCalendar,
   replaceCalendar,
 } from "../../../calendar/service.js";
@@ -15,9 +17,14 @@ export const getCalendar = async (_req: Request, res: Response) => {
 
 export const putCalendar = async (req: Request, res: Response) => {
   const body = validateBody(PutCalendarSchema, req);
-  await replaceCalendar(
-    { ...body, workingDays: body.workingDays as Weekday[] },
-    callerOf(req).userId
+  const { userId } = callerOf(req);
+  await withTransaction((tx) =>
+    replaceCalendar(
+      tx,
+      { ...body, workingDays: body.workingDays as Weekday[] },
+      userId
+    )
   );
+  clearCalendarCache();
   res.status(200).json(calendarView(await loadStoredCalendar()));
 };

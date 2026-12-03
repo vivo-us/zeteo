@@ -12,18 +12,17 @@ import { hasPermission } from "../utils/permissions.js";
 import { loadCalendar } from "../calendar/service.js";
 import { toMetricRow } from "../utils/db/metrics.js";
 import type { Caller } from "../middleware/auth.js";
-import { withAudit } from "../utils/transaction.js";
+import { audit } from "../utils/transaction.js";
 import type { Prisma } from "../utils/db/prisma.js";
 import { toRow } from "../utils/db/measures.js";
 import { lockSourceMeasures } from "./lock.js";
 import { typeOf } from "../sources/types.js";
 import { db } from "../utils/db/index.js";
 import { overlayDraft } from "./draft.js";
-import {
-  Prisma as PrismaRuntime,
-  type Measure,
-  type Metric,
-  type Source,
+import type {
+  Measure,
+  Metric,
+  Source,
 } from "../../prisma/generated/client/index.js";
 import {
   AUDIT_EVENTS,
@@ -577,14 +576,14 @@ export const getMeasure = async (
 };
 
 /** A measure just written, its table's name and its date column as its editor is shown it. */
-interface Written {
+export interface Written {
   record: Measure;
   table: string;
   dateColumn: string | null;
 }
 
 /** The view of a measure just written, for the editor who wrote it. */
-const writtenView = async (
+export const writtenView = async (
   caller: Caller,
   source: Source,
   { record, table, dateColumn }: Written
@@ -596,63 +595,74 @@ const writtenView = async (
     ...(seesAllMeasures(caller, source) && { broken: null }),
   });
 
-/** Creates a measure; the editor must be able to use it, and so must the source's whole catalogue. */
-export const createMeasure = async (
+/** What a change to a source's measures or metrics reads before its transaction: the source, the caller's access and the catalogue's base. */
+export interface MeasureWrite {
+  source: Source;
+  access: Access;
+  base: CatalogBase;
+}
+
+/**
+ * The source the caller may change measures of, with what the change reads
+ * outside its transaction (Tereo for the caller's access, the catalogue). The
+ * 404 for a source the caller may not edit says "Source not found" for a
+ * create and "Measure not found" (or the metric's) for a change.
+ */
+export const prepareMeasureWrite = async (
   caller: Caller,
   sourceId: string,
-  input: MeasureInput
-): Promise<MeasureView> => {
-  const source = await editableSource(caller, sourceId, "Source not found");
+  notFound: string
+): Promise<MeasureWrite> => {
+  const source = await editableSource(caller, sourceId, notFound);
   const [access, base] = await Promise.all([
     loadAccess(caller),
     loadCatalogBase(source),
   ]);
-  const written = await withAudit(async (tx, audit): Promise<Written> => {
-    const catalogs = await lockedCatalogs(tx, source, access, base);
-    if (nameInUse(catalogs, input.name)) throw nameTaken();
-    const draft = draftOf(source, catalogs, input);
-    checkDraft(catalogs.mine, draft);
-    checkSet(catalogs, draft);
-    const created = await mapUniqueViolation(
-      () =>
-        tx.measure.create({
-          data: {
-            sourceId: source.id,
-            tableId: draft.tableId,
-            name: draft.name,
-            description: draft.description,
-            formula: draft.formula as Prisma.InputJsonValue,
-            ...(draft.where && {
-              where: draft.where as Prisma.InputJsonValue,
-            }),
-            fixed: draft.fixed,
-            dateColumn: draft.dateColumn,
-            createdBy: caller.userId,
-            updatedBy: caller.userId,
-          },
-        }),
-      NOUN_TAKEN,
-      "measure_name_taken"
-    );
-    audit({
-      action: AUDIT_EVENTS.measureCreated,
-      resourceType: "measure",
-      resourceId: created.id,
-      actorId: caller.userId,
-      metadata: {
-        sourceId: source.id,
-        slug: source.slug,
-        name: created.name,
-        tableId: created.tableId,
-      },
-    });
-    return {
-      record: created,
-      table: tableNameOf(created.tableId, catalogs),
-      dateColumn: shownDateColumn(caller, source, catalogs.mine, created),
-    };
+  return { source, access, base };
+};
+
+/** `prepareMeasureWrite` for a create. */
+export const prepareCreate = (caller: Caller, sourceId: string) =>
+  prepareMeasureWrite(caller, sourceId, "Source not found");
+
+/** `prepareMeasureWrite` for a change or a delete of a measure. */
+export const prepareChange = (caller: Caller, sourceId: string) =>
+  prepareMeasureWrite(caller, sourceId, NOT_FOUND);
+
+/** Creates a measure in `tx`; the editor must be able to use it, and so must the source's whole catalogue. */
+export const createMeasure = async (
+  tx: Prisma.TransactionClient,
+  caller: Caller,
+  { source, access, base }: MeasureWrite,
+  input: MeasureInput
+): Promise<Written> => {
+  const catalogs = await lockedCatalogs(tx, source, access, base);
+  if (nameInUse(catalogs, input.name)) throw nameTaken();
+  const draft = draftOf(source, catalogs, input);
+  checkDraft(catalogs.mine, draft);
+  checkSet(catalogs, draft);
+  const created = await mapUniqueViolation(
+    () => db.measures.create(source.id, draft, caller.userId, tx),
+    NOUN_TAKEN,
+    "measure_name_taken"
+  );
+  audit(tx, {
+    action: AUDIT_EVENTS.measureCreated,
+    resourceType: "measure",
+    resourceId: created.id,
+    actorId: caller.userId,
+    metadata: {
+      sourceId: source.id,
+      slug: source.slug,
+      name: created.name,
+      tableId: created.tableId,
+    },
   });
-  return writtenView(caller, source, written);
+  return {
+    record: created,
+    table: tableNameOf(created.tableId, catalogs),
+    dateColumn: shownDateColumn(caller, source, catalogs.mine, created),
+  };
 };
 
 /**
@@ -680,125 +690,96 @@ const fullySeen = (
  * measures use it; any change that would break one of them likewise.
  */
 export const updateMeasure = async (
+  tx: Prisma.TransactionClient,
   caller: Caller,
-  sourceId: string,
+  { source, access, base }: MeasureWrite,
   id: string,
   patch: Partial<MeasureInput>
-): Promise<MeasureView> => {
-  const source = await editableSource(caller, sourceId, NOT_FOUND);
-  const [access, base] = await Promise.all([
-    loadAccess(caller),
-    loadCatalogBase(source),
-  ]);
-  const written = await withAudit(async (tx, audit): Promise<Written> => {
-    const catalogs = await lockedCatalogs(tx, source, access, base);
-    const before = fullySeen(caller, source, catalogs, id);
-    const old = toRow(before);
-    if (patch.name !== undefined && patch.name !== old.name) {
-      const dependents = usersOf(old.name, catalogs);
-      if (dependents.length > 0) throw new MeasureInUseError(dependents);
-      if (nameInUse(catalogs, patch.name, id)) throw nameTaken();
-    }
-    const tableId =
-      patch.table === undefined
-        ? old.tableId
-        : resolveTable(catalogs.mine, patch.table);
-    const draft: MeasureRow = {
-      ...old,
-      name: patch.name ?? old.name,
-      description: patch.description ?? old.description,
-      tableId,
-      formula: patch.formula ?? old.formula,
-      where: patch.where === undefined ? old.where : patch.where,
-      fixed: patch.fixed ?? old.fixed,
-      // A date column belongs to its table: moving the measure clears it
-      // unless the change sets one.
-      dateColumn:
-        patch.dateColumn !== undefined
-          ? patch.dateColumn
-          : tableId !== old.tableId
-            ? null
-            : old.dateColumn,
-    };
-    // A stored date column the editor cannot see stays as it is: checked
-    // only when the change sets it or moves the measure to another table (naming
-    // its current table is no move).
-    checkDraft(
-      catalogs.mine,
-      draft,
-      patch.dateColumn !== undefined || tableId !== old.tableId
-    );
-    checkSet(catalogs, draft, old.name);
-    const updated = await mapUniqueViolation(
-      () =>
-        tx.measure.update({
-          where: { id },
-          data: {
-            name: draft.name,
-            description: draft.description,
-            tableId: draft.tableId,
-            formula: draft.formula as Prisma.InputJsonValue,
-            where:
-              draft.where === null
-                ? PrismaRuntime.DbNull
-                : (draft.where as Prisma.InputJsonValue),
-            fixed: draft.fixed,
-            dateColumn: draft.dateColumn,
-            updatedBy: caller.userId,
-          },
-        }),
-      NOUN_TAKEN,
-      "measure_name_taken"
-    );
-    audit({
-      action: AUDIT_EVENTS.measureUpdated,
-      resourceType: "measure",
-      resourceId: id,
-      actorId: caller.userId,
-      metadata: {
-        sourceId: source.id,
-        slug: source.slug,
-        name: updated.name,
-        changed: Object.keys(patch).sort(),
-      },
-    });
-    return {
-      record: updated,
-      table: tableNameOf(updated.tableId, catalogs),
-      dateColumn: shownDateColumn(caller, source, catalogs.mine, updated),
-    };
+): Promise<Written> => {
+  const catalogs = await lockedCatalogs(tx, source, access, base);
+  const before = fullySeen(caller, source, catalogs, id);
+  const old = toRow(before);
+  if (patch.name !== undefined && patch.name !== old.name) {
+    const dependents = usersOf(old.name, catalogs);
+    if (dependents.length > 0) throw new MeasureInUseError(dependents);
+    if (nameInUse(catalogs, patch.name, id)) throw nameTaken();
+  }
+  const tableId =
+    patch.table === undefined
+      ? old.tableId
+      : resolveTable(catalogs.mine, patch.table);
+  const draft: MeasureRow = {
+    ...old,
+    name: patch.name ?? old.name,
+    description: patch.description ?? old.description,
+    tableId,
+    formula: patch.formula ?? old.formula,
+    where: patch.where === undefined ? old.where : patch.where,
+    fixed: patch.fixed ?? old.fixed,
+    // A date column belongs to its table: moving the measure clears it
+    // unless the change sets one.
+    dateColumn:
+      patch.dateColumn !== undefined
+        ? patch.dateColumn
+        : tableId !== old.tableId
+          ? null
+          : old.dateColumn,
+  };
+  // A stored date column the editor cannot see stays as it is: checked
+  // only when the change sets it or moves the measure to another table (naming
+  // its current table is no move).
+  checkDraft(
+    catalogs.mine,
+    draft,
+    patch.dateColumn !== undefined || tableId !== old.tableId
+  );
+  checkSet(catalogs, draft, old.name);
+  const updated = await mapUniqueViolation(
+    () => db.measures.update(id, draft, caller.userId, tx),
+    NOUN_TAKEN,
+    "measure_name_taken"
+  );
+  audit(tx, {
+    action: AUDIT_EVENTS.measureUpdated,
+    resourceType: "measure",
+    resourceId: id,
+    actorId: caller.userId,
+    metadata: {
+      sourceId: source.id,
+      slug: source.slug,
+      name: updated.name,
+      changed: Object.keys(patch).sort(),
+    },
   });
-  return writtenView(caller, source, written);
+  return {
+    record: updated,
+    table: tableNameOf(updated.tableId, catalogs),
+    dateColumn: shownDateColumn(caller, source, catalogs.mine, updated),
+  };
 };
 
 /** Deletes a measure the editor sees in full; refused while other measures use it. Saved queries using it do not block. */
 export const deleteMeasure = async (
+  tx: Prisma.TransactionClient,
   caller: Caller,
-  sourceId: string,
+  { source, access, base }: MeasureWrite,
   id: string
 ): Promise<void> => {
-  const source = await editableSource(caller, sourceId, NOT_FOUND);
-  const [access, base] = await Promise.all([
-    loadAccess(caller),
-    loadCatalogBase(source),
-  ]);
-  await withAudit(async (tx, audit) => {
-    const catalogs = await lockedCatalogs(tx, source, access, base);
-    const record = fullySeen(caller, source, catalogs, id);
-    const dependents = usersOf(record.name, catalogs);
-    if (dependents.length > 0) throw new MeasureInUseError(dependents);
-    await tx.measure.delete({ where: { id } });
-    audit({
-      action: AUDIT_EVENTS.measureDeleted,
-      resourceType: "measure",
-      resourceId: id,
-      actorId: caller.userId,
-      metadata: {
-        sourceId: source.id,
-        slug: source.slug,
-        name: record.name,
-      },
-    });
+  const catalogs = await lockedCatalogs(tx, source, access, base);
+  const record = fullySeen(caller, source, catalogs, id);
+  const dependents = usersOf(record.name, catalogs);
+  if (dependents.length > 0) throw new MeasureInUseError(dependents);
+  await db.measures.remove(id, tx);
+  audit(tx, {
+    action: AUDIT_EVENTS.measureDeleted,
+    resourceType: "measure",
+    resourceId: id,
+    actorId: caller.userId,
+    metadata: {
+      sourceId: source.id,
+      slug: source.slug,
+      name: record.name,
+    },
   });
 };
 
@@ -880,16 +861,26 @@ const readableEditorsSource = async (
   return source;
 };
 
+/** What replacing a source's editor list reads outside its transaction. */
+export interface EditorsReplacement {
+  source: Source;
+  /** Whether the caller changes the list as an upload source's owner rather than with `zeteo.sources.write`. */
+  asOwner: boolean;
+  /** The groups Tereo confirmed an owner may name. */
+  checked: string[];
+}
+
 /**
- * Replaces the source's editor list. An upload source's owner may name only
- * groups global or of their signed-in organization, as for grants; a group
- * listed already stays without being checked again.
+ * The checks before replacing the source's editor list. An upload source's
+ * owner may name only groups global or of their signed-in organization, as
+ * for grants; a group listed already stays without being checked again.
+ * Tereo is asked here, before the transaction.
  */
-export const replaceEditors = async (
+export const prepareEditorsReplacement = async (
   caller: Caller,
   sourceId: string,
   principals: SharePrincipal[]
-): Promise<void> => {
+): Promise<EditorsReplacement> => {
   const source = await db.sources.findById(sourceId);
   if (!source) throw new NotFoundError("Source not found");
   if (!mayManageEditors(caller, source)) {
@@ -909,51 +900,43 @@ export const replaceEditors = async (
     checked = principals
       .filter((p) => p.type === "group" && !listed.has(p.id))
       .map((p) => p.id);
-    // Tereo is asked here, before the transaction.
     if (!(await groupsInReach(caller, checked))) {
       throw new GroupNotAllowedError();
     }
   }
-  await withAudit(async (tx, audit) => {
-    await lockSourceMeasures(tx, source.id);
-    const existing = (
-      await tx.measureEditor.findMany({ where: { sourceId: source.id } })
-    ).map((e) => ({ type: e.principalType, id: e.principalId }));
-    const { added, removed } = diffPrincipals(existing, principals);
-    // A group listed when checked and removed meanwhile would come back unchecked.
-    if (asOwner) assertGroupsChecked(added, checked);
-    for (const p of removed) {
-      await tx.measureEditor.delete({
-        where: {
-          sourceId_principalType_principalId: {
-            sourceId: source.id,
-            principalType: p.type,
-            principalId: p.id,
-          },
-        },
-      });
-    }
-    if (added.length > 0) {
-      await tx.measureEditor.createMany({
-        data: added.map((p) => ({
-          sourceId: source.id,
-          principalType: p.type,
-          principalId: p.id,
-          createdBy: caller.userId,
-        })),
-      });
-    }
-    audit({
-      action: AUDIT_EVENTS.measureEditorsUpdated,
-      resourceType: "source",
-      resourceId: source.id,
-      actorId: caller.userId,
-      metadata: {
-        slug: source.slug,
-        type: typeOf(source),
-        added,
-        removed,
-      },
-    });
+  return { source, asOwner, checked };
+};
+
+/** Replaces the source's editor list in `tx`, after `prepareEditorsReplacement`. */
+export const replaceEditors = async (
+  tx: Prisma.TransactionClient,
+  caller: Caller,
+  { source, asOwner, checked }: EditorsReplacement,
+  principals: SharePrincipal[]
+): Promise<void> => {
+  await lockSourceMeasures(tx, source.id);
+  const existing = (await db.measures.listEditorsIn(source.id, tx)).map(
+    (e) => ({ type: e.principalType, id: e.principalId })
+  );
+  const { added, removed } = diffPrincipals(existing, principals);
+  // A group listed when checked and removed meanwhile would come back unchecked.
+  if (asOwner) assertGroupsChecked(added, checked);
+  for (const p of removed) {
+    await db.measures.removeEditor(source.id, p, tx);
+  }
+  if (added.length > 0) {
+    await db.measures.addEditors(source.id, added, caller.userId, tx);
+  }
+  audit(tx, {
+    action: AUDIT_EVENTS.measureEditorsUpdated,
+    resourceType: "source",
+    resourceId: source.id,
+    actorId: caller.userId,
+    metadata: {
+      slug: source.slug,
+      type: typeOf(source),
+      added,
+      removed,
+    },
   });
 };

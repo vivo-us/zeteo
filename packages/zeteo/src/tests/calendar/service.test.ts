@@ -8,8 +8,16 @@ import { randomUUID } from "crypto";
 import {
   clearCalendarCache,
   loadCalendar,
-  replaceCalendar,
+  replaceCalendar as replaceCalendarIn,
+  type CalendarInput,
 } from "../../calendar/service.js";
+import { withTransaction } from "../../utils/transaction.js";
+
+// What the controller does: the write in a transaction, then the cache cleared.
+const replaceCalendar = async (value: CalendarInput, actorId: string) => {
+  await withTransaction((tx) => replaceCalendarIn(tx, value, actorId));
+  clearCalendarCache();
+};
 
 const input = (overrides = {}) => ({
   workingDays: [1, 2, 3, 4, 5, 6] as (1 | 2 | 3 | 4 | 5 | 6 | 7)[],
