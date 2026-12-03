@@ -18,7 +18,7 @@ export const userWithOrders = async (
   source: SeededSource,
   columns: string[] | "all" = ["id", "status"]
 ) => {
-  const user = newQueryUser();
+  const user = await newQueryUser();
   await grantTo(user.principal, source.tables.orders!, columns);
   return user;
 };

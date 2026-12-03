@@ -57,8 +57,9 @@ export interface NoAccessCase {
 export const seedCauseSources = async (
   fields: Record<string, unknown> = {},
   slugPrefix = "leak",
-  owner: Recipient = newQueryUser()
+  owner?: Recipient
 ): Promise<CauseSources & { owner: Recipient }> => {
+  const who = owner ?? (await newQueryUser());
   const sources: CauseSources = {
     source: await seedQuerySource(ENGINES[0]!, fields, `${slugPrefix}a`),
     archived: await seedQuerySource(ENGINES[0]!, fields, `${slugPrefix}b`),
@@ -66,10 +67,10 @@ export const seedCauseSources = async (
   };
   for (const on of Object.values(sources)) {
     for (const table of ["orders", "customers"]) {
-      await grantTo(owner.principal, on.tables[table]!, "all");
+      await grantTo(who.principal, on.tables[table]!, "all");
     }
   }
-  return { ...sources, owner };
+  return { ...sources, owner: who };
 };
 
 /**
@@ -80,22 +81,22 @@ export const seedCauseSources = async (
 export const setUpNoAccessCases = async (
   { source, archived, missing }: CauseSources,
   owner: Recipient,
-  newRecipient: () => Recipient = newQueryUser
+  newRecipient: () => Promise<Recipient> = newQueryUser
 ): Promise<NoAccessCase[]> => {
   // 1. an ungranted column
-  const column = newRecipient();
+  const column = await newRecipient();
   await grantTo(column.principal, source.tables.orders!, ["id"]);
   await grantTo(column.principal, source.tables.customers!, "all");
   // 2. an ungranted table
-  const table = newRecipient();
+  const table = await newRecipient();
   await grantTo(table.principal, source.tables.customers!, "all");
   // 3. a relation not visible: the key column of customers is not granted
-  const relation = newRecipient();
+  const relation = await newRecipient();
   await grantTo(relation.principal, source.tables.orders!, "all");
   await grantTo(relation.principal, source.tables.customers!, ["region"]);
   // 4. an archived source, 6. a column now missing: granted everything
-  const arch = newRecipient();
-  const gone = newRecipient();
+  const arch = await newRecipient();
+  const gone = await newRecipient();
   for (const [who, on] of [
     [arch, archived],
     [gone, missing],
@@ -105,7 +106,7 @@ export const setUpNoAccessCases = async (
     }
   }
   // 5. no grant at all
-  const none = newRecipient();
+  const none = await newRecipient();
 
   const planned: Array<[string, SeededSource, Recipient]> = [
     ["an ungranted column", source, column],
@@ -135,7 +136,7 @@ export const setUpNoAccessCases = async (
   const archive = await fetchJson(
     "POST",
     `${BASE_URL}/v1/sources/${archived.id}/archive`,
-    writeToken()
+    await writeToken()
   );
   if (archive.status !== 204) {
     throw new Error(`source not archived: ${archive.status}`);

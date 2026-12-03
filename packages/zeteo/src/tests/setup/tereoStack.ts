@@ -1,4 +1,8 @@
-import { TEST_ADMIN_EMAIL, TEST_PASSWORD, TEST_ORGANIZATION } from "../support/pure/tereoTest.js";
+import {
+  TEST_ADMIN_EMAIL,
+  TEST_PASSWORD,
+  TEST_ORGANIZATION,
+} from "../support/pure/tereoTest.js";
 import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { TEREO_TEST_ENV } from "./testEnv.js";
@@ -51,9 +55,21 @@ export const tereoComposeArgs = (): string[] => [
 /** Starts the local test Tereo (tmpfs, published on `url`'s port) and returns when it is ready. */
 export const startLocalTereo = async (url: string): Promise<void> => {
   const { port } = new URL(url);
-  await run("docker", [...tereoComposeArgs(), "up", "--detach", "--wait", "--wait-timeout", "180", "tereo"], {
-    env: { ...process.env, TEREO_PORT: port, TEREO_PUBLIC_URL: url },
-  });
+  await run(
+    "docker",
+    [
+      ...tereoComposeArgs(),
+      "up",
+      "--detach",
+      "--wait",
+      "--wait-timeout",
+      "180",
+      "tereo",
+    ],
+    {
+      env: { ...process.env, TEREO_PORT: port, TEREO_PUBLIC_URL: url },
+    }
+  );
 };
 
 /** Stops and removes the local test Tereo and its throwaway data. */
@@ -86,7 +102,11 @@ export const ensureTereo = async (url: string): Promise<void> => {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       token: TEREO_TEST_ENV.SETUP_TOKEN,
-      admin: { email: TEST_ADMIN_EMAIL, name: "Test admin", password: TEST_PASSWORD },
+      admin: {
+        email: TEST_ADMIN_EMAIL,
+        name: "Test admin",
+        password: TEST_PASSWORD,
+      },
       organization: TEST_ORGANIZATION,
     }),
   });

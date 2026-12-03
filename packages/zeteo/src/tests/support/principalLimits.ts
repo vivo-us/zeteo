@@ -10,7 +10,7 @@ export const setPrincipalLimit = async (
   const res = await fetchJson(
     "POST",
     `${BASE_URL}/v1/principal-limits`,
-    grantsWriteToken(),
+    await grantsWriteToken(),
     { principalType: principal.type, principalId: principal.id, ...limits }
   );
   if (res.status !== 201) {

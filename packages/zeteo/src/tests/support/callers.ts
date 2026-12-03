@@ -56,14 +56,19 @@ export const serviceCaller = async (
     credentials: { clientId: string; clientSecret: string };
   };
   const put = async (what: string, path: string, body: unknown) => {
-    const etag = (await tereoCall("GET", `/v1/admin/integrations/${id}`, { token })).headers.get("ETag") ?? undefined;
+    const etag =
+      (
+        await tereoCall("GET", `/v1/admin/integrations/${id}`, { token })
+      ).headers.get("ETag") ?? undefined;
     const res = await tereoCall("PUT", `/v1/admin/integrations/${id}/${path}`, {
       token,
       body,
       ifMatch: etag,
     });
     if (res.status !== 200) {
-      throw new Error(`Tereo set integration ${what}: ${res.status} ${JSON.stringify(res.body)}`);
+      throw new Error(
+        `Tereo set integration ${what}: ${res.status} ${JSON.stringify(res.body)}`
+      );
     }
   };
   // The token is for zeteo only once the integration may call it.
@@ -105,9 +110,13 @@ export const humanCaller = async (
     name: options.name,
     email: options.email,
   });
-  const token = await signIn(LOGIN_CLIENTS[options.client ?? "web"], user.email, {
-    resource: options.resource,
-  });
+  const token = await signIn(
+    LOGIN_CLIENTS[options.client ?? "web"],
+    user.email,
+    {
+      resource: options.resource,
+    }
+  );
   return { token, userId: user.id, user };
 };
 

@@ -23,7 +23,7 @@ export const resetCalendar = async (): Promise<void> => {
   const res = await fetchJson(
     "PUT",
     `${BASE_URL}/v1/calendar`,
-    calendarWriteToken(),
+    await calendarWriteToken(),
     {
       workingDays: [1, 2, 3, 4, 5],
       holidays: [],

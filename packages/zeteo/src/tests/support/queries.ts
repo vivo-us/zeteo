@@ -39,7 +39,7 @@ export const seedQuerySource = async (
   const res = await fetchJson(
     "POST",
     `${BASE_URL}/v1/sources`,
-    writeToken(),
+    await writeToken(),
     sourceBody(engine.sourceSettings(), {
       type: engine.type,
       slug: uniqueSlug(slugPrefix),
@@ -82,7 +82,7 @@ export const grantTo = async (
   const res = await fetchJson(
     "POST",
     `${BASE_URL}/v1/grants`,
-    grantsWriteToken(),
+    await grantsWriteToken(),
     {
       principalType: principal.type,
       principalId: principal.id,

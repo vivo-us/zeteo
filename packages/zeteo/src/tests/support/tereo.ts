@@ -13,7 +13,8 @@ import {
 
 export const tereoUrl = (): string => {
   const url = process.env.TEREO_URL;
-  if (!url) throw new Error("TEREO_URL is not set: the tests run against a Tereo");
+  if (!url)
+    throw new Error("TEREO_URL is not set: the tests run against a Tereo");
   return url;
 };
 
@@ -156,7 +157,9 @@ export const clientCredentialsToken = async (
     body: new URLSearchParams({ grant_type: "client_credentials" }),
   });
   if (res.status !== 200) {
-    throw new Error(`Tereo client credentials: ${res.status} ${await res.text()}`);
+    throw new Error(
+      `Tereo client credentials: ${res.status} ${await res.text()}`
+    );
   }
   return ((await res.json()) as { access_token: string }).access_token;
 };
@@ -181,7 +184,9 @@ const etagOf = async (path: string): Promise<string> => {
   const res = await call("GET", path, { token: await admin() });
   const etag = res.headers.get("ETag");
   if (res.status !== 200 || !etag) {
-    throw new Error(`Tereo GET ${path}: expected 200 with an ETag, got ${res.status}`);
+    throw new Error(
+      `Tereo GET ${path}: expected 200 with an ETag, got ${res.status}`
+    );
   }
   return etag;
 };
@@ -252,13 +257,19 @@ export const roleFor = (permissions: string[]): Promise<string> => {
         token: await admin(),
         body: { name, displayName: name },
       });
-      const roleId = expectStatus(201, `create role ${name}`, created).id as string;
+      const roleId = expectStatus(201, `create role ${name}`, created)
+        .id as string;
       expectStatus(
         200,
         `set the permissions of ${name}`,
-        await adminUpdate("PUT", `/v1/admin/roles/${roleId}/permissions`, {
-          permissionIds: await Promise.all(sorted.map(permissionId)),
-        }, `/v1/admin/roles/${roleId}`)
+        await adminUpdate(
+          "PUT",
+          `/v1/admin/roles/${roleId}/permissions`,
+          {
+            permissionIds: await Promise.all(sorted.map(permissionId)),
+          },
+          `/v1/admin/roles/${roleId}`
+        )
       );
       return roleId;
     })();
@@ -358,7 +369,9 @@ export const createGroup = async (
       body: {
         slug,
         name,
-        ...(options.organizationId && { organizationId: options.organizationId }),
+        ...(options.organizationId && {
+          organizationId: options.organizationId,
+        }),
       },
     })
   );
@@ -412,7 +425,11 @@ export const createOrganization = async (): Promise<{ id: string }> => {
     "create an organization",
     await call("POST", "/v1/admin/organizations", {
       token: await admin(),
-      body: { name: `Org ${tag}`, slug: `org-${tag}`, code: tag.toUpperCase().slice(-6) },
+      body: {
+        name: `Org ${tag}`,
+        slug: `org-${tag}`,
+        code: tag.toUpperCase().slice(-6),
+      },
     })
   );
   return { id: body.id as string };

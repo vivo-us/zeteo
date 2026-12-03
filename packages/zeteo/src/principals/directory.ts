@@ -582,8 +582,7 @@ export const directorySnapshot = async (
 export const listAllPrincipals = (
   scope?: SearchScope,
   cap = MAX_DIRECTORY
-): Promise<DirectoryListing> =>
-  listAllFromTereo(scope, cap);
+): Promise<DirectoryListing> => listAllFromTereo(scope, cap);
 
 /**
  * One principal per ref, in the refs' order, a repeated ref collapsed to its

@@ -27,4 +27,8 @@ export const LOGIN_CLIENTS = {
 export type LoginClientName = keyof typeof LOGIN_CLIENTS;
 
 /** The Tereo organization the setup creates (its default one). */
-export const TEST_ORGANIZATION = { name: "Zeteo test", slug: "zeteo-test", code: "ZETEO" };
+export const TEST_ORGANIZATION = {
+  name: "Zeteo test",
+  slug: "zeteo-test",
+  code: "ZETEO",
+};

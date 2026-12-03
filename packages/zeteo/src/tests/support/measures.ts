@@ -15,7 +15,10 @@ export const measuresAdmin = () =>
 
 /** A `zeteo_user`: may query and hold `zeteo.measures.write`, an editor only where listed. */
 export const measureUser = async () => {
-  const { userId: id, token } = await serviceCaller([DATA_READ, MEASURES_WRITE]);
+  const { userId: id, token } = await serviceCaller([
+    DATA_READ,
+    MEASURES_WRITE,
+  ]);
   return { id, principal: { type: "user" as const, id }, token };
 };
 
@@ -39,7 +42,7 @@ export const setEditors = async (
   const res = await fetchJson(
     "PUT",
     `${baseUrl}/v1/sources/${sourceId}/measure-editors`,
-    measuresAdminToken(),
+    (await measuresAdmin()).token,
     { principals }
   );
   if (res.status !== 200) {
@@ -159,7 +162,7 @@ export const seedMeasures = async (
   /** Metrics created after the measures, by the same editor. */
   metrics: unknown[] = []
 ): Promise<Record<string, string>> => {
-  const editor = measureUser();
+  const editor = await measureUser();
   for (const table of Object.values(source.tables)) {
     await grantTo(editor.principal, table, "all");
   }
