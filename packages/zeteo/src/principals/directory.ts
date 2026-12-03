@@ -1,5 +1,7 @@
 import { assertNoTransaction, getTereo } from "../utils/tereo.js";
 import { withinRedisTimeout } from "../utils/redisTimeout.js";
+import type { AuthServiceUser } from "@tereo-io/sdk";
+import { redis } from "../utils/redis.js";
 import { TereoUnreachableError } from "../utils/errors.js";
 import { mapConcurrently } from "../utils/concurrency.js";
 import { logger } from "../utils/logger.js";
