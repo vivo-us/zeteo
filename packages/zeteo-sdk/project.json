@@ -8,7 +8,7 @@
       "executor": "nx:run-commands",
       "dependsOn": ["^build"],
       "options": {
-        "command": "tsc",
+        "command": "tsc -p tsconfig.build.json",
         "cwd": "packages/zeteo-sdk"
       },
       "outputs": ["{projectRoot}/dist"]
@@ -26,6 +26,14 @@
       "dependsOn": ["^build"],
       "options": {
         "command": "vitest run",
+        "cwd": "packages/zeteo-sdk"
+      }
+    },
+    "test:types": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["^build"],
+      "options": {
+        "command": "vitest run --typecheck.only",
         "cwd": "packages/zeteo-sdk"
       }
     },

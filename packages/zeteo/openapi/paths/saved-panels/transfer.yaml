@@ -13,41 +13,43 @@
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: transferSavedPanel
     parameters:
-      - $ref: '../../components/parameters.yaml#/SavedPanelIdParam'
+      - $ref: "../../components/parameters.yaml#/SavedPanelIdParam"
     requestBody:
       required: true
       content:
         application/json:
           schema:
-            $ref: '../../components/dashboards/schemas.yaml#/TransferOwnerRequest'
+            $ref: "../../components/dashboards/schemas.yaml#/TransferOwnerRequest"
     responses:
-      '200':
+      "200":
         description: The saved panel as the caller now sees it
         content:
           application/json:
             schema:
-              $ref: '../../components/saved-panels/schemas.yaml#/SavedPanel'
-      '400':
+              $ref: "../../components/saved-panels/schemas.yaml#/SavedPanel"
+      "400":
         description: Bad request - `invalid_request`, with `issues`, or `invalid_transfer` (the user already owns it, tereo has no such user, or the user is a service account)
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '404': { $ref: '../../components/responses.yaml#/NotFoundResponse' }
-      '409':
+              $ref: "../../components/responses.yaml#/Error"
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "409":
         description: Conflict - `conflict`, the caller has a saved panel of this name
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '413': { $ref: '../../components/responses.yaml#/PayloadTooLargeResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '502':
+              $ref: "../../components/responses.yaml#/Error"
+      "413":
+        { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "502":
         description: Bad gateway - `tereo_unreachable`
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+              $ref: "../../components/responses.yaml#/Error"
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }

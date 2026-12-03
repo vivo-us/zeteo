@@ -48,7 +48,7 @@ Error:
       description: On `writable_login`, what the login check found; at most 20
       maxItems: 20
       items:
-        $ref: './sources/schemas.yaml#/LoginFinding'
+        $ref: "./sources/schemas.yaml#/LoginFinding"
     truncated:
       type: boolean
       const: true
@@ -59,49 +59,49 @@ BadRequestResponse:
   content:
     application/json:
       schema:
-        $ref: '#/Error'
+        $ref: "#/Error"
 
 UnauthorizedResponse:
   description: Unauthorized - the access token is missing, invalid or expired
   content:
     application/json:
       schema:
-        $ref: '#/Error'
+        $ref: "#/Error"
 
 ForbiddenResponse:
   description: Forbidden - the token lacks the permission the route needs
   content:
     application/json:
       schema:
-        $ref: '#/Error'
+        $ref: "#/Error"
 
 NotFoundResponse:
   description: Not found - nothing has this id
   content:
     application/json:
       schema:
-        $ref: '#/Error'
+        $ref: "#/Error"
 
 ConflictResponse:
   description: Conflict - `slug_taken`, `grant_exists`, `source_archived` (the source is archived and takes no change), `identity_key_in_use` (an identity key a grant's rule still names; `grant_ids` lists them), `identity_value_taken` (a value of the key held by another user; `value`), `conflict` (a concurrent create of the same thing), or `version_conflict` (a concurrent write; re-read and retry)
   content:
     application/json:
       schema:
-        $ref: '#/Error'
+        $ref: "#/Error"
 
 PayloadTooLargeResponse:
   description: Payload too large - `payload_too_large`, the body is over the route's size limit
   content:
     application/json:
       schema:
-        $ref: '#/Error'
+        $ref: "#/Error"
 
 ServerErrorResponse:
   description: Server error - `server_error`
   content:
     application/json:
       schema:
-        $ref: '#/Error'
+        $ref: "#/Error"
 
 ServiceUnavailableResponse:
   description: |
@@ -116,7 +116,7 @@ ServiceUnavailableResponse:
   content:
     application/json:
       schema:
-        $ref: '#/Error'
+        $ref: "#/Error"
 
 NoContentResponse:
   description: Done; no content
@@ -131,7 +131,7 @@ SavedQueryNotAccessibleResponse:
   content:
     application/json:
       schema:
-        $ref: '#/Error'
+        $ref: "#/Error"
 
 InvalidPanelResponse:
   description: |
@@ -141,12 +141,12 @@ InvalidPanelResponse:
   content:
     application/json:
       schema:
-        $ref: '#/InvalidPanelError'
+        $ref: "#/InvalidPanelError"
 
 InvalidPanelError:
   description: The body of `400 invalid_panel`
   allOf:
-    - $ref: '#/Error'
+    - $ref: "#/Error"
     - type: object
       properties:
         problems:
@@ -156,8 +156,16 @@ InvalidPanelError:
             type: object
             required: [setting, problem]
             properties:
-              setting: { type: string, description: 'The setting at fault: a chart key with the index for a list (`y.1`), or `saved_query`, `saved_panel`' }
-              problem: { type: string, description: '`missing_column`, `wrong_type`, `needs_order`, or for a saved query or panel that cannot be used, its state such as `not_available`' }
+              setting:
+                {
+                  type: string,
+                  description: "The setting at fault: a chart key with the index for a list (`y.1`), or `saved_query`, `saved_panel`",
+                }
+              problem:
+                {
+                  type: string,
+                  description: "`missing_column`, `wrong_type`, `needs_order`, or for a saved query or panel that cannot be used, its state such as `not_available`",
+                }
 
 RowRuleConflictResponse:
   description: |
@@ -168,8 +176,8 @@ RowRuleConflictResponse:
     application/json:
       schema:
         oneOf:
-          - $ref: '#/Error'
-          - $ref: '../components/queries/schemas.yaml#/QueryError'
+          - $ref: "#/Error"
+          - $ref: "../components/queries/schemas.yaml#/QueryError"
 
 RowRuleUnavailableResponse:
   description: |
@@ -187,5 +195,5 @@ RowRuleUnavailableResponse:
     application/json:
       schema:
         oneOf:
-          - $ref: '#/Error'
-          - $ref: '../components/queries/schemas.yaml#/QueryError'
+          - $ref: "#/Error"
+          - $ref: "../components/queries/schemas.yaml#/QueryError"

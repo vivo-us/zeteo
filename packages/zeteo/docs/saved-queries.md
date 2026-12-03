@@ -9,23 +9,23 @@ A saved query holds no result and no permission of its own. Whoever runs it is p
 themselves, against their own and their groups' grants ([grants.md](grants.md)), so a share never
 widens anyone's access to data.
 
-| Route | Permission | Result |
-|-------|------------|--------|
-| `GET /v1/saved-queries?scope=mine\|shared\|all` | `zeteo.data.read` (`all`: `zeteo.saved_queries.read`) | `{ data, next_cursor }` |
-| `POST /v1/saved-queries` | `zeteo.data.read` | `201`, the saved query |
-| `GET /v1/saved-queries/{id}` | `zeteo.data.read` | the saved query |
-| `PATCH /v1/saved-queries/{id}` | `zeteo.data.read` | the saved query; the owner's own only |
-| `DELETE /v1/saved-queries/{id}` | `zeteo.data.read` | `204`; the owner, or `zeteo.saved_queries.write` |
-| `POST /v1/saved-queries/{id}/run` | `zeteo.data.read` | as `POST /v1/query` |
-| `POST /v1/saved-queries/{id}/export?format=ndjson\|csv` | `zeteo.data.export` | as `POST /v1/export` |
-| `GET /v1/saved-queries?scope=available` | `zeteo.data.read` | the saved queries the caller may put on a dashboard: their own, and others' made available in their organization |
-| `GET /v1/saved-queries/{id}/dashboards` | `zeteo.dashboards.read` | the dashboards and saved panels built on it, `{ data: [{ type, id, name, owner }] }` |
-| `POST /v1/saved-queries/{id}/copy` | `zeteo.data.read` | `201`, the caller's own copy |
-| `GET /v1/saved-queries/{id}/shares` | `zeteo.data.read` | the shares; the owner, or `zeteo.saved_queries.read` |
-| `PUT /v1/saved-queries/{id}/shares` | `zeteo.data.read` | the whole share list, replaced; the owner, or `zeteo.saved_queries.write` |
-| `POST /v1/saved-queries/{id}/transfer` | `zeteo.data.read` | the saved query under its new owner; the owner, or `zeteo.saved_queries.write` |
-| `GET /v1/me/runs` | `zeteo.data.read` | the caller's own runs, as `GET /v1/runs` |
-| `GET /v1/me/principals` | `zeteo.data.read` | people search for sharing |
+| Route                                                   | Permission                                            | Result                                                                                                           |
+| ------------------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/saved-queries?scope=mine\|shared\|all`         | `zeteo.data.read` (`all`: `zeteo.saved_queries.read`) | `{ data, next_cursor }`                                                                                          |
+| `POST /v1/saved-queries`                                | `zeteo.data.read`                                     | `201`, the saved query                                                                                           |
+| `GET /v1/saved-queries/{id}`                            | `zeteo.data.read`                                     | the saved query                                                                                                  |
+| `PATCH /v1/saved-queries/{id}`                          | `zeteo.data.read`                                     | the saved query; the owner's own only                                                                            |
+| `DELETE /v1/saved-queries/{id}`                         | `zeteo.data.read`                                     | `204`; the owner, or `zeteo.saved_queries.write`                                                                 |
+| `POST /v1/saved-queries/{id}/run`                       | `zeteo.data.read`                                     | as `POST /v1/query`                                                                                              |
+| `POST /v1/saved-queries/{id}/export?format=ndjson\|csv` | `zeteo.data.export`                                   | as `POST /v1/export`                                                                                             |
+| `GET /v1/saved-queries?scope=available`                 | `zeteo.data.read`                                     | the saved queries the caller may put on a dashboard: their own, and others' made available in their organization |
+| `GET /v1/saved-queries/{id}/dashboards`                 | `zeteo.dashboards.read`                               | the dashboards and saved panels built on it, `{ data: [{ type, id, name, owner }] }`                             |
+| `POST /v1/saved-queries/{id}/copy`                      | `zeteo.data.read`                                     | `201`, the caller's own copy                                                                                     |
+| `GET /v1/saved-queries/{id}/shares`                     | `zeteo.data.read`                                     | the shares; the owner, or `zeteo.saved_queries.read`                                                             |
+| `PUT /v1/saved-queries/{id}/shares`                     | `zeteo.data.read`                                     | the whole share list, replaced; the owner, or `zeteo.saved_queries.write`                                        |
+| `POST /v1/saved-queries/{id}/transfer`                  | `zeteo.data.read`                                     | the saved query under its new owner; the owner, or `zeteo.saved_queries.write`                                   |
+| `GET /v1/me/runs`                                       | `zeteo.data.read`                                     | the caller's own runs, as `GET /v1/runs`                                                                         |
+| `GET /v1/me/principals`                                 | `zeteo.data.read`                                     | people search for sharing                                                                                        |
 
 ## Permissions
 

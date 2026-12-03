@@ -1,6 +1,7 @@
 import { issuesOf, ValidationError } from "./errors.js";
-import { ZodSchema, z, type ZodError } from "zod";
+import type { ZodSchema, z } from "zod";
 import type { Request } from "express";
+import { type ZodError } from "zod";
 
 export { MAX_ISSUE_CHARS, MAX_ISSUES, truncate } from "./errors.js";
 

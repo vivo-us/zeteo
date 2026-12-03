@@ -35,8 +35,7 @@ jobs:
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 22
-          # The runner's cached 22.x can lag; dependencies need >= 22.22.2.
+          node-version-file: .nvmrc
           check-latest: true
 
       - run: npm ci
@@ -60,18 +59,39 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Lint OpenAPI
-        run: npx nx $NX_SCOPE -t openapi:lint --parallel=4
+      # Lints, then bundles; the committed bundle must match the source.
+      - name: Lint and bundle OpenAPI spec
+        run: |
+          npm run openapi:build -w zeteo
+          git diff --exit-code packages/zeteo/openapi/bundled-openapi.yaml
 
       - name: Type check
         run: npx nx $NX_SCOPE -t check --parallel=4
 
+      - name: Type check scripts
+        run: npx tsc -p tsconfig.scripts.json
+
+      - name: License check
+        run: npm run license:check
+
       - name: Build
         run: npx nx $NX_SCOPE -t build --parallel=4
+
+      # Reads the published package's dist, affected or not.
+      - name: Check package contents, exports and dependencies
+        run: |
+          npx nx run-many -t build -p @zeteo-io/sdk
+          npm run pack:check
+
+      - name: Check README examples
+        run: npm run readme:check
 
       # The unit tests of zeteo and @zeteo-io/sdk need no database, Redis or server.
       - name: Unit tests
         run: npx nx $NX_SCOPE -t test:unit --parallel=4
+
+      - name: Type tests
+        run: npx nx $NX_SCOPE -t test:types --parallel=4
 
       # local-instance/ is not an Nx project: its demo's CSV converter has its
       # own node:test suite.

@@ -12,15 +12,15 @@ column, and both SQL dialects, the caps and the dashboard cache work unchanged.
 
 ## Fields
 
-| Field | Rules |
-|---|---|
-| `name` | `^[a-z][a-z0-9_]{0,62}$`, unique per source across its tables. The default output name when selected. |
-| `description` | Required, 1 to 2,000 characters: what it is, when to use it, when not to. Data, never instructions. |
-| `table` | The home table, by its query name. |
-| `formula` | An expression of the query language that is group-level: every column it reads sits inside an aggregate, or comes from other measures. It may use `case`, date operations, calendar functions and `{ "measure": name }` of other measures **on the same home table**. |
-| `where` | Optional filter over the home table's columns and its to-one relation paths, with literal or relative values. It applies to every aggregate in the formula, including those of measures it uses. |
-| `fixed` | Optional boolean, default false. See [Fixed measures](#fixed-measures). |
-| `date_column` | Optional path to a date or timestamp column on the home table or through its to-one relations (`created_at`, `customer.signup_date`). Metric queries bucket and cut the measure by it. |
+| Field         | Rules                                                                                                                                                                                                                                                                 |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`        | `^[a-z][a-z0-9_]{0,62}$`, unique per source across its tables. The default output name when selected.                                                                                                                                                                 |
+| `description` | Required, 1 to 2,000 characters: what it is, when to use it, when not to. Data, never instructions.                                                                                                                                                                   |
+| `table`       | The home table, by its query name.                                                                                                                                                                                                                                    |
+| `formula`     | An expression of the query language that is group-level: every column it reads sits inside an aggregate, or comes from other measures. It may use `case`, date operations, calendar functions and `{ "measure": name }` of other measures **on the same home table**. |
+| `where`       | Optional filter over the home table's columns and its to-one relation paths, with literal or relative values. It applies to every aggregate in the formula, including those of measures it uses.                                                                      |
+| `fixed`       | Optional boolean, default false. See [Fixed measures](#fixed-measures).                                                                                                                                                                                               |
+| `date_column` | Optional path to a date or timestamp column on the home table or through its to-one relations (`created_at`, `customer.signup_date`). Metric queries bucket and cut the measure by it.                                                                                |
 
 The joins a measure needs are derived from the paths the formula and `where` read; each must be a
 to-one relation path from the home table.
@@ -38,11 +38,19 @@ to-one relation path from the home table.
 ## Using a measure in a query
 
 ```json
-{ "source": "sales-db", "from": "orders",
-  "select": [{ "bucket": "month", "column": "created_at", "as": "month" },
-             { "measure": "paid_revenue" },
-             { "calc": { "div": [{ "measure": "paid_revenue" }, { "count": "*" }] }, "as": "paid_per_order" }],
-  "groupBy": ["month"] }
+{
+  "source": "sales-db",
+  "from": "orders",
+  "select": [
+    { "bucket": "month", "column": "created_at", "as": "month" },
+    { "measure": "paid_revenue" },
+    {
+      "calc": { "div": [{ "measure": "paid_revenue" }, { "count": "*" }] },
+      "as": "paid_per_order"
+    }
+  ],
+  "groupBy": ["month"]
+}
 ```
 
 - A select item (`{ "measure": "paid_revenue", "as": "rev" }`, named by `as`, else the measure's
@@ -104,15 +112,23 @@ of each period of the query's `bucket`, read from the period's first day (a day 
 another metric.
 
 ```json
-{ "name": "revenue_per_business_day", "description": "Revenue per business day of the period.",
-  "formula": { "div": [{ "measure": "revenue" }, { "businessDaysInPeriod": true }] } }
+{
+  "name": "revenue_per_business_day",
+  "description": "Revenue per business day of the period.",
+  "formula": {
+    "div": [{ "measure": "revenue" }, { "businessDaysInPeriod": true }]
+  }
+}
 ```
 
 A day that is not a business day divides by 0: null.
 
 ```json
-{ "name": "roas", "description": "Revenue per unit of ad spend.",
-  "formula": { "div": [{ "measure": "revenue" }, { "measure": "ad_spend" }] } }
+{
+  "name": "roas",
+  "description": "Revenue per unit of ad spend.",
+  "formula": { "div": [{ "measure": "revenue" }, { "measure": "ad_spend" }] }
+}
 ```
 
 A metric is visible to a caller only if every measure it uses is; otherwise it is absent and using
@@ -128,9 +144,16 @@ A second query shape, told apart by its `metrics` key, combines measures of diff
 source per period:
 
 ```json
-{ "source": "sales-db", "metrics": ["revenue", "spend"], "bucket": "month",
-  "range": { "gte": { "relative": { "unit": "year", "offset": 0, "startOf": true } } },
-  "orderBy": [{ "period": "asc" }], "limit": 100 }
+{
+  "source": "sales-db",
+  "metrics": ["revenue", "spend"],
+  "bucket": "month",
+  "range": {
+    "gte": { "relative": { "unit": "year", "offset": 0, "startOf": true } }
+  },
+  "orderBy": [{ "period": "asc" }],
+  "limit": 100
+}
 ```
 
 - `metrics`: 1–20 names, each asked for once, each a metric or a measure (a measure alone is the
@@ -188,7 +211,7 @@ Two layers:
 1. The role permission `zeteo.measures.write` ("Manage measures"), on `zeteo_admin` and `zeteo_user`.
    It does nothing until the holder is an editor of a source.
 2. A per-source **editor list** of users and groups: `GET` and `PUT
-   /v1/sources/{id}/measure-editors` (whole replace, audited). Database sources: managed by
+/v1/sources/{id}/measure-editors` (whole replace, audited). Database sources: managed by
    `zeteo.sources.write` holders. Upload sources: also by the owner (`zeteo.uploads.write` with
    `zeteo.data.read`), who is always an editor of their own source while they hold
    `zeteo.measures.write`. A transfer keeps the list; the new owner becomes an editor.
@@ -223,14 +246,14 @@ usable) until an editor fixes it.
 
 ## The API
 
-| Call | Permission | Returns |
-|---|---|---|
-| `GET /v1/sources/{id}/measures` | `zeteo.data.read`, `zeteo.sources.read` or `zeteo.measures.write` | the measures the caller sees: visible ones in full, others (for editors and admins) flagged `usable: false`, with `used_by` and `broken` where the caller may see them; `can_edit` and `can_manage_editors`, whether the caller may change the measures and the editor list (both false once the source is archived) |
-| `POST /v1/sources/{id}/measures` | `zeteo.measures.write`, an editor | the created measure |
-| `GET`, `PATCH`, `DELETE /v1/sources/{id}/measures/{measureId}` | read as above; changes `zeteo.measures.write`, an editor | the measure; `409 measure_in_use` when a dependent would break |
-| `POST /v1/sources/{id}/measures/preview` | `zeteo.measures.write`, an editor | runs an unsaved draft grouped by nothing or by an optional bucket, as a normal query (the API's limits, run log with entry point `measure_preview`); the MCP tools `preview_measure` and `preview_metric` run under MCP's limits instead, recorded the same way |
-| `GET`, `POST /v1/sources/{id}/metrics`; `GET`, `PATCH`, `DELETE .../metrics/{metricId}`; `POST .../metrics/preview` | as measures | see [Metrics](#metrics) |
-| `GET`, `PUT /v1/sources/{id}/measure-editors` | read as above; `PUT` as described above | the editors, users and groups |
+| Call                                                                                                                | Permission                                                        | Returns                                                                                                                                                                                                                                                                                                              |
+| ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/sources/{id}/measures`                                                                                     | `zeteo.data.read`, `zeteo.sources.read` or `zeteo.measures.write` | the measures the caller sees: visible ones in full, others (for editors and admins) flagged `usable: false`, with `used_by` and `broken` where the caller may see them; `can_edit` and `can_manage_editors`, whether the caller may change the measures and the editor list (both false once the source is archived) |
+| `POST /v1/sources/{id}/measures`                                                                                    | `zeteo.measures.write`, an editor                                 | the created measure                                                                                                                                                                                                                                                                                                  |
+| `GET`, `PATCH`, `DELETE /v1/sources/{id}/measures/{measureId}`                                                      | read as above; changes `zeteo.measures.write`, an editor          | the measure; `409 measure_in_use` when a dependent would break                                                                                                                                                                                                                                                       |
+| `POST /v1/sources/{id}/measures/preview`                                                                            | `zeteo.measures.write`, an editor                                 | runs an unsaved draft grouped by nothing or by an optional bucket, as a normal query (the API's limits, run log with entry point `measure_preview`); the MCP tools `preview_measure` and `preview_metric` run under MCP's limits instead, recorded the same way                                                      |
+| `GET`, `POST /v1/sources/{id}/metrics`; `GET`, `PATCH`, `DELETE .../metrics/{metricId}`; `POST .../metrics/preview` | as measures                                                       | see [Metrics](#metrics)                                                                                                                                                                                                                                                                                              |
+| `GET`, `PUT /v1/sources/{id}/measure-editors`                                                                       | read as above; `PUT` as described above                           | the editors, users and groups                                                                                                                                                                                                                                                                                        |
 
 Audit events: `zeteo.measure.created`, `.updated`, `.deleted`, `zeteo.measure_editors.updated`. The
 SDK has `zeteo.measures` (`list`, `create`, `get`, `update`, `delete`, `preview`, `editors`,

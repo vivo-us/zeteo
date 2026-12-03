@@ -10,7 +10,7 @@
 # ---------------------------------------------------------------------------
 # Build: the service, compiled with dev dependencies.
 # ---------------------------------------------------------------------------
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 
 WORKDIR /app
 
@@ -34,7 +34,7 @@ RUN npx tsc -p packages/zeteo
 # ---------------------------------------------------------------------------
 # UI: the admin UI's static build. Only its dist/ reaches the runtime image.
 # ---------------------------------------------------------------------------
-FROM node:22-alpine AS ui
+FROM node:26-alpine AS ui
 
 WORKDIR /app
 
@@ -57,7 +57,7 @@ RUN npm run build --workspace=packages/zeteo-ui
 # ---------------------------------------------------------------------------
 # Runtime: production dependencies and compiled output only.
 # ---------------------------------------------------------------------------
-FROM node:22-alpine AS runtime
+FROM node:26-alpine AS runtime
 
 WORKDIR /app
 

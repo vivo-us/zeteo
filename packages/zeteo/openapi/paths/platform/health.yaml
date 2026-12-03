@@ -7,15 +7,15 @@
     operationId: getHealth
     security: []
     responses:
-      '200':
+      "200":
         description: Healthy
         content:
           application/json:
             schema:
-              $ref: '../../components/platform/schemas.yaml#/HealthStatus'
-      '503':
+              $ref: "../../components/platform/schemas.yaml#/HealthStatus"
+      "503":
         description: A dependency does not answer
         content:
           application/json:
             schema:
-              $ref: '../../components/platform/schemas.yaml#/HealthStatus'
+              $ref: "../../components/platform/schemas.yaml#/HealthStatus"

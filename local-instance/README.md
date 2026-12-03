@@ -103,15 +103,15 @@ exists).
 
 ## Everyday commands
 
-| Command | Does |
-|---------|------|
-| `local-instance/start.sh` | Start, or update: pulls Zeteo's newest release and restarts on the same data. `git pull` first, so the checkout's provisioning matches the release |
-| `local-instance/start.sh --demo` | Start and add the Adventure Works demo source ([above](#with-demo-data)); remembered for later runs |
-| `local-instance/start.sh --build` | The same with Zeteo built from the checkout instead of pulled, for people changing Zeteo's code (a few minutes). The next plain `start.sh` goes back to the release. Combines with `--demo` |
-| `local-instance/start.sh status` | The containers, the URLs and the sign-in |
-| `local-instance/start.sh logs` | Follow Zeteo's and Tereo's logs |
-| `local-instance/start.sh stop` | Stop it; the data stays |
-| `local-instance/start.sh reset` | **Delete** the instance: sources, grants, users, uploads and `local-instance/.env`. It asks you to type `reset` (`reset --yes` skips the question, for scripts). Containers of yours connected to its network are disconnected, not removed. The images stay for the next start. The next `start.sh` makes a new instance |
+| Command                           | Does                                                                                                                                                                                                                                                                                                                      |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `local-instance/start.sh`         | Start, or update: pulls Zeteo's newest release and restarts on the same data. `git pull` first, so the checkout's provisioning matches the release                                                                                                                                                                        |
+| `local-instance/start.sh --demo`  | Start and add the Adventure Works demo source ([above](#with-demo-data)); remembered for later runs                                                                                                                                                                                                                       |
+| `local-instance/start.sh --build` | The same with Zeteo built from the checkout instead of pulled, for people changing Zeteo's code (a few minutes). The next plain `start.sh` goes back to the release. Combines with `--demo`                                                                                                                               |
+| `local-instance/start.sh status`  | The containers, the URLs and the sign-in                                                                                                                                                                                                                                                                                  |
+| `local-instance/start.sh logs`    | Follow Zeteo's and Tereo's logs                                                                                                                                                                                                                                                                                           |
+| `local-instance/start.sh stop`    | Stop it; the data stays                                                                                                                                                                                                                                                                                                   |
+| `local-instance/start.sh reset`   | **Delete** the instance: sources, grants, users, uploads and `local-instance/.env`. It asks you to type `reset` (`reset --yes` skips the question, for scripts). Containers of yours connected to its network are disconnected, not removed. The images stay for the next start. The next `start.sh` makes a new instance |
 
 `local-instance/.env` holds the admin's password and the instance's secrets in plain text, which is
 fine for a local instance. Don't commit it (git ignores it) or reuse its values anywhere else.
@@ -142,13 +142,13 @@ More in [docs/sources.md](../packages/zeteo/docs/sources.md).
 Zeteo runs inside Docker, so `localhost` there is Zeteo's own container, not your computer. Where
 the database is decides what to list:
 
-| Database | `SOURCE_ALLOWED_HOSTS` | Host in the form |
-|----------|------------------------|------------------|
-| In the cloud or on your network (`db.example.com`) | `db.example.com` | `db.example.com` |
-| In a Docker container on your computer (any system) | its container name, after `docker network connect zeteo-local_default <container>` (again after a `reset`) | the container name, port 5432 inside the container, TLS **Off** |
-| On your Mac, or on Windows (outside WSL), with **Docker Desktop** | `host.docker.internal` | `host.docker.internal`. On Windows, a Postgres usually listens on 127.0.0.1 only and behind Windows Firewall: it needs `listen_addresses = '*'`, a `pg_hba.conf` line for Docker's network and a firewall rule for port 5432 |
-| Inside WSL's Ubuntu itself | its address from `hostname -I` (the database must listen on it) | that address |
-| On your Mac, with **OrbStack** | your Mac's LAN address, such as `192.168.1.20` (the database must listen on it) | that address |
+| Database                                                          | `SOURCE_ALLOWED_HOSTS`                                                                                     | Host in the form                                                                                                                                                                                                             |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| In the cloud or on your network (`db.example.com`)                | `db.example.com`                                                                                           | `db.example.com`                                                                                                                                                                                                             |
+| In a Docker container on your computer (any system)               | its container name, after `docker network connect zeteo-local_default <container>` (again after a `reset`) | the container name, port 5432 inside the container, TLS **Off**                                                                                                                                                              |
+| On your Mac, or on Windows (outside WSL), with **Docker Desktop** | `host.docker.internal`                                                                                     | `host.docker.internal`. On Windows, a Postgres usually listens on 127.0.0.1 only and behind Windows Firewall: it needs `listen_addresses = '*'`, a `pg_hba.conf` line for Docker's network and a firewall rule for port 5432 |
+| Inside WSL's Ubuntu itself                                        | its address from `hostname -I` (the database must listen on it)                                            | that address                                                                                                                                                                                                                 |
+| On your Mac, with **OrbStack**                                    | your Mac's LAN address, such as `192.168.1.20` (the database must listen on it)                            | that address                                                                                                                                                                                                                 |
 
 OrbStack's `host.docker.internal` resolves into `0.0.0.0/8`, which Zeteo always refuses, whatever
 the list says. Moving the database into a container (row 2) avoids the question. On Windows with
@@ -195,6 +195,7 @@ Zeteo shows nobody any data until it's granted:
    - **Zeteo administrator**: manage Zeteo.
 
    Groups work too.
+
 2. In Zeteo, **Admin → Grants → New grant**: a person or group, a source, a table, its columns.
    Grant yourself as well: the admin can manage everything but sees only the data it's granted.
 
@@ -248,15 +249,15 @@ in `local-instance/provisioning/clients.json`. More in [docs/mcp.md](../packages
 
 ## Troubleshooting
 
-| Problem | Fix |
-|---------|-----|
-| `start.sh` stops with a port in use | Change `ZETEO_PORT` or `TEREO_PORT` in `local-instance/.env` and run it again |
-| A source fails with `host_not_allowed` | The host isn't in `SOURCE_ALLOWED_HOSTS`, or it resolves to an address Zeteo always refuses (see the table above). Run `start.sh` after editing `.env` |
-| Creating a source says "The source could not be reached or refused the login" (`source_unreachable`) | A local database without TLS: set **TLS** to **Off**. Otherwise Zeteo can't reach it from inside Docker, or the login is wrong: check the host, port, user and password. `local-instance/start.sh logs` shows the database's own error |
-| Tereo answers `Invalid redirect URI` at sign-in | Open the UI as `http://localhost:<port>`, not `127.0.0.1`: the login client knows only `localhost` |
-| Lost the password | `local-instance/start.sh status` prints it (while the instance runs), and it's in `local-instance/.env` |
-| On Windows, `start.sh` stops with "Docker is not running" though Docker Desktop runs | Ubuntu was started before WSL integration was turned on. Close every Ubuntu window, run `wsl --shutdown` in PowerShell and open Ubuntu again. Still failing: check Docker Desktop's **Settings → Resources → WSL integration** has your Ubuntu on (the name `wsl -l -v` shows, which must say version `2`), and `start.sh` prints Docker's own error |
-| Something's off and you don't need the data | `local-instance/start.sh reset`, then `local-instance/start.sh` |
+| Problem                                                                                              | Fix                                                                                                                                                                                                                                                                                                                                                  |
+| ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `start.sh` stops with a port in use                                                                  | Change `ZETEO_PORT` or `TEREO_PORT` in `local-instance/.env` and run it again                                                                                                                                                                                                                                                                        |
+| A source fails with `host_not_allowed`                                                               | The host isn't in `SOURCE_ALLOWED_HOSTS`, or it resolves to an address Zeteo always refuses (see the table above). Run `start.sh` after editing `.env`                                                                                                                                                                                               |
+| Creating a source says "The source could not be reached or refused the login" (`source_unreachable`) | A local database without TLS: set **TLS** to **Off**. Otherwise Zeteo can't reach it from inside Docker, or the login is wrong: check the host, port, user and password. `local-instance/start.sh logs` shows the database's own error                                                                                                               |
+| Tereo answers `Invalid redirect URI` at sign-in                                                      | Open the UI as `http://localhost:<port>`, not `127.0.0.1`: the login client knows only `localhost`                                                                                                                                                                                                                                                   |
+| Lost the password                                                                                    | `local-instance/start.sh status` prints it (while the instance runs), and it's in `local-instance/.env`                                                                                                                                                                                                                                              |
+| On Windows, `start.sh` stops with "Docker is not running" though Docker Desktop runs                 | Ubuntu was started before WSL integration was turned on. Close every Ubuntu window, run `wsl --shutdown` in PowerShell and open Ubuntu again. Still failing: check Docker Desktop's **Settings → Resources → WSL integration** has your Ubuntu on (the name `wsl -l -v` shows, which must say version `2`), and `start.sh` prints Docker's own error |
+| Something's off and you don't need the data                                                          | `local-instance/start.sh reset`, then `local-instance/start.sh`                                                                                                                                                                                                                                                                                      |
 
 ## What's inside
 

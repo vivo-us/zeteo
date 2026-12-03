@@ -21,26 +21,26 @@ few routes there apply to upload sources only. Only the staging of a file has ro
 
 ## Permissions
 
-| Who | Can |
-|-----|-----|
+| Who                                                                         | Can                                                                                                                                                                            |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `zeteo.uploads.write` (with `zeteo.data.read`, which an owner always needs) | upload, create upload sources, list their own (`GET /v1/sources?owner_id=me`), and manage, grant and describe the ones they own; not organization-assignable; in `zeteo_admin` |
-| `zeteo.sources.read` | list and read every source, upload sources included (`GET /v1/sources`, with `type` and `owner_id` filters) |
-| `zeteo.sources.write` | change, transfer and delete any upload source, and change its limits |
-| `zeteo.grants.write` | grant on any of them, as on any table |
+| `zeteo.sources.read`                                                        | list and read every source, upload sources included (`GET /v1/sources`, with `type` and `owner_id` filters)                                                                    |
+| `zeteo.sources.write`                                                       | change, transfer and delete any upload source, and change its limits                                                                                                           |
+| `zeteo.grants.write`                                                        | grant on any of them, as on any table                                                                                                                                          |
 
 ## The API
 
-| Route | Who | Result |
-|-------|-----|--------|
-| `POST /v1/uploads` (multipart, field `file`, one file) | `zeteo.uploads.write` | `201 { staging_id, expires_at, tables }`: the preview |
-| `DELETE /v1/uploads/:uploadId` | whoever staged it | `204`; the staging's tables are dropped and its place under the cap freed. Anyone else's, an expired or an unknown id is `404 staging_not_found` |
-| `POST /v1/sources` `{ type: "upload", staging_id, name, description?, slug?, tables: [{ key, name?, header_row?, columns? }] }` | `zeteo.uploads.write` | `201`, the source |
-| `GET /v1/sources?owner_id=me` (also `type=upload`) | the owner, or `zeteo.sources.read` | the caller's own sources |
-| `GET`, `PATCH` (`name`, `description`), `DELETE /v1/sources/:id` | the owner, or `zeteo.sources.read` / `.write` | the source; `DELETE` drops its data |
-| `POST /v1/sources/:id/transfer` `{ user_id, keep_access? }` | the owner, or `zeteo.sources.write` | transfer ownership |
-| `POST /v1/sources/:id/tables` `{ staging_id, tables }` | the owner, or `zeteo.sources.write` | `201`; add tables from a staging |
-| `PUT /v1/sources/:id/tables/:tableId` `{ staging_id, key, header_row?, columns? }`, `DELETE` | the owner, or `zeteo.sources.write` | re-upload a table from a staging; remove a table |
-| `PATCH /v1/sources/:id/tables/:tableId/columns/:columnId` (`type`, `name`, `description`) | the owner, or `zeteo.sources.write` | change a column |
+| Route                                                                                                                           | Who                                           | Result                                                                                                                                           |
+| ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /v1/uploads` (multipart, field `file`, one file)                                                                          | `zeteo.uploads.write`                         | `201 { staging_id, expires_at, tables }`: the preview                                                                                            |
+| `DELETE /v1/uploads/:uploadId`                                                                                                  | whoever staged it                             | `204`; the staging's tables are dropped and its place under the cap freed. Anyone else's, an expired or an unknown id is `404 staging_not_found` |
+| `POST /v1/sources` `{ type: "upload", staging_id, name, description?, slug?, tables: [{ key, name?, header_row?, columns? }] }` | `zeteo.uploads.write`                         | `201`, the source                                                                                                                                |
+| `GET /v1/sources?owner_id=me` (also `type=upload`)                                                                              | the owner, or `zeteo.sources.read`            | the caller's own sources                                                                                                                         |
+| `GET`, `PATCH` (`name`, `description`), `DELETE /v1/sources/:id`                                                                | the owner, or `zeteo.sources.read` / `.write` | the source; `DELETE` drops its data                                                                                                              |
+| `POST /v1/sources/:id/transfer` `{ user_id, keep_access? }`                                                                     | the owner, or `zeteo.sources.write`           | transfer ownership                                                                                                                               |
+| `POST /v1/sources/:id/tables` `{ staging_id, tables }`                                                                          | the owner, or `zeteo.sources.write`           | `201`; add tables from a staging                                                                                                                 |
+| `PUT /v1/sources/:id/tables/:tableId` `{ staging_id, key, header_row?, columns? }`, `DELETE`                                    | the owner, or `zeteo.sources.write`           | re-upload a table from a staging; remove a table                                                                                                 |
+| `PATCH /v1/sources/:id/tables/:tableId/columns/:columnId` (`type`, `name`, `description`)                                       | the owner, or `zeteo.sources.write`           | change a column                                                                                                                                  |
 
 Each change answers with the source (`DELETE`s with `204`); its tables and columns are read through
 `GET /v1/sources/:id/tables` and `…/tables/:tableId`, where an upload source's table carries
@@ -107,16 +107,16 @@ staging tables that have no row.
 
 ### Limits and environment
 
-| Variable | Default | Limit |
-|----------|---------|-------|
-| `UPLOADS_READER_URL` | unset (Uploads off) | the reader role's connection URL, below |
-| `UPLOAD_MAX_BYTES` | 52428800 (50 MB) | one uploaded file; `413 file_too_large`, with nothing left behind |
-| `UPLOAD_MAX_ROWS` | 1000000 | rows per table |
-| `UPLOAD_MAX_COLUMNS` | 500 | columns per table |
-| `UPLOAD_QUOTA_BYTES` | 1073741824 (1 GB) | stored size across one owner's upload sources; `409 quota_exceeded` |
-| `UPLOAD_MAX_STAGINGS` | 5 | unexpired stagings (uploads not yet confirmed) one user holds; `429 too_many_stagings`, whose `retry_after` is when the oldest expires |
-| `UPLOAD_MAX_IN_FLIGHT` | 2 | uploads one user has in flight at once, across replicas (a Redis lease, renewed while it runs, given back when the upload ends or is aborted); `429 too_many_uploads` |
-| `UPLOAD_XLSX_CONCURRENCY` | 2 | `.xlsx` workbooks one process checks, reads and stages at once; others wait their turn, and one that waits over 30 s is `503 temporarily_unavailable` |
+| Variable                  | Default             | Limit                                                                                                                                                                 |
+| ------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `UPLOADS_READER_URL`      | unset (Uploads off) | the reader role's connection URL, below                                                                                                                               |
+| `UPLOAD_MAX_BYTES`        | 52428800 (50 MB)    | one uploaded file; `413 file_too_large`, with nothing left behind                                                                                                     |
+| `UPLOAD_MAX_ROWS`         | 1000000             | rows per table                                                                                                                                                        |
+| `UPLOAD_MAX_COLUMNS`      | 500                 | columns per table                                                                                                                                                     |
+| `UPLOAD_QUOTA_BYTES`      | 1073741824 (1 GB)   | stored size across one owner's upload sources; `409 quota_exceeded`                                                                                                   |
+| `UPLOAD_MAX_STAGINGS`     | 5                   | unexpired stagings (uploads not yet confirmed) one user holds; `429 too_many_stagings`, whose `retry_after` is when the oldest expires                                |
+| `UPLOAD_MAX_IN_FLIGHT`    | 2                   | uploads one user has in flight at once, across replicas (a Redis lease, renewed while it runs, given back when the upload ends or is aborted); `429 too_many_uploads` |
+| `UPLOAD_XLSX_CONCURRENCY` | 2                   | `.xlsx` workbooks one process checks, reads and stages at once; others wait their turn, and one that waits over 30 s is `503 temporarily_unavailable`                 |
 
 A load that would break a limit fails with its own error and changes nothing. The quota counts
 Postgres's stored size of the owner's tables after the load, and is checked under the owner's lock,
@@ -181,7 +181,7 @@ re-upload: a measure the change breaks is kept and shows as broken
   itself at `GET /v1/sources/:sourceId` ([sources.md](sources.md)). Another person's file
   source, or a database source, is `403 forbidden` with no hint the table exists.
 - Groups an owner grants to must be global or of their signed-in organization: otherwise `422
-  group_not_allowed`. (Saved queries' sharing answers the same rule as `400 invalid_share`.)
+group_not_allowed`. (Saved queries' sharing answers the same rule as `400 invalid_share`.)
 - `POST /v1/principals/lookup` is open to an owner but answers only for principals holding a grant
   on an upload source they own (any other id is `orphaned`), and counts against the search limit.
 - **Transfer** moves ownership and the owner flag to a user Tereo knows (not a service account),

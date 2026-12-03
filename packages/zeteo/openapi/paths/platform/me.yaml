@@ -14,11 +14,11 @@
       **Required permissions:** none beyond a valid token.
     operationId: getMe
     responses:
-      '200':
+      "200":
         description: The caller
         content:
           application/json:
             schema:
-              $ref: '../../components/platform/schemas.yaml#/Me'
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
+              $ref: "../../components/platform/schemas.yaml#/Me"
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }

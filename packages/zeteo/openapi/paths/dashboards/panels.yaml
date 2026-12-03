@@ -17,24 +17,29 @@
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: addDashboardPanel
     parameters:
-      - $ref: '../../components/parameters.yaml#/DashboardIdParam'
+      - $ref: "../../components/parameters.yaml#/DashboardIdParam"
     requestBody:
       required: true
       content:
         application/json:
           schema:
-            $ref: '../../components/dashboards/schemas.yaml#/PanelInput'
+            $ref: "../../components/dashboards/schemas.yaml#/PanelInput"
     responses:
-      '201':
+      "201":
         description: The panel
         content:
           application/json:
             schema:
-              $ref: '../../components/dashboards/schemas.yaml#/Panel'
-      '400': { $ref: '../../components/responses.yaml#/InvalidPanelResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/SavedQueryNotAccessibleResponse' }
-      '404': { $ref: '../../components/responses.yaml#/NotFoundResponse' }
-      '413': { $ref: '../../components/responses.yaml#/PayloadTooLargeResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+              $ref: "../../components/dashboards/schemas.yaml#/Panel"
+      "400": { $ref: "../../components/responses.yaml#/InvalidPanelResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "403":
+        {
+          $ref: "../../components/responses.yaml#/SavedQueryNotAccessibleResponse",
+        }
+      "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "413":
+        { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }

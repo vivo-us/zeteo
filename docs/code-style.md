@@ -7,7 +7,18 @@ npm run format:check        # Prettier          (npm run format to fix)
 npm run sort-imports:check  # import order      (npm run sort-imports to fix)
 npm run lint                # ESLint
 npx nx run-many -t check    # tsc --noEmit
+npm run license:check       # production dependency licenses against the allowlist
 ```
+
+`scripts/` holds the VIVO standards' shared scripts (`sort-imports`, `check-licenses`,
+`check-pack`, `check-readme-examples`, `release-versions`). Copy changes from the
+[standards repository](https://github.com/vivo-us/vivo-coding-standards), not here. Node runs them
+directly (`node scripts/<name>.ts`), and `npm run check` type-checks them with
+`tsconfig.scripts.json`.
+
+`@zeteo-io/sdk` also has type tests (`npm run test:types`), a check of what `npm pack` ships
+(`npm run pack:check`, after a build) and a check of its README examples (`npm run readme:check`,
+after a build).
 
 ## Formatting
 
@@ -29,13 +40,13 @@ Enforced by Prettier. Key settings:
 
 ## Naming
 
-| Thing | Convention | Example |
-|-------|-----------|---------|
-| Variables / functions | camelCase | `getUserById`, `isActive` |
-| Classes / interfaces / types | PascalCase | `SourceType`, `QueryInput` |
-| Files | camelCase | `requestId.ts`, `validateReq.ts` |
-| Database fields | camelCase (Prisma maps to snake_case in the DB) | `createdAt`, `organizationId` |
-| Environment variables | SCREAMING_SNAKE_CASE | `REDIS_URL`, `DATABASE_URL` |
+| Thing                        | Convention                                      | Example                          |
+| ---------------------------- | ----------------------------------------------- | -------------------------------- |
+| Variables / functions        | camelCase                                       | `getUserById`, `isActive`        |
+| Classes / interfaces / types | PascalCase                                      | `SourceType`, `QueryInput`       |
+| Files                        | camelCase                                       | `requestId.ts`, `validateReq.ts` |
+| Database fields              | camelCase (Prisma maps to snake_case in the DB) | `createdAt`, `organizationId`    |
+| Environment variables        | SCREAMING_SNAKE_CASE                            | `REDIS_URL`, `DATABASE_URL`      |
 
 ## Error Handling
 
@@ -99,10 +110,10 @@ Two exceptions keep code working: side-effect imports that come before every oth
 
 ```sh
 npm run sort-imports                                  # every package's src/
-npx tsx scripts/sort-imports.ts <file-or-dir>...      # specific paths
+node scripts/sort-imports.ts <file-or-dir>...         # specific paths
 ```
 
-To sort on save in VS Code, install *Run on Save* (`emeraldwalk.runonsave`) and add to your
+To sort on save in VS Code, install _Run on Save_ (`emeraldwalk.runonsave`) and add to your
 (gitignored) `.vscode/settings.json`:
 
 ```json
@@ -111,7 +122,7 @@ To sort on save in VS Code, install *Run on Save* (`emeraldwalk.runonsave`) and 
     "commands": [
       {
         "match": "\\.(ts|tsx)$",
-        "cmd": "npx tsx ${workspaceFolder}/scripts/sort-imports.ts ${file}",
+        "cmd": "node ${workspaceFolder}/scripts/sort-imports.ts ${file}",
         "isAsync": true,
         "silent": true
       }

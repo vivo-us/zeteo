@@ -40,6 +40,15 @@ export default tseslint.config(
         { allowInterfaces: "always" },
       ],
       "@typescript-eslint/no-namespace": "off",
+      "@typescript-eslint/consistent-type-imports": [
+        "error",
+        {
+          prefer: "type-imports",
+          fixStyle: "separate-type-imports",
+          // Vitest types importOriginal with typeof import("…").
+          disallowTypeAnnotations: false,
+        },
+      ],
       // Pino serializes an Error, with its stack, only under `err`.
       "no-restricted-syntax": [
         "error",

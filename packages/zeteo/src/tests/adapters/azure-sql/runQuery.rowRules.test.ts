@@ -1,6 +1,6 @@
 // @module-tag int
 // @module-tag platform
-import { AzureSqlConnection } from "../../../adapters/azure-sql/connect.js";
+import type { AzureSqlConnection } from "../../../adapters/azure-sql/connect.js";
 import { buildVisibleCatalog } from "../../../grants/visibleCatalog.js";
 import type { VisibleCatalog } from "../../../grants/visibleCatalog.js";
 import { azureSqlAdapter } from "../../../adapters/azure-sql/index.js";

@@ -26,25 +26,25 @@
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: runDashboard
     parameters:
-      - $ref: '../../components/parameters.yaml#/DashboardIdParam'
+      - $ref: "../../components/parameters.yaml#/DashboardIdParam"
     requestBody:
       required: false
       content:
         application/json:
           schema:
-            $ref: '../../components/dashboards/schemas.yaml#/RunDashboardRequest'
+            $ref: "../../components/dashboards/schemas.yaml#/RunDashboardRequest"
     responses:
-      '200':
+      "200":
         description: The stream
         headers:
           Cache-Control:
-            description: '`no-store`'
+            description: "`no-store`"
             schema: { type: string }
           Vary:
-            description: '`Accept-Encoding`'
+            description: "`Accept-Encoding`"
             schema: { type: string }
           Content-Encoding:
-            description: '`gzip` when the request accepts gzip; absent otherwise'
+            description: "`gzip` when the request accepts gzip; absent otherwise"
             schema: { type: string, enum: [gzip] }
         content:
           application/x-ndjson:
@@ -57,10 +57,12 @@
               {"panel_id":"0193f1c2-7a4e-7c3d-9b1a-2f6e8d0c4b5a","state":"ok","result":{"columns":[{"name":"revenue","type":"number"}],"rows":[["1200.50"]],"truncated":false}}
               {"panel_id":"0193f1c2-7a4e-7c3d-9b1a-2f6e8d0c4b5b","state":"not_accessible","message":"You need expanded permissions to run this saved query. Ask an admin to extend your access."}
               {"done":true}
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '404': { $ref: '../../components/responses.yaml#/NotFoundResponse' }
-      '413': { $ref: '../../components/responses.yaml#/PayloadTooLargeResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "413":
+        { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }

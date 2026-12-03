@@ -4,9 +4,18 @@ GoogleConnection:
   required: [provider, service_account_email, updated_at, updated_by]
   properties:
     provider: { type: string, const: google }
-    service_account_email: { type: string, description: 'The address to share a spreadsheet with, as a Viewer' }
+    service_account_email:
+      {
+        type: string,
+        description: "The address to share a spreadsheet with, as a Viewer",
+      }
     updated_at: { type: string, format: date-time }
-    updated_by: { type: string, format: uuid, description: 'The tereo user who last set the key' }
+    updated_by:
+      {
+        type: string,
+        format: uuid,
+        description: "The tereo user who last set the key",
+      }
 
 PutGoogleConnectionRequest:
   type: object

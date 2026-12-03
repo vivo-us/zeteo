@@ -13,49 +13,58 @@
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: previewSavedPanel
     parameters:
-      - $ref: '../../components/parameters.yaml#/SavedPanelIdParam'
+      - $ref: "../../components/parameters.yaml#/SavedPanelIdParam"
     requestBody:
       required: false
       content:
         application/json:
           schema:
-            $ref: '../../components/saved-panels/schemas.yaml#/PreviewSavedPanelRequest'
+            $ref: "../../components/saved-panels/schemas.yaml#/PreviewSavedPanelRequest"
     responses:
-      '200':
+      "200":
         description: The rows
         content:
           application/json:
             schema:
-              $ref: '../../components/queries/schemas.yaml#/QueryResult'
-      '400': { $ref: '../../components/responses.yaml#/InvalidPanelResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/SavedQueryNotAccessibleResponse' }
-      '404': { $ref: '../../components/responses.yaml#/NotFoundResponse' }
-      '409': { $ref: '../../components/responses.yaml#/RowRuleConflictResponse', description: "Conflict - `source_archived`, the source was archived while the query ran, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response)" }
-      '413': { $ref: '../../components/responses.yaml#/PayloadTooLargeResponse' }
-      '422':
+              $ref: "../../components/queries/schemas.yaml#/QueryResult"
+      "400": { $ref: "../../components/responses.yaml#/InvalidPanelResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "403":
+        {
+          $ref: "../../components/responses.yaml#/SavedQueryNotAccessibleResponse",
+        }
+      "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "409":
+        {
+          $ref: "../../components/responses.yaml#/RowRuleConflictResponse",
+          description: "Conflict - `source_archived`, the source was archived while the query ran, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response)",
+        }
+      "413":
+        { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
+      "422":
         description: The stored query cannot be run - the codes of `POST /v1/query`
         content:
           application/json:
             schema:
-              $ref: '../../components/queries/schemas.yaml#/QueryError'
-      '429':
+              $ref: "../../components/queries/schemas.yaml#/QueryError"
+      "429":
         description: Too many queries - `too_many_queries` or `source_busy`; retry after `Retry-After`
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '502':
+              $ref: "../../components/responses.yaml#/Error"
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "502":
         description: Bad gateway - `query_failed` or `source_unreachable`
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '503': { $ref: '../../components/responses.yaml#/RowRuleUnavailableResponse' }
-      '504':
+              $ref: "../../components/responses.yaml#/Error"
+      "503":
+        { $ref: "../../components/responses.yaml#/RowRuleUnavailableResponse" }
+      "504":
         description: Gateway timeout - `query_timeout`
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
+              $ref: "../../components/responses.yaml#/Error"

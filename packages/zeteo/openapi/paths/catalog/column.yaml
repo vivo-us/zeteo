@@ -22,8 +22,8 @@
       `UPLOADS_READER_URL` is unset.
     operationId: updateColumn
     parameters:
-      - $ref: '../../components/parameters.yaml#/SourceIdParam'
-      - $ref: '../../components/parameters.yaml#/TableIdParam'
+      - $ref: "../../components/parameters.yaml#/SourceIdParam"
+      - $ref: "../../components/parameters.yaml#/TableIdParam"
       - name: columnId
         in: path
         required: true
@@ -34,40 +34,41 @@
       content:
         application/json:
           schema:
-            $ref: '../../components/uploads/schemas.yaml#/UpdateUploadColumnRequest'
+            $ref: "../../components/uploads/schemas.yaml#/UpdateUploadColumnRequest"
     responses:
-      '200':
+      "200":
         description: The source
         content:
           application/json:
             schema:
-              $ref: '../../components/sources/schemas.yaml#/Source'
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '404':
+              $ref: "../../components/sources/schemas.yaml#/Source"
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404":
         description: Not found - `not_found` (no such source, table or column), or `uploads_not_configured`
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '409':
+              $ref: "../../components/responses.yaml#/Error"
+      "409":
         description: Conflict - `not_an_upload_source`, `source_archived`, `name_taken`, or `quota_exceeded`
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '413': { $ref: '../../components/responses.yaml#/PayloadTooLargeResponse' }
-      '422':
+              $ref: "../../components/responses.yaml#/Error"
+      "413":
+        { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
+      "422":
         description: Unprocessable - `cast_failed`
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503':
+              $ref: "../../components/responses.yaml#/Error"
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
         description: Service unavailable - `upload_source_busy` (an upload source's load could not finish in time; retry after `Retry-After`), or `service_unavailable`
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
+              $ref: "../../components/responses.yaml#/Error"

@@ -1,7 +1,7 @@
 // @module-tag int
 // @module-tag platform
+import type { AzureSqlConnection } from "../../../adapters/azure-sql/connect.js";
 import { AzureSqlPreparedQuery } from "../../../adapters/azure-sql/runQuery.js";
-import { AzureSqlConnection } from "../../../adapters/azure-sql/connect.js";
 import { HIGH_WATER_ROWS } from "../../../adapters/azure-sql/runQuery.js";
 import type { SourceConnection } from "../../../adapters/types.js";
 import { AppError } from "../../../utils/errors.js";

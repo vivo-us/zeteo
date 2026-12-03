@@ -19,16 +19,17 @@
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: getCalendar
     responses:
-      '200':
+      "200":
         description: The calendar
         content:
           application/json:
             schema:
-              $ref: '../../components/calendar/schemas.yaml#/Calendar'
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+              $ref: "../../components/calendar/schemas.yaml#/Calendar"
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }
   put:
     tags: [Calendar]
     summary: Replace the calendar
@@ -44,23 +45,25 @@
       content:
         application/json:
           schema:
-            $ref: '../../components/calendar/schemas.yaml#/CalendarInput'
+            $ref: "../../components/calendar/schemas.yaml#/CalendarInput"
           example:
             working_days: [1, 2, 3, 4, 5]
             holidays:
-              - { date: '2026-12-25', name: Christmas Day }
+              - { date: "2026-12-25", name: Christmas Day }
             fiscal_year_start_month: 7
             time_zone: America/Chicago
     responses:
-      '200':
+      "200":
         description: The calendar
         content:
           application/json:
             schema:
-              $ref: '../../components/calendar/schemas.yaml#/Calendar'
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '413': { $ref: '../../components/responses.yaml#/PayloadTooLargeResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+              $ref: "../../components/calendar/schemas.yaml#/Calendar"
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "413":
+        { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }

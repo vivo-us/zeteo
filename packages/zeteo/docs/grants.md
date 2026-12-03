@@ -4,14 +4,14 @@ A grant gives one Tereo user or group the right to query one table. The admin AP
 `/v1/grants` (the reference is `openapi/openapi.yaml`). Access is default deny: a table with no
 grant is invisible to everyone.
 
-| Route | Permission | Result |
-|-------|------------|--------|
-| `GET /v1/grants` (`principal_type`, `principal_id`, `table_id`, `source_id`, `limit`, `cursor`) | `zeteo.grants.read` | `{ data, next_cursor }` |
-| `POST /v1/grants` | `zeteo.grants.write` | `201`, the grant |
-| `GET /v1/grants/:grantId` | `zeteo.grants.read` | the grant |
-| `PUT /v1/grants/:grantId` | `zeteo.grants.write` | the grant |
-| `DELETE /v1/grants/:grantId` | `zeteo.grants.write` | `204` |
-| `GET /v1/grants/effective` (`user_id`, `table_id`, `organization_id`) | `zeteo.grants.read` | one user's combined access to one table: columns, rows, the rule in words, the grants it comes from, warnings |
+| Route                                                                                           | Permission           | Result                                                                                                        |
+| ----------------------------------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/grants` (`principal_type`, `principal_id`, `table_id`, `source_id`, `limit`, `cursor`) | `zeteo.grants.read`  | `{ data, next_cursor }`                                                                                       |
+| `POST /v1/grants`                                                                               | `zeteo.grants.write` | `201`, the grant                                                                                              |
+| `GET /v1/grants/:grantId`                                                                       | `zeteo.grants.read`  | the grant                                                                                                     |
+| `PUT /v1/grants/:grantId`                                                                       | `zeteo.grants.write` | the grant                                                                                                     |
+| `DELETE /v1/grants/:grantId`                                                                    | `zeteo.grants.write` | `204`                                                                                                         |
+| `GET /v1/grants/effective` (`user_id`, `table_id`, `organization_id`)                           | `zeteo.grants.read`  | one user's combined access to one table: columns, rows, the rule in words, the grants it comes from, warnings |
 
 Identity keys and their values, which rules compare columns with, are under `/v1/identity-keys`
 ([row-rules.md](row-rules.md)).
@@ -36,7 +36,7 @@ updated_at }`. The row fields say which rows the grant reaches ([row-rules.md](r
   (`422 invalid_grant` for any that is not, including an id that does not exist at all).
 - Create may also take `row_access` (`unlimited_default`, the default; `all`; or `rule`, with
   `row_rule` and optionally `row_rule_description`). A rule that is not valid is `400
-  invalid_row_rule`, with `path` into the body.
+invalid_row_rule`, with `path` into the body.
 - `PUT` takes the columns half (`{ all_columns: true }` or `{ all_columns: false, column_ids }`)
   and the rows half (`row_access`, `row_rule`, `row_rule_description`) and replaces both whole.
   `row_access` is **required** on a `PUT`, so a body of columns only (`400`) cannot drop a rule. The
@@ -47,7 +47,7 @@ updated_at }`. The row fields say which rows the grant reaches ([row-rules.md](r
 - Each create, replace and removal writes one audit entry (`zeteo.grant.created`,
   `zeteo.grant.updated`, `zeteo.grant.removed`) in the same transaction, with
   `{ source_id, table_id, principal_type, principal_id, all_columns, column_ids, row_access,
-  row_rule, row_rule_description }` as metadata. A refused request writes none.
+row_rule, row_rule_description }` as metadata. A refused request writes none.
 
 ## Rules
 
@@ -83,11 +83,11 @@ updated_at }`. The row fields say which rows the grant reaches ([row-rules.md](r
 `principal_status` says whether Tereo still knows the principal. It is looked up when a grant is
 shown (once per distinct principal in a list), never stored.
 
-| Status | Meaning |
-|--------|---------|
-| `active` | Tereo knows the user or group |
+| Status     | Meaning                                                                                     |
+| ---------- | ------------------------------------------------------------------------------------------- |
+| `active`   | Tereo knows the user or group                                                               |
 | `orphaned` | A user or group Tereo does not have. The grant is inert and stays until an admin removes it |
-| `unknown` | A principal whose lookup failed |
+| `unknown`  | A principal whose lookup failed                                                             |
 
 A failed lookup is logged and shown as `unknown`; it never fails the request, since the grant itself
 was read or changed.
@@ -108,13 +108,13 @@ Each user may run `USER_QUERY_CONCURRENCY` queries and `USER_EXPORT_CONCURRENCY`
 ([querying.md](querying.md#limits)). An administrator can give a user (a service account included)
 or a group its own limits instead, under the same permissions as grants:
 
-| Route | Permission | Result |
-|-------|------------|--------|
-| `GET /v1/principal-limits` (`principal_type`, `principal_id`, `limit`, `cursor`) | `zeteo.grants.read` | `{ data, next_cursor }` |
-| `POST /v1/principal-limits` | `zeteo.grants.write` | `201`, the row |
-| `GET /v1/principal-limits/:principalLimitId` | `zeteo.grants.read` | the row |
-| `PATCH /v1/principal-limits/:principalLimitId` | `zeteo.grants.write` | the row |
-| `DELETE /v1/principal-limits/:principalLimitId` | `zeteo.grants.write` | `204` |
+| Route                                                                            | Permission           | Result                  |
+| -------------------------------------------------------------------------------- | -------------------- | ----------------------- |
+| `GET /v1/principal-limits` (`principal_type`, `principal_id`, `limit`, `cursor`) | `zeteo.grants.read`  | `{ data, next_cursor }` |
+| `POST /v1/principal-limits`                                                      | `zeteo.grants.write` | `201`, the row          |
+| `GET /v1/principal-limits/:principalLimitId`                                     | `zeteo.grants.read`  | the row                 |
+| `PATCH /v1/principal-limits/:principalLimitId`                                   | `zeteo.grants.write` | the row                 |
+| `DELETE /v1/principal-limits/:principalLimitId`                                  | `zeteo.grants.write` | `204`                   |
 
 The row: `{ id, principal_type, principal_id, principal_status, query_concurrency,
 export_concurrency, created_by, created_at, updated_at }`, with `principal_status` as for a grant
@@ -122,7 +122,7 @@ export_concurrency, created_by, created_at, updated_at }`, with `principal_statu
 
 - Create takes `{ principal_type, principal_id, query_concurrency?, export_concurrency? }` with at
   least one limit: `query_concurrency` 1 to 100, `export_concurrency` 1 to 10 (`400
-  invalid_request` otherwise). A principal has at most one row (`409 conflict`). Like a grant, a
+invalid_request` otherwise). A principal has at most one row (`409 conflict`). Like a grant, a
   row does not need its principal to exist; a row for a principal Tereo does not know is inert.
 - `PATCH` takes either limit or both; `null` clears one. A change that would leave neither set is
   `400 invalid_request`: remove the row instead. The principal never changes.

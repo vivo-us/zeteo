@@ -14,12 +14,35 @@ PrincipalStatus:
 Grant:
   type: object
   description: What one user or group may query of one table
-  required: [id, principal_type, principal_id, principal_status, source, table, all_columns, columns, owner_grant, row_access, row_rule, row_rule_description, row_rule_problems, created_by, created_at, updated_at]
+  required:
+    [
+      id,
+      principal_type,
+      principal_id,
+      principal_status,
+      source,
+      table,
+      all_columns,
+      columns,
+      owner_grant,
+      row_access,
+      row_rule,
+      row_rule_description,
+      row_rule_problems,
+      created_by,
+      created_at,
+      updated_at,
+    ]
   properties:
     id: { type: string, format: uuid }
-    principal_type: { $ref: '#/PrincipalType' }
-    principal_id: { type: string, format: uuid, description: The user's or group's tereo id }
-    principal_status: { $ref: '#/PrincipalStatus' }
+    principal_type: { $ref: "#/PrincipalType" }
+    principal_id:
+      {
+        type: string,
+        format: uuid,
+        description: The user's or group's tereo id,
+      }
+    principal_status: { $ref: "#/PrincipalStatus" }
     source:
       type: object
       required: [id, slug]
@@ -33,7 +56,11 @@ Grant:
         id: { type: string, format: uuid }
         schema_name: { type: string }
         name: { type: string }
-        missing: { type: boolean, description: The last refresh no longer found the table; the grant is kept }
+        missing:
+          {
+            type: boolean,
+            description: The last refresh no longer found the table; the grant is kept,
+          }
     all_columns:
       type: boolean
       description: When true the grant covers every column of the table, including ones added later, and `columns` is empty
@@ -46,23 +73,27 @@ Grant:
         properties:
           id: { type: string, format: uuid }
           name: { type: string }
-          missing: { type: boolean, description: The last refresh no longer found the column; the grant is kept }
+          missing:
+            {
+              type: boolean,
+              description: The last refresh no longer found the column; the grant is kept,
+            }
     owner_grant:
       type: boolean
       description: The owner's grant on a table of their upload source. It is an ordinary all-columns user grant that cannot be removed or narrowed (`409 owner_grant_locked`); transfer the upload source instead
-    row_access: { $ref: '#/RowAccess' }
+    row_access: { $ref: "#/RowAccess" }
     row_rule:
       oneOf:
-        - { $ref: '#/RowRule' }
-        - { type: 'null' }
+        - { $ref: "#/RowRule" }
+        - { type: "null" }
       description: The rule by column names and identity key names; null unless `row_access` is `rule`
     row_rule_description:
-      type: [string, 'null']
+      type: [string, "null"]
       description: The admin's own words for the rule, shown to callers in place of the generated sentence; null when none
     row_rule_problems:
       type: array
       items: { type: string }
-      description: 'What keeps the rule from applying, for an admin: `column_missing:<name>` (a column the rule reads is gone from the table), `column_unknown:<id>`, `identity_key_unknown:<id>`. Empty when the rule can be applied or there is none'
+      description: "What keeps the rule from applying, for an admin: `column_missing:<name>` (a column the rule reads is gone from the table), `column_unknown:<id>`, `identity_key_unknown:<id>`. Empty when the rule can be applied or there is none"
     created_by: { type: string, format: uuid }
     created_at: { type: string, format: date-time }
     updated_at: { type: string, format: date-time }
@@ -101,14 +132,14 @@ RowRule:
 RowFields:
   description: The rows a grant reaches
   properties:
-    row_access: { $ref: '#/RowAccess' }
+    row_access: { $ref: "#/RowAccess" }
     row_rule:
       oneOf:
-        - { $ref: '#/RowRule' }
-        - { type: 'null' }
+        - { $ref: "#/RowRule" }
+        - { type: "null" }
       description: Required when `row_access` is `rule`, refused otherwise (`null` counts as not given)
     row_rule_description:
-      type: [string, 'null']
+      type: [string, "null"]
       maxLength: 200
       description: Optional, only with `rule`; replaces the generated sentence callers read. Blank counts as not given
 
@@ -118,8 +149,8 @@ ListGrantsResponse:
   properties:
     data:
       type: array
-      items: { $ref: '#/Grant' }
-    next_cursor: { type: [string, 'null'] }
+      items: { $ref: "#/Grant" }
+    next_cursor: { type: [string, "null"] }
 
 GrantColumnIds:
   type: array
@@ -136,25 +167,28 @@ CreateGrantRequest:
       additionalProperties: false
       required: [principal_type, principal_id, table_id, all_columns]
       properties:
-        principal_type: { $ref: '#/PrincipalType' }
+        principal_type: { $ref: "#/PrincipalType" }
         principal_id: { type: string, format: uuid }
         table_id: { type: string, format: uuid }
         all_columns: { type: boolean, const: true }
-        row_access: { $ref: '#/RowAccess' }
-        row_rule: { $ref: '#/RowFields/properties/row_rule' }
-        row_rule_description: { $ref: '#/RowFields/properties/row_rule_description' }
+        row_access: { $ref: "#/RowAccess" }
+        row_rule: { $ref: "#/RowFields/properties/row_rule" }
+        row_rule_description:
+          { $ref: "#/RowFields/properties/row_rule_description" }
     - type: object
       additionalProperties: false
-      required: [principal_type, principal_id, table_id, all_columns, column_ids]
+      required:
+        [principal_type, principal_id, table_id, all_columns, column_ids]
       properties:
-        principal_type: { $ref: '#/PrincipalType' }
+        principal_type: { $ref: "#/PrincipalType" }
         principal_id: { type: string, format: uuid }
         table_id: { type: string, format: uuid }
         all_columns: { type: boolean, const: false }
-        column_ids: { $ref: '#/GrantColumnIds' }
-        row_access: { $ref: '#/RowAccess' }
-        row_rule: { $ref: '#/RowFields/properties/row_rule' }
-        row_rule_description: { $ref: '#/RowFields/properties/row_rule_description' }
+        column_ids: { $ref: "#/GrantColumnIds" }
+        row_access: { $ref: "#/RowAccess" }
+        row_rule: { $ref: "#/RowFields/properties/row_rule" }
+        row_rule_description:
+          { $ref: "#/RowFields/properties/row_rule_description" }
 
 ReplaceGrantRequest:
   description: |
@@ -166,35 +200,53 @@ ReplaceGrantRequest:
       required: [all_columns, row_access]
       properties:
         all_columns: { type: boolean, const: true }
-        row_access: { $ref: '#/RowAccess' }
-        row_rule: { $ref: '#/RowFields/properties/row_rule' }
-        row_rule_description: { $ref: '#/RowFields/properties/row_rule_description' }
+        row_access: { $ref: "#/RowAccess" }
+        row_rule: { $ref: "#/RowFields/properties/row_rule" }
+        row_rule_description:
+          { $ref: "#/RowFields/properties/row_rule_description" }
     - type: object
       additionalProperties: false
       required: [all_columns, column_ids, row_access]
       properties:
         all_columns: { type: boolean, const: false }
-        column_ids: { $ref: '#/GrantColumnIds' }
-        row_access: { $ref: '#/RowAccess' }
-        row_rule: { $ref: '#/RowFields/properties/row_rule' }
-        row_rule_description: { $ref: '#/RowFields/properties/row_rule_description' }
+        column_ids: { $ref: "#/GrantColumnIds" }
+        row_access: { $ref: "#/RowAccess" }
+        row_rule: { $ref: "#/RowFields/properties/row_rule" }
+        row_rule_description:
+          { $ref: "#/RowFields/properties/row_rule_description" }
 
 PrincipalLimit:
   type: object
   description: A user's or group's own concurrency limits, in place of the environment's defaults
-  required: [id, principal_type, principal_id, principal_status, query_concurrency, export_concurrency, created_by, created_at, updated_at]
+  required:
+    [
+      id,
+      principal_type,
+      principal_id,
+      principal_status,
+      query_concurrency,
+      export_concurrency,
+      created_by,
+      created_at,
+      updated_at,
+    ]
   properties:
     id: { type: string, format: uuid }
-    principal_type: { $ref: '#/PrincipalType' }
-    principal_id: { type: string, format: uuid, description: The user's or group's tereo id }
-    principal_status: { $ref: '#/PrincipalStatus' }
+    principal_type: { $ref: "#/PrincipalType" }
+    principal_id:
+      {
+        type: string,
+        format: uuid,
+        description: The user's or group's tereo id,
+      }
+    principal_status: { $ref: "#/PrincipalStatus" }
     query_concurrency:
-      type: [integer, 'null']
+      type: [integer, "null"]
       minimum: 1
       maximum: 100
       description: Queries the principal may run at once; null when this row does not set it
     export_concurrency:
-      type: [integer, 'null']
+      type: [integer, "null"]
       minimum: 1
       maximum: 10
       description: Exports the principal may run at once; null when this row does not set it
@@ -208,8 +260,8 @@ ListPrincipalLimitsResponse:
   properties:
     data:
       type: array
-      items: { $ref: '#/PrincipalLimit' }
-    next_cursor: { type: [string, 'null'] }
+      items: { $ref: "#/PrincipalLimit" }
+    next_cursor: { type: [string, "null"] }
 
 CreatePrincipalLimitRequest:
   type: object
@@ -220,7 +272,7 @@ CreatePrincipalLimitRequest:
     - required: [query_concurrency]
     - required: [export_concurrency]
   properties:
-    principal_type: { $ref: '#/PrincipalType' }
+    principal_type: { $ref: "#/PrincipalType" }
     principal_id: { type: string, format: uuid }
     query_concurrency: { type: integer, minimum: 1, maximum: 100 }
     export_concurrency: { type: integer, minimum: 1, maximum: 10 }
@@ -231,19 +283,44 @@ UpdatePrincipalLimitRequest:
   additionalProperties: false
   minProperties: 1
   properties:
-    query_concurrency: { type: [integer, 'null'], minimum: 1, maximum: 100 }
-    export_concurrency: { type: [integer, 'null'], minimum: 1, maximum: 10 }
+    query_concurrency: { type: [integer, "null"], minimum: 1, maximum: 100 }
+    export_concurrency: { type: [integer, "null"], minimum: 1, maximum: 10 }
 
 IdentityKey:
   type: object
   description: A named key under which users hold identity values, for row rules
-  required: [id, name, label, description, value_count, created_by, created_at, updated_at]
+  required:
+    [
+      id,
+      name,
+      label,
+      description,
+      value_count,
+      created_by,
+      created_at,
+      updated_at,
+    ]
   properties:
     id: { type: string, format: uuid }
-    name: { type: string, pattern: '^[a-z][a-z0-9_]{0,63}$', description: 'The slug a rule names (`netsuite_employee_id`); never changes' }
-    label: { type: string, minLength: 1, maxLength: 100, description: 'What callers read in place of the name (`your NetSuite employee ID`)' }
-    description: { type: [string, 'null'], maxLength: 500 }
-    value_count: { type: integer, description: "Values held under the key, all users together" }
+    name:
+      {
+        type: string,
+        pattern: "^[a-z][a-z0-9_]{0,63}$",
+        description: "The slug a rule names (`netsuite_employee_id`); never changes",
+      }
+    label:
+      {
+        type: string,
+        minLength: 1,
+        maxLength: 100,
+        description: "What callers read in place of the name (`your NetSuite employee ID`)",
+      }
+    description: { type: [string, "null"], maxLength: 500 }
+    value_count:
+      {
+        type: integer,
+        description: "Values held under the key, all users together",
+      }
     created_by: { type: string, format: uuid }
     created_at: { type: string, format: date-time }
     updated_at: { type: string, format: date-time }
@@ -255,7 +332,7 @@ IdentityKeyName:
   properties:
     name: { type: string }
     label: { type: string }
-    description: { type: [string, 'null'] }
+    description: { type: [string, "null"] }
 
 ListIdentityKeysResponse:
   type: object
@@ -266,16 +343,16 @@ ListIdentityKeysResponse:
       type: array
       items:
         oneOf:
-          - { $ref: '#/IdentityKey' }
-          - { $ref: '#/IdentityKeyName' }
-    next_cursor: { type: 'null' }
+          - { $ref: "#/IdentityKey" }
+          - { $ref: "#/IdentityKeyName" }
+    next_cursor: { type: "null" }
 
 CreateIdentityKeyRequest:
   type: object
   additionalProperties: false
   required: [name, label]
   properties:
-    name: { type: string, pattern: '^[a-z][a-z0-9_]{0,63}$' }
+    name: { type: string, pattern: "^[a-z][a-z0-9_]{0,63}$" }
     label: { type: string, minLength: 1, maxLength: 100 }
     description: { type: string, maxLength: 500 }
 
@@ -286,7 +363,7 @@ UpdateIdentityKeyRequest:
   minProperties: 1
   properties:
     label: { type: string, minLength: 1, maxLength: 100 }
-    description: { type: [string, 'null'], maxLength: 500 }
+    description: { type: [string, "null"], maxLength: 500 }
 
 IdentityValue:
   type: object
@@ -295,7 +372,11 @@ IdentityValue:
     id: { type: string, format: uuid }
     key_id: { type: string, format: uuid }
     user_id: { type: string, format: uuid, description: The user's tereo id }
-    value: { type: string, description: "Exact text, 1 to 500 characters; nothing is trimmed or case-folded" }
+    value:
+      {
+        type: string,
+        description: "Exact text, 1 to 500 characters; nothing is trimmed or case-folded",
+      }
     created_by: { type: string, format: uuid }
     created_at: { type: string, format: date-time }
 
@@ -305,8 +386,8 @@ ListIdentityValuesResponse:
   properties:
     data:
       type: array
-      items: { $ref: '#/IdentityValue' }
-    next_cursor: { type: [string, 'null'] }
+      items: { $ref: "#/IdentityValue" }
+    next_cursor: { type: [string, "null"] }
 
 AddIdentityValuesRequest:
   type: object
@@ -331,7 +412,7 @@ AddIdentityValuesResponse:
   properties:
     data:
       type: array
-      items: { $ref: '#/IdentityValue' }
+      items: { $ref: "#/IdentityValue" }
     warnings:
       type: array
       description: Each new value another user holds a value close to, which a source may compare as equal; one per other user
@@ -341,7 +422,12 @@ AddIdentityValuesResponse:
         properties:
           code: { type: string, const: near_duplicate }
           value: { type: string, description: The new value }
-          user_id: { type: string, format: uuid, description: 'The other user, who holds a value equal to it after trimming and ignoring case, or as a number' }
+          user_id:
+            {
+              type: string,
+              format: uuid,
+              description: "The other user, who holds a value equal to it after trimming and ignoring case, or as a number",
+            }
 
 MissingIdentityValuesResponse:
   type: object
@@ -355,7 +441,12 @@ MissingIdentityValuesResponse:
         required: [user_id, via_grant_ids]
         properties:
           user_id: { type: string, format: uuid }
-          via_grant_ids: { type: array, items: { type: string, format: uuid }, description: The grants that reach them }
+          via_grant_ids:
+            {
+              type: array,
+              items: { type: string, format: uuid },
+              description: The grants that reach them,
+            }
 
 EffectiveAccess:
   type: object
@@ -370,8 +461,12 @@ EffectiveAccess:
     rows:
       type: string
       enum: [all, limited, none]
-      description: '`none` when no grant reaches them or no rule of theirs keeps any row'
-    rule_summary: { type: [string, 'null'], description: 'The combined rule in words, naming every column (an admin sees them all); null when rows are not limited' }
+      description: "`none` when no grant reaches them or no rule of theirs keeps any row"
+    rule_summary:
+      {
+        type: [string, "null"],
+        description: "The combined rule in words, naming every column (an admin sees them all); null when rows are not limited",
+      }
     grants:
       type: array
       description: The grants that reach the user on the table, their own and their groups'
@@ -380,9 +475,9 @@ EffectiveAccess:
         required: [grant_id, principal_type, principal_id, row_access]
         properties:
           grant_id: { type: string, format: uuid }
-          principal_type: { $ref: '#/PrincipalType' }
+          principal_type: { $ref: "#/PrincipalType" }
           principal_id: { type: string, format: uuid }
-          row_access: { $ref: '#/RowAccess' }
+          row_access: { $ref: "#/RowAccess" }
     warnings:
       type: array
       items:
@@ -406,26 +501,28 @@ EffectiveAccess:
               code: { type: string, const: row_rule_unavailable }
               reason:
                 type: string
-                description: '`column_missing` (a column the rule reads is gone), `too_many_values` (over 50,000 values, or Tereo refused the reporting lines as too large) or `hierarchy_unavailable` (the rule uses `below` and Tereo cannot give the reporting lines now)'
+                description: "`column_missing` (a column the rule reads is gone), `too_many_values` (over 50,000 values, or Tereo refused the reporting lines as too large) or `hierarchy_unavailable` (the rule uses `below` and Tereo cannot give the reporting lines now)"
           - type: object
             description: The table is a merged table the user reads rows of, and these members' rows are limited differently (by a rule while the merged table shows every row, or by a rule other than the merged table's, compared by column name); a member's rules do not flow into the merged table
             required: [code, member_table_ids]
             properties:
               code: { type: string, const: merged_members_limited }
-              member_table_ids: { type: array, items: { type: string, format: uuid } }
+              member_table_ids:
+                { type: array, items: { type: string, format: uuid } }
           - type: object
             description: |
               A grant with a rule on one of the user's groups that belongs to an organization other
               than `organization_id` (or to any organization, when none is given): under this
               sign-in the group does not count, so its rule limits nothing, and a grant that does
               not limit rows (on the user or a global group) gives every row. One warning per group.
-            required: [code, group_id, group_name, organization_id, organization_name]
+            required:
+              [code, group_id, group_name, organization_id, organization_name]
             properties:
               code: { type: string, const: org_scoped_rule_inactive }
               group_id: { type: string, format: uuid }
-              group_name: { type: [string, 'null'] }
+              group_name: { type: [string, "null"] }
               organization_id: { type: string, format: uuid }
-              organization_name: { type: [string, 'null'] }
+              organization_name: { type: [string, "null"] }
     organizations:
       type: array
       description: The organizations of the user's groups, to ask again with one as `organization_id`
@@ -434,4 +531,4 @@ EffectiveAccess:
         required: [id, name]
         properties:
           id: { type: string, format: uuid }
-          name: { type: [string, 'null'] }
+          name: { type: [string, "null"] }

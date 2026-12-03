@@ -10,19 +10,19 @@ have an origin: a file, a tab of a Google spreadsheet (synced on the source's in
 table over other tables of the source (`POST /v1/sources/:sourceId/merged-tables`,
 [uploads.md](uploads.md#merged-tables)). There is no Sheets source type.
 
-| Route | Permission | Result |
-|-------|------------|--------|
-| `POST /v1/sources` | `zeteo.sources.write` (`type: "upload"`: `zeteo.uploads.write`) | `201`, the source |
-| `GET /v1/sources` (`?include_archived=true`, `type`, `owner_id`, `limit`, `cursor`) | `zeteo.sources.read`; with `owner_id=me`, also an owner holding `zeteo.uploads.write` | `{ data, next_cursor }` |
-| `GET /v1/sources/:sourceId` | `zeteo.sources.read`, or the owner of the upload source | the source |
-| `PATCH /v1/sources/:sourceId` | `zeteo.sources.write`; the owner of an upload source for `name` and `description` alone | the source |
-| `DELETE /v1/sources/:sourceId` | an upload source only: `zeteo.sources.write`, or its owner | `204` ([uploads.md](uploads.md)) |
-| `POST /v1/sources/:sourceId/transfer` | an upload source only: `zeteo.sources.write`, or its owner | the source |
-| `POST /v1/sources/:sourceId/archive` | `zeteo.sources.write` | `204` |
-| `POST /v1/sources/:sourceId/test` | `zeteo.sources.write` | `{ ok: true, findings, truncated? }` |
-| `POST /v1/sources/:sourceId/refresh` and the `tables` and `relations` routes | see [catalog.md](catalog.md); on an upload source with Sheets tables, its owner may sync | |
-| `GET /v1/connections/google` | `zeteo.sources.read` or `zeteo.uploads.write` | the Google service account's email |
-| `PUT /v1/connections/google` | `zeteo.sources.write` | saves the service-account key, checked with Google first |
+| Route                                                                               | Permission                                                                               | Result                                                   |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `POST /v1/sources`                                                                  | `zeteo.sources.write` (`type: "upload"`: `zeteo.uploads.write`)                          | `201`, the source                                        |
+| `GET /v1/sources` (`?include_archived=true`, `type`, `owner_id`, `limit`, `cursor`) | `zeteo.sources.read`; with `owner_id=me`, also an owner holding `zeteo.uploads.write`    | `{ data, next_cursor }`                                  |
+| `GET /v1/sources/:sourceId`                                                         | `zeteo.sources.read`, or the owner of the upload source                                  | the source                                               |
+| `PATCH /v1/sources/:sourceId`                                                       | `zeteo.sources.write`; the owner of an upload source for `name` and `description` alone  | the source                                               |
+| `DELETE /v1/sources/:sourceId`                                                      | an upload source only: `zeteo.sources.write`, or its owner                               | `204` ([uploads.md](uploads.md))                         |
+| `POST /v1/sources/:sourceId/transfer`                                               | an upload source only: `zeteo.sources.write`, or its owner                               | the source                                               |
+| `POST /v1/sources/:sourceId/archive`                                                | `zeteo.sources.write`                                                                    | `204`                                                    |
+| `POST /v1/sources/:sourceId/test`                                                   | `zeteo.sources.write`                                                                    | `{ ok: true, findings, truncated? }`                     |
+| `POST /v1/sources/:sourceId/refresh` and the `tables` and `relations` routes        | see [catalog.md](catalog.md); on an upload source with Sheets tables, its owner may sync |                                                          |
+| `GET /v1/connections/google`                                                        | `zeteo.sources.read` or `zeteo.uploads.write`                                            | the Google service account's email                       |
+| `PUT /v1/connections/google`                                                        | `zeteo.sources.write`                                                                    | saves the service-account key, checked with Google first |
 
 `write` includes `read`. A caller without the permission gets `403 forbidden` before the body is
 validated. The owner of an upload source (holding `zeteo.uploads.write` and `zeteo.data.read`)
@@ -174,18 +174,18 @@ member of (it can `SET ROLE` to them), and returns `{ code, detail }` findings f
 read-only login would not have. Each code means, for `postgres` (for `azure-sql`, see
 [azure-sql.md](azure-sql.md#what-the-login-check-refuses)):
 
-| Code | Meaning |
-|------|---------|
-| `superuser` | the login, or a role it belongs to, is a superuser (the check stops there and reports only the role attributes) |
-| `can_create_roles` | it may create roles |
-| `can_create_databases` | it may create databases |
-| `bypasses_row_security` | it ignores row-level security policies |
-| `owns_objects` | it owns a table, view, schema or the database, so it can change or grant on them |
-| `can_write_tables` | it holds INSERT, UPDATE, DELETE or TRUNCATE on a table (also through PUBLIC or a default privilege for tables created later) |
-| `can_create_in_schema` | it may create objects in a schema, or schemas in the database |
-| `write_role_member` | it belongs to `pg_write_all_data`, `pg_write_server_files`, `pg_execute_server_program`, `pg_maintain`, `pg_signal_backend`, `pg_checkpoint` or `pg_create_subscription` (the detail names the role) |
-| `replication` | it has the replication attribute |
-| `reads_server_files` | it belongs to `pg_read_server_files` |
+| Code                    | Meaning                                                                                                                                                                                              |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `superuser`             | the login, or a role it belongs to, is a superuser (the check stops there and reports only the role attributes)                                                                                      |
+| `can_create_roles`      | it may create roles                                                                                                                                                                                  |
+| `can_create_databases`  | it may create databases                                                                                                                                                                              |
+| `bypasses_row_security` | it ignores row-level security policies                                                                                                                                                               |
+| `owns_objects`          | it owns a table, view, schema or the database, so it can change or grant on them                                                                                                                     |
+| `can_write_tables`      | it holds INSERT, UPDATE, DELETE or TRUNCATE on a table (also through PUBLIC or a default privilege for tables created later)                                                                         |
+| `can_create_in_schema`  | it may create objects in a schema, or schemas in the database                                                                                                                                        |
+| `write_role_member`     | it belongs to `pg_write_all_data`, `pg_write_server_files`, `pg_execute_server_program`, `pg_maintain`, `pg_signal_backend`, `pg_checkpoint` or `pg_create_subscription` (the detail names the role) |
+| `replication`           | it has the replication attribute                                                                                                                                                                     |
+| `reads_server_files`    | it belongs to `pg_read_server_files`                                                                                                                                                                 |
 
 **PostgreSQL 14 and older, and databases upgraded from them.** There, every login may create
 objects in schema `public` (PUBLIC holds `CREATE` on it). An otherwise read-only login is then
@@ -266,13 +266,13 @@ record. The password and `ca` are never in an audit entry.
 
 ## Error codes
 
-| Status | Code | When |
-|--------|------|------|
-| 400 | `invalid_request` | the body, query or id is invalid |
-| 401 / 403 | `unauthorized` / `forbidden` | no valid token / missing permission |
-| 404 | `not_found` | no such source |
-| 409 | `slug_taken` | the slug exists |
-| 409 | `source_archived` | any change to, or test of, an archived source |
-| 422 | `host_not_allowed` | the host is not permitted |
-| 422 | `writable_login` | the login check found something and the override was not given |
-| 502 | `source_unreachable` | the source could not be reached or refused the login; the driver's text is logged, never returned |
+| Status    | Code                         | When                                                                                              |
+| --------- | ---------------------------- | ------------------------------------------------------------------------------------------------- |
+| 400       | `invalid_request`            | the body, query or id is invalid                                                                  |
+| 401 / 403 | `unauthorized` / `forbidden` | no valid token / missing permission                                                               |
+| 404       | `not_found`                  | no such source                                                                                    |
+| 409       | `slug_taken`                 | the slug exists                                                                                   |
+| 409       | `source_archived`            | any change to, or test of, an archived source                                                     |
+| 422       | `host_not_allowed`           | the host is not permitted                                                                         |
+| 422       | `writable_login`             | the login check found something and the override was not given                                    |
+| 502       | `source_unreachable`         | the source could not be reached or refused the login; the driver's text is logged, never returned |

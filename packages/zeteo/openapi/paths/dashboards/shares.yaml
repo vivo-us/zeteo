@@ -8,20 +8,21 @@
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: listDashboardShares
     parameters:
-      - $ref: '../../components/parameters.yaml#/DashboardIdParam'
+      - $ref: "../../components/parameters.yaml#/DashboardIdParam"
     responses:
-      '200':
+      "200":
         description: The shares
         content:
           application/json:
             schema:
-              $ref: '../../components/saved-queries/schemas.yaml#/ListSharesResponse'
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '404': { $ref: '../../components/responses.yaml#/NotFoundResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+              $ref: "../../components/saved-queries/schemas.yaml#/ListSharesResponse"
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }
   put:
     tags: [Dashboards]
     summary: Replace who a dashboard is shared with
@@ -36,41 +37,43 @@
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: replaceDashboardShares
     parameters:
-      - $ref: '../../components/parameters.yaml#/DashboardIdParam'
+      - $ref: "../../components/parameters.yaml#/DashboardIdParam"
     requestBody:
       required: true
       content:
         application/json:
           schema:
-            $ref: '../../components/saved-queries/schemas.yaml#/ReplaceSharesRequest'
+            $ref: "../../components/saved-queries/schemas.yaml#/ReplaceSharesRequest"
     responses:
-      '200':
+      "200":
         description: The shares as they now stand
         content:
           application/json:
             schema:
-              $ref: '../../components/saved-queries/schemas.yaml#/ListSharesResponse'
-      '400':
+              $ref: "../../components/saved-queries/schemas.yaml#/ListSharesResponse"
+      "400":
         description: Bad request - `invalid_request`, with `issues`, or `invalid_share` (the owner among the principals, or a group of another organization or one tereo does not have)
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '404': { $ref: '../../components/responses.yaml#/NotFoundResponse' }
-      '409':
+              $ref: "../../components/responses.yaml#/Error"
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "409":
         description: Conflict - `conflict`, the shares changed while saving; load them again and retry
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '413': { $ref: '../../components/responses.yaml#/PayloadTooLargeResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '502':
+              $ref: "../../components/responses.yaml#/Error"
+      "413":
+        { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "502":
         description: Bad gateway - `tereo_unreachable`
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+              $ref: "../../components/responses.yaml#/Error"
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }

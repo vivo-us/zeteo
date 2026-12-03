@@ -18,7 +18,7 @@
       `404 uploads_not_configured` while `UPLOADS_READER_URL` is unset.
     operationId: getMergedColumns
     parameters:
-      - $ref: '../../components/parameters.yaml#/SourceIdParam'
+      - $ref: "../../components/parameters.yaml#/SourceIdParam"
       - name: member
         in: query
         required: true
@@ -31,26 +31,27 @@
           maxItems: 100
           items: { type: string, format: uuid }
     responses:
-      '200':
+      "200":
         description: The union of the members' columns and their suggested labels
         content:
           application/json:
             schema:
-              $ref: '../../components/catalog/schemas.yaml#/MergedColumnsResponse'
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '404':
+              $ref: "../../components/catalog/schemas.yaml#/MergedColumnsResponse"
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404":
         description: Not found - `not_found`, or `uploads_not_configured`
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '409':
+              $ref: "../../components/responses.yaml#/Error"
+      "409":
         description: Conflict - `not_an_upload_source`
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+              $ref: "../../components/responses.yaml#/Error"
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }

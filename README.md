@@ -1,6 +1,6 @@
 # Zeteo
 
-**ζητέω** (*zēteō*) — *to seek.*
+**ζητέω** (_zēteō_) — _to seek._
 
 zeteo (Greek zēteō, 'to seek') is a query service for apps built on tereo: admins register
 databases as sources and grant tables and columns to tereo users and groups; people query through a
@@ -39,13 +39,13 @@ Conventions for contributors and for Claude Code are in [CONTRIBUTING.md](CONTRI
 
 ## Packages
 
-| Path | Contents |
-|------|----------|
-| `packages/zeteo` | The service: an Express app on port 4201 with Prisma + Postgres and Redis |
-| `packages/zeteo-sdk` | `@zeteo-io/sdk`: the TypeScript client for zeteo's API, published to npm ([README](packages/zeteo-sdk/README.md)) |
-| `packages/zeteo-ui` | The admin UI, a Vite + React app; its build ships in zeteo's image ([README](packages/zeteo-ui/README.md)) |
-| `e2e/` | Not a package: a local end-to-end run against a real tereo ([e2e/README.md](e2e/README.md)) |
-| `local-instance/` | Not a package: your own local Zeteo with a real Tereo, the admin UI and MCP ([local-instance/README.md](local-instance/README.md)) |
+| Path                 | Contents                                                                                                                           |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/zeteo`     | The service: an Express app on port 4201 with Prisma + Postgres and Redis                                                          |
+| `packages/zeteo-sdk` | `@zeteo-io/sdk`: the TypeScript client for zeteo's API, published to npm ([README](packages/zeteo-sdk/README.md))                  |
+| `packages/zeteo-ui`  | The admin UI, a Vite + React app; its build ships in zeteo's image ([README](packages/zeteo-ui/README.md))                         |
+| `e2e/`               | Not a package: a local end-to-end run against a real tereo ([e2e/README.md](e2e/README.md))                                        |
+| `local-instance/`    | Not a package: your own local Zeteo with a real Tereo, the admin UI and MCP ([local-instance/README.md](local-instance/README.md)) |
 
 ## Try it
 
@@ -66,7 +66,6 @@ in [local-instance/README.md](local-instance/README.md).
 `npm run dev` and `docker compose up` run Zeteo in test mode, for working on its code: requests
 sign in with the SDK's `test-token-…` tokens and there is no admin UI (that needs a Tereo, as in
 [Try it](#try-it)).
-
 
 ```sh
 npm install

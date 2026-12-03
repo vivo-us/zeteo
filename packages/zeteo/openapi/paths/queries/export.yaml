@@ -52,7 +52,7 @@
       content:
         application/json:
           schema:
-            $ref: '../../components/queries/schemas.yaml#/Query'
+            $ref: "../../components/queries/schemas.yaml#/Query"
           example:
             source: sales-db
             from: orders
@@ -60,38 +60,38 @@
             where: { status: { eq: paid } }
             orderBy: [{ id: asc }]
     responses:
-      '200':
+      "200":
         description: The stream
         headers:
           Content-Disposition:
             description: '`attachment; filename="zeteo-export-<run id>.<format>"`'
             schema: { type: string }
           Cache-Control:
-            description: '`no-store`'
+            description: "`no-store`"
             schema: { type: string }
           X-Zeteo-Run-Id:
             description: The run's id in the run log
             schema: { type: string, format: uuid }
           X-Zeteo-Rows-Limited:
             description: "`true` when a row rule of the caller's limited the rows of a table the query reads; absent otherwise"
-            schema: { type: string, enum: ['true'] }
+            schema: { type: string, enum: ["true"] }
           Vary:
-            description: '`Accept-Encoding`'
+            description: "`Accept-Encoding`"
             schema: { type: string }
           Content-Encoding:
-            description: '`gzip` when the request accepts gzip (`gzip` or `*` with a q above 0); absent otherwise'
+            description: "`gzip` when the request accepts gzip (`gzip` or `*` with a q above 0); absent otherwise"
             schema: { type: string, enum: [gzip] }
           Trailer:
-            description: 'CSV only: `X-Zeteo-Export-Status, X-Zeteo-Export-Rows`, the trailers sent after the last record'
+            description: "CSV only: `X-Zeteo-Export-Status, X-Zeteo-Export-Rows`, the trailers sent after the last record"
             schema: { type: string }
           X-Zeteo-Warnings:
-            description: 'CSV only, when the query has warnings: their codes, comma separated (`join_multiplies_rows`). NDJSON carries them in its first line.'
+            description: "CSV only, when the query has warnings: their codes, comma separated (`join_multiplies_rows`). NDJSON carries them in its first line."
             schema: { type: string }
           X-Zeteo-Export-Status:
-            description: 'CSV only, an HTTP trailer: `complete` or `truncated`. Absent when the stream was cut.'
+            description: "CSV only, an HTTP trailer: `complete` or `truncated`. Absent when the stream was cut."
             schema: { type: string, enum: [complete, truncated] }
           X-Zeteo-Export-Rows:
-            description: 'CSV only, an HTTP trailer: the rows sent'
+            description: "CSV only, an HTTP trailer: the rows sent"
             schema: { type: integer }
         content:
           application/x-ndjson:
@@ -116,7 +116,7 @@
                 dates and timestamps are written as their wire forms; json as its JSON text. Text
                 and json starting with `=`, `+`, `-`, `@`, tab or CR get a leading `'`.
             example: "id,status\r\n1,paid\r\n2,paid\r\n"
-      '400':
+      "400":
         description: |
           Bad request - `invalid_request`, with `issues`: an unknown `format` or query parameter;
           the body is not an object with a non-empty string `source`; a string or key in it holds
@@ -124,27 +124,32 @@
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403':
+              $ref: "../../components/responses.yaml#/Error"
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "403":
         description: |
           Forbidden - `forbidden` (the token lacks `zeteo.data.export`) or `export_not_enabled`
           (the source's exports are off, or its `export_row_cap` is 0)
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '409': { $ref: '../../components/responses.yaml#/RowRuleConflictResponse', description: "Conflict - `source_archived`, the source was archived as the export started, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response)" }
-      '413': { $ref: '../../components/responses.yaml#/PayloadTooLargeResponse' }
-      '422':
+              $ref: "../../components/responses.yaml#/Error"
+      "409":
+        {
+          $ref: "../../components/responses.yaml#/RowRuleConflictResponse",
+          description: "Conflict - `source_archived`, the source was archived as the export started, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response)",
+        }
+      "413":
+        { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
+      "422":
         description: |
           The query cannot be run as written - the codes of `POST /v1/query`, and
           `invalid_order` at path `["offset"]` for an `offset` above 0 without an `orderBy`
         content:
           application/json:
             schema:
-              $ref: '../../components/queries/schemas.yaml#/QueryError'
-      '429':
+              $ref: "../../components/queries/schemas.yaml#/QueryError"
+      "429":
         description: |
           Too many exports - `too_many_exports` (the caller's own export limit is reached) or
           `source_busy` (the source's `export_concurrency` is); retry after `Retry-After`
@@ -155,20 +160,24 @@
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '502':
+              $ref: "../../components/responses.yaml#/Error"
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "502":
         description: |
           Bad gateway - `query_failed` or `source_unreachable`, before the stream starts (its head). The
           database's own error text is never returned.
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '503': { $ref: '../../components/responses.yaml#/RowRuleUnavailableResponse', description: "Service unavailable - `temporarily_unavailable` (also while the service is shutting down), `uploads_misconfigured` (an upload source while `UPLOADS_READER_URL` cannot be used), or `row_rule_unavailable` (reason `hierarchy_unavailable`; retry shortly, after `Retry-After` when given)" }
-      '504':
+              $ref: "../../components/responses.yaml#/Error"
+      "503":
+        {
+          $ref: "../../components/responses.yaml#/RowRuleUnavailableResponse",
+          description: "Service unavailable - `temporarily_unavailable` (also while the service is shutting down), `uploads_misconfigured` (an upload source while `UPLOADS_READER_URL` cannot be used), or `row_rule_unavailable` (reason `hierarchy_unavailable`; retry shortly, after `Retry-After` when given)",
+        }
+      "504":
         description: Gateway timeout - `query_timeout`, the export's time ran out before the stream started (its head)
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
+              $ref: "../../components/responses.yaml#/Error"
