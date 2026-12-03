@@ -28,7 +28,14 @@
     ],
     "targets": {
       "check": {
-        "dependsOn": []
+        "dependsOn": [
+          {
+            "projects": [
+              "@zeteo-io/sdk"
+            ],
+            "target": "build"
+          }
+        ]
       },
       "e2e": {
         "cache": false
