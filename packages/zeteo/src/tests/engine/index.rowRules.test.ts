@@ -1,9 +1,9 @@
 // @module-tag int
 // @module-tag platform
-import { orgHuman } from "../support/orgCallers.js";
 import { ndjsonLines, newExportUser, postExport } from "../support/exports.js";
 import { describeEachEngine, type EngineFixture } from "../support/engines.js";
 import { savedQueriesCall, shareDirectly } from "../support/savedQueries.js";
+import { createGroup, createOrganization } from "../support/tereo.js";
 import { initializeTereo, stopTereo } from "../../utils/tereo.js";
 import { DATA_READ } from "../../definitions/tereoDeclaration.js";
 import { removeSources, writeToken } from "../support/sources.js";
@@ -13,6 +13,7 @@ import type { RuleFilter } from "../../row-rules/types.js";
 import { asMssqlAdmin } from "../support/mssqlFixture.js";
 import { BASE_URL, fetchJson } from "../support/http.js";
 import { afterAll, beforeAll, expect, it } from "vitest";
+import { orgHuman } from "../support/orgCallers.js";
 import { prisma } from "../../utils/db/prisma.js";
 import { runQuery } from "../../engine/index.js";
 import { TABLE } from "../support/dashboards.js";
@@ -30,10 +31,6 @@ import {
   seedQuerySource,
   type SeededSource,
 } from "../support/queries.js";
-import {
-  createGroup,
-  createOrganization,
-} from "../support/tereo.js";
 
 // Every query reads only the rows the caller's row rules keep, on both
 // engines: the from table, every join (left keeps the row with nulls, inner

@@ -1,13 +1,13 @@
+import { execFile } from "node:child_process";
+import { TEREO_TEST_ENV } from "./testEnv.js";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+import path from "node:path";
 import {
   TEST_ADMIN_EMAIL,
   TEST_PASSWORD,
   TEST_ORGANIZATION,
 } from "../support/pure/tereoTest.js";
-import { execFile } from "node:child_process";
-import { fileURLToPath } from "node:url";
-import { TEREO_TEST_ENV } from "./testEnv.js";
-import { promisify } from "node:util";
-import path from "node:path";
 
 const run = promisify(execFile);
 

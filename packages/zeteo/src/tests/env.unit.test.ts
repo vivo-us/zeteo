@@ -217,9 +217,7 @@ describe("env schema", () => {
     };
 
     it("is required outside NODE_ENV=test", () => {
-      expect(() => parseEnv({ ...dev })).toThrow(
-        /ZETEO_MASTER_KEY/
-      );
+      expect(() => parseEnv({ ...dev })).toThrow(/ZETEO_MASTER_KEY/);
       expect(parseEnv({ ...dev, ZETEO_MASTER_KEY: key }).ZETEO_MASTER_KEY).toBe(
         key
       );

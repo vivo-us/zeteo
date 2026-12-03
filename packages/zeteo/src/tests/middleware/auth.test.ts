@@ -2,10 +2,10 @@
 // @module-tag platform
 // @module-tag security
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { initializeTereo, stopTereo } from "../../utils/tereo.js";
-import { startV1App } from "../support/v1App.js";
 import { humanCaller, serviceCaller } from "../support/callers.js";
+import { initializeTereo, stopTereo } from "../../utils/tereo.js";
 import { createOrganization } from "../support/tereo.js";
+import { startV1App } from "../support/v1App.js";
 import { fetchJson } from "../support/http.js";
 import { Router } from "express";
 import {

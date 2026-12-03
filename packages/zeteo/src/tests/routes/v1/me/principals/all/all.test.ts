@@ -1,10 +1,8 @@
-import { orgHuman } from "../../../../../support/orgCallers.js";
-// @module-tag int
-// @module-tag platform
 import { DATA_READ } from "../../../../../../definitions/tereoDeclaration.js";
-import { serviceCaller } from "../../../../../support/callers.js";
 import type { Principal } from "../../../../../../principals/directory.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { serviceCaller } from "../../../../../support/callers.js";
+import { orgHuman } from "../../../../../support/orgCallers.js";
 import { startV1Routes } from "../../../../../support/v1App.js";
 import { fetchJson } from "../../../../../support/http.js";
 import {
@@ -14,6 +12,9 @@ import {
   createUser,
   unique,
 } from "../../../../../support/tereo.js";
+
+// @module-tag int
+// @module-tag platform
 
 const tag = `Zq${unique()}`;
 

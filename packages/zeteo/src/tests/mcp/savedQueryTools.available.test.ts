@@ -1,29 +1,19 @@
 // @module-tag int
 // @module-tag platform
+import { DATA_READ, MCP_READ } from "../../definitions/tereoDeclaration.js";
+import { savedQueriesCall, savedQueryOf } from "../support/savedQueries.js";
+import { callTool, connectMcp, type McpSession } from "../support/mcp.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import {
-  DATA_READ,
-  MCP_READ,
-} from "../../definitions/tereoDeclaration.js";
 import { createOrganization } from "../support/tereo.js";
-import { orgHuman } from "../support/orgCallers.js";
 import { removeSources } from "../support/sources.js";
+import { orgHuman } from "../support/orgCallers.js";
 import { grantTo } from "../support/queries.js";
 import { ENGINES } from "../support/engines.js";
-import {
-  savedQueriesCall,
-  savedQueryOf,
-} from "../support/savedQueries.js";
 import {
   removeRunsOf,
   seedQuerySource,
   type SeededSource,
 } from "../support/queries.js";
-import {
-  callTool,
-  connectMcp,
-  type McpSession,
-} from "../support/mcp.js";
 
 describe("MCP list_saved_queries scope available", () => {
   let source: SeededSource;
@@ -45,11 +35,10 @@ describe("MCP list_saved_queries scope available", () => {
     const owner = await orgHuman(org.id, [DATA_READ], "connector");
     const viewer = await orgHuman(org.id, [MCP_READ, DATA_READ], "connector");
     for (const who of [owner, viewer]) {
-      await grantTo(
-        { type: "user", id: who.userId },
-        source.tables.orders!,
-        ["id", "status"]
-      );
+      await grantTo({ type: "user", id: who.userId }, source.tables.orders!, [
+        "id",
+        "status",
+      ]);
     }
     ids.push(owner.userId, viewer.userId);
     const ownerToken = owner.token;

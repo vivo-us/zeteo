@@ -1,9 +1,7 @@
-import { orgHuman } from "../../../support/orgCallers.js";
-// @module-tag int
-// @module-tag platform
 import { columnsOf, registerSource, tableOf } from "../../../support/grants.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { removeSources } from "../../../support/sources.js";
+import { orgHuman } from "../../../support/orgCallers.js";
 import { startV1Routes } from "../../../support/v1App.js";
 import { fetchJson } from "../../../support/http.js";
 import { randomUUID } from "crypto";
@@ -29,6 +27,9 @@ import {
   setUserPermissions,
   type TestUser,
 } from "../../../support/tereo.js";
+
+// @module-tag int
+// @module-tag platform
 
 const TABLE = (name: string): UploadTableSpec => ({
   name,
