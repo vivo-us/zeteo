@@ -16,6 +16,12 @@
 
       **Errors:** `404 not_found` for an unknown table or one of another source.
     operationId: getTable
+    security:
+      - BearerAuth:
+          - zeteo.sources.read
+      - BearerAuth:
+          - zeteo.data.read
+          - zeteo.uploads.write
     parameters:
       - $ref: '../../components/parameters.yaml#/SourceIdParam'
       - $ref: '../../components/parameters.yaml#/TableIdParam'
@@ -45,6 +51,12 @@
       **Errors:** `400 invalid_request` (a description too long, a column the table does not
       have, an empty body), `404 not_found`, `409 source_archived`.
     operationId: patchTable
+    security:
+      - BearerAuth:
+          - zeteo.sources.write
+      - BearerAuth:
+          - zeteo.data.read
+          - zeteo.uploads.write
     parameters:
       - $ref: '../../components/parameters.yaml#/SourceIdParam'
       - $ref: '../../components/parameters.yaml#/TableIdParam'
@@ -92,6 +104,12 @@
       (a Sheets table follows its spreadsheet: use Sync now, `POST /v1/sources/{sourceId}/refresh`).
       A merged table is redefined with `PUT /v1/sources/{sourceId}/tables/{tableId}/merged`.
     operationId: reuploadTable
+    security:
+      - BearerAuth:
+          - zeteo.sources.write
+      - BearerAuth:
+          - zeteo.data.read
+          - zeteo.uploads.write
     parameters:
       - $ref: '../../components/parameters.yaml#/SourceIdParam'
       - $ref: '../../components/parameters.yaml#/TableIdParam'
@@ -167,6 +185,12 @@
       source is `409 source_archived`; `404 uploads_not_configured` while
       `UPLOADS_READER_URL` is unset.
     operationId: deleteTable
+    security:
+      - BearerAuth:
+          - zeteo.sources.write
+      - BearerAuth:
+          - zeteo.data.read
+          - zeteo.uploads.write
     parameters:
       - $ref: '../../components/parameters.yaml#/SourceIdParam'
       - $ref: '../../components/parameters.yaml#/TableIdParam'

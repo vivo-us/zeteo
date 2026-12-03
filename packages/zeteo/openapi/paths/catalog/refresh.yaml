@@ -37,6 +37,12 @@
       `404 google_not_configured`; on a database source `422 host_not_allowed` and
       `502 source_unreachable`.
     operationId: refreshSource
+    security:
+      - BearerAuth:
+          - zeteo.sources.write
+      - BearerAuth:
+          - zeteo.data.read
+          - zeteo.uploads.write
     parameters:
       - $ref: '../../components/parameters.yaml#/SourceIdParam'
     responses:

@@ -21,6 +21,9 @@
 
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: runQuery
+    security:
+      - BearerAuth:
+          - zeteo.data.read
     requestBody:
       required: true
       content:

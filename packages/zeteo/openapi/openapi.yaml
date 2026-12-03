@@ -7,8 +7,8 @@ info:
     sources and grants tables and columns to users and groups, who query them through a
     validated JSON query language. This spec covers the HTTP API: sources and their catalogue,
     grants and concurrency limits, querying, exporting and the run log. Every path in this spec
-    is the full path on the service: the API is versioned under `/v1`, and `GET /health` stays at
-    the root.
+    is the full path on the service: the API is versioned under `/v1`, and `GET /health/live` and
+    `GET /health/ready` stay at the root.
 
     ## MCP
 
@@ -127,7 +127,7 @@ info:
     Every query is recorded in the run log, which `GET /v1/runs` lists (`zeteo.runs.read`). See
     `docs/querying.md`.
 
-    `POST /v1/export` (`zeteo.data.export`) runs the same query and streams its rows as NDJSON or
+    `POST /v1/export` (`zeteo.exports.read`) runs the same query and streams its rows as NDJSON or
     CSV, up to the source's export cap, from sources whose exports are on. See `docs/export.md`.
 
     ## Saved queries
@@ -214,8 +214,10 @@ x-tagGroups:
   - name: Platform
     tags: [Platform]
 paths:
-  /health:
-    $ref: './paths/platform/health.yaml#/~1health'
+  /health/live:
+    $ref: './paths/platform/health.yaml#/~1health~1live'
+  /health/ready:
+    $ref: './paths/platform/health.yaml#/~1health~1ready'
   /v1/me:
     $ref: './paths/platform/me.yaml#/~1v1~1me'
   /v1/sources:

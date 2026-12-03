@@ -18,6 +18,9 @@
 
       **Errors:** `400 invalid_request`, `404 not_found` (the table), `502 tereo_unreachable`.
     operationId: getEffectiveAccess
+    security:
+      - BearerAuth:
+          - zeteo.grants.read
     parameters:
       - name: user_id
         in: query

@@ -1,7 +1,8 @@
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 export const OPERATIONS = {
-  getHealth: { method: "GET", path: "/health" },
+  getLiveness: { method: "GET", path: "/health/live" },
+  getReadiness: { method: "GET", path: "/health/ready" },
   listSources: { method: "GET", path: "/v1/sources" },
   createSource: { method: "POST", path: "/v1/sources" },
   getSource: { method: "GET", path: "/v1/sources/{sourceId}" },

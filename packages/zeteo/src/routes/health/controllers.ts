@@ -1,34 +1,15 @@
-import { healthCheck } from "../../utils/db/prisma.js";
+import { liveness, readiness } from "../../utils/health.js";
 import type { Request, Response } from "express";
-import { redis } from "../../utils/redis.js";
 
-const PROBE_TIMEOUT_MS = 500;
+// Both are public, so they name no version.
 
-/** Whether `probe` resolves in time; a hung dependency counts as down. */
-const answers = async (probe: () => Promise<unknown>): Promise<boolean> => {
-  let timer: NodeJS.Timeout | undefined;
-  const timeout = new Promise<false>((resolve) => {
-    timer = setTimeout(() => resolve(false), PROBE_TIMEOUT_MS);
-  });
-  try {
-    return await Promise.race([probe().then(() => true), timeout]);
-  } catch {
-    return false;
-  } finally {
-    clearTimeout(timer);
-  }
+/** The liveness probe: answers while the process can, whatever its dependencies. */
+export const getLive = (_req: Request, res: Response) => {
+  res.json(liveness());
 };
 
-// Public, so it names no version.
-export const getHealth = async (_req: Request, res: Response) => {
-  const [postgres, redisOk] = await Promise.all([
-    answers(healthCheck),
-    answers(() => redis.ping()),
-  ]);
-  const healthy = postgres && redisOk;
-  res.status(healthy ? 200 : 503).json({
-    status: healthy ? "ok" : "degraded",
-    postgres: postgres ? "ok" : "fail",
-    redis: redisOk ? "ok" : "fail",
-  });
+/** The readiness probe: 503 while the process drains. */
+export const getReady = (_req: Request, res: Response) => {
+  const report = readiness();
+  res.status(report.status === "ok" ? 200 : 503).json(report);
 };

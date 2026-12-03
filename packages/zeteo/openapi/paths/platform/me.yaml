@@ -13,6 +13,8 @@
 
       **Required permissions:** none beyond a valid token.
     operationId: getMe
+    security:
+      - BearerAuth: []
     responses:
       '200':
         description: The caller

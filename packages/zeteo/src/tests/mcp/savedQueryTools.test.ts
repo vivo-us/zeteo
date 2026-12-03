@@ -7,7 +7,7 @@ import { ENGINES } from "../support/engines.js";
 import { randomUUID } from "crypto";
 import {
   DATA_READ,
-  MCP_USE,
+  MCP_READ,
   SAVED_QUERIES_WRITE,
 } from "../../definitions/tereoDeclaration.js";
 import {
@@ -42,7 +42,7 @@ describe("MCP saved query tools", () => {
       "id",
       "status",
     ]);
-    session = await connectMcp(mcpToken([MCP_USE, DATA_READ], userId));
+    session = await connectMcp(mcpToken([MCP_READ, DATA_READ], userId));
   });
   afterAll(async () => {
     await session?.close();
@@ -156,7 +156,7 @@ describe("MCP saved query tools", () => {
       query: ordersQuery(source),
     });
     const admin = await connectMcp(
-      mcpToken([MCP_USE, DATA_READ, SAVED_QUERIES_WRITE], randomUUID())
+      mcpToken([MCP_READ, DATA_READ, SAVED_QUERIES_WRITE], randomUUID())
     );
     try {
       const refused = await callTool(admin.client, "delete_saved_query", {
@@ -188,7 +188,7 @@ describe("MCP saved query tools", () => {
   });
 
   it("refuses a token without zeteo.data.read like the other tools, and annotates the tools", async () => {
-    const without = await connectMcp(mcpToken([MCP_USE]));
+    const without = await connectMcp(mcpToken([MCP_READ]));
     try {
       const { tools } = await without.client.listTools();
       const byName = Object.fromEntries(tools.map((t) => [t.name, t]));
@@ -217,7 +217,7 @@ describe("MCP saved query tools", () => {
     }
   });
 
-  it("lists no tools to a token without zeteo.mcp.use", async () => {
+  it("lists no tools to a token without zeteo.mcp.read", async () => {
     const bare = await connectMcp(mcpToken([DATA_READ]));
     try {
       const { tools } = await bare.client.listTools();

@@ -15,7 +15,7 @@ const headerOf = async (env: Record<string, string>) => {
     const s = createApp(null).listen(0, () => resolve(s));
   });
   const port = (server.address() as { port: number }).port;
-  const res = await fetch(`http://localhost:${port}/health`);
+  const res = await fetch(`http://localhost:${port}/health/live`);
   return res.headers.get("content-security-policy") ?? "";
 };
 

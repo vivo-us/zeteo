@@ -664,7 +664,7 @@ DiscoveredSource:
         max_joins: { type: integer, description: The most joins a query on this source may use }
         export:
           type: object
-          description: What `POST /v1/export` may take from this source; it also needs `zeteo.data.export`
+          description: What `POST /v1/export` may take from this source; it also needs `zeteo.exports.read`
           required: [enabled, max_rows]
           properties:
             enabled: { type: boolean, description: The source's exports are on and its export cap is above 0 }

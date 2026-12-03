@@ -8,6 +8,7 @@ import {
   HierarchyTooLargeError,
   hierarchyCacheSize,
   HierarchyUnavailableError,
+  HIERARCHY_CACHE_MAX_ENTRIES,
   HIERARCHY_TTL_SECONDS,
   usersBelowFromTereo as usersBelow,
 } from "../../grants/hierarchy.js";
@@ -124,5 +125,24 @@ describe("usersBelow cache eviction", () => {
     expect(hierarchyCacheSize()).toBe(2);
     await usersBelow("u1");
     expect(auth.listUserReports).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("usersBelow cache cap", () => {
+  it("holds at most HIERARCHY_CACHE_MAX_ENTRIES users, dropping the least recently used", async () => {
+    auth.listUserReports.mockResolvedValue([report("a")]);
+    for (let i = 0; i < HIERARCHY_CACHE_MAX_ENTRIES; i += 1) {
+      await usersBelow(`u${i}`);
+    }
+    expect(hierarchyCacheSize()).toBe(HIERARCHY_CACHE_MAX_ENTRIES);
+    // u0 is used again, so u1 is the least recently used.
+    await usersBelow("u0");
+    await usersBelow("extra");
+    expect(hierarchyCacheSize()).toBe(HIERARCHY_CACHE_MAX_ENTRIES);
+    auth.listUserReports.mockClear();
+    await usersBelow("u0");
+    expect(auth.listUserReports).not.toHaveBeenCalled();
+    await usersBelow("u1");
+    expect(auth.listUserReports).toHaveBeenCalledTimes(1);
   });
 });

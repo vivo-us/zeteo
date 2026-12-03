@@ -12,6 +12,9 @@
       **Errors:** `400 invalid_request` (`q` not 2 to 100 characters, `limit` outside 1 to 25, an
       unknown `type` or query key), `429 too_many_requests`, `502 tereo_unreachable`.
     operationId: searchPrincipals
+    security:
+      - BearerAuth:
+          - zeteo.grants.read
     parameters:
       - name: type
         in: query

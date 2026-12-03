@@ -11,6 +11,9 @@
 
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: listSavedPanels
+    security:
+      - BearerAuth:
+          - zeteo.data.read
     parameters:
       - { name: scope, in: query, required: false, schema: { type: string, enum: [mine, shared, all], default: mine } }
       - { name: q, in: query, required: false, description: 'Text to find, 1 to 100 characters', schema: { type: string, minLength: 1, maxLength: 100 } }
@@ -41,6 +44,9 @@
 
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: createSavedPanel
+    security:
+      - BearerAuth:
+          - zeteo.data.read
     requestBody:
       required: true
       content:

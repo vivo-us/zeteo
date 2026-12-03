@@ -7,8 +7,8 @@ how the run is recorded. The reference is `openapi/openapi.yaml`.
 
 | Route | Permission | Result |
 |-------|------------|--------|
-| `POST /v1/export?format=ndjson\|csv` | `zeteo.data.export` | `200`, a stream; NDJSON unless `format=csv` |
-| `POST /v1/saved-queries/{id}/export?format=ndjson\|csv` | `zeteo.data.export` | the same, for a saved query |
+| `POST /v1/export?format=ndjson\|csv` | `zeteo.exports.read` | `200`, a stream; NDJSON unless `format=csv` |
+| `POST /v1/saved-queries/{id}/export?format=ndjson\|csv` | `zeteo.exports.read` | the same, for a saved query |
 
 `POST /v1/saved-queries/{id}/export` exports a saved query ([saved-queries.md](saved-queries.md)) as
 the caller: the body is empty or gives `limit` and `offset` to replace the stored ones, and everything
@@ -20,7 +20,7 @@ source they cannot see. Its run is recorded with the saved query's id.
 
 Three things must all allow it:
 
-- **The permission.** The route needs `zeteo.data.export` (`403 forbidden` without). Of the roles
+- **The permission.** The route needs `zeteo.exports.read` (`403 forbidden` without). Of the roles
   zeteo declares only `zeteo_admin` carries it; give it to others through a role of the deploy's
   own in Tereo.
 - **The source.** Its `export_enabled` must be true and its `export_row_cap` above 0
@@ -213,7 +213,7 @@ Beyond those of `POST /v1/query` ([querying.md](querying.md#errors)):
 | Status | Code | When |
 |--------|------|------|
 | 400 | `invalid_request` | an unknown `format` or query parameter, or a body the language refuses |
-| 403 | `forbidden` | no `zeteo.data.export` |
+| 403 | `forbidden` | no `zeteo.exports.read` |
 | 403 | `export_not_enabled` | the source's exports are off, or its `export_row_cap` is 0 |
 | 422 | `invalid_order` | `offset` above 0 without `orderBy`, at path `["offset"]` |
 | 429 | `too_many_exports` / `source_busy` | the user's or the source's export limit is reached |

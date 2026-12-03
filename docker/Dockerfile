@@ -100,7 +100,7 @@ WORKDIR /app/packages/zeteo
 ENV NODE_ENV=production
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
-  CMD wget --quiet --tries=1 --spider "http://localhost:${PORT:-4201}/health" || exit 1
+  CMD wget --quiet --tries=1 --spider "http://localhost:${PORT:-4201}/health/ready" || exit 1
 
 EXPOSE 4201
 

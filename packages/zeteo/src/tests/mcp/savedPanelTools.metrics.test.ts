@@ -2,7 +2,7 @@
 // @module-tag platform
 import { removeUploadSourcesOf, seedUploadSource } from "../support/uploads.js";
 import { measureBody, metricBody, seedMeasures } from "../support/measures.js";
-import { DATA_READ, MCP_USE } from "../../definitions/tereoDeclaration.js";
+import { DATA_READ, MCP_READ } from "../../definitions/tereoDeclaration.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { removeDashboardsOf } from "../support/panelDecisions.js";
 import { removeSources } from "../support/sources.js";
@@ -45,7 +45,7 @@ describe("MCP preview_panel over a metric query", () => {
       ],
       [metricBody("double_revenue", { mul: [{ measure: "revenue" }, 2] })]
     );
-    session = await connectMcp(mcpToken([MCP_USE, DATA_READ], userId));
+    session = await connectMcp(mcpToken([MCP_READ, DATA_READ], userId));
   });
   afterAll(async () => {
     await session?.close();

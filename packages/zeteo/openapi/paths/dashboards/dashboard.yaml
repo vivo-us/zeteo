@@ -10,6 +10,9 @@
 
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: getDashboard
+    security:
+      - BearerAuth:
+          - zeteo.data.read
     parameters:
       - $ref: '../../components/parameters.yaml#/DashboardIdParam'
     responses:
@@ -37,6 +40,9 @@
 
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: updateDashboard
+    security:
+      - BearerAuth:
+          - zeteo.data.read
     parameters:
       - $ref: '../../components/parameters.yaml#/DashboardIdParam'
     requestBody:
@@ -74,6 +80,9 @@
 
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: deleteDashboard
+    security:
+      - BearerAuth:
+          - zeteo.data.read
     parameters:
       - $ref: '../../components/parameters.yaml#/DashboardIdParam'
     responses:

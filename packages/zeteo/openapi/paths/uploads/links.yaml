@@ -30,6 +30,10 @@
       (`too_many_rows`, `too_many_columns`, `empty_file`), `502 google_unavailable`,
       `502 google_sign_in_failed` (Google refused the stored key; an admin should check it).
     operationId: createUploadFromLink
+    security:
+      - BearerAuth:
+          - zeteo.data.read
+          - zeteo.uploads.write
     requestBody:
       required: true
       content:

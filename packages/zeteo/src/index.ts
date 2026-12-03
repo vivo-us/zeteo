@@ -11,6 +11,7 @@ import { stopGoogleHandler } from "./google/handler.js";
 import { stopSourcePools } from "./sources/pools.js";
 import { abortExports } from "./engine/export.js";
 import { createServer, type Server } from "http";
+import { setDraining } from "./utils/health.js";
 import { logger } from "./utils/logger.js";
 import env from "./env.js";
 
@@ -41,6 +42,8 @@ export const drainRequests = async (
   server: Server | null,
   drainMs: number
 ): Promise<void> => {
+  // Readiness drops first, so the load balancer stops sending requests.
+  setDraining(true);
   await step("exports", async () => abortExports());
   if (server) {
     await step("http", async () => {

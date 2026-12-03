@@ -1,7 +1,7 @@
 // @module-tag int
 // @module-tag platform
 import { measureBody, metricBody, seedMeasures } from "../support/measures.js";
-import { DATA_READ, MCP_USE } from "../../definitions/tereoDeclaration.js";
+import { DATA_READ, MCP_READ } from "../../definitions/tereoDeclaration.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { removeSources } from "../support/sources.js";
 import { prisma } from "../../utils/db/prisma.js";
@@ -80,7 +80,7 @@ describe("MCP discovery tools", () => {
         }),
       ]
     );
-    session = await connectMcp(mcpToken([MCP_USE, DATA_READ], userId));
+    session = await connectMcp(mcpToken([MCP_READ, DATA_READ], userId));
   });
   afterAll(async () => {
     await session?.close();
@@ -323,7 +323,7 @@ describe("MCP discovery tools", () => {
   });
 
   it("lists no sources to a user with no grants", async () => {
-    const other = await connectMcp(mcpToken([MCP_USE, DATA_READ]));
+    const other = await connectMcp(mcpToken([MCP_READ, DATA_READ]));
     try {
       const call = await callTool(other.client, "list_sources");
       expect(call.json).toEqual({ sources: [] });

@@ -2,7 +2,7 @@ import { listVisibleSources, visibleSlugs } from "./visibleSources.js";
 import { loadVisibleCatalog } from "../grants/visibleCatalog.js";
 import { visibleCatalogViews } from "../views/visibleCatalog.js";
 import { loadAccess, type Access } from "../grants/access.js";
-import { MCP_USE } from "../definitions/tereoDeclaration.js";
+import { MCP_READ } from "../definitions/tereoDeclaration.js";
 import type { TereoMcp, ToolContext } from "@tereo-io/mcp";
 import { notFound } from "../engine/errors.js";
 import { requireDataRead } from "./caller.js";
@@ -56,7 +56,7 @@ export const defineDiscoveryTools = (mcp: TereoMcp): void => {
     title: "List sources",
     description:
       "List the data sources you can query: each one's slug, name, description of what it holds (empty when it has none), database type, kind (database or upload), query language, how many tables, measures and metrics you can see, and its row and time limits.",
-    permission: MCP_USE,
+    permission: MCP_READ,
     readOnly: true,
     handler: handled(async (_input: undefined, access) => {
       const views = await listVisibleSources(access);
@@ -87,7 +87,7 @@ export const defineDiscoveryTools = (mcp: TereoMcp): void => {
     title: "List tables",
     description:
       "List the tables and views of a source that you can query, with their descriptions and how many of their columns and measures you can see, whether your rows are limited (rows_limited), and the source's metrics (name, description, formula): cross-table calculations such as ROAS, queried with { metrics: [...] } (see query_guide). Use describe_table for the columns.",
-    permission: MCP_USE,
+    permission: MCP_READ,
     readOnly: true,
     input: SourceInput,
     handler: handled(
@@ -120,7 +120,7 @@ export const defineDiscoveryTools = (mcp: TereoMcp): void => {
     title: "Describe a table",
     description:
       'Show one table of a source: the columns you can query, with their types and descriptions, its relations to other tables you can see, and its measures (name, description, formula, filter, fixed, date_column): ready-made calculations to use in a query as { measure: name }; metrics are listed by list_tables. An upload source\'s table has last_loaded_at: the data is as of that time. rows_limited: you see only some rows, rows_limited_reason says which; say "your" figures, not totals.',
-    permission: MCP_USE,
+    permission: MCP_READ,
     readOnly: true,
     input: TableInput,
     handler: handled(

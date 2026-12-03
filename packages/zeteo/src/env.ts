@@ -189,6 +189,10 @@ const EnvFields = z
     // the request answers 503. Below DB_TRANSACTION_TIMEOUT_MS, so a lock wait
     // ends as a lock timeout rather than an expired transaction.
     DB_LOCK_TIMEOUT_MS: int(100, 600_000, 5000),
+    // The default `statement_timeout` of every connection in zeteo's own pool
+    // (not the sources' pools, which follow each source's timeout). Known-long
+    // work raises it with SET LOCAL; nothing turns it off.
+    DB_STATEMENT_TIMEOUT_MS: int(100, 3_600_000, 30_000),
     // The tereo core this service is an app service of, and the credentials
     // its deploy was given.
     TEREO_URL: z.string().url().optional(),

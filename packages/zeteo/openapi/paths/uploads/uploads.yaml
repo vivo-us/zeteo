@@ -21,6 +21,10 @@
 
       **Required permissions:** `zeteo.uploads.write` and `zeteo.data.read`. Without a permission, `403 forbidden`. `404 uploads_not_configured` when `UPLOADS_READER_URL` is unset.
     operationId: createUpload
+    security:
+      - BearerAuth:
+          - zeteo.data.read
+          - zeteo.uploads.write
     requestBody:
       required: true
       content:

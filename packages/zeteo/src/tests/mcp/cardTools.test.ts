@@ -1,6 +1,6 @@
 // @module-tag int
 // @module-tag platform
-import { DATA_READ, MCP_USE } from "../../definitions/tereoDeclaration.js";
+import { DATA_READ, MCP_READ } from "../../definitions/tereoDeclaration.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { removeDashboardsOf } from "../support/panelDecisions.js";
 import { uniqueName } from "../support/savedQueries.js";
@@ -67,7 +67,7 @@ describe("MCP card tools", () => {
     const me = { type: "user" as const, id: userId };
     await grantTo(me, source.tables.orders!, "all");
     await grantTo(me, source.tables.wide_rows!, "all");
-    session = await connectMcp(mcpToken([MCP_USE, DATA_READ], userId));
+    session = await connectMcp(mcpToken([MCP_READ, DATA_READ], userId));
   });
   afterAll(async () => {
     await session?.close();

@@ -11,6 +11,12 @@
 
       **Required permissions:** `zeteo.sources.read`, which `zeteo.sources.write` includes (`403 forbidden` without). On an upload source its owner (holding `zeteo.uploads.write` and `zeteo.data.read`) may too; anyone else gets the same 403.
     operationId: listRelations
+    security:
+      - BearerAuth:
+          - zeteo.sources.read
+      - BearerAuth:
+          - zeteo.data.read
+          - zeteo.uploads.write
     parameters:
       - $ref: '../../components/parameters.yaml#/SourceIdParam'
       - $ref: '../../components/parameters.yaml#/LimitParam'
@@ -43,6 +49,12 @@
       **Errors:** `404 not_found` (the source), `409 relation_name_taken`, `409 source_archived`,
       `422 invalid_relation`.
     operationId: declareRelation
+    security:
+      - BearerAuth:
+          - zeteo.sources.write
+      - BearerAuth:
+          - zeteo.data.read
+          - zeteo.uploads.write
     parameters:
       - $ref: '../../components/parameters.yaml#/SourceIdParam'
     requestBody:

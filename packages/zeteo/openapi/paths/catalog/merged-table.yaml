@@ -32,6 +32,12 @@
       **Upload sources only:** a database source is `409 not_an_upload_source`; a deleted one is
       `409 source_archived`.
     operationId: putMergedTable
+    security:
+      - BearerAuth:
+          - zeteo.sources.write
+      - BearerAuth:
+          - zeteo.data.read
+          - zeteo.uploads.write
     parameters:
       - $ref: '../../components/parameters.yaml#/SourceIdParam'
       - $ref: '../../components/parameters.yaml#/TableIdParam'

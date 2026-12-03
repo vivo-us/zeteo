@@ -12,6 +12,9 @@
       `409 not_a_database_source` (an upload source is deleted, not archived:
       `DELETE /v1/sources/{sourceId}`).
     operationId: archiveSource
+    security:
+      - BearerAuth:
+          - zeteo.sources.write
     parameters:
       - $ref: '../../components/parameters.yaml#/SourceIdParam'
     responses:

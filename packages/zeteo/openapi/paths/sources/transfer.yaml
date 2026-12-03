@@ -17,6 +17,12 @@
       source is `409 source_archived`; `404 uploads_not_configured` while
       `UPLOADS_READER_URL` is unset.
     operationId: transferSource
+    security:
+      - BearerAuth:
+          - zeteo.sources.write
+      - BearerAuth:
+          - zeteo.data.read
+          - zeteo.uploads.write
     parameters:
       - $ref: '../../components/parameters.yaml#/SourceIdParam'
     requestBody:

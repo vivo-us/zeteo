@@ -8,6 +8,9 @@
 
       **Required permissions:** `zeteo.grants.read`, which `zeteo.grants.write` includes (`403 forbidden` without).
     operationId: listPrincipalLimits
+    security:
+      - BearerAuth:
+          - zeteo.grants.read
     parameters:
       - name: principal_type
         in: query
@@ -47,6 +50,9 @@
       **Errors:** `400 invalid_request` (neither limit, or one out of range), `409 conflict` (the
       principal already has a row).
     operationId: createPrincipalLimit
+    security:
+      - BearerAuth:
+          - zeteo.grants.write
     requestBody:
       required: true
       content:

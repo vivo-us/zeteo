@@ -1,20 +1,39 @@
-/health:
+/health/live:
   get:
     tags: [Platform]
-    summary: Health check
+    summary: Liveness probe
     description: |
-      Whether Postgres and Redis answer. Public: it names no version and takes no token.
-    operationId: getHealth
+      Whether the process is up. It checks no dependency, so a Postgres or Redis outage does not
+      fail it. Public: it names no version and takes no token.
+    operationId: getLiveness
     security: []
     responses:
       '200':
-        description: Healthy
+        description: The process is up
+        content:
+          application/json:
+            schema:
+              $ref: '../../components/platform/schemas.yaml#/HealthStatus'
+/health/ready:
+  get:
+    tags: [Platform]
+    summary: Readiness probe
+    description: |
+      Whether the process takes requests: `503` with status `draining` while it shuts down, so a
+      load balancer stops sending to it before it exits. It checks no dependency: a Postgres or
+      Redis outage would otherwise take every replica out of rotation at once, and requests fail
+      with `503 temporarily_unavailable` instead. Public: it names no version and takes no token.
+    operationId: getReadiness
+    security: []
+    responses:
+      '200':
+        description: The process takes requests
         content:
           application/json:
             schema:
               $ref: '../../components/platform/schemas.yaml#/HealthStatus'
       '503':
-        description: A dependency does not answer
+        description: The process is draining
         content:
           application/json:
             schema:

@@ -12,7 +12,7 @@ rules:
   no-server-example.com: off
   # The licence is Apache-2.0 by name and URL, which the strict rule does not take.
   info-license-strict: off
-  # Every operation declares security; public ones (health) opt out
+  # Every operation declares security; public ones (the health probes) opt out
   # explicitly with `security: []`.
   security-defined: error
   # Health is public and takes no input, so it has no client error to describe.

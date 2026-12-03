@@ -18,6 +18,9 @@
 
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: getCalendar
+    security:
+      - BearerAuth:
+          - zeteo.data.read
     responses:
       '200':
         description: The calendar
@@ -39,6 +42,9 @@
 
       **Required permissions:** `zeteo.calendar.write` (`403 forbidden` without).
     operationId: replaceCalendar
+    security:
+      - BearerAuth:
+          - zeteo.calendar.write
     requestBody:
       required: true
       content:

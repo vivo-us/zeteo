@@ -7,7 +7,7 @@ import { chartProblems, chartSchema } from "../dashboards/chart.js";
 import { QUERY_TOOL_TIMEOUT_MS, QueryInput } from "./queryTool.js";
 import { previewRun, type PreviewRun } from "./savedPanelTools.js";
 import { DASHBOARD_CARD_URI, PANEL_CARD_URI } from "./card.js";
-import { MCP_USE } from "../definitions/tereoDeclaration.js";
+import { MCP_READ } from "../definitions/tereoDeclaration.js";
 import { decideSavedPanel } from "../dashboards/decide.js";
 import { ValidationError } from "../utils/errors.js";
 import { runQuery } from "../engine/index.js";
@@ -45,7 +45,7 @@ export const defineCardTools = (mcp: TereoMcp): void => {
     ui: { resourceUri: PANEL_CARD_URI, visibility: ["app"] },
     title: "A panel's rows for the preview card",
     description: `${CARD_ONLY} Give saved_panel_id alone, or saved_query_id or query (not saved) with chart, and optionally time_column with time_range. Returns { title, chart, columns, rows, truncated, rows_limited, problems }.`,
-    permission: MCP_USE,
+    permission: MCP_READ,
     readOnly: true,
     timeoutMs: QUERY_TOOL_TIMEOUT_MS,
     input: z.strictObject({
@@ -126,7 +126,7 @@ export const defineCardTools = (mcp: TereoMcp): void => {
     ui: { resourceUri: DASHBOARD_CARD_URI, visibility: ["app"] },
     title: "A dashboard for the preview card",
     description: `${CARD_ONLY} Without panel_ids, returns the dashboard's layout { id, name, url, time_range, panels } and runs nothing. With panel_ids (1-${CARD_PANELS_PER_CALL} of its panels), runs them and returns { panels } with one line each.`,
-    permission: MCP_USE,
+    permission: MCP_READ,
     readOnly: true,
     timeoutMs: QUERY_TOOL_TIMEOUT_MS,
     input: z.strictObject({

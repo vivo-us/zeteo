@@ -7,6 +7,9 @@
 
       **Errors:** `404 not_found`.
     operationId: getPrincipalLimit
+    security:
+      - BearerAuth:
+          - zeteo.grants.read
     parameters:
       - $ref: '../../components/parameters.yaml#/PrincipalLimitIdParam'
     responses:
@@ -35,6 +38,9 @@
 
       **Errors:** `400 invalid_request`, `404 not_found`.
     operationId: updatePrincipalLimit
+    security:
+      - BearerAuth:
+          - zeteo.grants.write
     parameters:
       - $ref: '../../components/parameters.yaml#/PrincipalLimitIdParam'
     requestBody:
@@ -69,6 +75,9 @@
 
       **Errors:** `404 not_found` (also for the losers of concurrent removals of one row).
     operationId: deletePrincipalLimit
+    security:
+      - BearerAuth:
+          - zeteo.grants.write
     parameters:
       - $ref: '../../components/parameters.yaml#/PrincipalLimitIdParam'
     responses:

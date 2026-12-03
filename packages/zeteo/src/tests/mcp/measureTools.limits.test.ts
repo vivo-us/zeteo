@@ -10,7 +10,7 @@ import { BASE_URL } from "../support/http.js";
 import { randomUUID } from "crypto";
 import {
   DATA_READ,
-  MCP_USE,
+  MCP_READ,
   MEASURES_WRITE,
   UPLOADS_WRITE,
 } from "../../definitions/tereoDeclaration.js";
@@ -33,7 +33,7 @@ describe("MCP measure previews: limits", () => {
   let slug: string;
   let sourceId: string;
   const ownerId = randomUUID();
-  const permissions = [MCP_USE, DATA_READ, MEASURES_WRITE, UPLOADS_WRITE];
+  const permissions = [MCP_READ, DATA_READ, MEASURES_WRITE, UPLOADS_WRITE];
   const api = sourcesApi(() => BASE_URL);
   const draft = {
     name: "sold",

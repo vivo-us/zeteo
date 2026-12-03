@@ -3,6 +3,7 @@ import type { RequestHandler, Request } from "express";
 import { ForbiddenError } from "../utils/errors.js";
 import type { AuthContext } from "@tereo-io/sdk";
 import { getTereo } from "../utils/tereo.js";
+import { asGuard } from "./guards.js";
 
 export interface Caller {
   userId: string;
@@ -47,23 +48,30 @@ export const callerOf = (req: Request): Caller => {
 };
 
 /** Refuses (403) a caller without `permission`, or a permission above it on its ladder; needs `authenticate` before it. */
-export const requirePermission =
-  (permission: string): RequestHandler =>
-  (req, _res, next) => {
-    if (!hasPermission(callerOf(req).permissions, permission)) {
-      return next(new ForbiddenError(`Requires the ${permission} permission`));
-    }
-    next();
-  };
+export const requirePermission = (permission: string): RequestHandler =>
+  asGuard(
+    (req, _res, next) => {
+      if (!hasPermission(callerOf(req).permissions, permission)) {
+        return next(
+          new ForbiddenError(`Requires the ${permission} permission`)
+        );
+      }
+      next();
+    },
+    [[permission]]
+  );
 
 /** Refuses (403) a caller holding none of `permissions` (each on its ladder, as in `requirePermission`); needs `authenticate` before it. */
 export const requireAnyPermission = (permissions: string[]): RequestHandler => {
   const message = `Requires one of: ${permissions.join(", ")}`;
-  return (req, _res, next) => {
-    const held = callerOf(req).permissions;
-    if (!permissions.some((p) => hasPermission(held, p))) {
-      return next(new ForbiddenError(message));
-    }
-    next();
-  };
+  return asGuard(
+    (req, _res, next) => {
+      const held = callerOf(req).permissions;
+      if (!permissions.some((p) => hasPermission(held, p))) {
+        return next(new ForbiddenError(message));
+      }
+      next();
+    },
+    permissions.map((p) => [p])
+  );
 };

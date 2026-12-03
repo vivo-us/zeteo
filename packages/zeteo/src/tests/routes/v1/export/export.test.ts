@@ -245,7 +245,7 @@ describeEachEngine("POST /v1/export", (engine) => {
     });
   });
 
-  it("answers 403 without zeteo.data.export", async () => {
+  it("answers 403 without zeteo.exports.read", async () => {
     const res = await postExport({
       token: tokenFor({ userId: user.id, permissions: [DATA_READ] }),
       body: orders(),

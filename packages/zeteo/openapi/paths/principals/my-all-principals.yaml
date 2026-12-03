@@ -13,6 +13,9 @@
       **Errors:** `400 invalid_request` (any query parameter), `429 too_many_requests`,
       `502 tereo_unreachable`.
     operationId: listAllMyPrincipals
+    security:
+      - BearerAuth:
+          - zeteo.data.read
     responses:
       '200':
         description: The directory, by name

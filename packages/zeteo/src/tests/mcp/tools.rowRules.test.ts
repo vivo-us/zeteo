@@ -1,6 +1,6 @@
 // @module-tag int
 // @module-tag platform
-import { DATA_READ, MCP_USE } from "../../definitions/tereoDeclaration.js";
+import { DATA_READ, MCP_READ } from "../../definitions/tereoDeclaration.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { savedQueryOf } from "../support/savedQueries.js";
 import { removeSources } from "../support/sources.js";
@@ -39,7 +39,7 @@ describe("MCP tools: rows limited", () => {
       access: "rule",
       rule: { region: { in: ["EU"] } },
     });
-    session = await connectMcp(mcpToken([MCP_USE, DATA_READ], userId));
+    session = await connectMcp(mcpToken([MCP_READ, DATA_READ], userId));
   });
   afterAll(async () => {
     await session?.close();

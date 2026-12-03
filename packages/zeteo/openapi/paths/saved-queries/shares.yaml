@@ -7,6 +7,9 @@
 
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: listSavedQueryShares
+    security:
+      - BearerAuth:
+          - zeteo.data.read
     parameters:
       - $ref: '../../components/parameters.yaml#/SavedQueryIdParam'
     responses:
@@ -36,6 +39,9 @@
 
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: replaceSavedQueryShares
+    security:
+      - BearerAuth:
+          - zeteo.data.read
     parameters:
       - $ref: '../../components/parameters.yaml#/SavedQueryIdParam'
     requestBody:

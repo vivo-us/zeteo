@@ -8,6 +8,9 @@
 
       **Required permissions:** `zeteo.runs.read` (`403 forbidden` without).
     operationId: listRuns
+    security:
+      - BearerAuth:
+          - zeteo.runs.read
     parameters:
       - name: user_id
         in: query

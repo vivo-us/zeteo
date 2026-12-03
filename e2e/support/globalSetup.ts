@@ -35,12 +35,12 @@ declare module "vitest" {
 /** The source the query, group, audit and MCP cases use. */
 export const SOURCE_SLUG = "sales";
 
-const healthy = (url: string) =>
+const healthy = (url: string, path = "/health") =>
   waitFor(
-    `${url}/health`,
+    `${url}${path}`,
     async () => {
       try {
-        return (await fetch(`${url}/health`)).ok ? true : undefined;
+        return (await fetch(`${url}${path}`)).ok ? true : undefined;
       } catch {
         return undefined;
       }
@@ -51,8 +51,8 @@ const healthy = (url: string) =>
 export default async function setup(project: TestProject): Promise<void> {
   await Promise.all([
     healthy(stack.tereoUrl),
-    healthy(stack.zeteoUrl),
-    healthy(stack.zeteoCaUrl),
+    healthy(stack.zeteoUrl, "/health/ready"),
+    healthy(stack.zeteoCaUrl, "/health/ready"),
   ]);
   await completeSetup();
 

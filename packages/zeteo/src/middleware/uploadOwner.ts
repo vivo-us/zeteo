@@ -1,6 +1,8 @@
+import { UPLOADS_WRITE, DATA_READ } from "../definitions/tereoDeclaration.js";
 import { hasPermission } from "../utils/permissions.js";
 import type { Request, RequestHandler } from "express";
 import { IdSchema } from "../utils/idSchema.js";
+import { asGuard } from "./guards.js";
 import { callerOf } from "./auth.js";
 import {
   lacking,
@@ -25,16 +27,21 @@ export const idOrUndefined = (value: unknown): string | undefined => {
  * caller who could be neither (before a body is read); a later
  * `allowOwnerOr` with `locate` decides.
  */
-export const allowOwnerOr =
-  (permission: string, locate?: SourceLocator): RequestHandler =>
-  (req, _res, next) => {
-    const caller = callerOf(req);
-    if (hasPermission(caller.permissions, permission)) return next();
-    if (!mayActAsOwner(caller)) return next(lacking(permission));
-    if (!locate) return next();
-    locate(req)
-      .then((sourceId) =>
-        sourceId === undefined ? false : ownsUploadSourceOf(caller, sourceId)
-      )
-      .then((owns) => next(owns ? undefined : lacking(permission)), next);
-  };
+export const allowOwnerOr = (
+  permission: string,
+  locate?: SourceLocator
+): RequestHandler =>
+  asGuard(
+    (req, _res, next) => {
+      const caller = callerOf(req);
+      if (hasPermission(caller.permissions, permission)) return next();
+      if (!mayActAsOwner(caller)) return next(lacking(permission));
+      if (!locate) return next();
+      locate(req)
+        .then((sourceId) =>
+          sourceId === undefined ? false : ownsUploadSourceOf(caller, sourceId)
+        )
+        .then((owns) => next(owns ? undefined : lacking(permission)), next);
+    },
+    [[permission], [UPLOADS_WRITE, DATA_READ]]
+  );

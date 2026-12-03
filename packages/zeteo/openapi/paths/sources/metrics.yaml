@@ -15,6 +15,13 @@
 
       **Required permissions:** `zeteo.data.read`, `zeteo.sources.read` or `zeteo.measures.write` (`403 forbidden` without).
     operationId: listMetrics
+    security:
+      - BearerAuth:
+          - zeteo.data.read
+      - BearerAuth:
+          - zeteo.sources.read
+      - BearerAuth:
+          - zeteo.measures.write
     parameters:
       - $ref: '../../components/parameters.yaml#/SourceIdParam'
     responses:
@@ -45,6 +52,9 @@
       **Errors:** `400` with `error` the query error code of the first problem and `path`
       (`["formula", ...]`); `404 not_found` (source); `409 measure_name_taken`, `409 source_archived`.
     operationId: createMetric
+    security:
+      - BearerAuth:
+          - zeteo.measures.write
     parameters:
       - $ref: '../../components/parameters.yaml#/SourceIdParam'
     requestBody:

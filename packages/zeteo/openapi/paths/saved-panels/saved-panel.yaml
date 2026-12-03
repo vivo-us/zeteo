@@ -9,6 +9,9 @@
 
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: getSavedPanel
+    security:
+      - BearerAuth:
+          - zeteo.data.read
     parameters:
       - $ref: '../../components/parameters.yaml#/SavedPanelIdParam'
     responses:
@@ -35,6 +38,9 @@
 
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: updateSavedPanel
+    security:
+      - BearerAuth:
+          - zeteo.data.read
     parameters:
       - $ref: '../../components/parameters.yaml#/SavedPanelIdParam'
     requestBody:
@@ -73,6 +79,9 @@
 
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: deleteSavedPanel
+    security:
+      - BearerAuth:
+          - zeteo.data.read
     parameters:
       - $ref: '../../components/parameters.yaml#/SavedPanelIdParam'
     responses:

@@ -1,6 +1,6 @@
 // @module-tag int
 // @module-tag platform
-import { DATA_READ, MCP_USE } from "../../definitions/tereoDeclaration.js";
+import { DATA_READ, MCP_READ } from "../../definitions/tereoDeclaration.js";
 import { createTestClient, startStubCore } from "@tereo-io/mcp/testing";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 import { callTool, connectMcp, mcpToken } from "../support/mcp.js";
@@ -70,7 +70,7 @@ describeEachEngine("MCP query tool: errors", (engine) => {
     const { createZeteoMcp } = await import("../../mcp/index.js");
     mcp = await createTestClient(
       createZeteoMcp({ coreUrl: stubCore.coreUrl }),
-      { token: mcpToken([MCP_USE, DATA_READ], userId) }
+      { token: mcpToken([MCP_READ, DATA_READ], userId) }
     );
   });
   afterEach(() => {
@@ -121,7 +121,7 @@ describeEachEngine("MCP query tool: errors", (engine) => {
   it("stops the statement on the source when a client cancels the call on a 2026-era connection, recorded as client_closed", async () => {
     const id = await slowUser(source);
     const session = await connectMcp(
-      mcpToken([MCP_USE, DATA_READ], id),
+      mcpToken([MCP_READ, DATA_READ], id),
       undefined,
       "modern"
     );
@@ -161,7 +161,7 @@ describeEachEngine("MCP query tool: errors", (engine) => {
   // time limit bounds the statement.
   it("KNOWN LIMITATION: a cancel on a 2025-era (legacy) connection does not stop the statement", async () => {
     const id = await slowUser(quick);
-    const session = await connectMcp(mcpToken([MCP_USE, DATA_READ], id));
+    const session = await connectMcp(mcpToken([MCP_READ, DATA_READ], id));
     try {
       expect(session.client.getProtocolEra()).toBe("legacy");
       const controller = new AbortController();
@@ -190,7 +190,7 @@ describeEachEngine("MCP query tool: errors", (engine) => {
 
   it("stops the statement on the source when the client goes away mid-call, recorded as client_closed", async () => {
     const id = await slowUser(source);
-    const own = await connectMcp(mcpToken([MCP_USE, DATA_READ], id));
+    const own = await connectMcp(mcpToken([MCP_READ, DATA_READ], id));
     const sent = callTool(own.client, "query", slowQuery(source)).catch(
       (err: unknown) => err
     );

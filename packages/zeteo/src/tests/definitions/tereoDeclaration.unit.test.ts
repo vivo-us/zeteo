@@ -7,11 +7,11 @@ import {
   AUDIT_EVENTS,
   CALENDAR_WRITE,
   MEASURES_WRITE,
-  DATA_EXPORT,
+  EXPORTS_READ,
   DATA_READ,
   GRANTS_READ,
   GRANTS_WRITE,
-  MCP_USE,
+  MCP_READ,
   RUNS_READ,
   SAVED_QUERIES_READ,
   SAVED_QUERIES_WRITE,
@@ -53,9 +53,9 @@ describe("buildTereoDocument", () => {
     expect(GRANTS_READ).toBe("zeteo.grants.read");
     expect(GRANTS_WRITE).toBe("zeteo.grants.write");
     expect(DATA_READ).toBe("zeteo.data.read");
-    expect(DATA_EXPORT).toBe("zeteo.data.export");
+    expect(EXPORTS_READ).toBe("zeteo.exports.read");
     expect(RUNS_READ).toBe("zeteo.runs.read");
-    expect(MCP_USE).toBe("zeteo.mcp.use");
+    expect(MCP_READ).toBe("zeteo.mcp.read");
     expect(service.permissions!.map((p) => p.name).sort()).toEqual(
       [
         SOURCES_READ,
@@ -63,9 +63,9 @@ describe("buildTereoDocument", () => {
         GRANTS_READ,
         GRANTS_WRITE,
         DATA_READ,
-        DATA_EXPORT,
+        EXPORTS_READ,
         RUNS_READ,
-        MCP_USE,
+        MCP_READ,
         SAVED_QUERIES_READ,
         SAVED_QUERIES_WRITE,
         DASHBOARDS_READ,
@@ -90,15 +90,15 @@ describe("buildTereoDocument", () => {
     }
   });
 
-  it("describes zeteo.mcp.use as the use of zeteo through an AI over MCP", () => {
-    const mcp = service.permissions!.find((p) => p.name === MCP_USE);
+  it("describes zeteo.mcp.read as the use of zeteo through an AI over MCP", () => {
+    const mcp = service.permissions!.find((p) => p.name === MCP_READ);
     expect(mcp).toMatchObject({
       description: "Use zeteo through an AI connected over MCP",
       orgAssignable: false,
     });
   });
 
-  it("declares zeteo_admin with all fourteen permissions, zeteo_user with data read only, and zeteo_mcp_user with data read and MCP use", () => {
+  it("declares zeteo_admin with all fourteen permissions, zeteo_user with data read only, and zeteo_mcp_user with data read and MCP read", () => {
     const roles = Object.fromEntries(
       service.systemRoles!.map((r) => [r.name, [...r.permissions!].sort()])
     );
@@ -114,9 +114,9 @@ describe("buildTereoDocument", () => {
         GRANTS_READ,
         GRANTS_WRITE,
         DATA_READ,
-        DATA_EXPORT,
+        EXPORTS_READ,
         RUNS_READ,
-        MCP_USE,
+        MCP_READ,
         SAVED_QUERIES_READ,
         SAVED_QUERIES_WRITE,
         DASHBOARDS_READ,
@@ -127,7 +127,7 @@ describe("buildTereoDocument", () => {
       ].sort()
     );
     expect(roles.zeteo_user).toEqual([DATA_READ, MEASURES_WRITE].sort());
-    expect(roles.zeteo_mcp_user).toEqual([DATA_READ, MCP_USE].sort());
+    expect(roles.zeteo_mcp_user).toEqual([DATA_READ, MCP_READ].sort());
   });
 
   it("gates grant events on grants read and query and export runs on runs read", () => {

@@ -9,6 +9,9 @@
 
       **Errors:** `400 invalid_request`, `404 not_found` (the key).
     operationId: listIdentityValues
+    security:
+      - BearerAuth:
+          - zeteo.grants.read
     parameters:
       - $ref: '../../components/parameters.yaml#/IdentityKeyIdParam'
       - name: user_id
@@ -47,6 +50,9 @@
       **Errors:** `400 invalid_request`, `404 not_found` (the key), `409 identity_value_taken`
       (another user holds the value; `value` names it).
     operationId: addIdentityValues
+    security:
+      - BearerAuth:
+          - zeteo.grants.write
     parameters:
       - $ref: '../../components/parameters.yaml#/IdentityKeyIdParam'
     requestBody:
@@ -82,6 +88,9 @@
 
       **Errors:** `404 not_found`.
     operationId: deleteIdentityValue
+    security:
+      - BearerAuth:
+          - zeteo.grants.write
     parameters:
       - $ref: '../../components/parameters.yaml#/IdentityKeyIdParam'
       - $ref: '../../components/parameters.yaml#/IdentityValueIdParam'
@@ -106,6 +115,9 @@
 
       **Errors:** `404 not_found` (the key), `502 tereo_unreachable`.
     operationId: listMissingIdentityValues
+    security:
+      - BearerAuth:
+          - zeteo.grants.read
     parameters:
       - $ref: '../../components/parameters.yaml#/IdentityKeyIdParam'
     responses:

@@ -266,7 +266,7 @@ service lists the two UI variables, commented out, for a stack that has one.
 
 ## Reserved paths and the content security policy
 
-The UI may not use these prefixes, which zeteo answers itself: `/v1`, `/health`, `/mcp`,
+The UI may not use these prefixes, which zeteo answers itself: `/v1`, `/health` (its probes), `/mcp`,
 `/.well-known`, `/assets` and `/ui-config.json`. The UI's routes include `/dashboards`, `/dashboards/<id>`,
 `/dashboards/<id>/display`, `/saved-panels` and `/admin/dashboards`, all clear of them. Any other path that is not a file of the build
 gets the UI's `index.html`. Page routes whose last path segment contains a dot (`/sources/a.b`)

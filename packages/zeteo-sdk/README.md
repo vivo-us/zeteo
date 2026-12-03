@@ -130,7 +130,7 @@ The token is used as given, after `Bearer `. `withToken("")` or a value that is 
 throws. A 401 on the service's token makes the client fetch a new token and repeat the call once. A
 401 on a person's token is thrown as it is.
 
-`zeteo.health.get()` sends no token under either identity.
+`zeteo.health.live()` and `zeteo.health.ready()` send no token under either identity.
 
 ## Run a query
 
@@ -163,13 +163,14 @@ Both `query.run` and `export.*` accept `{ signal }` to cancel the request.
 ## Health
 
 ```ts
-const health = await zeteo.health.get();
-if (health.status === "degraded") console.warn(health);
+const health = await zeteo.health.ready();
+if (health.status === "draining") console.warn(health);
 ```
 
-`health.get()` resolves a degraded (503) status instead of throwing, so you can read which
-dependency failed. Any other failure throws a `ZeteoError`: another error status, a 503 without a health body, or no
-response at all.
+`health.live()` says the process is up; `health.ready()` says it takes requests, and resolves
+the `draining` (503) status instead of throwing while the service shuts down. Neither checks
+Postgres or Redis. Any other failure throws a `ZeteoError`: another error status, a 503 without a
+health body, or no response at all.
 
 ## Export
 
@@ -247,7 +248,7 @@ for await (const run of paginate(zeteo.runs.list, { outcome: "failed" })) {
 
 | Group | Calls |
 |---|---|
-| `health` | `get()` |
+| `health` | `live()`, `ready()` |
 | `catalog` | `get({ source? })` |
 | `query` | `run(query, { signal? })` |
 | `export` | `rows(query, { signal? })`, `stream(query, { format?, signal? })` |
