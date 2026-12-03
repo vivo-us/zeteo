@@ -72,8 +72,10 @@ export interface Watch {
   refreshTokens: string[];
   /** The `grant_type` of every successful /oauth/token request. */
   grants: string[];
-  /** The status of every /oauth/revoke answer. */
+  /** The status of every /oauth/revoke answer the page received (none when it left first). */
   revocations: number[];
+  /** Each /oauth/revoke request the page sent, whether or not its response arrived. */
+  revocationRequests: string[];
   /** Every main-frame URL the page navigated to. */
   navigations: string[];
   /** zeteo's responses that tried to set a cookie. */
@@ -96,6 +98,7 @@ export const watch = (context: BrowserContext): Watch => {
     refreshTokens: [],
     grants: [],
     revocations: [],
+    revocationRequests: [],
     navigations: [],
     zeteoSetCookies: [],
     unreadable: [],
@@ -107,6 +110,13 @@ export const watch = (context: BrowserContext): Watch => {
     // data: and blob: URLs are the page's own content, not a request out.
     if (url.protocol === "http:" || url.protocol === "https:") {
       seen.origins.add(url.origin);
+      if (
+        url.origin === tereoOrigin &&
+        url.pathname === "/oauth/revoke" &&
+        request.method() === "POST"
+      ) {
+        seen.revocationRequests.push(request.url());
+      }
       seen.requests.push({ method: request.method(), url: request.url() });
     }
   });
