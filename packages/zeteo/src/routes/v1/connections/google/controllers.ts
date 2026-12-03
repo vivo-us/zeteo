@@ -1,12 +1,14 @@
 import { readGoogleConnectionView } from "../../../../google/connectionStore.js";
 import { invalidRequest, validateBody } from "../../../../utils/validateReq.js";
+import { withTransaction } from "../../../../utils/transaction.js";
 import { connectionView } from "../../../../views/connection.js";
 import { callerOf } from "../../../../middleware/auth.js";
 import { PutGoogleConnectionSchema } from "./schemas.js";
 import type { Request, Response } from "express";
 import {
   ServiceAccountKeySchema,
-  putGoogleConnection,
+  prepareGoogleConnection,
+  saveGoogleConnection,
 } from "../../../../google/connection.js";
 import {
   ValidationError,
@@ -34,5 +36,11 @@ export const putGoogle = async (req: Request, res: Response) => {
   if (!parsed.success) {
     throw invalidRequest("body", parsed.error);
   }
-  res.status(200).json(await putGoogleConnection(callerOf(req), parsed.data));
+  const caller = callerOf(req);
+  const prepared = await prepareGoogleConnection(parsed.data);
+  res
+    .status(200)
+    .json(
+      await withTransaction((tx) => saveGoogleConnection(tx, caller, prepared))
+    );
 };

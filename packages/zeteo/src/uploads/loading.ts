@@ -1,14 +1,15 @@
 import { withMergedViews, type Touched } from "./mergedViews.js";
-import { withAudit, type Audit } from "../utils/transaction.js";
 import { withinRedisTimeout } from "../utils/redisTimeout.js";
 import type { PreviewTable, StagedTable } from "./staging.js";
 import { readStagingRows, storedBytes } from "./storage.js";
+import { withTransaction } from "../utils/transaction.js";
 import type { Prisma } from "../utils/db/prisma.js";
 import type { UploadColumnType } from "./types.js";
 import { normalizeName } from "./parse/names.js";
 import { TypeInferrer } from "./parse/infer.js";
 import { setTimeout } from "timers/promises";
 import { logger } from "../utils/logger.js";
+import { db } from "../utils/db/index.js";
 import { redis } from "../utils/redis.js";
 import { randomUUID } from "crypto";
 import env from "../env.js";
@@ -360,7 +361,7 @@ export const checkQuota = async (
   tx: Prisma.TransactionClient,
   ownerId: string
 ): Promise<void> => {
-  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`zeteo:upload-quota:${ownerId}`}, 0))`;
+  await db.uploadStorage.lockQuota(ownerId, tx);
   if ((await storedBytes(ownerId, tx)) > env.UPLOAD_QUOTA_BYTES) {
     throw new QuotaExceededError(env.UPLOAD_QUOTA_BYTES);
   }
@@ -374,21 +375,29 @@ export const checkQuota = async (
  * after it. If it fails, the
  * loads are dropped and nothing has changed; a lock wait or the transaction
  * running out of time answers `UploadSourceBusyError`.
+ *
+ * The one place the upload domain opens its own transaction (the exception
+ * to opening it in the controller, standards 5.8): the swap is the last step
+ * of a load that built its tables outside any transaction, under the
+ * source's Redis lock, and a failed swap must drop those loads and map its
+ * lock timeout to `upload_source_busy`, so the load, the swap and that
+ * cleanup stay one operation. A sync swaps one table per transaction through
+ * it too.
  */
 export const inSwap = async <T>(
   sourceId: string,
   loaded: Loaded[],
   touched: Touched,
-  fn: (tx: Prisma.TransactionClient, audit: Audit) => Promise<T>
+  fn: (tx: Prisma.TransactionClient) => Promise<T>
 ): Promise<T> => {
   try {
-    return await withAudit(
-      async (tx, audit) => {
-        // SET takes no parameters; the value is a number of this module's.
-        await tx.$executeRawUnsafe(
-          `SET LOCAL lock_timeout = ${Math.floor(LOAD_LOCKING.swapLockTimeoutMs)}`
+    return await withTransaction(
+      async (tx) => {
+        await db.uploadStorage.setLockTimeout(
+          LOAD_LOCKING.swapLockTimeoutMs,
+          tx
         );
-        return withMergedViews(tx, sourceId, touched, () => fn(tx, audit));
+        return withMergedViews(tx, sourceId, touched, () => fn(tx));
       },
       { timeoutMs: LOAD_LOCKING.swapTimeoutMs }
     );

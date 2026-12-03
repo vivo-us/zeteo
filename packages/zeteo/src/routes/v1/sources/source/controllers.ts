@@ -19,6 +19,7 @@ import {
 import {
   deleteUploadSource,
   changeUploadSource,
+  findChangeable,
 } from "../../../../uploads/service.js";
 import {
   presentSource,
@@ -50,8 +51,9 @@ export const updateSource = async (req: Request, res: Response) => {
     )
   ) {
     const { name, description } = rest;
-    res.status(200).json(
-      await changeUploadSource(caller, sourceId, {
+    await findChangeable(caller, sourceId);
+    await withTransaction((tx) =>
+      changeUploadSource(tx, caller, sourceId, {
         ...(name !== undefined && { name }),
         ...(description !== undefined && { description }),
         ...(syncInterval !== undefined && {
@@ -59,6 +61,7 @@ export const updateSource = async (req: Request, res: Response) => {
         }),
       })
     );
+    res.status(200).json(await presentSourceById(sourceId));
     return;
   }
   if (!hasPermission(caller.permissions, SOURCES_WRITE)) {

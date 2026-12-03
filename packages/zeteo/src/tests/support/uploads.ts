@@ -1,4 +1,5 @@
 import type { UploadColumnType } from "../../uploads/types.js";
+import { recordStagingForTest } from "./recordStaging.js";
 import { removeSources, uniqueSlug } from "./sources.js";
 import { stageUpload } from "../../uploads/staging.js";
 import { prisma } from "../../utils/db/prisma.js";
@@ -143,6 +144,7 @@ export const stageFile = async (
   filename = "data.csv"
 ) =>
   stageUpload({
+    record: recordStagingForTest,
     ownerId,
     filename,
     stream: Readable.from([Buffer.from(content)]),

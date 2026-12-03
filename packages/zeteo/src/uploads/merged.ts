@@ -1,14 +1,16 @@
 import { checkTableName, NATIVE_TYPE, withLoadLock } from "./loading.js";
 import { AUDIT_EVENTS } from "../definitions/tereoDeclaration.js";
 import { originOf, type MergedDefinition } from "./origin.js";
-import { prisma, type Prisma } from "../utils/db/prisma.js";
 import type { ColumnType } from "../adapters/types.js";
 import { isUploadSource } from "../sources/types.js";
+import type { Prisma } from "../utils/db/prisma.js";
 import type { Caller } from "../middleware/auth.js";
 import type { UploadColumnType } from "./types.js";
 import { MAX_LABEL_LENGTH } from "./mergedSql.js";
 import { suggestLabels } from "./mergedLabels.js";
+import { audit } from "../utils/transaction.js";
 import { tableView } from "../views/catalog.js";
+import { db } from "../utils/db/index.js";
 import { schemaFor } from "./storage.js";
 import {
   NotAnUploadSourceError,
@@ -115,15 +117,16 @@ const mayBeMember = (t: CatalogTable) =>
  * member (missing ones included); `invalid(pathOf(i))` for any other.
  */
 const membersOf = async (
-  db: Prisma.TransactionClient,
+  tx: Prisma.TransactionClient | undefined,
   sourceId: string,
   ids: string[],
   pathOf: (i: number) => string
 ): Promise<CatalogTable[]> => {
-  const tables = await db.sourceTable.findMany({
-    where: { sourceId, id: { in: ids } },
-    include: { columns: true },
-  });
+  const tables = await db.uploadSources.listTablesWithColumns(
+    sourceId,
+    ids,
+    tx
+  );
   const byId = new Map(tables.map((t) => [t.id, t]));
   return ids.map((id, i) => {
     const t = byId.get(id);
@@ -143,7 +146,7 @@ export const columnUnion = async (
   sourceId: string,
   memberTableIds: string[]
 ): Promise<UnionColumn[]> =>
-  unionOf(await membersOf(prisma, sourceId, memberTableIds, () => "member"));
+  unionOf(await membersOf(undefined, sourceId, memberTableIds, () => "member"));
 
 /** The title a member's label is suggested from: its spreadsheet's title or its file's name. */
 const titleOf = (t: CatalogTable): string => {
@@ -159,12 +162,17 @@ const titleOf = (t: CatalogTable): string => {
  * share; the table names when titles repeat).
  */
 export const mergedColumns = async (sourceId: string, memberIds: string[]) => {
-  const source = await prisma.source.findUnique({ where: { id: sourceId } });
+  const source = await db.sources.findById(sourceId);
   if (!source) throw new NotFoundError("Source not found");
   if (!isUploadSource(source)) throw new NotAnUploadSourceError();
   if (source.archivedAt) throw new SourceArchivedError();
   assertUploadsOn();
-  const tables = await membersOf(prisma, sourceId, memberIds, () => "member");
+  const tables = await membersOf(
+    undefined,
+    sourceId,
+    memberIds,
+    () => "member"
+  );
   let titles = tables.map(titleOf);
   if (new Set(titles).size !== titles.length)
     titles = tables.map((t) => t.name);
@@ -271,218 +279,210 @@ export const saveMergedTable = async (
   await findChangeable(caller, sourceId);
   const savedId = await withLoadLock(sourceId, () =>
     // An edit changes this merged table's view only; a new one has none yet.
-    inDrop(
-      sourceId,
-      tableId === undefined ? [] : [tableId],
-      async (tx, audit) => {
-        const row = await lockChangeable(tx, caller, sourceId);
-        const existing =
-          tableId === undefined
-            ? null
-            : await tx.sourceTable.findFirst({
-                where: { id: tableId, sourceId, missingSince: null },
-                include: { columns: true },
-              });
-        const oldOrigin = existing ? originOf(existing) : null;
-        if (tableId !== undefined && oldOrigin?.kind !== "merged") {
-          throw new NotFoundError("Merged table not found");
+    inDrop(sourceId, tableId === undefined ? [] : [tableId], async (tx) => {
+      const row = await lockChangeable(tx, caller, sourceId);
+      const existing =
+        tableId === undefined
+          ? null
+          : await db.uploadSources.findLiveTableWithColumns(
+              sourceId,
+              tableId,
+              tx
+            );
+      const oldOrigin = existing ? originOf(existing) : null;
+      if (tableId !== undefined && oldOrigin?.kind !== "merged") {
+        throw new NotFoundError("Merged table not found");
+      }
+      const oldDef = oldOrigin?.kind === "merged" ? oldOrigin.definition : null;
+
+      const tables = await membersOf(
+        tx,
+        sourceId,
+        members.map((m) => m.tableId),
+        (i) => `members.${i}.tableId`
+      );
+      tables.forEach((t, i) => {
+        if (
+          !isLiveMember(t) &&
+          !oldDef?.members.some((m) => m.tableId === t.id)
+        ) {
+          throw invalid(
+            `members.${i}.tableId`,
+            "Not a table of the source that can be merged"
+          );
         }
-        const oldDef =
-          oldOrigin?.kind === "merged" ? oldOrigin.definition : null;
-
-        const tables = await membersOf(
-          tx,
-          sourceId,
-          members.map((m) => m.tableId),
-          (i) => `members.${i}.tableId`
-        );
-        tables.forEach((t, i) => {
-          if (
-            !isLiveMember(t) &&
-            !oldDef?.members.some((m) => m.tableId === t.id)
-          ) {
-            throw invalid(
-              `members.${i}.tableId`,
-              "Not a table of the source that can be merged"
-            );
-          }
-        });
-        const union = new Map(unionOf(tables).map((u) => [u.name, u]));
-        const own = existing?.columns ?? [];
-        const ownById = new Map(own.map((c) => [c.id, c]));
-        const old = new Map(
-          (oldDef?.columns ?? []).flatMap((c) => {
-            const catalog = ownById.get(c.columnId);
-            return catalog ? [[fromNameOf(catalog), c] as const] : [];
-          })
-        );
-        const memberIds = new Set(members.map((m) => m.tableId));
-        const selected = included.map((c) => {
-          const u = union.get(c.fromName);
-          const kept = old.get(c.fromName);
-          if (!u && !kept) {
-            throw invalid(
-              `columns.${c.at}.fromName`,
-              "No member has this column"
-            );
-          }
-          return {
-            ...c,
-            type: u?.type ?? (kept!.type as UploadColumnType),
-            from: u
-              ? u.columnIdByMember
-              : Object.fromEntries(
-                  Object.entries(kept!.from).filter(([m]) => memberIds.has(m))
-                ),
-          };
-        });
-
-        const clash = await tx.sourceTable.findFirst({
-          where: {
-            sourceId,
-            name: input.name,
-            ...(existing && { NOT: { id: existing.id } }),
-          },
-        });
-        if (clash) throw tableNameTaken();
-
-        const now = new Date();
-        const table = existing
-          ? await tx.sourceTable.update({
-              where: { id: existing.id },
-              data: { name: input.name, lastSyncedAt: now, lastSeenAt: now },
-            })
-          : await tx.sourceTable.create({
-              data: {
-                sourceId,
-                schemaName: schemaFor(sourceId),
-                name: input.name,
-                kind: "view",
-                lastSeenAt: now,
-                lastSyncedAt: now,
-                rowCount: 0,
-                origin: {
-                  kind: "merged",
-                  definition: { labelColumnId: "", members: [], columns: [] },
-                },
-              },
-            });
-
-        // Every name moves at once: first out of the way, then to its place.
-        await tx.$executeRaw`
-        UPDATE "sources"."source_columns" SET "name" = '~' || "id"::text
-        WHERE "table_id" = ${table.id}::uuid`;
-        const labelRow = oldDef ? ownById.get(oldDef.labelColumnId) : undefined;
-        const labelData = {
-          name: input.labelColumn,
-          type: "text" as const,
-          nativeType: NATIVE_TYPE.text,
-          position: 1,
-          originalName: null,
-          missingSince: null,
+      });
+      const union = new Map(unionOf(tables).map((u) => [u.name, u]));
+      const own = existing?.columns ?? [];
+      const ownById = new Map(own.map((c) => [c.id, c]));
+      const old = new Map(
+        (oldDef?.columns ?? []).flatMap((c) => {
+          const catalog = ownById.get(c.columnId);
+          return catalog ? [[fromNameOf(catalog), c] as const] : [];
+        })
+      );
+      const memberIds = new Set(members.map((m) => m.tableId));
+      const selected = included.map((c) => {
+        const u = union.get(c.fromName);
+        const kept = old.get(c.fromName);
+        if (!u && !kept) {
+          throw invalid(
+            `columns.${c.at}.fromName`,
+            "No member has this column"
+          );
+        }
+        return {
+          ...c,
+          type: u?.type ?? (kept!.type as UploadColumnType),
+          from: u
+            ? u.columnIdByMember
+            : Object.fromEntries(
+                Object.entries(kept!.from).filter(([m]) => memberIds.has(m))
+              ),
         };
-        const label = labelRow
-          ? await tx.sourceColumn.update({
-              where: { id: labelRow.id },
-              data: labelData,
-            })
-          : await tx.sourceColumn.create({
-              data: {
-                ...labelData,
+      });
+
+      const clash = await db.uploadSources.findTableNamed(
+        sourceId,
+        input.name,
+        existing?.id,
+        tx
+      );
+      if (clash) throw tableNameTaken();
+
+      const now = new Date();
+      const table = existing
+        ? await db.uploadSources.updateTable(
+            existing.id,
+            { name: input.name, lastSyncedAt: now, lastSeenAt: now },
+            tx
+          )
+        : await db.uploadSources.createTable(
+            {
+              sourceId,
+              schemaName: schemaFor(sourceId),
+              name: input.name,
+              kind: "view",
+              lastSeenAt: now,
+              lastSyncedAt: now,
+              rowCount: 0,
+              origin: {
+                kind: "merged",
+                definition: { labelColumnId: "", members: [], columns: [] },
+              },
+            },
+            tx
+          );
+
+      // Every name moves at once: first out of the way, then to its place.
+      await db.uploadSources.parkColumnNames(table.id, tx);
+      const labelRow = oldDef ? ownById.get(oldDef.labelColumnId) : undefined;
+      const labelData = {
+        name: input.labelColumn,
+        type: "text" as const,
+        nativeType: NATIVE_TYPE.text,
+        position: 1,
+        originalName: null,
+        missingSince: null,
+      };
+      const label = labelRow
+        ? await db.uploadSources.updateColumn(labelRow.id, labelData, tx)
+        : await db.uploadSources.createColumn(
+            {
+              ...labelData,
+              tableId: table.id,
+              nullable: false,
+              isPrimaryKey: false,
+            },
+            tx
+          );
+      const byFrom = new Map(
+        own.filter((c) => c.id !== labelRow?.id).map((c) => [fromNameOf(c), c])
+      );
+      const columns: MergedDefinition["columns"] = [];
+      for (const [i, s] of selected.entries()) {
+        const data = {
+          name: s.name,
+          type: s.type,
+          nativeType: NATIVE_TYPE[s.type],
+          position: i + 2,
+          originalName: s.fromName,
+        };
+        const match = byFrom.get(s.fromName);
+        byFrom.delete(s.fromName);
+        // A kept column keeps its `missingSince`: the view's rebuild clears
+        // it when a member has the column, and leaves it when none does.
+        const column = match
+          ? await db.uploadSources.updateColumn(match.id, data, tx)
+          : await db.uploadSources.createColumn(
+              {
+                ...data,
+                missingSince: null,
                 tableId: table.id,
-                nullable: false,
+                nullable: true,
                 isPrimaryKey: false,
               },
-            });
-        const byFrom = new Map(
-          own
-            .filter((c) => c.id !== labelRow?.id)
-            .map((c) => [fromNameOf(c), c])
-        );
-        const columns: MergedDefinition["columns"] = [];
-        for (const [i, s] of selected.entries()) {
-          const data = {
-            name: s.name,
-            type: s.type,
-            nativeType: NATIVE_TYPE[s.type],
-            position: i + 2,
-            originalName: s.fromName,
-          };
-          const match = byFrom.get(s.fromName);
-          byFrom.delete(s.fromName);
-          // A kept column keeps its `missingSince`: the view's rebuild clears
-          // it when a member has the column, and leaves it when none does.
-          const column = match
-            ? await tx.sourceColumn.update({ where: { id: match.id }, data })
-            : await tx.sourceColumn.create({
-                data: {
-                  ...data,
-                  missingSince: null,
-                  tableId: table.id,
-                  nullable: true,
-                  isPrimaryKey: false,
-                },
-              });
-          columns.push({ columnId: column.id, type: s.type, from: s.from });
-        }
-        // Columns no longer included keep their name where it is free.
-        const taken = new Set([
-          input.labelColumn,
-          ...selected.map((s) => s.name),
-        ]);
-        let position = selected.length + 2;
-        for (const c of byFrom.values()) {
-          let name = c.name;
-          for (let n = 2; taken.has(name); n += 1) {
-            name = `${c.name.slice(0, 58)}_${n}`;
-          }
-          taken.add(name);
-          await tx.sourceColumn.update({
-            where: { id: c.id },
-            data: { name, position, missingSince: c.missingSince ?? now },
-          });
-          position += 1;
-        }
-
-        const definition: MergedDefinition = {
-          labelColumnId: label.id,
-          members,
-          columns,
-          warnings: [],
-        };
-        await tx.sourceTable.update({
-          where: { id: table.id },
-          data: { origin: { kind: "merged", definition } },
-        });
-        if (!existing) {
-          await giveOwnerGrant(tx, table.id, row.ownerId!, caller.userId);
-          // Nothing dropped a view of a new table: it is made here.
-          await createMergedViews(tx, sourceId, [table.id]);
-        }
-        audit({
-          action: AUDIT_EVENTS.sourceMergedTableSaved,
-          resourceType: "source",
-          resourceId: sourceId,
-          actorId: caller.userId,
-          metadata: {
-            slug: row.slug,
-            type: "upload",
-            table: { id: table.id, name: input.name },
-            created: !existing,
-            members: members.map((m) => m.tableId),
-            columns: selected.length,
-            ...(!existing && {
-              ownerGrant: { userId: row.ownerId, tableIds: [table.id] },
-            }),
-          },
-        });
-        return table.id;
+              tx
+            );
+        columns.push({ columnId: column.id, type: s.type, from: s.from });
       }
-    )
+      // Columns no longer included keep their name where it is free.
+      const taken = new Set([
+        input.labelColumn,
+        ...selected.map((s) => s.name),
+      ]);
+      let position = selected.length + 2;
+      for (const c of byFrom.values()) {
+        let name = c.name;
+        for (let n = 2; taken.has(name); n += 1) {
+          name = `${c.name.slice(0, 58)}_${n}`;
+        }
+        taken.add(name);
+        await db.uploadSources.updateColumn(
+          c.id,
+          { name, position, missingSince: c.missingSince ?? now },
+          tx
+        );
+        position += 1;
+      }
+
+      const definition: MergedDefinition = {
+        labelColumnId: label.id,
+        members,
+        columns,
+        warnings: [],
+      };
+      await db.uploadSources.updateTable(
+        table.id,
+        { origin: { kind: "merged", definition } },
+        tx
+      );
+      if (!existing) {
+        await giveOwnerGrant(tx, table.id, row.ownerId!, caller.userId);
+        // Nothing dropped a view of a new table: it is made here.
+        await createMergedViews(tx, sourceId, [table.id]);
+      }
+      audit(tx, {
+        action: AUDIT_EVENTS.sourceMergedTableSaved,
+        resourceType: "source",
+        resourceId: sourceId,
+        actorId: caller.userId,
+        metadata: {
+          slug: row.slug,
+          type: "upload",
+          table: { id: table.id, name: input.name },
+          created: !existing,
+          members: members.map((m) => m.tableId),
+          columns: selected.length,
+          ...(!existing && {
+            ownerGrant: { userId: row.ownerId, tableIds: [table.id] },
+          }),
+        },
+      });
+      return table.id;
+    })
   );
-  return tableView(
-    await prisma.sourceTable.findUniqueOrThrow({ where: { id: savedId } })
-  );
+  return tableView(await db.uploadSources.findTableById(savedId));
 };
 
 /**
@@ -492,18 +492,15 @@ export const saveMergedTable = async (
  * columns that no longer fill theirs (`warnings`). Null for another table.
  */
 export const mergedDetail = async (sourceId: string, tableId: string) => {
-  const table = await prisma.sourceTable.findFirst({
-    where: { id: tableId, sourceId },
-    include: { columns: true },
-  });
+  const table = await db.uploadSources.findTableWithColumns(sourceId, tableId);
   if (!table) throw new NotFoundError("Table not found");
   const origin = originOf(table);
   if (origin?.kind !== "merged") return null;
   const def = origin.definition;
-  const tables = await prisma.sourceTable.findMany({
-    where: { sourceId, id: { in: def.members.map((m) => m.tableId) } },
-    include: { columns: true },
-  });
+  const tables = await db.uploadSources.listTablesWithColumns(
+    sourceId,
+    def.members.map((m) => m.tableId)
+  );
   const byId = new Map(tables.map((t) => [t.id, t]));
   const own = new Map(table.columns.map((c) => [c.id, c]));
   const live = def.members

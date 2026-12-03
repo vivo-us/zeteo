@@ -1,5 +1,5 @@
-import type { PrismaClient } from "../../prisma/generated/client/index.js";
-import { prisma, type Prisma } from "../utils/db/prisma.js";
+import { db as database } from "../utils/db/index.js";
+import type { Prisma } from "../utils/db/prisma.js";
 import type { UploadColumnType } from "./types.js";
 import { readerRoleName } from "./readerRole.js";
 import { createHash, randomBytes } from "crypto";
@@ -18,7 +18,7 @@ export { checkUploadsSetup, checkReaderRole } from "./readerRole.js";
 /** The schema of staging tables (migration `upload_sources`). */
 export const STAGING_SCHEMA = "zeteo_upload_staging";
 
-type Db = PrismaClient | Prisma.TransactionClient;
+type Db = Prisma.TransactionClient;
 
 /** A normalized name: a lowercase letter, then lowercase letters, digits or `_`, at most 63 bytes. */
 const NAME = /^[a-z][a-z0-9_]{0,62}$/;
@@ -28,8 +28,6 @@ const STAGING_NAME = /^s_[0-9a-f]{32}$/;
 const MAX_TABLE_COLUMNS = 1600;
 /** Postgres's limit on a statement's bound parameters, with room to spare. */
 const MAX_PARAMS = 65_000;
-/** A load's transaction: a million rows of wide text take a while to cast. */
-const LOAD_TIMEOUT_MS = 600_000;
 /** How many failing rows a `CastFailedError` names. */
 const FAILING_ROWS = 5;
 
@@ -69,13 +67,10 @@ export const stagingCreatedAt = (name: string): Date =>
   new Date(parseInt(checkedStaging(name).slice(2, 10), 16) * 1000);
 
 /** Every table in the staging schema. */
-export const listStagingTables = async (db: Db = prisma): Promise<string[]> => {
-  const rows = await db.$queryRawUnsafe<Array<{ table_name: string }>>(
-    `SELECT table_name FROM information_schema.tables WHERE table_schema = $1`,
-    STAGING_SCHEMA
+export const listStagingTables = async (tx?: Db): Promise<string[]> =>
+  (await database.uploadStorage.listSchemaTables(STAGING_SCHEMA, tx)).filter(
+    (n) => STAGING_NAME.test(n)
   );
-  return rows.map((r) => r.table_name).filter((n) => STAGING_NAME.test(n));
-};
 
 const checkedStaging = (name: string): string => {
   if (!STAGING_NAME.test(name)) throw new Error(`Not a staging table: ${name}`);
@@ -141,7 +136,7 @@ export interface LoadResult {
  */
 export const createStagingTable = async (
   columnsCount: number,
-  db: Db = prisma
+  tx?: Db
 ): Promise<string> => {
   if (
     !Number.isInteger(columnsCount) ||
@@ -155,8 +150,10 @@ export const createStagingTable = async (
     { length: columnsCount },
     (_, i) => `${stagingColumn(i)} text`
   );
-  await db.$executeRawUnsafe(
-    `CREATE UNLOGGED TABLE ${stagingTable(name)} ("row_no" integer PRIMARY KEY, ${columns.join(", ")})`
+  await database.uploadStorage.createStagingTable(
+    stagingTable(name),
+    columns,
+    tx
   );
   return name;
 };
@@ -165,19 +162,16 @@ export const createStagingTable = async (
 export const appendStagingRows = async (
   name: string,
   rows: (string | null)[][],
-  db: Db = prisma
+  tx?: Db
 ): Promise<void> => {
   if (rows.length === 0) return;
   const table = stagingTable(name);
-  const [{ count }] = await db.$queryRawUnsafe<Array<{ count: number }>>(
-    `SELECT count(*)::int AS count FROM pg_attribute
-     WHERE attrelid = $1::regclass AND attnum > 0 AND NOT attisdropped`,
-    `${STAGING_SCHEMA}.${name}`
+  const count = await database.uploadStorage.countColumns(
+    `${STAGING_SCHEMA}.${name}`,
+    tx
   );
   const width = count - 1;
-  const [{ next }] = await db.$queryRawUnsafe<Array<{ next: number }>>(
-    `SELECT coalesce(max("row_no") + 1, 0)::int AS next FROM ${table}`
-  );
+  const next = await database.uploadStorage.nextRowNo(table, tx);
   const columns = [
     `"row_no"`,
     ...Array.from({ length: width }, (_, i) => stagingColumn(i)),
@@ -198,18 +192,15 @@ export const appendStagingRows = async (
         (_, i) => `$${base + i + 1}${i === 0 ? "::int" : "::text"}`
       ).join(", ")})`;
     });
-    await db.$executeRawUnsafe(
-      `INSERT INTO ${table} (${columns}) VALUES ${tuples.join(", ")}`,
-      ...params
-    );
+    await database.uploadStorage.insertRows(table, columns, tuples, params, tx);
   }
 };
 
 export const dropStagingTable = async (
   name: string,
-  db: Db = prisma
+  tx?: Db
 ): Promise<void> => {
-  await db.$executeRawUnsafe(`DROP TABLE IF EXISTS ${stagingTable(name)}`);
+  await database.uploadStorage.dropTable(stagingTable(name), tx);
 };
 
 /** A staged value trimmed of whitespace, null when empty. */
@@ -261,23 +252,21 @@ const cast = (type: UploadColumnType, v: string) =>
  */
 export const ensureSourceSchema = async (
   sourceId: string,
-  db: Db = prisma
+  tx?: Db
 ): Promise<void> => {
-  const schema = quote(schemaFor(sourceId));
-  await db.$executeRawUnsafe(`CREATE SCHEMA IF NOT EXISTS ${schema}`);
-  await db.$executeRawUnsafe(
-    `GRANT USAGE ON SCHEMA ${schema} TO ${quote(readerRoleName())}`
+  await database.uploadStorage.createSchema(
+    quote(schemaFor(sourceId)),
+    quote(readerRoleName()),
+    tx
   );
 };
 
 /** Drops the source's schema and every table in it, waiting for queries reading them to end. */
 export const dropSourceSchema = async (
   sourceId: string,
-  db: Db = prisma
+  tx?: Db
 ): Promise<void> => {
-  await db.$executeRawUnsafe(
-    `DROP SCHEMA IF EXISTS ${quote(schemaFor(sourceId))} CASCADE`
-  );
+  await database.uploadStorage.dropSchema(quote(schemaFor(sourceId)), tx);
 };
 
 /**
@@ -294,17 +283,17 @@ const loadPrefix = (name: string): string =>
 const loadsIn = async (
   sourceId: string,
   name: string | null,
-  db: Db
+  tx?: Db
 ): Promise<string[]> => {
-  const rows = await db.$queryRaw<Array<{ tablename: string }>>`
-    SELECT tablename FROM pg_tables WHERE schemaname = ${schemaFor(sourceId)}`;
-  return rows
-    .map((r) => r.tablename)
-    .filter(
-      (t) =>
-        LOADED.test(t) &&
-        (name === null || t.startsWith(`${loadPrefix(name)}__load_`))
-    );
+  const tables = await database.uploadStorage.listTableNames(
+    schemaFor(sourceId),
+    tx
+  );
+  return tables.filter(
+    (t) =>
+      LOADED.test(t) &&
+      (name === null || t.startsWith(`${loadPrefix(name)}__load_`))
+  );
 };
 
 /**
@@ -314,14 +303,12 @@ const loadsIn = async (
 export const dropLoadedTable = async (
   sourceId: string,
   physicalName: string,
-  db: Db = prisma
+  tx?: Db
 ): Promise<void> => {
   if (!LOADED.test(physicalName)) {
     throw new Error(`Not a loaded table: ${physicalName}`);
   }
-  await db.$executeRawUnsafe(
-    `DROP TABLE IF EXISTS ${qualified(sourceId, physicalName)}`
-  );
+  await database.uploadStorage.dropTable(qualified(sourceId, physicalName), tx);
 };
 
 /**
@@ -332,10 +319,10 @@ export const dropLoadedTable = async (
  */
 export const dropStaleLoads = async (
   sourceId: string,
-  db: Db = prisma
+  tx?: Db
 ): Promise<void> => {
-  for (const t of await loadsIn(sourceId, null, db)) {
-    await dropLoadedTable(sourceId, t, db);
+  for (const t of await loadsIn(sourceId, null, tx)) {
+    await dropLoadedTable(sourceId, t, tx);
   }
 };
 
@@ -381,59 +368,31 @@ export const loadTypedTable = async (
     c.type === "text" ? [] : [{ ...c, type: c.type }]
   );
 
-  for (const stale of await loadsIn(sourceId, spec.name, prisma)) {
+  for (const stale of await loadsIn(sourceId, spec.name)) {
     await dropLoadedTable(sourceId, stale);
   }
 
-  return prisma.$transaction(
-    async (tx) => {
-      // Fixed parsing whatever the role's or server's settings: ISO dates,
-      // and a timestamp without an offset is UTC.
-      await tx.$executeRawUnsafe(`SET LOCAL datestyle = 'ISO, YMD'`);
-      await tx.$executeRawUnsafe(`SET LOCAL timezone = 'UTC'`);
-
-      if (typed.length > 0) {
-        const [first] = await tx.$queryRawUnsafe<Array<{ col: number }>>(
-          `SELECT CASE ${typed
-            .map((c, i) => `WHEN ${badValue(c.type, c.value)} THEN ${i}`)
-            .join(" ")} END AS col
-           FROM ${table}
-           WHERE "row_no" >= $1 AND (${typed.map((c) => badValue(c.type, c.value)).join(" OR ")})
-           ORDER BY "row_no" LIMIT 1`,
-          firstDataRow
-        );
-        if (first) {
-          const column = typed[first.col];
-          const failing = await tx.$queryRawUnsafe<Array<{ row_no: number }>>(
-            `SELECT "row_no" FROM ${table}
-             WHERE "row_no" >= $1 AND ${badValue(column.type, column.value)}
-             ORDER BY "row_no" LIMIT ${FAILING_ROWS}`,
-            firstDataRow
-          );
-          throw new CastFailedError(
-            column.name,
-            failing.map((r) => r.row_no + 1)
-          );
-        }
-      }
-
-      await ensureSourceSchema(sourceId, tx);
-      const target = qualified(sourceId, physicalName);
-      await tx.$executeRawUnsafe(
-        `CREATE TABLE ${target} (${columns
-          .map((c) => `${quote(c.name)} ${pgTypeOf(c.type)}`)
-          .join(", ")})`
-      );
-      const rowCount = await tx.$executeRawUnsafe(
-        `INSERT INTO ${target} (${columns.map((c) => quote(c.name)).join(", ")})
-         SELECT ${columns.map((c) => cast(c.type, c.value)).join(", ")}
-         FROM ${table} WHERE "row_no" >= $1 ORDER BY "row_no"`,
-        firstDataRow
-      );
-      return { physicalName, rowCount };
-    },
-    { timeout: LOAD_TIMEOUT_MS }
-  );
+  const result = await database.uploadStorage.loadTyped({
+    staging: table,
+    firstDataRow,
+    badValues: typed.map((c) => badValue(c.type, c.value)),
+    failingRows: FAILING_ROWS,
+    schema: quote(schemaFor(sourceId)),
+    reader: quote(readerRoleName()),
+    target: qualified(sourceId, physicalName),
+    columnDefs: columns
+      .map((c) => `${quote(c.name)} ${pgTypeOf(c.type)}`)
+      .join(", "),
+    insertColumns: columns.map((c) => quote(c.name)).join(", "),
+    selectCasts: columns.map((c) => cast(c.type, c.value)).join(", "),
+  });
+  if ("failed" in result) {
+    throw new CastFailedError(
+      typed[result.failed.badIndex].name,
+      result.failed.rowNos.map((n) => n + 1)
+    );
+  }
+  return { physicalName, rowCount: result.loaded.rowCount };
 };
 
 const pgTypeOf = (type: UploadColumnType) =>
@@ -456,33 +415,20 @@ export const swapIn = async (
   if (!LOADED.test(physicalName)) {
     throw new Error(`Not a loaded table: ${physicalName}`);
   }
-  const loaded = physicalName;
-  await tx.$executeRawUnsafe(
-    `DROP TABLE IF EXISTS ${qualified(sourceId, name)}`
-  );
-  await tx.$executeRawUnsafe(
-    `ALTER TABLE ${qualified(sourceId, loaded)} RENAME TO ${quote(name)}`
-  );
-  await tx.$executeRawUnsafe(
-    `GRANT SELECT ON ${qualified(sourceId, name)} TO ${quote(readerRoleName())}`
+  await database.uploadStorage.swapTable(
+    tx,
+    {
+      table: qualified(sourceId, name),
+      loaded: qualified(sourceId, physicalName),
+      name: quote(name),
+    },
+    quote(readerRoleName())
   );
 };
 
 /** Bytes stored for the owner's upload sources that are not archived, indexes and TOAST included. */
-export const storedBytes = async (
-  ownerId: string,
-  db: Db = prisma
-): Promise<number> => {
-  const [{ bytes }] = await db.$queryRaw<Array<{ bytes: bigint }>>`
-    SELECT coalesce(sum(pg_total_relation_size(c.oid)), 0)::bigint AS bytes
-    FROM "sources"."sources" s
-    JOIN pg_namespace n ON n.nspname = 'zu_' || replace(s.id::text, '-', '')
-    JOIN pg_class c ON c.relnamespace = n.oid AND c.relkind = 'r'
-    WHERE s.owner_id = ${ownerId}::uuid
-      AND s.type = 'upload'
-      AND s.archived_at IS NULL`;
-  return Number(bytes);
-};
+export const storedBytes = async (ownerId: string, tx?: Db): Promise<number> =>
+  database.uploadStorage.storedBytesOfOwner(ownerId, tx);
 
 /**
  * Copies a stored table into a new staging table, every value as text in the
@@ -502,22 +448,14 @@ export const stageStoredTable = async (
   if (columns.length === 0) throw new Error("A table needs a column");
   const name = await createStagingTable(columns.length);
   try {
-    await prisma.$transaction(
-      async (tx) => {
-        await tx.$executeRawUnsafe(`SET LOCAL datestyle = 'ISO, YMD'`);
-        await tx.$executeRawUnsafe(`SET LOCAL timezone = 'UTC'`);
-        await tx.$executeRawUnsafe(
-          `INSERT INTO ${stagingTable(name)} ("row_no", ${columns
-            .map((_, i) => stagingColumn(i))
-            .join(", ")})
-           SELECT (row_number() OVER ()) - 1, ${columns
-             .map((c) => `${quote(checkedName(c))}::text`)
-             .join(", ")}
-           FROM ${table}`
-        );
-      },
-      { timeout: LOAD_TIMEOUT_MS }
-    );
+    await database.uploadStorage.copyToStaging({
+      staging: stagingTable(name),
+      stagingColumns: columns.map((_, i) => stagingColumn(i)).join(", "),
+      source: table,
+      selectExprs: columns
+        .map((c) => `${quote(checkedName(c))}::text`)
+        .join(", "),
+    });
   } catch (err) {
     await dropStagingTable(name);
     throw err;
@@ -534,17 +472,16 @@ export const readStagingRows = async (
   fromRow: number,
   limit: number,
   indexes: number[],
-  db: Db = prisma
+  tx?: Db
 ): Promise<(string | null)[][]> => {
   if (indexes.length === 0) return [];
-  const rows = await db.$queryRawUnsafe<Array<{ cells: (string | null)[] }>>(
-    `SELECT ARRAY[${indexes.map((i) => stagingColumn(i)).join(", ")}]::text[] AS cells
-     FROM ${stagingTable(name)}
-     WHERE "row_no" >= $1 ORDER BY "row_no" LIMIT $2`,
+  return database.uploadStorage.readStagedCells(
+    stagingTable(name),
+    indexes.map((i) => stagingColumn(i)).join(", "),
     fromRow,
-    limit
+    limit,
+    tx
   );
-  return rows.map((r) => r.cells);
 };
 
 /** Drops a stored table inside the caller's transaction, waiting for queries reading it to end. */
@@ -553,26 +490,24 @@ export const dropStoredTable = async (
   sourceId: string,
   tableName: string
 ): Promise<void> => {
-  await tx.$executeRawUnsafe(
-    `DROP TABLE IF EXISTS ${qualified(sourceId, checkedTableName(tableName))}`
+  await database.uploadStorage.dropTable(
+    qualified(sourceId, checkedTableName(tableName)),
+    tx
   );
 };
 
 /** Bytes stored for each of these sources (0 for one with no schema), indexes and TOAST included. */
 export const sourceStoredBytes = async (
   sourceIds: string[],
-  db: Db = prisma
+  tx?: Db
 ): Promise<Map<string, number>> => {
   const bytes = new Map(sourceIds.map((id) => [id, 0]));
   if (sourceIds.length === 0) return bytes;
   const schemas = new Map(sourceIds.map((id) => [schemaFor(id), id]));
-  const rows = await db.$queryRaw<Array<{ schema: string; bytes: bigint }>>`
-    SELECT n.nspname AS schema, coalesce(sum(pg_total_relation_size(c.oid)), 0)::bigint AS bytes
-    FROM pg_namespace n
-    JOIN pg_class c ON c.relnamespace = n.oid AND c.relkind = 'r'
-    WHERE n.nspname = ANY(${[...schemas.keys()]}::text[])
-    GROUP BY n.nspname`;
-  for (const row of rows)
-    bytes.set(schemas.get(row.schema)!, Number(row.bytes));
+  const rows = await database.uploadStorage.storedBytesOfSchemas(
+    [...schemas.keys()],
+    tx
+  );
+  for (const row of rows) bytes.set(schemas.get(row.schema)!, row.bytes);
   return bytes;
 };

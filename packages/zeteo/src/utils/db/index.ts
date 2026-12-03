@@ -1,5 +1,10 @@
 import * as principalLimits from "./principalLimits.js";
+import * as uploadStagings from "./uploadStagings.js";
+import * as uploadSources from "./uploadSources.js";
+import * as uploadStorage from "./uploadStorage.js";
+import * as uploadClaims from "./uploadClaims.js";
 import * as savedQueries from "./savedQueries.js";
+import * as connections from "./connections.js";
 import * as savedPanels from "./savedPanels.js";
 import * as dashboards from "./dashboards.js";
 import * as queryRuns from "./queryRuns.js";
@@ -21,6 +26,11 @@ export const db = {
   grants,
   identity,
   principalLimits,
+  connections,
+  uploadClaims,
+  uploadSources,
+  uploadStagings,
+  uploadStorage,
   queryRuns,
   savedQueries,
   dashboards,

@@ -1,4 +1,5 @@
 import { acquireUploadSlot } from "../../../uploads/uploadLimits.js";
+import { withTransaction } from "../../../utils/transaction.js";
 import { ValidationError } from "../../../utils/errors.js";
 import { callerOf } from "../../../middleware/auth.js";
 import type { Request, Response } from "express";
@@ -7,8 +8,14 @@ import busboy from "busboy";
 import {
   checkStagingRoom,
   discardStaging,
+  recordStaging,
   stageUpload,
+  type RecordStaging,
 } from "../../../uploads/staging.js";
+
+/** Records the staging in a transaction of its own, opened here once the file is read. */
+const record: RecordStaging = (input) =>
+  withTransaction((tx) => recordStaging(tx, input));
 
 type Staged = Awaited<ReturnType<typeof stageUpload>>;
 
@@ -121,6 +128,7 @@ const receive = async (
           ownerId,
           filename: info.filename ?? "",
           stream: file,
+          record,
         });
         onStaging(staged);
         // A failure ends the request at once; success waits for the close.

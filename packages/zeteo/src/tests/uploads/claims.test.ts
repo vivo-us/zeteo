@@ -1,6 +1,7 @@
 // @module-tag int
 // @module-tag platform
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { recordStagingForTest } from "../support/recordStaging.js";
 import { SheetInUseError } from "../../utils/errors.js";
 import { stageSheets } from "../../uploads/staging.js";
 import { removeRunsOf } from "../support/queries.js";
@@ -54,6 +55,7 @@ const newSheetId = () => `sheet-${randomUUID()}`;
 /** Stages a spreadsheet of two tabs (sheetIds 11 and 22) for `userId`. */
 const stage = (userId: string, id: string, title = "Book") =>
   stageSheets({
+    record: recordStagingForTest,
     ownerId: userId,
     spreadsheet: {
       id,
