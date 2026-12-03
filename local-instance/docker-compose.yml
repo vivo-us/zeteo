@@ -36,8 +36,7 @@ services:
       test: ["CMD", "redis-cli", "ping"]
 
   tereo-migrate:
-    image: ${TEREO_IMAGE:-ghcr.io/vivo-us/tereo:0.8.4}
-    command: ["./migrate-and-seed.sh"]
+    image: ${TEREO_MIGRATE_IMAGE:-ghcr.io/vivo-us/tereo-migrate:0.9.1}
     environment:
       NODE_ENV: &tereo-node-env development
       DATABASE_URL: &tereo-database-url postgresql://tereo:tereo-local-only@tereo-postgres:5432/tereo
@@ -48,7 +47,7 @@ services:
         condition: service_healthy
 
   tereo:
-    image: ${TEREO_IMAGE:-ghcr.io/vivo-us/tereo:0.8.4}
+    image: ${TEREO_IMAGE:-ghcr.io/vivo-us/tereo:0.9.1}
     environment:
       # Development: production refuses an http PUBLIC_URL and a loopback
       # issuer, which a local instance has to use.

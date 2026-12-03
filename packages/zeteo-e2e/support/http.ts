@@ -6,17 +6,25 @@ export interface JsonResponse {
   body: any;
 }
 
+export interface JsonOptions {
+  token?: string;
+  body?: unknown;
+  /** Sent as `If-Match`: Tereo 0.9 requires the resource's ETag on every update. */
+  ifMatch?: string;
+}
+
 /** A JSON request; `token` is sent as a bearer token. */
 export const requestJson = async (
   method: string,
   url: string,
-  { token, body }: { token?: string; body?: unknown } = {}
+  { token, body, ifMatch }: JsonOptions = {}
 ): Promise<JsonResponse> => {
   const res = await fetch(url, {
     method,
     headers: {
       Accept: "application/json",
       ...(token && { Authorization: `Bearer ${token}` }),
+      ...(ifMatch && { "If-Match": ifMatch }),
       ...(body !== undefined && { "Content-Type": "application/json" }),
     },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -36,7 +44,7 @@ export const expectJson = async (
   expected: number,
   method: string,
   url: string,
-  options: { token?: string; body?: unknown } = {}
+  options: JsonOptions = {}
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 ): Promise<any> => {
   const res = await requestJson(method, url, options);

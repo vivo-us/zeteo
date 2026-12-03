@@ -1,3 +1,4 @@
+import { SUPERUSER_PERMISSIONS } from "../../../utils/permissions.js";
 import { lookupPrincipals } from "../../../principals/directory.js";
 import { callerOf } from "../../../middleware/auth.js";
 import { logger } from "../../../utils/logger.js";
@@ -8,9 +9,15 @@ const ZETEO_PREFIX = "zeteo.";
 /** How long the first call of the UI waits for tereo's directory before answering without a name. */
 export const NAME_LOOKUP_DEADLINE_MS = 2000;
 
-/** Held permissions that decide what zeteo lets the caller do: `zeteo.*`, plus bare `admin`, which `hasPermission` lets cover every permission. */
+/** Held permissions that decide what zeteo lets the caller do: `zeteo.*`, plus the superuser permission (`tereo.admin`, or `admin` from an older core), which `hasPermission` lets cover every permission. */
 const zeteoPermissions = (held: string[]): string[] =>
-  held.filter((p) => p.startsWith(ZETEO_PREFIX) || p === "admin").sort();
+  held
+    .filter(
+      (p) =>
+        p.startsWith(ZETEO_PREFIX) ||
+        (SUPERUSER_PERMISSIONS as readonly string[]).includes(p)
+    )
+    .sort();
 
 /** The caller's name and email; null for both when the directory fails, is slow or does not know the user, since the permissions matter more. */
 const nameAndEmail = async (userId: string) => {

@@ -24,6 +24,7 @@ describe("requireAnyPermission", () => {
     [["zeteo.grants.write"]],
     [["zeteo.runs.write"]],
     [["admin"]],
+    [["tereo.admin"]],
   ])("lets %j through", (held) => {
     expect(run(held)).toBeUndefined();
   });

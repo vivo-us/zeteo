@@ -35,8 +35,9 @@ minute of it in the group case, which waits out zeteo's 30 s group cache twice.
 | `zeteo-ca`                                                     | A second replica of the same deploy (same database and Redis) whose process trusts the run's CA through `NODE_EXTRA_CA_CERTS`                                                                                                                                                                                                                                                                      |
 | `source-pg`                                                    | The source: Postgres with `ssl=on`, a certificate for `source-pg` from a CA generated for the run, and a read-only login `zeteo_ro` (`packages/zeteo-e2e/source/`)                                                                                                                                                                                                                                 |
 
-- **Tereo's image** is a released one, `TEREO_IMAGE` (default `ghcr.io/vivo-us/tereo:0.8.4`),
-  pulled when it is not present. If it cannot be pulled the run stops and names the image it needs.
+- **Tereo's image** is a released one, `TEREO_IMAGE` (default `ghcr.io/vivo-us/tereo:0.9.1`),
+  and its migrate image `TEREO_MIGRATE_IMAGE` (default `ghcr.io/vivo-us/tereo-migrate:0.9.1`),
+  pulled when not present. If one cannot be pulled the run stops and names the image it needs.
 - **zeteo's image** is built from this checkout as `zeteo:e2e`, with its migrate image `zeteo-migrate:e2e` (`ZETEO_IMAGE`, `ZETEO_MIGRATE_IMAGE`; `SKIP_ZETEO_BUILD=1`
   reuses one already built).
 - **Ports**: Tereo and both zeteo replicas are published on `127.0.0.1`; nothing else is. The
@@ -68,9 +69,9 @@ minute of it in the group case, which waits out zeteo's 30 s group cache twice.
   `down` refuses unless this checkout's `packages/zeteo-e2e/.env.run` records the project (`E2E_PROJECT_NAME`, so a stale file of another project does not count)
   unless the project is named on purpose: `E2E_PROJECT=<name> packages/zeteo-e2e/run.sh down`.
 - **Images left behind**: the run keeps the images, so the next one starts faster:
-  `ghcr.io/vivo-us/tereo:<tag>` (the `TEREO_IMAGE` used), `zeteo:e2e`, and the base images
+  `ghcr.io/vivo-us/tereo:<tag>` and `ghcr.io/vivo-us/tereo-migrate:<tag>` (the `TEREO_IMAGE` and `TEREO_MIGRATE_IMAGE` used), `zeteo:e2e`, and the base images
   `postgres:18-alpine` and `redis:7-alpine` (which other stacks on the machine may share). Remove
-  them with `docker image rm ghcr.io/vivo-us/tereo:0.8.4 zeteo:e2e`, adding the base images only if
+  them with `docker image rm ghcr.io/vivo-us/tereo:0.9.1 ghcr.io/vivo-us/tereo-migrate:0.9.1 zeteo:e2e`, adding the base images only if
   nothing else uses them; `docker builder prune` drops the build cache of `zeteo:e2e`.
 - **The SDK**: before the tests start, the script builds `@zeteo-io/sdk`
   (`npx nx run @zeteo-io/sdk:build`), which `sdk.e2e.test.ts` imports through the workspace link.

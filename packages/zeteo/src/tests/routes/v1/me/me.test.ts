@@ -80,6 +80,13 @@ describe("GET /v1/me", () => {
     expect(res.body.permissions).toEqual(["admin", "zeteo.data.read"]);
   });
 
+  it("includes tereo.admin, the superuser permission of Tereo 0.9", async () => {
+    const res = await me(
+      tokenFor({ userId: ADA, permissions: ["tereo.admin", "zeteo.data.read"] })
+    );
+    expect(res.body.permissions).toEqual(["tereo.admin", "zeteo.data.read"]);
+  });
+
   it("answers type service for a service account", async () => {
     const id = randomUUID();
     const res = await me(`test-token-${id}|client=${id}|perms=zeteo.data.read`);
