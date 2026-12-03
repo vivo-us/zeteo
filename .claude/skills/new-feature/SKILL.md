@@ -11,7 +11,7 @@ End-to-end guide for adding **$ARGUMENTS** to Zeteo.
 
 The service is one package, `packages/zeteo`, with one Postgres database (schemas `zeteo` and
 `core`) and Redis. Paths below are relative to `packages/zeteo` unless they start with `packages/`.
-There is no worker, webhook or realtime layer here: background work is the two timers in
+There is no webhook or realtime layer here: background work is the two timers in
 `src/jobs/`, started by `index.ts`. Read `CLAUDE.md` (the layout table and key conventions) and the
 area's page in `docs/` first; the design spec is `docs/superpowers/specs/2026-11-12-zeteo-design.md`
 (kept out of version control).
@@ -88,7 +88,7 @@ Follow the `openapi` skill.
 ## Step 7: MCP, if an AI should reach it (`src/mcp/`)
 
 - [ ] A tool in the area's tools file (`savedQueryTools.ts`, `measureTools.ts`, …), gated on
-      `zeteo.mcp.use` and `zeteo.data.read`, built from the caller's visible catalogue only, under
+      `zeteo.mcp.read` and `zeteo.data.read`, built from the caller's visible catalogue only, under
       the API's rules; keep descriptions under 1,500 characters
 - [ ] The worked examples and rules in `reference.ts`; then `npm run plugin:reference` and commit
       the plugin's `reference.md` files with it. Update `docs/mcp.md`
@@ -120,7 +120,7 @@ Rules: `src/tests/README.md`. Two projects, `unit` (no server) and `int` (one re
       `@kosmeo-ui/react`; gated on the permission the API requires, with the API's 403 still handled
 - [ ] `npm run check` there also runs `scripts/check-routes.mjs`, which keeps routes clear of
       zeteo's reserved paths
-- [ ] A Playwright test in `e2e/browser/` for the main flow (`e2e/run.sh --browser`)
+- [ ] A Playwright test in `packages/zeteo-e2e/browser/` for the main flow (`npm run test:e2e -- --browser`)
 
 ## Step 11: Documentation
 

@@ -28,7 +28,7 @@ The pages: `sources.md`, `catalog.md`, `azure-sql.md`, `uploads.md` (and Google 
 `measures.md`, `calendar.md`, `mcp.md` (and the Claude Code plugin), `admin-ui.md`,
 `configuration.md` and `errors.md`. Repo-wide: `docs/code-style.md`, `CONTRIBUTING.md`,
 `SECURITY.md`. The SDK has `packages/zeteo-sdk/README.md`, the UI `packages/zeteo-ui/README.md`,
-and the local setups `e2e/README.md` and `local-instance/README.md`. The README's _Documentation_
+and the local setups `packages/zeteo-e2e/README.md` and `local-instance/README.md`. The README's _Documentation_
 section links every page: add a new page there.
 
 ## The Pages
@@ -89,8 +89,9 @@ read this page, so keep it complete by hand when a code is added.
 | `src/tests/README.md`          | Test layout, projects, tags and test clients                         |
 | `.claude/skills/`              | Task guides                                                          |
 
-There is no Helm chart yet, so no chart README; the README's _Deploy_ section says what a deploy
-needs today. `docs/superpowers/` (specs and plans) is kept out of version control: never put it in
+The Helm chart has its README (`charts/zeteo/README.md`) and `docs/deployment.md` covers roles
+(`ROLE`, the worker), the two images and OpenTelemetry; keep them in step with a change to the
+roles, probes, environment variables or images. `docs/superpowers/` (specs and plans) is kept out of version control: never put it in
 a commit or a PR.
 
 ## Writing Rules

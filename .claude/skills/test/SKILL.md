@@ -12,7 +12,7 @@ paths:
 Tests use **Vitest**. `packages/zeteo/src/tests/` mirrors `src/`, so a source path tells you which test
 covers it and a test's path tells you what it covers. The full rules, with a "where does my test go" list,
 are in `packages/zeteo/src/tests/README.md`, enforced by `conventions/testLayout.unit.test.ts`. Other
-packages with tests: `packages/zeteo-sdk`, `packages/zeteo-ui`, and `e2e/`.
+packages with tests: `packages/zeteo-sdk` (with type tests, `test:types`), `packages/zeteo-ui`, and `packages/zeteo-e2e`.
 
 ## Projects
 
@@ -92,7 +92,7 @@ working; the full suite runs in CI or once at the end. Other packages: `npm test
 Zeteo's tests run the server with `TEREO_TEST_MODE` (refused in production), which accepts the SDK's
 `test-token-…` tokens. Build them with `tokenFor` (`support/tokens.ts`) from a user id and a permission list,
 so a test holds exactly the permissions it needs (see `support/principals.ts`, `support/signedIn.ts`). Never
-stub the auth middleware or mock Tereo. A real Tereo is exercised only by `e2e/`.
+stub the auth middleware or mock Tereo. A real Tereo is exercised only by `packages/zeteo-e2e`.
 
 ## Side Effects
 
@@ -120,10 +120,10 @@ stub the auth middleware or mock Tereo. A real Tereo is exercised only by `e2e/`
 - `packages/zeteo-ui`: Vitest + Testing Library in jsdom; files sit next to what they test
   (`<Name>.test.tsx`), helpers in `src/test/` (`render.tsx`, `authMock.ts`, ...). Query by role and accessible
   name, act with `userEvent`, mock the network at the axios boundary.
-- `e2e/`: a local run (`npm run test:e2e` or `e2e/run.sh`, not run by CI) with a released Tereo image, zeteo
-  built from the checkout and a TLS source Postgres; `e2e/run.sh --browser` runs only the Playwright test of
-  the admin UI. It uses the compose project `zeteo-e2e`: run it only when told to, and never touch that
-  project, `zeteo-demo*` or `zeteo-local`. See `e2e/README.md`.
+- `packages/zeteo-e2e`: a workspace run by `npm run test:e2e` (and by CI's `e2e` job) with a released Tereo
+  image, zeteo and its migrate image built from the checkout and a TLS source Postgres;
+  `npm run test:e2e -- --browser` runs only the Playwright test of the admin UI. It uses the compose project `zeteo-e2e`: run it only when told to, and never touch that
+  project, `zeteo-demo*` or `zeteo-local`. See `packages/zeteo-e2e/README.md`.
 
 ## DO
 

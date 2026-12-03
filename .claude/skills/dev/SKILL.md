@@ -5,10 +5,10 @@ description: Zeteo dev command reference. Use when installing, building, startin
 
 # Zeteo Dev Commands
 
-The repository holds three npm workspaces: `packages/zeteo` (the service, port 4201), `packages/zeteo-ui`
-(the admin UI, Vite dev server on port 4200) and `packages/zeteo-sdk` (`@zeteo-io/sdk`, the TypeScript client,
-published to npm). `e2e/` is a local end-to-end run against a real Tereo, and `local-instance/` is the
-instance a person runs to try Zeteo. There is no project CLI.
+The repository holds four npm workspaces: `packages/zeteo` (the service, port 4201), `packages/zeteo-ui`
+(the admin UI, Vite dev server on port 4200), `packages/zeteo-sdk` (`@zeteo-io/sdk`, the TypeScript client,
+published to npm) and `packages/zeteo-e2e` (the end-to-end suite against a real Tereo, run in CI's `e2e`
+job). `charts/zeteo` is the Helm chart, and `local-instance/` is the instance a person runs to try Zeteo. There is no project CLI.
 
 Everything is a root npm script, an Nx target from a package's `project.json`, Docker Compose, or Prisma run
 inside `packages/zeteo`. Commands say which directory they run from; "root" is the repository root.
@@ -20,21 +20,21 @@ root `build` and `test:unit`) are not here yet.
 ## Setup
 
 ```sh
-nvm use            # reads .nvmrc (Node 22 today)
+nvm use            # reads .nvmrc (Node 26)
 npm ci
 ```
 
-`engines.node` is `22.x.x`.
+`engines.node` is `26.x.x` (the SDK alone allows `>=22`).
 
 ## Root Scripts
 
 | Script                                | Runs                                                                                      |
 | ------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `format` / `format:check`             | Prettier over `packages/*/src`, `scripts`, `e2e`                                          |
-| `sort-imports` / `sort-imports:check` | `scripts/sort-imports.ts` (via `tsx`): single-line imports longest first, then multi-line |
+| `format` / `format:check`             | Prettier over the whole repository (`.prettierignore` lists the exceptions)               |
+| `sort-imports` / `sort-imports:check` | `scripts/sort-imports.ts` (run by `node`): single-line imports longest first, then multi-line |
 | `lint`                                | ESLint, then each workspace's own `lint` (zeteo-ui)                                       |
 | `check`                               | `nx run-many -t check` (`tsc --noEmit` per package; zeteo-ui also checks its routes)      |
-| `test:e2e`                            | `e2e/run.sh`: the end-to-end run against a released Tereo (Docker; not run by CI)         |
+| `test:e2e`                            | `packages/zeteo-e2e/run.sh`: the end-to-end run against a released Tereo (Docker; CI runs it) |
 | `test:local-instance`                 | Node's test runner over `local-instance/demo/*.test.ts`                                   |
 | `version-plan`                        | `nx release plan`: writes a file under `.nx/version-plans/`                               |
 
@@ -53,8 +53,9 @@ Run with `npx nx run <project>:<target>`, or across projects with `npx nx run-ma
 ## Before Creating a PR
 
 CI (`.github/workflows/ci.yml`) runs as separate steps: generate the Prisma client, format check, import order
-check, lint, OpenAPI lint, type check, build, unit tests, `npm run test:local-instance`, the Docker integration
-tests (`test:docker`) and a smoke test of the image.
+check, lint, license check, OpenAPI lint, type check, build, unit tests (and the SDK's type tests),
+`npm run test:local-instance`, the Docker integration tests (`test:docker`) and a smoke test of the image
+(`/health/ready`); separate jobs run the e2e suite (`packages/zeteo-e2e`) and `helm lint --strict` on `charts/zeteo`.
 
 ```sh
 npm run format && npm run sort-imports && npm run lint && npm run check
@@ -94,7 +95,7 @@ For uploads also run `docker compose up -d uploads-reader` and set `UPLOADS_READ
 `/v1` and `/ui-config.json` to zeteo; see `packages/zeteo/docs/admin-ui.md`). `docker compose up` builds the
 image, runs `migrate`, then zeteo on `http://localhost:4201`, with no `.env`. Host ports move with
 `ZETEO_POSTGRES_PORT`, `ZETEO_REDIS_PORT`, `ZETEO_MSSQL_PORT` and `ZETEO_PORT`. There is no Tereo in this
-compose file: it runs zeteo with `TEREO_TEST_MODE`; `e2e/run.sh` and `local-instance/start.sh` use a real
+compose file: it runs zeteo with `TEREO_TEST_MODE`; `packages/zeteo-e2e/run.sh` and `local-instance/start.sh` use a real
 released Tereo image.
 
 ## After Prisma Schema Changes
@@ -145,7 +146,7 @@ and which database it would hit. Only if the user consents in their own reply ma
 
 - Run the CI checks before pushing; add a version plan for every changed released package
 - Run Prisma and vitest from `packages/zeteo`; generate migrations with `--create-only` and review the SQL
-- Run anything that may take over 30 seconds (builds, `npm test`, `e2e/run.sh`) in the background
+- Run anything that may take over 30 seconds (builds, `npm test`, `npm run test:e2e`) in the background
 
 ## DON'T
 

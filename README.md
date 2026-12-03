@@ -13,12 +13,12 @@ npm, and, for the end-to-end run, Tereo's published Docker image.
 
 ## Packages
 
-| Path                 | Contents                                                                                                   | Published                            |
-| -------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| `packages/zeteo`     | The service: an Express app on port 4201 with Prisma + Postgres and Redis                                  | As the image `ghcr.io/vivo-us/zeteo` |
-| `packages/zeteo-sdk` | `@zeteo-io/sdk`: the TypeScript client for Zeteo's API ([README](packages/zeteo-sdk/README.md))            | To npm                               |
-| `packages/zeteo-ui`  | The admin UI, a Vite + React app; its build ships in Zeteo's image ([README](packages/zeteo-ui/README.md)) | In the image                         |
-| `packages/zeteo-e2e` | The end-to-end workspace: Playwright and Vitest against a real Tereo, run in CI ([README](packages/zeteo-e2e/README.md)) | Not published |
+| Path                 | Contents                                                                                                                 | Published                            |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------ |
+| `packages/zeteo`     | The service: an Express app on port 4201 with Prisma + Postgres and Redis                                                | As the image `ghcr.io/vivo-us/zeteo` |
+| `packages/zeteo-sdk` | `@zeteo-io/sdk`: the TypeScript client for Zeteo's API ([README](packages/zeteo-sdk/README.md))                          | To npm                               |
+| `packages/zeteo-ui`  | The admin UI, a Vite + React app; its build ships in Zeteo's image ([README](packages/zeteo-ui/README.md))               | In the image                         |
+| `packages/zeteo-e2e` | The end-to-end workspace: Playwright and Vitest against a real Tereo, run in CI ([README](packages/zeteo-e2e/README.md)) | Not published                        |
 
 Outside `packages/`:
 

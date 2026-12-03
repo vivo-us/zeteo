@@ -1,6 +1,6 @@
 ---
 name: ui
-description: Patterns for zeteo's admin UI (packages/zeteo-ui) — Vite + React on @kosmeo-ui/react, sign-in through @tereo-io/react, react-router-dom, @tanstack/react-query with the authenticated axios client, Font Awesome, the reserved-paths check, the MCP preview card, Vitest component tests and the Playwright browser test in e2e/browser. Use when creating or editing pages, features, components, hooks, routes, styles or API calls in the UI.
+description: Patterns for zeteo's admin UI (packages/zeteo-ui) — Vite + React on @kosmeo-ui/react, sign-in through @tereo-io/react, react-router, @tanstack/react-query with the authenticated axios client, Font Awesome, the reserved-paths check, the MCP preview card, Vitest component tests and the Playwright browser test in packages/zeteo-e2e/browser. Use when creating or editing pages, features, components, hooks, routes, styles or API calls in the UI.
 paths:
   - packages/zeteo-ui/src/**
 ---
@@ -26,8 +26,9 @@ app/
   provider.tsx            # QueryClientProvider, ThemeProvider, ZeteoAuthProvider
   ZeteoAuthProvider.tsx, AuthGate.tsx
   layouts/                # RootLayout, TopBar, AdminMenu, UserMenu, ThemeToggleButton
+  my/                     # My Zeteo, composed from several features
 features/<feature>/       # auth, calendar, connections, dashboards, grants, identity, limits,
-                          # measures, my, principals, relations, runs, saved-queries, sources, tables
+                          # runs, saved-queries, sources (with tables/, relations/, measures/, upload/)
   api/                    # Request functions and react-query hooks (useSource, useUpdateSource…)
   components/             # Pages and components, with styles.css and tests beside them
   index.ts                # The feature's public API
@@ -43,14 +44,15 @@ Not every feature has every subfolder. Imports use the `@/` alias for `src/` wit
 (`@/lib/api`, `@/features/sources`); relative imports stay inside a folder. Page routes must have
 no dot in a path segment (zeteo takes `/sources/a.b` for a file).
 
-## Boundaries (today)
+## Boundaries
 
-The intended flow is shared → features → app, and `app/` imports a feature through its barrel
-(`@/features/<feature>`), except `sourceRoutes` from `@/features/sources/routes` in `router.tsx`.
-**Not enforced yet**: there is no `no-restricted-paths` lint rule, and some features import from
-other features (for example `tables` and `identity`). Do not add a new reach into another feature's
-internals; code two features need belongs in `components/`, `lib/` or `utils/`. Do not claim the
-boundaries are checked.
+Enforced by `import-x/no-restricted-paths` in `eslint.config.js` (Bulletproof React): imports flow
+shared (`components/`, `hooks/`, `lib/`, `types/`, `utils/`) to `features/` to `app/`. A feature
+never imports another feature or `app/`; shared code never imports a feature or `app/`; `app/`
+imports a feature only through its barrel (`@/features/<feature>`). What two features need lives in
+the shared folders; a screen that combines features is composed in `app/` (My Zeteo in `app/my/`, a
+source's Sharing tab in `app/SourceSharingPage.tsx`). A source's tables, relations, measures and
+metrics are folders of the `sources` feature, not features of their own.
 
 ## Components: `@kosmeo-ui/react` first
 
@@ -98,8 +100,8 @@ so the library shares the app's copies: keep `resolve.dedupe`.
 
 ## Routing and serving
 
-- `react-router-dom` (v7) today, imported from `react-router-dom` everywhere, tests included. Do
-  not mix in `react-router`.
+- `react-router` (v7), imported from `react-router` everywhere, tests included. Do not add
+  `react-router-dom`.
 - Routes are declared in `app/router.tsx` from `SECTIONS`; pages are lazy-loaded. Links use `Link`
   or `NavLink` (a plain `href` is a full page load). Sign-in returns to `/callback`.
 - Zeteo reserves `/v1`, `/health`, `/mcp`, `/.well-known`, `/assets` and `/ui-config.json`
@@ -130,9 +132,10 @@ it small. It talks to the host through `@modelcontextprotocol/ext-apps` (`host.t
   `render.tsx` (`renderWithProviders`: QueryClient and MemoryRouter), `authMock.ts`,
   `searchSelect.ts`, `uiConfig.ts`, `cardHost.ts`. Query by role and accessible name, act with
   `userEvent`. `npm test` here; one file with `npx vitest run <path>`.
-- **Browser**: Playwright in `e2e/browser/` (`admin.spec.ts`, `dashboards.spec.ts`,
-  `uploads.spec.ts`), part of the root `e2e/` setup, not a package of its own. It drives the real
-  UI against a real Tereo and zeteo; `e2e/run.sh --browser` runs only it, and CI does not run it.
+- **Browser**: Playwright in `packages/zeteo-e2e/browser/` (`admin.spec.ts`, `dashboards.spec.ts`,
+  `uploads.spec.ts`), in the `zeteo-e2e` workspace, not a package of the UI. It drives the real
+  UI against a real Tereo and zeteo; `npm run test:e2e -- --browser` runs only it, and CI runs it in
+  its `e2e` job.
 
 ## Checks
 

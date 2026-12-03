@@ -26,7 +26,7 @@ packages/zeteo/
     │   ├── security.yaml         # BearerAuth
     │   └── <area>/               # schemas (and parameters/responses) for one area
     └── paths/
-        ├── platform/             # /health and other service-wide routes
+        ├── platform/             # /health/live, /health/ready and other service-wide routes
         └── <area>/               # one file per resource or action
 ```
 
@@ -43,8 +43,8 @@ spec: Redocly's bundler hoists every component by name.
 ## Conventions
 
 - **OpenAPI 3.1.0**, `info.version` the service's version, license Apache-2.0 by name and URL.
-- Every path is keyed by its **full** URL (`/v1/sources/{sourceId}`); `GET /health` stays at the
-  root. Root `paths:` entries escape `/` as `~1`: `'./paths/sources/sources.yaml#/~1v1~1sources'`.
+- Every path is keyed by its **full** URL (`/v1/sources/{sourceId}`); `GET /health/live` and
+  `/health/ready` stay at the root. Root `paths:` entries escape `/` as `~1`: `'./paths/sources/sources.yaml#/~1v1~1sources'`.
 - `$ref`s are relative: `'../../components/<area>/schemas.yaml#/Source'` from `paths/<area>/`.
 - Nullable fields: `type: [string, 'null']`, never `nullable: true` (3.0 only).
 - Wire names are `snake_case` (`include_archived`, `next_cursor`, `created_at`), as in the code.

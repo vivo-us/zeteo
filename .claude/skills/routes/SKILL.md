@@ -15,8 +15,8 @@ rules; registration order and where `authenticate` goes are checked in review.
 
 ## The Tree
 
-`routes/index.ts` is the root: it mounts `/health` (`routes/health/`, one public `GET /` that probes
-Postgres and Redis; there is no live/ready split yet) and the API under `/v1` (`routes/v1/`). **A new
+`routes/index.ts` is the root: it mounts `/health` (`routes/health/`, two public routes, `GET /live` and `GET /ready`;
+neither probes Postgres or Redis, and readiness answers 503 while the process drains) and the API under `/v1` (`routes/v1/`). **A new
 API route goes under `routes/v1/`.**
 
 `routes/v1/index.ts` runs `dropCachedIntrospection` on `/me`, then mounts `authenticate` once on the

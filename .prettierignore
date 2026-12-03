@@ -16,9 +16,9 @@ packages/zeteo/tereo-provisioning.json
 plugins/**/reference.md
 # Test and run output.
 .readme-examples/
-e2e/.run/
-e2e/certs/
-e2e/browser-results/
+packages/zeteo-e2e/.run/
+packages/zeteo-e2e/certs/
+packages/zeteo-e2e/browser-results/
 **/playwright-report/
 **/test-results/
 local-instance/.run/
@@ -26,3 +26,5 @@ local-instance/.run/
 docs/superpowers/
 .superpowers/
 .claude/worktrees/
+# Helm templates are Go templates, not YAML.
+charts/**/templates/

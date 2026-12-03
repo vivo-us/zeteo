@@ -14,11 +14,11 @@ Zeteo ships as two images and a Helm chart, all at the same version:
 
 One image runs three ways, chosen by `ROLE` (`src/index.ts`):
 
-| `ROLE`           | Runs                                                                                                  |
-| ---------------- | ----------------------------------------------------------------------------------------------------- |
-| `all` (default)  | HTTP and the scheduled jobs in one process: local development and small deployments                   |
-| `api`            | HTTP only                                                                                             |
-| `worker`         | The jobs only (`src/worker.ts`), answering `/health/live` and `/health/ready` on `WORKER_HEALTH_PORT` (4202) |
+| `ROLE`          | Runs                                                                                                         |
+| --------------- | ------------------------------------------------------------------------------------------------------------ |
+| `all` (default) | HTTP and the scheduled jobs in one process: local development and small deployments                          |
+| `api`           | HTTP only                                                                                                    |
+| `worker`        | The jobs only (`src/worker.ts`), answering `/health/live` and `/health/ready` on `WORKER_HEALTH_PORT` (4202) |
 
 The jobs are the catalogue refresh and Google Sheets sync (`src/jobs/refreshSources.ts`) and the
 runs housekeeping (`src/jobs/runsHousekeeping.ts`). Each takes a Redis lock, so any number of
@@ -35,14 +35,14 @@ service.
 dev` and the image's `NODE_OPTIONS` do it). It starts the OpenTelemetry SDK only when an OTLP
 endpoint is configured through the standard variables, and does nothing otherwise:
 
-| Variable                                                       | Effect                                                              |
-| -------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` | Where traces go (OTLP over HTTP); none set, telemetry is off  |
-| `OTEL_SERVICE_NAME`                                            | Service name (default `zeteo`)                                      |
-| `OTEL_TRACES_SAMPLER`, `OTEL_TRACES_SAMPLER_ARG`               | Sampling (default: parent-based, every root trace)                  |
-| `OTEL_SDK_DISABLED=true`                                       | Off even with an endpoint                                           |
-| `OTEL_LOG_LEVEL`                                               | The SDK's own diagnostics (default `warn`, written as JSON lines)   |
-| `DEPLOY_ENV`                                                   | The `deployment.environment.name` attribute (default `NODE_ENV`)    |
+| Variable                                                            | Effect                                                            |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` | Where traces go (OTLP over HTTP); none set, telemetry is off      |
+| `OTEL_SERVICE_NAME`                                                 | Service name (default `zeteo`)                                    |
+| `OTEL_TRACES_SAMPLER`, `OTEL_TRACES_SAMPLER_ARG`                    | Sampling (default: parent-based, every root trace)                |
+| `OTEL_SDK_DISABLED=true`                                            | Off even with an endpoint                                         |
+| `OTEL_LOG_LEVEL`                                                    | The SDK's own diagnostics (default `warn`, written as JSON lines) |
+| `DEPLOY_ENV`                                                        | The `deployment.environment.name` attribute (default `NODE_ENV`)  |
 
 Only traces are exported; logs go to stdout. Spans cover HTTP, Express, Redis, Prisma and outbound
 `fetch`; health probes start no trace. Pino lines written inside a traced request carry `trace_id`

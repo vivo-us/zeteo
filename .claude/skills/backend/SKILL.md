@@ -25,9 +25,14 @@ every folder; this skill is how to follow the conventions. Per-area notes are in
 - `src/app.ts` (`createApp`) builds the app without listening: request id, `helmet` with the CSP,
   `cors({ origin: env.CORS_ALLOWED_ORIGINS })`, the MCP router behind Host and Origin checks (when
   on), the UI config, `routes`, the UI, a catch-all `NotFoundError`, then `errorHandler`.
-- `src/index.ts` (`createAppServer`) is the only process: there is **no worker**. It initialises
-  the tereo client, starts the reaper (`getTereo().start()`), listens, and starts the two jobs in
-  `src/jobs/` (`refreshSources.ts`, `runsHousekeeping.ts`). On `SIGTERM`, `stop` drains requests
+- `src/index.ts` (`createAppServer`) reads `ROLE`: `all` (default: API and jobs in one process),
+  `api` (HTTP only) or `worker` (`src/worker.ts`: the jobs only, answering the health probes on
+  `WORKER_HEALTH_PORT`); `docs/deployment.md` has the table. It initialises the tereo client,
+  starts the reaper (`getTereo().start()`), listens when it serves HTTP, and starts the two jobs in
+  `src/jobs/` (`refreshSources.ts`, `runsHousekeeping.ts`) when it runs them. Jobs take a Redis
+  lock, so any number of workers may run; keep role-specific code in these entry files. The
+  OpenTelemetry SDK (`src/telemetry/register.ts`, loaded with `node --import`) starts only when an
+  OTLP endpoint is set. On `SIGTERM`, `stop` drains requests
   (`drainRequests`: running exports first, then HTTP), stops the jobs, source pools, the Google
   handler and tereo, within `SHUTDOWN_TIMEOUT_SECONDS`.
 
@@ -65,7 +70,7 @@ every folder; this skill is how to follow the conventions. Per-area notes are in
   `callerOf(req)` (`userId`, `organizationId`, `permissions`, `isServiceAccount`).
 - `requirePermission(PERM)` on every protected route, with the constants in
   `definitions/tereoDeclaration.ts`: `zeteo.sources.read|write`, `zeteo.grants.read|write`,
-  `zeteo.data.read`, `zeteo.data.export`, `zeteo.runs.read`, `zeteo.mcp.use`,
+  `zeteo.data.read`, `zeteo.exports.read`, `zeteo.runs.read`, `zeteo.mcp.read`,
   `zeteo.saved_queries.*`, `zeteo.dashboards.*`, `zeteo.uploads.write`, `zeteo.measures.write`,
   `zeteo.calendar.write`. The declaration (permissions, the `zeteo_admin`, `zeteo_user` and
   `zeteo_mcp_user` roles, audit event names) is written to `tereo-provisioning.json` by
@@ -74,7 +79,7 @@ every folder; this skill is how to follow the conventions. Per-area notes are in
   read is decided by grants (`grants/access.ts`, `grants/visibleCatalog.ts`), upload-source
   ownership (`uploads/ownership.ts`) and sharing, called from middleware or services, not
   re-implemented inline.
-- MCP tools (`src/mcp/`) are each gated on `zeteo.mcp.use` plus the HTTP route's permission.
+- MCP tools (`src/mcp/`) are each gated on `zeteo.mcp.read` plus the HTTP route's permission.
 
 ## Database Layer
 
@@ -89,7 +94,8 @@ every folder; this skill is how to follow the conventions. Per-area notes are in
   outside any transaction, and a user query on Postgres runs in `BEGIN TRANSACTION READ ONLY`.
 - Raw SQL names the schema on every table: `"zeteo"."..."`, `"core"."core_outbox"`.
 - Pools: `DB_POOL_MAX`/`DB_POOL_MIN`, `DB_TRANSACTION_TIMEOUT_MS`, `DB_LOCK_TIMEOUT_MS` (`env.ts`);
-  `/health` has its own one-connection probe pool.
+  `DB_STATEMENT_TIMEOUT_MS` is the default `statement_timeout` of zeteo's own pool. An in-process
+  cache needs a cap and an expiry (`utils/boundedCache.ts`).
 - Identifiers in SQL sent to a source come only from catalogue rows; values are bound parameters.
   Whether zeteo may connect to a host is decided only in `sources/network.ts`.
 
@@ -120,8 +126,10 @@ every folder; this skill is how to follow the conventions. Per-area notes are in
   (`engine/resultCache.ts`); nothing another pod needs lives in memory.
 - Retention: `jobs/runsHousekeeping.ts` deletes runs past `QUERY_RUNS_RETENTION_DAYS` and closes
   stale exports. There is no table partitioning.
-- Health: `GET /health` (root, public) probes Postgres and Redis and answers 200 `ok` or 503
-  `degraded`. There is no live/ready split yet.
+- Health: `GET /health/live` and `GET /health/ready` (root, public, no version). Neither checks
+  Postgres or Redis, so an outage does not pull every replica from service; readiness turns `503
+draining` while `drainRequests` runs (`utils/health.ts`). There is no `GET /health`. A new
+  public path must stay clear of the UI's reserved paths (`ui/reserved.ts`).
 - Logging: Pino, object first (`logger.info({ meta }, "msg")`), errors under `err`; `request_id` is
   added during a request.
 
@@ -129,9 +137,15 @@ every folder; this skill is how to follow the conventions. Per-area notes are in
 
 - Zeteo makes no third-party API calls through `@dianemo/core`; external integrations belong in
   dianemo-plugins. Google Sheets is read through the dianemo handler client (`src/google/`).
-- `docker/Dockerfile` has `build`, `ui` and `runtime` stages; one image, which also runs
-  `migrate.sh` as the migrate step. `docker-compose.yml` runs `migrate` then zeteo. There is no
-  Helm chart yet.
+- `docker/Dockerfile` has `build`, `ui`, `runtime` and `migrate` stages on `node:26-alpine`. Two
+  images are published: `ghcr.io/vivo-us/zeteo` (`runtime`, no Prisma CLI) and
+  `ghcr.io/vivo-us/zeteo-migrate` (`migrate`, runs `./migrate.sh` once per deploy). Its
+  `HEALTHCHECK` is role-aware and asks `/health/ready`. `docker-compose.yml` runs `migrate` then
+  zeteo.
+- `charts/zeteo` is the Helm chart (separate `api` and `worker` Deployments, a migration hook Job,
+  PodDisruptionBudgets), released at the image's version; CI runs `helm lint --strict` and renders
+  each `charts/zeteo/ci/*-values.yaml`. Change the chart with any change to roles, probes,
+  environment variables or images, and see `docs/deployment.md`.
 
 ## Adding a Resource
 
