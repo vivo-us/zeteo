@@ -26,8 +26,10 @@ describe("GET /v1/me/principals/all", () => {
   let ADA: string;
   let BOT: string;
   let botName: string;
-  const list = (t: string | null = token, query = `?filter[name]=${tag}`) =>
-    fetchJson("GET", `${app.url}/v1/me/principals/all${query}`, t);
+  const list = (
+    t: string | null = token,
+    query = `?filter[name]=${tag}&filter[name_op]=contains`
+  ) => fetchJson("GET", `${app.url}/v1/me/principals/all${query}`, t);
   const ours = (data: Principal[]) =>
     data
       .map((p) => p.id)
@@ -69,7 +71,10 @@ describe("GET /v1/me/principals/all", () => {
   });
 
   it("leaves out service accounts", async () => {
-    const res = await list(token, `?filter[name]=${botName}`);
+    const res = await list(
+      token,
+      `?filter[name]=${botName}&filter[name_op]=contains`
+    );
     expect(res.status).toBe(200);
     expect(ours(res.body.data)).toEqual([]);
   });

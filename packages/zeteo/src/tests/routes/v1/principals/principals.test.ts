@@ -91,7 +91,7 @@ describe("/v1/principals", () => {
     readToken = await grantsReadToken();
     const user = await createUser({
       name: `Ada ${tag}`,
-      email: `ada-${tag}@example.test`,
+      email: `ada-${tag}@example.test`.toLowerCase(),
       password: false,
     });
     const group = await createGroup({ name: `Analysts ${tag}` });

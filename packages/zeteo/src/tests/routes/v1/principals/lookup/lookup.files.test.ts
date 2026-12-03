@@ -55,12 +55,12 @@ describe("POST /v1/principals/lookup for an upload source owner", () => {
     ownerToken = owner.token;
     const ada = await createUser({
       name: `Ada ${tag}`,
-      email: `ada-${tag}@example.test`,
+      email: `ada-${tag}@example.test`.toLowerCase(),
       password: false,
     });
     const bob = await createUser({
       name: `Bob ${tag}`,
-      email: `bob-${tag}@example.test`,
+      email: `bob-${tag}@example.test`.toLowerCase(),
       password: false,
     });
     const team = await createGroup({ name: `Team ${tag}` });
