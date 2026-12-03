@@ -40,16 +40,16 @@ kubectl create secret generic zeteo-secrets \
   --from-literal=REQUEST_HANDLER_KEY='...'
 ```
 
-| Key                             | Holds                                                                                                                         |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                  | Zeteo's Postgres (the migration Job reads it too)                                                                             |
-| `REDIS_URL`                     | Redis                                                                                                                         |
-| `ZETEO_MASTER_KEY`              | 32 random bytes, base64url. Wraps the keys that seal every source's settings. **Keep it**: lost, sources cannot be read again |
-| `CURSOR_KEYS`                   | The keys that sign list cursors, as `id:base64key` pairs of 32 bytes separated by commas; every key that may still verify a cursor |
+| Key                             | Holds                                                                                                                                 |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                  | Zeteo's Postgres (the migration Job reads it too)                                                                                     |
+| `REDIS_URL`                     | Redis                                                                                                                                 |
+| `ZETEO_MASTER_KEY`              | 32 random bytes, base64url. Wraps the keys that seal every source's settings. **Keep it**: lost, sources cannot be read again         |
+| `CURSOR_KEYS`                   | The keys that sign list cursors, as `id:base64key` pairs of 32 bytes separated by commas; every key that may still verify a cursor    |
 | `CURSOR_KEY_ID`                 | The id in `CURSOR_KEYS` of the key that signs new cursors. Rotate by adding a key, pointing this at it and dropping the old one later |
-| `TEREO_CLIENT_SECRET`           | The secret of Zeteo's service account in Tereo                                                                                |
-| `REQUEST_HANDLER_KEY`           | The key Zeteo's request handler shares with Tereo                                                                             |
-| `UPLOADS_READER_URL` (optional) | Turns uploads on: the read-only role's URL                                                                                    |
+| `TEREO_CLIENT_SECRET`           | The secret of Zeteo's service account in Tereo                                                                                        |
+| `REQUEST_HANDLER_KEY`           | The key Zeteo's request handler shares with Tereo                                                                                     |
+| `UPLOADS_READER_URL` (optional) | Turns uploads on: the read-only role's URL                                                                                            |
 
 ## Install
 

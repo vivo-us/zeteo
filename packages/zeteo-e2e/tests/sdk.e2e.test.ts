@@ -12,6 +12,7 @@ import {
   QueryRefusedError,
   ZeteoError,
   type Grant,
+  type ListTablesOptions,
   type Query,
 } from "@zeteo-io/sdk";
 
@@ -171,7 +172,8 @@ describe("@zeteo-io/sdk against a real zeteo and Tereo", () => {
   it("paginates the source's tables one at a time and finds every table", async () => {
     const tables: string[] = [];
     for await (const table of paginate(
-      zeteo.sources.tables.list.bind(null, e2e.source.id),
+      (options: ListTablesOptions) =>
+        zeteo.sources.tables.list(e2e.source.id, options),
       { limit: 1 }
     )) {
       tables.push(table.name);

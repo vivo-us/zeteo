@@ -60,7 +60,7 @@ every folder; this skill is how to follow the conventions. Per-area notes are in
 - Lists are a `defineList` (`utils/cursor.ts`, with `filters.ts` and `listFilters.ts`; see
   `docs/lists.md`): `limit`, `cursor`, `sort`, `sortDir`, `filter[<field>]`, optional `includeTotal`;
   keyset order with `id` as tie-breaker; no offsets. They answer `{ data, hasMore, limit, nextCursor,
-  prevCursor }`. Cursors are signed (`CURSOR_KEYS`, `CURSOR_KEY_ID`) and a changed, foreign or
+prevCursor }`. Cursors are signed (`CURSOR_KEYS`, `CURSOR_KEY_ID`) and a changed, foreign or
   re-parameterised one is `400 invalid_cursor`. `tests/conventions/listParameters.unit.test.ts` keeps
   the OpenAPI parameters in step.
 - API fields (bodies, query parameters, error details, MCP inputs and outputs) are camelCase; the

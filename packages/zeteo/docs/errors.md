@@ -16,36 +16,36 @@ body as `retryAfter`.
 
 ## Any route
 
-| Status | Code                      | Meaning                                                                                                         |
-| ------ | ------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| 400    | `invalid_request`         | The body, query string or path failed validation, or the body is malformed. `issues` lists `path` and `message` |
+| Status | Code                      | Meaning                                                                                                                             |
+| ------ | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| 400    | `invalid_request`         | The body, query string or path failed validation, or the body is malformed. `issues` lists `path` and `message`                     |
 | 400    | `invalid_cursor`          | A list's `cursor` is malformed, changed, signed by an unknown key, or came from another list, sort or filter ([lists.md](lists.md)) |
-| 401    | `unauthorized`            | No token, or Tereo refused it                                                                                   |
-| 403    | `forbidden`               | The caller lacks the permission the route needs                                                                 |
-| 404    | `not_found`               | The thing does not exist, or the caller may not know of it                                                      |
-| 409    | `conflict`                | A unique or foreign-key violation no route mapped to a narrower code                                            |
-| 409    | `version_conflict`        | A concurrent update (deadlock, serialization failure); re-read and retry                                        |
-| 413    | `payload_too_large`       | The request body is over the limit                                                                              |
-| 414    | `uri_too_long`            | The request path is over 4 KiB or its query string over 8 KiB                                                   |
-| 429    | `too_many_requests`       | A rate limit (for example the people and groups search)                                                         |
-| 500    | `server_error`            | Unexpected; the cause is in the log under `request_id`                                                          |
-| 502    | `tereo_unreachable`       | Tereo could not be reached                                                                                      |
-| 503    | `temporarily_unavailable` | The database or a pool was busy, or a lock wait or transaction ran out; retry                                   |
+| 401    | `unauthorized`            | No token, or Tereo refused it                                                                                                       |
+| 403    | `forbidden`               | The caller lacks the permission the route needs                                                                                     |
+| 404    | `not_found`               | The thing does not exist, or the caller may not know of it                                                                          |
+| 409    | `conflict`                | A unique or foreign-key violation no route mapped to a narrower code                                                                |
+| 409    | `version_conflict`        | A concurrent update (deadlock, serialization failure); re-read and retry                                                            |
+| 413    | `payload_too_large`       | The request body is over the limit                                                                                                  |
+| 414    | `uri_too_long`            | The request path is over 4 KiB or its query string over 8 KiB                                                                       |
+| 429    | `too_many_requests`       | A rate limit (for example the people and groups search)                                                                             |
+| 500    | `server_error`            | Unexpected; the cause is in the log under `request_id`                                                                              |
+| 502    | `tereo_unreachable`       | Tereo could not be reached                                                                                                          |
+| 503    | `temporarily_unavailable` | The database or a pool was busy, or a lock wait or transaction ran out; retry                                                       |
 
 ## Sources and the catalogue
 
-| Status | Code                    | Meaning                                                                                             |
-| ------ | ----------------------- | --------------------------------------------------------------------------------------------------- |
-| 409    | `slug_taken`            | A source with this slug exists                                                                      |
-| 409    | `source_archived`       | The source is archived                                                                              |
-| 409    | `not_a_database_source` | The route is for Postgres and Azure SQL sources; an upload source is changed through its uploads    |
-| 409    | `not_an_upload_source`  | The route is for upload sources only                                                                |
-| 409    | `relation_name_taken`   | A relation of this name exists on the table                                                         |
-| 409    | `relation_discovered`   | A relation read from a foreign key cannot be removed; only declared ones can                        |
-| 422    | `host_not_allowed`      | The host is outside `SOURCE_ALLOWED_HOSTS` or is never allowed (link-local, metadata)               |
+| Status | Code                    | Meaning                                                                                           |
+| ------ | ----------------------- | ------------------------------------------------------------------------------------------------- |
+| 409    | `slug_taken`            | A source with this slug exists                                                                    |
+| 409    | `source_archived`       | The source is archived                                                                            |
+| 409    | `not_a_database_source` | The route is for Postgres and Azure SQL sources; an upload source is changed through its uploads  |
+| 409    | `not_an_upload_source`  | The route is for upload sources only                                                              |
+| 409    | `relation_name_taken`   | A relation of this name exists on the table                                                       |
+| 409    | `relation_discovered`   | A relation read from a foreign key cannot be removed; only declared ones can                      |
+| 422    | `host_not_allowed`      | The host is outside `SOURCE_ALLOWED_HOSTS` or is never allowed (link-local, metadata)             |
 | 422    | `writable_login`        | The login can write or reach beyond its database; use a read-only one or set `allowWritableLogin` |
-| 422    | `invalid_relation`      | A declared relation does not fit its tables and columns                                             |
-| 502    | `source_unreachable`    | The source could not be reached or refused the login                                                |
+| 422    | `invalid_relation`      | A declared relation does not fit its tables and columns                                           |
+| 502    | `source_unreachable`    | The source could not be reached or refused the login                                              |
 
 ## Grants, row rules and identity keys
 
@@ -54,7 +54,7 @@ body as `retryAfter`.
 | 400    | `invalid_row_rule`     | A row rule does not fit its table; `path` says where                 |
 | 409    | `grant_exists`         | The principal already has a grant on the table; replace it           |
 | 409    | `owner_grant_locked`   | An upload source owner's grant cannot be removed or narrowed         |
-| 409    | `identity_key_in_use`  | A grant still uses the key; `grantIds` lists them                   |
+| 409    | `identity_key_in_use`  | A grant still uses the key; `grantIds` lists them                    |
 | 409    | `identity_value_taken` | Another user already holds this value of the key                     |
 | 422    | `invalid_grant`        | The grant names a column, table or principal that does not fit       |
 | 422    | `group_not_allowed`    | Groups can be granted to only in the caller's signed-in organization |
