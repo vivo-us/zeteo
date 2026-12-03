@@ -10,7 +10,7 @@ import {
   createMeasures,
   createMetrics,
   measureBody,
-  measuresAdminToken,
+  measuresAdmin,
   measureUser,
   metricBody,
   setEditors,
@@ -27,12 +27,14 @@ describe("/v1/sources/:sourceId/metrics/:metricId", () => {
   let app: Awaited<ReturnType<typeof startV1Routes>>;
   let source: SeededSource;
   const api = sourcesApi(() => app.url);
-  const editor = measureUser();
-  const reader = newQueryUser();
+  let editor: Awaited<ReturnType<typeof measureUser>>;
+  let reader: Awaited<ReturnType<typeof newQueryUser>>;
   let ids: Record<string, string>;
 
   beforeAll(async () => {
     app = await startV1Routes();
+    editor = await measureUser();
+    reader = await newQueryUser();
     source = await seedQuerySource(ENGINES[0]!, {}, "metrics");
     for (const who of [editor.principal, reader.principal]) {
       await grantTo(who, source.tables.orders!, "all");
@@ -69,7 +71,7 @@ describe("/v1/sources/:sourceId/metrics/:metricId", () => {
     const res = await api(
       "GET",
       `/${source.id}/metrics/${ids.aov}`,
-      measuresAdminToken()
+      (await measuresAdmin()).token
     );
     expect(res.body).toMatchObject({
       broken: null,
@@ -123,7 +125,7 @@ describe("/v1/sources/:sourceId/metrics/:metricId", () => {
     const res = await api(
       "GET",
       `/${source.id}/metrics/${randomUUID()}`,
-      measuresAdminToken()
+      (await measuresAdmin()).token
     );
     expect(res.status).toBe(404);
   });

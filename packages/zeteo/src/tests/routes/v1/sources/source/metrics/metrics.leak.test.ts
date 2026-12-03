@@ -40,15 +40,18 @@ describe("/v1/sources/:sourceId/metrics: a metric over a measure the caller lack
   let app: Awaited<ReturnType<typeof startV1Routes>>;
   let source: SeededSource;
   const api = sourcesApi(() => app.url);
-  const author = measureUser();
+  let author: Awaited<ReturnType<typeof measureUser>>;
   /** An editor without orders.status. */
-  const editor = measureUser();
+  let editor: Awaited<ReturnType<typeof measureUser>>;
   /** A reader without orders.status. */
-  const reader = newQueryUser();
+  let reader: Awaited<ReturnType<typeof newQueryUser>>;
   let ids: Record<string, string>;
 
   beforeAll(async () => {
     app = await startV1Routes();
+    author = await measureUser();
+    editor = await measureUser();
+    reader = await newQueryUser();
     source = await seedQuerySource(ENGINES[0]!, {}, "metrics");
     await grantTo(author.principal, source.tables.orders!, "all");
     for (const who of [editor.principal, reader.principal]) {

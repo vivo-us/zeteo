@@ -22,18 +22,24 @@ describe("/v1/sources/:sourceId/relations", () => {
   let sourceId: string;
   let otherId: string;
 
-  const call = (
+  const call = async (
     method: string,
     path: string,
-    token: string | null = writeToken(),
+    token?: string | null,
     body?: unknown
-  ) => fetchJson(method, `${app.url}/v1/sources${path}`, token, body);
+  ) =>
+    fetchJson(
+      method,
+      `${app.url}/v1/sources${path}`,
+      token === undefined ? await writeToken() : token,
+      body
+    );
 
   const newSource = async () => {
     const res = await call(
       "POST",
       "",
-      writeToken(),
+      await writeToken(),
       sourceBody(sourceSettings("ro"), { schemas: ["sales"] })
     );
     created.push(res.body.id);
@@ -66,7 +72,7 @@ describe("/v1/sources/:sourceId/relations", () => {
     const res = await call(
       "POST",
       `/${id}/relations`,
-      writeToken(),
+      await writeToken(),
       await declare(overrides, id)
     );
     if (res.status === 201) relations.push(res.body.id);
@@ -86,7 +92,11 @@ describe("/v1/sources/:sourceId/relations", () => {
 
   describe("GET /", () => {
     it("lists the six discovered relations of the sales schema", async () => {
-      const res = await call("GET", `/${sourceId}/relations`, readToken());
+      const res = await call(
+        "GET",
+        `/${sourceId}/relations`,
+        await readToken()
+      );
       expect(res.status).toBe(200);
       const discovered = res.body.data.filter(
         (r: { origin: string }) => r.origin === "discovered"
@@ -168,7 +178,12 @@ describe("/v1/sources/:sourceId/relations", () => {
     });
 
     it("answers 403 to a read-only caller before looking at the body", async () => {
-      const res = await call("POST", `/${sourceId}/relations`, readToken(), {});
+      const res = await call(
+        "POST",
+        `/${sourceId}/relations`,
+        await readToken(),
+        {}
+      );
       expect(res.status).toBe(403);
     });
 
@@ -268,12 +283,12 @@ describe("/v1/sources/:sourceId/relations", () => {
       const missing = await call(
         "POST",
         `/${id}/relations`,
-        writeToken(),
+        await writeToken(),
         body
       );
       expect(missing.status).toBe(422);
       expect(missing.body.error).toBe("invalid_relation");
-      const json = await call("POST", `/${id}/relations`, writeToken(), {
+      const json = await call("POST", `/${id}/relations`, await writeToken(), {
         ...body,
         fromColumns: ["notes"],
         toColumns: ["name"],
@@ -315,14 +330,14 @@ describe("/v1/sources/:sourceId/relations", () => {
           await call(
             "POST",
             `/${randomUUID()}/relations`,
-            writeToken(),
+            await writeToken(),
             await declare()
           )
         ).status
       ).toBe(404);
       const id = await newSource();
       await call("POST", `/${id}/archive`);
-      const res = await call("POST", `/${id}/relations`, writeToken(), {
+      const res = await call("POST", `/${id}/relations`, await writeToken(), {
         name: "late",
         fromTableId: await tableId(id, "orders"),
         fromColumns: ["status"],
@@ -386,7 +401,7 @@ describe("/v1/sources/:sourceId/relations", () => {
           await call(
             "DELETE",
             `/${sourceId}/relations/${made.body.id}`,
-            readToken()
+            await readToken()
           )
         ).status
       ).toBe(403);

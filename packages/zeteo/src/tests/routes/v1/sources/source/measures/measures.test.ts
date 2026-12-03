@@ -9,7 +9,7 @@ import { ENGINES } from "../../../../../support/engines.js";
 import { randomUUID } from "crypto";
 import {
   measureBody,
-  measuresAdminToken,
+  measuresAdmin,
   measureUser,
   setEditors,
   sourcesApi,
@@ -24,12 +24,14 @@ import {
 describe("/v1/sources/:sourceId/measures", () => {
   let app: Awaited<ReturnType<typeof startV1Routes>>;
   let source: SeededSource;
-  const editor = measureUser();
-  const reader = newQueryUser();
+  let editor: Awaited<ReturnType<typeof measureUser>>;
+  let reader: Awaited<ReturnType<typeof newQueryUser>>;
   const api = sourcesApi(() => app.url);
 
   beforeAll(async () => {
     app = await startV1Routes();
+    editor = await measureUser();
+    reader = await newQueryUser();
     source = await seedQuerySource(ENGINES[0]!, {}, "measures");
     for (const who of [editor.principal, reader.principal]) {
       for (const table of ["orders", "customers"]) {
@@ -99,7 +101,7 @@ describe("/v1/sources/:sourceId/measures", () => {
     const res = await api(
       "GET",
       `/${source.id}/measures`,
-      measuresAdminToken()
+      (await measuresAdmin()).token
     );
     expect(res.status).toBe(200);
     const names = res.body.data.map((m: { name: string }) => m.name);
@@ -246,7 +248,7 @@ describe("/v1/sources/:sourceId/measures", () => {
     const res = await api(
       "GET",
       `/${randomUUID()}/measures`,
-      measuresAdminToken()
+      (await measuresAdmin()).token
     );
     expect(res.status).toBe(404);
   });

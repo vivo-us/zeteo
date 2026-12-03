@@ -24,11 +24,11 @@ describe("POST and PATCH /v1/sources/:sourceId/measures: checks of a definition"
   /** A source allowing one join. */
   let narrow: SeededSource;
   const api = sourcesApi(() => app.url);
-  const editor = measureUser();
+  let editor: Awaited<ReturnType<typeof measureUser>>;
   /** An editor granted every column of orders but status. */
-  const limited = measureUser();
+  let limited: Awaited<ReturnType<typeof measureUser>>;
   /** An editor granted orders' id and total only: no date column. */
-  const dateless = measureUser();
+  let dateless: Awaited<ReturnType<typeof measureUser>>;
   let ids: Record<string, string>;
 
   const create = (body: unknown, on: SeededSource = source) =>
@@ -36,6 +36,9 @@ describe("POST and PATCH /v1/sources/:sourceId/measures: checks of a definition"
 
   beforeAll(async () => {
     app = await startV1Routes();
+    editor = await measureUser();
+    limited = await measureUser();
+    dateless = await measureUser();
     source = await seedQuerySource(ENGINES[0]!, {}, "measures");
     narrow = await seedQuerySource(ENGINES[0]!, { maxJoins: 1 }, "measures");
     for (const on of [source, narrow]) {

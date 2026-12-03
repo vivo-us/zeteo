@@ -2,11 +2,10 @@
 // @module-tag platform
 // @module-tag race
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { serviceCaller } from "../../../support/callers.js";
 import { startV1Routes } from "../../../support/v1App.js";
 import { prisma } from "../../../../utils/db/prisma.js";
-import { tokenFor } from "../../../support/tokens.js";
 import env from "../../../../env.js";
-import { randomUUID } from "crypto";
 import {
   DATA_READ,
   UPLOADS_WRITE,
@@ -19,11 +18,8 @@ import {
   stageFile,
 } from "../../../support/uploads.js";
 
-const ownerId = randomUUID();
-const owner = tokenFor({
-  userId: ownerId,
-  permissions: [DATA_READ, UPLOADS_WRITE],
-});
+let ownerId: string;
+let owner: string;
 const CSV = csvOf(
   ["id", "name"],
   Array.from({ length: 200 }, (_, i) => [String(i), `name ${i}`])
@@ -38,6 +34,10 @@ const zfSchemas = async () =>
   ).map((r) => r.n);
 
 beforeAll(async () => {
+  ({ userId: ownerId, token: owner } = await serviceCaller([
+    DATA_READ,
+    UPLOADS_WRITE,
+  ]));
   app = await startV1Routes();
 });
 afterAll(async () => {
