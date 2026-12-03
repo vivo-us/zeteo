@@ -1,6 +1,7 @@
 // @module-tag int
 // @module-tag platform
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { initializeTereo, stopTereo } from "../../utils/tereo.js";
 import { grantTo, newQueryUser } from "../support/queries.js";
 import { decidePanels } from "../../dashboards/decide.js";
 import { panelView } from "../../views/panel.js";
@@ -44,12 +45,14 @@ describe("panel decisions: seven causes of no access look the same", () => {
   const users: string[] = [];
 
   beforeAll(async () => {
+    await initializeTereo();
     sources = await seedCauseSources({}, "panelleak");
     users.push(sources.owner.id);
   });
   afterAll(async () => {
     await removeDashboardsOf([sources.owner.id]);
     await removeNoAccessCases(sources, users);
+    await stopTereo();
   });
 
   it("gives the same panel body, naming nothing of the fixture, for each cause", async () => {
@@ -64,7 +67,7 @@ describe("panel decisions: seven causes of no access look the same", () => {
     }));
 
     // 7. a time column the viewer cannot see: everything granted but orders.created_at
-    const noTime = newQueryUser();
+    const noTime = await newQueryUser();
     const orders = sources.source.tables.orders!;
     await grantTo(
       noTime.principal,
@@ -149,7 +152,7 @@ describe("panel decisions: seven causes of no access look the same", () => {
       description: "private",
       query: causeQueryOn(sources.source),
     });
-    const none = newQueryUser();
+    const none = await newQueryUser();
     users.push(none.id);
     const panel = await db.savedPanels.create({
       ownerId: owner.id,
@@ -177,7 +180,7 @@ describe("panel decisions: seven causes of no access look the same", () => {
 
   it("names a not available panel's saved query only when the dashboard's owner owns it", async () => {
     const third = sources.owner;
-    const dashOwner = newQueryUser();
+    const dashOwner = await newQueryUser();
     users.push(dashOwner.id);
     const theirs = await db.savedQueries.create({
       ownerId: third.id,

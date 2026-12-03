@@ -1,3 +1,4 @@
+import { DATA_READ, MCP_READ } from "../../definitions/tereoDeclaration.js";
 import { humanCaller } from "./callers.js";
 import { BASE_URL } from "./http.js";
 import { request } from "node:http";
@@ -20,6 +21,18 @@ export const mcpCaller = (permissions: string[]) =>
 /** The token of `mcpCaller`. */
 export const mcpToken = async (permissions: string[]): Promise<string> =>
   (await mcpCaller(permissions)).token;
+
+/**
+ * A user for MCP tests that need `newQueryUser`'s shape (`id`, `token`,
+ * `principal`): a signed-in user holding `zeteo.mcp.read` and `zeteo.data.read`
+ * (or `permissions`), whose token is the connector client's.
+ */
+export const newMcpUser = async (
+  permissions: string[] = [MCP_READ, DATA_READ]
+) => {
+  const { userId: id, token } = await mcpCaller(permissions);
+  return { principal: { type: "user" as const, id }, id, token };
+};
 
 export interface McpSession {
   client: Client;

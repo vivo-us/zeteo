@@ -3,8 +3,8 @@
 import { removeDashboardsOf } from "../../../../support/panelDecisions.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { removeSources } from "../../../../support/sources.js";
+import { sharedToken } from "../../../../support/callers.js";
 import { prisma } from "../../../../../utils/db/prisma.js";
-import { tokenFor } from "../../../../support/tokens.js";
 import { ENGINES } from "../../../../support/engines.js";
 import {
   DASHBOARDS_READ,
@@ -85,7 +85,7 @@ describe("/v1/dashboards/:dashboardId", () => {
     expect((await dashboardsCall("GET", `/${id}`, stranger.token)).status).toBe(
       404
     );
-    const admin = tokenFor({ permissions: [DATA_READ, DASHBOARDS_READ] });
+    const admin = await sharedToken([DATA_READ, DASHBOARDS_READ]);
     expect((await dashboardsCall("GET", `/${id}`, admin)).status).toBe(200);
   });
 
@@ -132,7 +132,7 @@ describe("/v1/dashboards/:dashboardId", () => {
       (await dashboardsCall("PATCH", `/${id}`, recipient.token, { name: "x" }))
         .status
     ).toBe(404);
-    const admin = tokenFor({ permissions: [DATA_READ, DASHBOARDS_WRITE] });
+    const admin = await sharedToken([DATA_READ, DASHBOARDS_WRITE]);
     expect(
       (await dashboardsCall("PATCH", `/${id}`, admin, { name: "x" })).status
     ).toBe(404);
@@ -297,11 +297,11 @@ describe("/v1/dashboards/:dashboardId", () => {
     expect((await dashboardsCall("GET", `/${mine}`, owner.token)).status).toBe(
       404
     );
-    const reader = tokenFor({ permissions: [DATA_READ, DASHBOARDS_READ] });
+    const reader = await sharedToken([DATA_READ, DASHBOARDS_READ]);
     expect((await dashboardsCall("DELETE", `/${other}`, reader)).status).toBe(
       404
     );
-    const admin = tokenFor({ permissions: [DATA_READ, DASHBOARDS_WRITE] });
+    const admin = await sharedToken([DATA_READ, DASHBOARDS_WRITE]);
     expect((await dashboardsCall("DELETE", `/${other}`, admin)).status).toBe(
       204
     );

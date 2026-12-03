@@ -31,7 +31,9 @@ describe("concurrent PUT /v1/saved-queries/:savedQueryId/shares", () => {
     const owner = await userWithOrders(source);
     users.push(owner.id);
     const id = await savedQueryOf(owner.token, source);
-    const recipients = Array.from({ length: 6 }, () => newQueryUser());
+    const recipients = await Promise.all(
+      Array.from({ length: 6 }, () => newQueryUser())
+    );
     // Overlapping lists, so two at once would insert the same share.
     const lists = Array.from({ length: 6 }, (_, i) =>
       recipients.slice(0, i + 1).map((r) => r.principal)

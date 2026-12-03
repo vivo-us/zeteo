@@ -1,6 +1,7 @@
 // @module-tag int
 // @module-tag platform
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { initializeTereo, stopTereo } from "../../utils/tereo.js";
 import { decidePanels } from "../../dashboards/decide.js";
 import { removeSources } from "../support/sources.js";
 import { panelView } from "../../views/panel.js";
@@ -38,11 +39,17 @@ describe("panels across organizations", () => {
   let source: SeededSource;
   const orgA = randomUUID();
   const orgB = randomUUID();
-  const owner = newQueryUser();
-  const third = newQueryUser();
-  const reader = newQueryUser();
+  let owner: Awaited<ReturnType<typeof newQueryUser>>;
+  let third: Awaited<ReturnType<typeof newQueryUser>>;
+  let reader: Awaited<ReturnType<typeof newQueryUser>>;
 
   beforeAll(async () => {
+    await initializeTereo();
+    [owner, third, reader] = await Promise.all([
+      newQueryUser(),
+      newQueryUser(),
+      newQueryUser(),
+    ]);
     source = await seedQuerySource(ENGINES[0]!, {}, "decideorg");
     for (const u of [owner, third, reader]) {
       await grantTo(u.principal, source.tables.orders!, "all");
@@ -51,6 +58,7 @@ describe("panels across organizations", () => {
   afterAll(async () => {
     await removeDashboardsOf([owner.id, third.id]);
     await removeSources([source.id]);
+    await stopTereo();
   });
 
   const decide = async (

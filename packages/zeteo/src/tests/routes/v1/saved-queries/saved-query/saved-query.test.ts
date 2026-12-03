@@ -2,7 +2,7 @@
 // @module-tag platform
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { removeSources } from "../../../../support/sources.js";
-import { tokenFor } from "../../../../support/tokens.js";
+import { sharedToken } from "../../../../support/callers.js";
 import { ENGINES } from "../../../../support/engines.js";
 import { randomUUID } from "crypto";
 import {
@@ -104,18 +104,18 @@ describe("/v1/saved-queries/:savedQueryId", () => {
     it("lets zeteo.saved_queries.read see any saved query, with the source only for zeteo.sources.read", async () => {
       const user = await owner();
       const id = await savedQueryOf(user.token, source);
-      const reader = tokenFor({
-        permissions: [DATA_READ, SAVED_QUERIES_WRITE],
-      });
+      const reader = await sharedToken([DATA_READ, SAVED_QUERIES_WRITE]);
       const plain = await savedQueriesCall("GET", `/${id}`, reader);
       expect(plain.status).toBe(200);
       expect(plain.body.accessible).toBe(false);
       expect(plain.body).not.toHaveProperty("query");
       expect(plain.body).not.toHaveProperty("source");
 
-      const withSources = tokenFor({
-        permissions: [DATA_READ, SAVED_QUERIES_WRITE, SOURCES_READ],
-      });
+      const withSources = await sharedToken([
+        DATA_READ,
+        SAVED_QUERIES_WRITE,
+        SOURCES_READ,
+      ]);
       const full = await savedQueriesCall("GET", `/${id}`, withSources);
       expect(full.body.source).toEqual({ id: source.id, slug: source.slug });
       expect(full.body).not.toHaveProperty("query");
@@ -134,7 +134,7 @@ describe("/v1/saved-queries/:savedQueryId", () => {
       await shareDirectly(id, recipient.principal, user.id);
       const mine = await savedQueriesCall("GET", `/${id}`, user.token);
       expect(mine.body.shareCount).toBe(1);
-      const admin = tokenFor({ permissions: [DATA_READ, SAVED_QUERIES_WRITE] });
+      const admin = await sharedToken([DATA_READ, SAVED_QUERIES_WRITE]);
       const theirs = await savedQueriesCall("GET", `/${id}`, admin);
       expect(theirs.body.shareCount).toBe(1);
       const shared = await savedQueriesCall("GET", `/${id}`, recipient.token);
@@ -203,7 +203,7 @@ describe("/v1/saved-queries/:savedQueryId", () => {
         (await savedQueriesCall("PATCH", `/${id}`, recipient.token, body))
           .status
       ).toBe(404);
-      const admin = tokenFor({ permissions: [DATA_READ, SAVED_QUERIES_WRITE] });
+      const admin = await sharedToken([DATA_READ, SAVED_QUERIES_WRITE]);
       expect(
         (await savedQueriesCall("PATCH", `/${id}`, admin, body)).status
       ).toBe(404);
@@ -282,7 +282,7 @@ describe("/v1/saved-queries/:savedQueryId", () => {
       expect(
         (await savedQueriesCall("DELETE", `/${id}`, recipient.token)).status
       ).toBe(404);
-      const admin = tokenFor({ permissions: [DATA_READ, SAVED_QUERIES_WRITE] });
+      const admin = await sharedToken([DATA_READ, SAVED_QUERIES_WRITE]);
       expect((await savedQueriesCall("DELETE", `/${id}`, admin)).status).toBe(
         204
       );

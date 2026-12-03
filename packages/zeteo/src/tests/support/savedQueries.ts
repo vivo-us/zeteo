@@ -1,6 +1,8 @@
 import { grantTo, newQueryUser, type SeededSource } from "./queries.js";
 import { BASE_URL, fetchJson, type JsonResponse } from "./http.js";
+import { DATA_READ } from "../../definitions/tereoDeclaration.js";
 import { prisma } from "../../utils/db/prisma.js";
+import { humanCaller } from "./callers.js";
 import { randomUUID } from "crypto";
 
 /** A name no other saved query of the test run has. */
@@ -21,6 +23,21 @@ export const userWithOrders = async (
   const user = await newQueryUser();
   await grantTo(user.principal, source.tables.orders!, columns);
   return user;
+};
+
+/**
+ * Like `userWithOrders`, but a human signed in through Tereo: for a user who is
+ * handed something (a transfer's new owner) or shared with, and must be a
+ * person to the directory rather than a service account.
+ */
+export const humanWithOrders = async (
+  source: SeededSource,
+  columns: string[] | "all" = ["id", "status"]
+) => {
+  const human = await humanCaller([DATA_READ]);
+  const principal = { type: "user" as const, id: human.userId };
+  await grantTo(principal, source.tables.orders!, columns);
+  return { principal, id: human.userId, token: human.token, user: human.user };
 };
 
 /** `POST /v1/saved-queries` as `token`. */

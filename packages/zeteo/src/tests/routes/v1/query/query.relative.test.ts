@@ -17,7 +17,7 @@ import {
 
 describeEachEngine("POST /v1/query: relative dates", (engine) => {
   let source: SeededSource;
-  const user = newQueryUser();
+  let user: Awaited<ReturnType<typeof newQueryUser>>;
 
   const count = async (where: object) => {
     const res = await postQuery(user.token, {
@@ -31,6 +31,7 @@ describeEachEngine("POST /v1/query: relative dates", (engine) => {
   };
 
   beforeAll(async () => {
+    user = await newQueryUser();
     source = await seedQuerySource(engine, {}, "relative");
     await grantTo(user.principal, source.tables.orders!, "all");
   });

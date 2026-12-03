@@ -26,7 +26,7 @@ describe("calendar audit entries", () => {
     const res = await fetchJson(
       "PUT",
       `${app.url}/v1/calendar`,
-      calendarWriteToken(),
+      await calendarWriteToken(),
       validCalendar()
     );
     expect(res.status).toBe(200);
@@ -50,7 +50,7 @@ describe("calendar audit entries", () => {
     const res = await fetchJson(
       "PUT",
       `${app.url}/v1/calendar`,
-      calendarWriteToken(),
+      await calendarWriteToken(),
       validCalendar({ timeZone: "Mars/Olympus" })
     );
     expect(res.status).toBe(400);

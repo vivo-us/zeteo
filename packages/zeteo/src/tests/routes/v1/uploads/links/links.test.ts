@@ -1,10 +1,10 @@
 // @module-tag int
 // @module-tag platform
 import { STAGING_SCHEMA } from "../../../../../uploads/storage.js";
+import { serviceCaller } from "../../../../support/callers.js";
 import { startV1Routes } from "../../../../support/v1App.js";
 import { uniqueSlug } from "../../../../support/sources.js";
 import { prisma } from "../../../../../utils/db/prisma.js";
-import { tokenFor } from "../../../../support/tokens.js";
 import env from "../../../../../env.js";
 import { randomUUID } from "crypto";
 import {
@@ -35,12 +35,14 @@ vi.mock("../../../../../google/handler.js", () => ({
 }));
 
 const SHEET_ID = `${"a1B2".repeat(8)}`;
-const owner = randomUUID();
-const stranger = randomUUID();
-const admin = randomUUID();
-const tokenOf = (userId: string, extra: string[] = []) =>
-  tokenFor({ userId, permissions: [DATA_READ, UPLOADS_WRITE, ...extra] });
-const ownerToken = tokenOf(owner);
+const uploader = [DATA_READ, UPLOADS_WRITE];
+const ownerCaller = await serviceCaller(uploader);
+const strangerCaller = await serviceCaller(uploader);
+const adminCaller = await serviceCaller([...uploader, SOURCES_WRITE]);
+const owner = ownerCaller.userId;
+const stranger = strangerCaller.userId;
+const admin = adminCaller.userId;
+const ownerToken = ownerCaller.token;
 
 const str = (stringValue: string) => ({ effectiveValue: { stringValue } });
 const num = (numberValue: number) => ({ effectiveValue: { numberValue } });
@@ -341,7 +343,7 @@ describe("POST /v1/uploads/links", () => {
 
   it("with sourceId lets a holder of zeteo.sources.write stage for another person's source", async () => {
     const source = await makeSource(owner, { vendorFileId: SHEET_ID });
-    const res = await post(tokenOf(admin, [SOURCES_WRITE]), {
+    const res = await post(adminCaller.token, {
       sourceId: source.id,
       url: SHEET_ID,
     });
@@ -350,7 +352,7 @@ describe("POST /v1/uploads/links", () => {
 
   it("with another person's sourceId is 404", async () => {
     const source = await makeSource(owner);
-    const res = await post(tokenOf(stranger), {
+    const res = await post(strangerCaller.token, {
       sourceId: source.id,
       url: SHEET_ID,
     });
@@ -372,7 +374,7 @@ describe("POST /v1/uploads/links", () => {
         createdBy: owner,
       },
     });
-    const res = await post(tokenOf(admin, [SOURCES_WRITE]), {
+    const res = await post(adminCaller.token, {
       sourceId: source.id,
       url: SHEET_ID,
     });
@@ -452,12 +454,8 @@ describe("POST /v1/uploads/links", () => {
   });
 
   it("needs the upload permissions", async () => {
-    const res = await post(
-      tokenFor({ userId: owner, permissions: [DATA_READ] }),
-      {
-        url: SHEET_ID,
-      }
-    );
+    const { token } = await serviceCaller([DATA_READ]);
+    const res = await post(token, { url: SHEET_ID });
     expect(res.status).toBe(403);
   });
 });

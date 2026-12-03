@@ -1,10 +1,10 @@
 // @module-tag int
 // @module-tag platform
 import { STAGING_SCHEMA } from "../../../../uploads/storage.js";
+import { serviceCaller } from "../../../support/callers.js";
 import { startV1Routes } from "../../../support/v1App.js";
 import { leaseKey } from "../../../../engine/leases.js";
 import { prisma } from "../../../../utils/db/prisma.js";
-import { tokenFor } from "../../../support/tokens.js";
 import { redis } from "../../../../utils/redis.js";
 import env from "../../../../env.js";
 import { randomUUID } from "crypto";
@@ -30,11 +30,10 @@ import {
   vi,
 } from "vitest";
 
-const owner = randomUUID();
-const ownerToken = tokenFor({
-  userId: owner,
-  permissions: [DATA_READ, UPLOADS_WRITE],
-});
+const { userId: owner, token: ownerToken } = await serviceCaller([
+  DATA_READ,
+  UPLOADS_WRITE,
+]);
 
 const upload = async (
   token: string,
@@ -202,7 +201,8 @@ describe("POST /v1/uploads", () => {
 
   it("needs the upload sources permission and data read", async () => {
     for (const permissions of [[DATA_READ], [UPLOADS_WRITE], []]) {
-      const res = await upload(tokenFor({ permissions }), "a,b\n1,2\n");
+      const { token } = await serviceCaller(permissions);
+      const res = await upload(token, "a,b\n1,2\n");
       expect(res.status).toBe(403);
     }
     const none = await fetch(`${app.url}/v1/uploads`, {
@@ -218,7 +218,7 @@ describe("POST /v1/uploads", () => {
       const res = await upload(ownerToken, "a,b\n1,2\n");
       expect(res.status).toBe(404);
       expect(res.body.error).toBe("uploads_not_configured");
-      const denied = await upload(tokenFor({ permissions: [] }), "a\n1\n");
+      const denied = await upload((await serviceCaller()).token, "a\n1\n");
       expect(denied.status).toBe(404);
     } finally {
       env.UPLOADS_READER_URL = url;

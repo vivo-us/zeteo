@@ -7,7 +7,6 @@ import { removeSources } from "../support/sources.js";
 import { prisma } from "../../utils/db/prisma.js";
 import { ENGINES } from "../support/engines.js";
 import { BASE_URL } from "../support/http.js";
-import { randomUUID } from "crypto";
 import {
   grantTo,
   seedQuerySource,
@@ -16,8 +15,9 @@ import {
 import {
   callTool,
   connectMcp,
-  mcpToken,
+  mcpCaller,
   type McpSession,
+  mcpToken,
 } from "../support/mcp.js";
 
 const postgres = ENGINES.find((e) => e.type === "postgres")!;
@@ -25,9 +25,11 @@ const postgres = ENGINES.find((e) => e.type === "postgres")!;
 describe("MCP discovery tools", () => {
   let source: SeededSource;
   let session: McpSession;
-  const userId = randomUUID();
+  let userId: string;
 
   beforeAll(async () => {
+    const caller = await mcpCaller([MCP_READ, DATA_READ]);
+    userId = caller.userId;
     source = await seedQuerySource(
       postgres,
       { rowCap: 2000, description: "Sales orders and customers" },
@@ -80,7 +82,7 @@ describe("MCP discovery tools", () => {
         }),
       ]
     );
-    session = await connectMcp(mcpToken([MCP_READ, DATA_READ], userId));
+    session = await connectMcp(caller.token);
   });
   afterAll(async () => {
     await session?.close();
@@ -323,7 +325,7 @@ describe("MCP discovery tools", () => {
   });
 
   it("lists no sources to a user with no grants", async () => {
-    const other = await connectMcp(mcpToken([MCP_READ, DATA_READ]));
+    const other = await connectMcp(await mcpToken([MCP_READ, DATA_READ]));
     try {
       const call = await callTool(other.client, "list_sources");
       expect(call.json).toEqual({ sources: [] });

@@ -25,12 +25,12 @@ interface Table {
 
 describe("GET /v1/catalog: rows limited", () => {
   let source: SeededSource;
-  const admin = newQueryUser();
-  const paid = newQueryUser();
-  const hidden = newQueryUser();
-  const custom = newQueryUser();
-  const identity = newQueryUser();
-  const noValue = newQueryUser();
+  let admin: Awaited<ReturnType<typeof newQueryUser>>;
+  let paid: Awaited<ReturnType<typeof newQueryUser>>;
+  let hidden: Awaited<ReturnType<typeof newQueryUser>>;
+  let custom: Awaited<ReturnType<typeof newQueryUser>>;
+  let identity: Awaited<ReturnType<typeof newQueryUser>>;
+  let noValue: Awaited<ReturnType<typeof newQueryUser>>;
   const keyIds: string[] = [];
 
   const tablesOf = async (token: string): Promise<Map<string, Table>> => {
@@ -45,6 +45,12 @@ describe("GET /v1/catalog: rows limited", () => {
   };
 
   beforeAll(async () => {
+    admin = await newQueryUser();
+    paid = await newQueryUser();
+    hidden = await newQueryUser();
+    custom = await newQueryUser();
+    identity = await newQueryUser();
+    noValue = await newQueryUser();
     source = await seedQuerySource(ENGINES[0]!, {}, "catalogrows");
     const { orders, customers } = source.tables;
 

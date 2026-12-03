@@ -3,9 +3,9 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BASE_URL, fetchJson } from "../../../support/http.js";
 import { removeSources } from "../../../support/sources.js";
+import { sharedToken } from "../../../support/callers.js";
 import { prisma } from "../../../../utils/db/prisma.js";
 import { ENGINES } from "../../../support/engines.js";
-import { tokenFor } from "../../../support/tokens.js";
 import { randomUUID } from "crypto";
 import {
   DATA_READ,
@@ -21,9 +21,7 @@ import {
   type SeededSource,
 } from "../../../support/queries.js";
 
-const runsToken = () => tokenFor({ permissions: [RUNS_READ] });
-
-const list = (query: Record<string, string> = {}, token = runsToken()) =>
+const list = async (query: Record<string, string> = {}, token?: string) =>
   fetchJson(
     "GET",
     `${BASE_URL}/v1/runs?${new URLSearchParams(
@@ -34,18 +32,20 @@ const list = (query: Record<string, string> = {}, token = runsToken()) =>
         v,
       ])
     ).toString()}`,
-    token
+    token ?? (await sharedToken([RUNS_READ]))
   );
 
 describe("GET /v1/runs", () => {
   let source: SeededSource;
-  const user = newQueryUser();
-  const other = newQueryUser();
+  let user: Awaited<ReturnType<typeof newQueryUser>>;
+  let other: Awaited<ReturnType<typeof newQueryUser>>;
   /** Run ids in the order they were made. */
   const made: string[] = [];
   let refusedOther: string;
 
   beforeAll(async () => {
+    user = await newQueryUser();
+    other = await newQueryUser();
     source = await seedQuerySource(ENGINES[0]!);
     await grantTo(user.principal, source.tables.accounts!, "all");
     await grantTo(other.principal, source.tables.accounts!, "all");
@@ -135,7 +135,7 @@ describe("GET /v1/runs", () => {
   });
 
   it("lists an export still running under the running filter", async () => {
-    const running = newQueryUser();
+    const running = await newQueryUser();
     const row = await prisma.queryRun.create({
       data: {
         userId: running.id,
@@ -163,7 +163,7 @@ describe("GET /v1/runs", () => {
   });
 
   it("attaches the saved query to a run of one, whoever it is shared with", async () => {
-    const owner = newQueryUser();
+    const owner = await newQueryUser();
     const query = { source: source.slug, from: "accounts", select: ["id"] };
     const saved = await prisma.savedQuery.create({
       data: {
@@ -220,10 +220,8 @@ describe("GET /v1/runs", () => {
   });
 
   it("needs zeteo.runs.read", async () => {
-    expect(
-      (await list({}, tokenFor({ permissions: [DATA_READ] }))).status
-    ).toBe(403);
-    expect((await list({}, tokenFor({ permissions: [] }))).status).toBe(403);
+    expect((await list({}, await sharedToken([DATA_READ]))).status).toBe(403);
+    expect((await list({}, await sharedToken([]))).status).toBe(403);
     const res = await fetchJson("GET", `${BASE_URL}/v1/runs`, null);
     expect(res.status).toBe(401);
   });

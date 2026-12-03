@@ -53,7 +53,7 @@ describeEachEngine("POST /v1/export", (engine) => {
 
   /** A user granted the trickle view, whose rows come 200 ms apart after the first. */
   const exportUser = async () => {
-    const user = newExportUser();
+    const user = await newExportUser();
     users.push(user.id);
     await grantTo(user.principal, source.tables.trickle!, "all");
     return user;

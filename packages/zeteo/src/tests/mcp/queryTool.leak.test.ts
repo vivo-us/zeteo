@@ -5,7 +5,6 @@ import { DATA_READ, MCP_READ } from "../../definitions/tereoDeclaration.js";
 import { describeEachEngine } from "../support/engines.js";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { removeSources } from "../support/sources.js";
-import { randomUUID } from "crypto";
 import {
   grantTo,
   removeRunsOf,
@@ -15,7 +14,7 @@ import {
 import {
   callTool,
   connectMcp,
-  mcpToken,
+  mcpCaller,
   type McpSession,
   type ToolOutcome,
 } from "../support/mcp.js";
@@ -56,16 +55,18 @@ describeEachEngine("MCP query tool: leaks", (engine) => {
   let source: SeededSource;
   let other: SeededSource;
   let session: McpSession;
-  const userId = randomUUID();
+  let userId: string;
 
   beforeAll(async () => {
+    const caller = await mcpCaller([MCP_READ, DATA_READ]);
+    userId = caller.userId;
     source = await seedQuerySource(engine, {}, "mcpleak");
     other = await seedQuerySource(engine, {}, "zzhidden");
     await grantTo({ type: "user", id: userId }, source.tables.orders!, [
       "id",
       "status",
     ]);
-    session = await connectMcp(mcpToken([MCP_READ, DATA_READ], userId));
+    session = await connectMcp(caller.token);
   });
   afterAll(async () => {
     await session?.close();

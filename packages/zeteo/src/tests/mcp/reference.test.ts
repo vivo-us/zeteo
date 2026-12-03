@@ -7,7 +7,6 @@ import { jsonBlocks } from "../support/pure/jsonBlocks.js";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { removeSources } from "../support/sources.js";
 import { QUERY_GUIDE } from "../../mcp/reference.js";
-import { tokenFor } from "../support/tokens.js";
 import { BASE_URL } from "../support/http.js";
 import { randomUUID } from "crypto";
 import {
@@ -29,7 +28,7 @@ import {
 import {
   callTool,
   connectMcp,
-  mcpToken,
+  mcpCaller,
   type McpSession,
 } from "../support/mcp.js";
 
@@ -39,10 +38,14 @@ import {
 describeEachEngine("the query guide", (engine) => {
   let source: SeededSource;
   let session: McpSession;
-  const userId = randomUUID();
+  let userId: string;
+  let userToken: string;
   const editors: string[] = [];
 
   beforeAll(async () => {
+    const caller = await mcpCaller([MCP_READ, DATA_READ]);
+    userId = caller.userId;
+    userToken = caller.token;
     source = await seedQuerySource(engine, {}, "mcpdoc");
     const principal = { type: "user" as const, id: userId };
     for (const table of ["orders", "customers"]) {
@@ -51,7 +54,7 @@ describeEachEngine("the query guide", (engine) => {
     await grantTo(principal, source.tables.ad_spend!, "all");
     // The measure examples use paid_revenue; the metric examples revenue,
     // spend (each by its date), the fixed avg_order_total and roas.
-    const editor = measureUser();
+    const editor = await measureUser();
     for (const table of Object.values(source.tables)) {
       await grantTo(editor.principal, table, "all");
     }
@@ -75,7 +78,7 @@ describeEachEngine("the query guide", (engine) => {
       }),
     ]);
     editors.push(editor.id);
-    session = await connectMcp(mcpToken([MCP_READ, DATA_READ], userId));
+    session = await connectMcp(caller.token);
   });
   afterAll(async () => {
     await session?.close();
@@ -101,10 +104,7 @@ describeEachEngine("the query guide", (engine) => {
         false
       );
       expect(call.json.rows.length, JSON.stringify(example)).toBeGreaterThan(0);
-      const api = await postQuery(
-        tokenFor({ userId, permissions: [DATA_READ] }),
-        body
-      );
+      const api = await postQuery(userToken, body);
       expect(api.body.rows).toEqual(call.json.rows);
     }
   });

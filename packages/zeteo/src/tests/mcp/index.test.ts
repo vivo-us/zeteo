@@ -1,11 +1,10 @@
 // @module-tag int
 // @module-tag platform
 // @module-tag security
-import { TEST_MCP_CLIENT, TEST_MCP_ORIGIN } from "../setup/testEnv.js";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { humanCaller, serviceCaller } from "../support/callers.js";
 import { BASE_URL, fetchJson } from "../support/http.js";
-import { tokenFor } from "../support/tokens.js";
-import { randomUUID } from "crypto";
+import { TEST_MCP_ORIGIN } from "../setup/testEnv.js";
 import type { Server } from "http";
 import {
   DASHBOARDS_READ,
@@ -95,10 +94,8 @@ describe("MCP endpoint", () => {
   });
 
   it("refuses a token issued to a client not in MCP_ALLOWED_CLIENTS", async () => {
-    const token = tokenFor({
-      permissions: [MCP_READ, DATA_READ],
-      client: "some-other-client",
-    });
+    // A user signed in through the web client, not the connector.
+    const { token } = await humanCaller([MCP_READ, DATA_READ]);
     const res = await rawRequest(
       "POST",
       "/mcp",
@@ -109,12 +106,7 @@ describe("MCP endpoint", () => {
   });
 
   it("refuses a service account's token, even from an allowed client", async () => {
-    // A token whose subject is its client is a service account's.
-    const token = tokenFor({
-      userId: TEST_MCP_CLIENT,
-      permissions: [MCP_READ, DATA_READ],
-      client: TEST_MCP_CLIENT,
-    });
+    const { token } = await serviceCaller([MCP_READ, DATA_READ]);
     const res = await rawRequest(
       "POST",
       "/mcp",
@@ -125,7 +117,7 @@ describe("MCP endpoint", () => {
   });
 
   it("lists no tools to a user without zeteo.mcp.read, even with zeteo.data.read", async () => {
-    const session = await connectMcp(mcpToken([DATA_READ]));
+    const session = await connectMcp(await mcpToken([DATA_READ]));
     try {
       const { tools } = await session.client.listTools();
       expect(tools).toEqual([]);
@@ -144,7 +136,7 @@ describe("MCP endpoint", () => {
   });
 
   it("lists the tools to a user with zeteo.mcp.read and refuses each call without zeteo.data.read", async () => {
-    const session = await connectMcp(mcpToken([MCP_READ]));
+    const session = await connectMcp(await mcpToken([MCP_READ]));
     try {
       const { tools } = await session.client.listTools();
       expect(tools.map((t) => t.name).sort()).toEqual(TOOLS);
@@ -248,7 +240,7 @@ describe("MCP endpoint", () => {
 
   it("keeps every tool description within 1500 characters", async () => {
     const session = await connectMcp(
-      mcpToken([
+      await mcpToken([
         DASHBOARDS_READ,
         DASHBOARDS_WRITE,
         EXPORTS_READ,
@@ -290,7 +282,7 @@ describe("MCP endpoint", () => {
   });
 
   it("refuses a Host other than PUBLIC_URL's on the endpoint and its metadata, but not on /health", async () => {
-    const token = mcpToken([MCP_READ, DATA_READ]);
+    const token = await mcpToken([MCP_READ, DATA_READ]);
     const endpoint = await rawRequest(
       "POST",
       "/mcp",
@@ -311,8 +303,9 @@ describe("MCP endpoint", () => {
   });
 
   it("does not apply the Host check to /v1", async () => {
+    const { token } = await serviceCaller([DATA_READ]);
     const res = await rawRequest("GET", "/v1/catalog", {
-      Authorization: `Bearer ${tokenFor({ permissions: [DATA_READ] })}`,
+      Authorization: `Bearer ${token}`,
       Host: "evil.example.com",
     });
     expect(res.status).toBe(200);
@@ -320,7 +313,7 @@ describe("MCP endpoint", () => {
   });
 
   it("refuses an Origin not in MCP_ALLOWED_ORIGINS, and accepts a listed one", async () => {
-    const token = mcpToken([MCP_READ, DATA_READ]);
+    const token = await mcpToken([MCP_READ, DATA_READ]);
     const refused = await rawRequest(
       "POST",
       "/mcp",
@@ -338,7 +331,7 @@ describe("MCP endpoint", () => {
   });
 
   it("refuses a body over 64 kb with 413", async () => {
-    const token = mcpToken([MCP_READ, DATA_READ]);
+    const token = await mcpToken([MCP_READ, DATA_READ]);
     const body = JSON.stringify({
       jsonrpc: "2.0",
       id: 1,
@@ -350,7 +343,7 @@ describe("MCP endpoint", () => {
   });
 
   it("answers a malformed body with zeteo's JSON error, not an HTML page", async () => {
-    const token = mcpToken([MCP_READ, DATA_READ]);
+    const token = await mcpToken([MCP_READ, DATA_READ]);
     const res = await rawRequest(
       "POST",
       "/mcp",
@@ -401,7 +394,7 @@ describe("MCP off", () => {
   });
 
   it("serves no /mcp and no protected-resource metadata when MCP_ALLOWED_CLIENTS is empty", async () => {
-    const token = mcpToken([MCP_READ, DATA_READ], randomUUID());
+    const token = await mcpToken([MCP_READ, DATA_READ]);
     const endpoint = await fetchJson("POST", `${url}/mcp`, token, {});
     expect(endpoint.status).toBe(404);
     expect(endpoint.body.error).toBe("not_found");
