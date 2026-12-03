@@ -1,16 +1,13 @@
 const ADMIN_LEVEL = 5;
 
-/** The superuser permission: `tereo.admin` from Tereo 0.9.0, `admin` before. */
-export const SUPERUSER_PERMISSIONS = ["tereo.admin", "admin"] as const;
-
-export const isSuperuser = (held: string[]): boolean =>
-  SUPERUSER_PERMISSIONS.some((p) => held.includes(p));
+/** The superuser permission, Tereo 0.9's name for it. */
+export const SUPERUSER_PERMISSION = "tereo.admin";
 
 export const hasPermission = (
   userPermissions: string[],
   requiredPermission: string
 ): boolean => {
-  if (isSuperuser(userPermissions)) return true;
+  if (userPermissions.includes(SUPERUSER_PERMISSION)) return true;
   if (userPermissions.includes(requiredPermission)) return true;
 
   for (const userPerm of userPermissions) {

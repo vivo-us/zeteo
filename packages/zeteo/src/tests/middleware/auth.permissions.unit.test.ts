@@ -23,10 +23,13 @@ describe("requireAnyPermission", () => {
     [["zeteo.runs.read"]],
     [["zeteo.grants.write"]],
     [["zeteo.runs.write"]],
-    [["admin"]],
     [["tereo.admin"]],
   ])("lets %j through", (held) => {
     expect(run(held)).toBeUndefined();
+  });
+
+  it("does not treat a plain admin permission as the superuser", () => {
+    expect(run(["admin"])?.statusCode).toBe(403);
   });
 
   it("refuses 403 naming the list when the caller holds none", () => {
