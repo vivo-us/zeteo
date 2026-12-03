@@ -14,8 +14,8 @@ export const transferSource = async (req: Request, res: Response) => {
   const body = validateBody(TransferSourceSchema, req);
   res.status(200).json(
     await transferUploadSource(callerOf(req), sourceId, {
-      userId: body.user_id,
-      keepAccess: body.keep_access,
+      userId: body.userId,
+      keepAccess: body.keepAccess,
     })
   );
 };

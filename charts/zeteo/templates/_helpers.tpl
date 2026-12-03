@@ -74,7 +74,7 @@ here and not in a crash-looping pod.
 {{- fail "tereo.clientId is required: the client id Zeteo's service account has in Tereo" }}
 {{- end }}
 {{- if not .Values.secrets.existingSecret }}
-{{- fail "secrets.existingSecret is required: a Secret holding DATABASE_URL, REDIS_URL, ZETEO_MASTER_KEY, TEREO_CLIENT_SECRET and REQUEST_HANDLER_KEY (see the README)" }}
+{{- fail "secrets.existingSecret is required: a Secret holding DATABASE_URL, REDIS_URL, ZETEO_MASTER_KEY, CURSOR_KEYS, CURSOR_KEY_ID, TEREO_CLIENT_SECRET and REQUEST_HANDLER_KEY (see the README)" }}
 {{- end }}
 {{- if or (lt (int .Values.api.replicaCount) 1) (lt (int .Values.worker.replicaCount) 1) }}
 {{- fail "api.replicaCount and worker.replicaCount must each be at least 1: without a worker pod no scheduled refresh or housekeeping runs" }}

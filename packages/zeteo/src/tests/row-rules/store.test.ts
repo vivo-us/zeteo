@@ -87,14 +87,14 @@ describe("row-rules store", () => {
       store({ status: { eq: { relative: { unit: "day", offset: 0 } } } })
     ).rejects.toMatchObject({
       code: "invalid_row_rule",
-      details: { path: ["row_rule", "status", "eq"] },
+      details: { path: ["rowRule", "status", "eq"] },
     });
   });
 
   it("refuses a bad value inside a list at its index", async () => {
     await expect(store({ total: { in: ["1", "x"] } })).rejects.toMatchObject({
       code: "invalid_row_rule",
-      details: { path: ["row_rule", "total", "in", 1] },
+      details: { path: ["rowRule", "total", "in", 1] },
     });
   });
 
@@ -104,17 +104,17 @@ describe("row-rules store", () => {
     await expect(store({ total: { eq: 1e21 } })).rejects.toMatchObject({
       code: "invalid_row_rule",
       message: expect.stringContaining("write it as a decimal string"),
-      details: { path: ["row_rule", "total", "eq"] },
+      details: { path: ["rowRule", "total", "eq"] },
     });
     await expect(store({ total: { in: [1, 1e-7] } })).rejects.toMatchObject({
       code: "invalid_row_rule",
-      details: { path: ["row_rule", "total", "in", 1] },
+      details: { path: ["rowRule", "total", "in", 1] },
     });
     await expect(
       store({ total: { between: [0, 1e21] } })
     ).rejects.toMatchObject({
       code: "invalid_row_rule",
-      details: { path: ["row_rule", "total", "between", 1] },
+      details: { path: ["rowRule", "total", "between", 1] },
     });
     const values = [
       2 ** 53,
@@ -131,11 +131,11 @@ describe("row-rules store", () => {
   it("refuses an ordering bound of more than 38 digits, which SQL Server would compare through a float", async () => {
     const long = "0.123456789000000000000000000000000000001";
     for (const [condition, path] of [
-      [{ gte: long }, ["row_rule", "total", "gte"]],
-      [{ lt: "1" + "0".repeat(38) }, ["row_rule", "total", "lt"]],
+      [{ gte: long }, ["rowRule", "total", "gte"]],
+      [{ lt: "1" + "0".repeat(38) }, ["rowRule", "total", "lt"]],
       [
         { between: ["0", "1." + "0".repeat(38)] },
-        ["row_rule", "total", "between", 1],
+        ["rowRule", "total", "between", 1],
       ],
     ] as const) {
       await expect(store({ total: condition as never })).rejects.toMatchObject({

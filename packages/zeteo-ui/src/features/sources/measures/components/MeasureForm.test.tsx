@@ -39,7 +39,7 @@ describe("MeasureForm", () => {
   beforeEach(() => {
     post.mockReset();
     get.mockReset().mockResolvedValue({
-      data: { data: [makeTable()], next_cursor: null },
+      data: { data: [makeTable()], nextCursor: null },
     });
   });
 
@@ -114,7 +114,7 @@ describe("MeasureForm", () => {
         columns: [{ name: "paid_revenue", type: "number" }],
         rows: [[12]],
         truncated: false,
-        rows_limited: true,
+        rowsLimited: true,
       },
     });
     const user = userEvent.setup();
@@ -198,7 +198,7 @@ describe("MeasureForm", () => {
           return {
             data: makeTableDetail({
               columns: [
-                makeColumn({ name: "created_at", type: "timestamp" }),
+                makeColumn({ name: "createdAt", type: "timestamp" }),
                 makeColumn({ name: "note", type: "text" }),
               ],
             }),
@@ -211,8 +211,8 @@ describe("MeasureForm", () => {
             }),
           };
         if (url.endsWith("/relations"))
-          return { data: { data: [makeRelation()], next_cursor: null } };
-        return { data: { data: [makeTable(), customers], next_cursor: null } };
+          return { data: { data: [makeRelation()], nextCursor: null } };
+        return { data: { data: [makeTable(), customers], nextCursor: null } };
       });
     });
 
@@ -225,7 +225,7 @@ describe("MeasureForm", () => {
       await fill(user);
       await user.click(field("Date column \\(optional\\)"));
       await waitFor(() =>
-        expect(optionTexts()).toEqual(["created_at", "customer.signup_date"])
+        expect(optionTexts()).toEqual(["createdAt", "customer.signup_date"])
       );
       await pickOption(
         user,
@@ -242,7 +242,7 @@ describe("MeasureForm", () => {
           `/v1/sources/${SOURCE_ID}/measures`,
           expect.objectContaining({
             fixed: true,
-            date_column: "customer.signup_date",
+            dateColumn: "customer.signup_date",
           })
         )
       );
@@ -255,11 +255,11 @@ describe("MeasureForm", () => {
         <MeasureForm sourceId={SOURCE_ID} onDone={vi.fn()} />
       );
       await fill(user);
-      await pickOption(user, field("Date column \\(optional\\)"), "created_at");
+      await pickOption(user, field("Date column \\(optional\\)"), "createdAt");
       await pickOption(user, field("Table"), "customers");
       await user.click(screen.getByRole("button", { name: "Save" }));
       await waitFor(() => expect(post).toHaveBeenCalled());
-      expect(post.mock.calls[0]![1]).not.toHaveProperty("date_column");
+      expect(post.mock.calls[0]![1]).not.toHaveProperty("dateColumn");
     });
 
     it("sends only the changed fixed and date column on an edit", async () => {
@@ -268,7 +268,7 @@ describe("MeasureForm", () => {
       renderWithProviders(
         <MeasureForm
           sourceId={SOURCE_ID}
-          measure={makeMeasure({ fixed: false, date_column: "created_at" })}
+          measure={makeMeasure({ fixed: false, dateColumn: "createdAt" })}
           onDone={vi.fn()}
         />
       );

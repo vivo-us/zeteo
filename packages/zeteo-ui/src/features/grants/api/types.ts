@@ -16,52 +16,52 @@ export type RowRule = unknown;
 
 export interface Grant {
   id: string;
-  principal_type: PrincipalType;
-  principal_id: string;
-  principal_status: PrincipalStatus;
+  principalType: PrincipalType;
+  principalId: string;
+  principalStatus: PrincipalStatus;
   source: { id: string; slug: string };
-  table: { id: string; schema_name: string; name: string; missing: boolean };
-  all_columns: boolean;
+  table: { id: string; schemaName: string; name: string; missing: boolean };
+  allColumns: boolean;
   /** An upload source owner's own grant: it cannot be removed or narrowed (only moved by a transfer). */
-  owner_grant?: boolean;
-  /** Empty when `all_columns` is true. */
+  ownerGrant?: boolean;
+  /** Empty when `allColumns` is true. */
   columns: GrantColumn[];
-  row_access: RowAccess;
-  /** Present when `row_access` is "rule", with column names. */
-  row_rule?: RowRule;
-  row_rule_description?: string | null;
+  rowAccess: RowAccess;
+  /** Present when `rowAccess` is "rule", with column names. */
+  rowRule?: RowRule;
+  rowRuleDescription?: string | null;
   /** What no longer holds of the rule (a column the table lost, an identity key removed). */
-  row_rule_problems: string[];
-  created_by: string;
-  created_at: string;
-  updated_at: string;
+  rowRuleProblems: string[];
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export type ReplaceColumns =
-  { all_columns: true } | { all_columns: false; column_ids: string[] };
+  { allColumns: true } | { allColumns: false; columnIds: string[] };
 
 /** What a grant limits of a table's rows; a replace sends both columns and rows. */
 export type ReplaceRows =
-  | { row_access: "unlimited_default" | "all" }
+  | { rowAccess: "unlimited_default" | "all" }
   | {
-      row_access: "rule";
-      row_rule: RowRule;
-      row_rule_description?: string;
+      rowAccess: "rule";
+      rowRule: RowRule;
+      rowRuleDescription?: string;
     };
 
 export type ReplaceGrant = ReplaceColumns & ReplaceRows;
 
 export type CreateGrant = ReplaceGrant & {
-  principal_type: PrincipalType;
-  principal_id: string;
-  table_id: string;
+  principalType: PrincipalType;
+  principalId: string;
+  tableId: string;
 };
 
 export interface GrantFilters {
-  source_id?: string;
-  table_id?: string;
-  principal_type?: PrincipalType;
-  principal_id?: string;
+  sourceId?: string;
+  tableId?: string;
+  principalType?: PrincipalType;
+  principalId?: string;
 }
 
 export const MAX_GRANT_COLUMNS = 500;

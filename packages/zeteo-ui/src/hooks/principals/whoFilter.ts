@@ -62,12 +62,12 @@ export const whoFilter = (
 export const parseWho = (
   params: Record<string, string>,
   dataKey = WHO_KEY
-): { principal_type?: PrincipalType; principal_id?: string } => {
+): { principalType?: PrincipalType; principalId?: string } => {
   const value = params[`filter[${dataKey}]`] ?? "";
   const at = value.indexOf(":");
   const type = value.slice(0, at);
   const id = value.slice(at + 1);
   return at > 0 && id && (type === "user" || type === "group")
-    ? { principal_type: type, principal_id: id }
+    ? { principalType: type, principalId: id }
     : {};
 };

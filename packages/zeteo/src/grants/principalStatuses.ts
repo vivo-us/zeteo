@@ -27,7 +27,7 @@ export const principalStatuses = async (
         found.set(k, await principalStatus(p.principalType, p.principalId));
       } catch (err) {
         logger.warn(
-          { err, principal_type: p.principalType, principal_id: p.principalId },
+          { err, principalType: p.principalType, principalId: p.principalId },
           "principal status unavailable; showing unknown"
         );
         found.set(k, "unknown");

@@ -264,7 +264,7 @@ describe("refreshStaleSources of Google Sheets sources", () => {
     const staged = await stageFakeSheet(ownerId, sheet);
     const view = await createUploadSource(owner, {
       type: "upload",
-      staging_id: staged.stagingId,
+      stagingId: staged.stagingId,
       name: "Book",
       tables: [{ key: "sheet:1" }],
     });
@@ -280,7 +280,7 @@ describe("refreshStaleSources of Google Sheets sources", () => {
     });
 
   const rowCount = async (id: string) =>
-    (await uploadTablesOf(id))[0]!.row_count;
+    (await uploadTablesOf(id))[0]!.rowCount;
 
   beforeAll(async () => {
     await initializeTereo();
@@ -424,7 +424,7 @@ describe("refreshStaleSources of Google Sheets sources", () => {
     expect((await uploadTablesOf(id))[0]).toMatchObject({
       id: table!.id,
       missing: false,
-      row_count: 2,
+      rowCount: 2,
     });
   });
 

@@ -8,7 +8,7 @@ export const MAX_PAGES = 50;
 
 interface Page {
   data: Relation[];
-  next_cursor: string | null;
+  nextCursor: string | null;
 }
 
 /**
@@ -37,8 +37,8 @@ export const useAllRelations = (sourceId: string) => {
           throw toApiError(err);
         }
         relations.push(...body.data);
-        if (!body.next_cursor) return relations;
-        cursor = body.next_cursor;
+        if (!body.nextCursor) return relations;
+        cursor = body.nextCursor;
       }
       throw {
         status: null,

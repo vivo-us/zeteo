@@ -21,13 +21,13 @@ export const getGoogleConnection = async (_req: Request, res: Response) => {
 
 export const putGoogle = async (req: Request, res: Response) => {
   const body = validateBody(PutGoogleConnectionSchema, req);
-  let raw: unknown = body.service_account_key;
+  let raw: unknown = body.serviceAccountKey;
   if (typeof raw === "string") {
     try {
       raw = JSON.parse(raw);
     } catch {
       // The parser's message quotes the text, which is the key.
-      throw new ValidationError("service_account_key is not valid JSON");
+      throw new ValidationError("serviceAccountKey is not valid JSON");
     }
   }
   const parsed = ServiceAccountKeySchema.safeParse(raw);

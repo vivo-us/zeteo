@@ -1,7 +1,9 @@
 import { SavedQueryPagingFields } from "../routes/v1/saved-queries/saved-query/schemas.js";
+import { ListSavedQueriesQuerySchema } from "../saved-queries/list.js";
 import { MCP_READ } from "../definitions/tereoDeclaration.js";
 import type { SavedQueryView } from "../views/savedQuery.js";
 import { NotFoundError } from "../utils/errors.js";
+import { mcpListAt } from "../utils/cursor.js";
 import { runQuery } from "../engine/index.js";
 import type { TereoMcp } from "@tereo-io/mcp";
 import { requireDataRead } from "./caller.js";
@@ -43,7 +45,7 @@ export const defineSavedQueryTools = (mcp: TereoMcp): void => {
     name: "list_saved_queries",
     title: "List saved queries",
     description:
-      'List the saved queries you own ("mine", the default), others shared with you ("shared"), or saved queries of others available for dashboards in your organization ("available"). Returns { saved_queries: [{ id, name, description, owner, accessible, source?, query?, last_run_at, you_last_ran_at }], truncated }; truncated is true when only the first 100 are shown. A saved query with accessible false cannot be run by you and carries no query, and no source unless you can read sources.',
+      'List the saved queries you own ("mine", the default), others shared with you ("shared"), or saved queries of others available for dashboards in your organization ("available"). Returns { savedQueries: [{ id, name, description, owner, accessible, source?, query?, lastRunAt, youLastRanAt }], truncated }; truncated is true when only the first 100 are shown. A saved query with accessible false cannot be run by you and carries no query, and no source unless you can read sources.',
     permission: MCP_READ,
     readOnly: true,
     input: z.strictObject({
@@ -52,13 +54,17 @@ export const defineSavedQueryTools = (mcp: TereoMcp): void => {
     handler: (input, ctx) =>
       inToolCall(ctx, async () => {
         const caller = requireDataRead(ctx.auth);
-        const page = await listSavedQueries(caller, {
-          scope: input.scope ?? "mine",
-          limit: LIST_LIMIT,
-        });
+        const page = await listSavedQueries(
+          caller,
+          ListSavedQueriesQuerySchema.parse({
+            scope: input.scope ?? "mine",
+            limit: LIST_LIMIT,
+          }),
+          mcpListAt("list_saved_queries")
+        );
         return {
-          saved_queries: page.data.map(forModel),
-          truncated: page.nextCursor !== null,
+          savedQueries: page.data.map(forModel),
+          truncated: page.hasMore,
         };
       }),
   });
@@ -82,7 +88,7 @@ export const defineSavedQueryTools = (mcp: TereoMcp): void => {
     name: "run_saved_query",
     title: "Run a saved query",
     description:
-      "Run a saved query you can see, as the query tool would run its query. limit and offset replace the saved ones. Returns { columns, rows, truncated, truncated_by?, warnings, rows_limited, run_id }.",
+      "Run a saved query you can see, as the query tool would run its query. limit and offset replace the saved ones. Returns { columns, rows, truncated, truncatedBy?, warnings, rowsLimited, runId }.",
     permission: MCP_READ,
     readOnly: true,
     timeoutMs: QUERY_TOOL_TIMEOUT_MS,

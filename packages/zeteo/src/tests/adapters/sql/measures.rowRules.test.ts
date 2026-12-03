@@ -27,7 +27,7 @@ import {
 // row rules keep: a measure's table, a to-one join it reads through, a fixed
 // measure used from another table or as a filter value, and each table of a
 // metric query. Compared with an admin's result over the same rows.
-// Results of a rule-limited caller say `rows_limited`; an admin's do not.
+// Results of a rule-limited caller say `rowsLimited`; an admin's do not.
 
 const PAID = { status: { eq: "paid" } };
 const SHIPPED = { status: { eq: "shipped" } };
@@ -71,7 +71,7 @@ describeEachEngine("row rules in measures and metrics", (engine) => {
     if (res.status !== 200) {
       throw new Error(`${res.status} ${JSON.stringify(res.body)}`);
     }
-    return res.body as { rows: unknown[][]; rows_limited: boolean };
+    return res.body as { rows: unknown[][]; rowsLimited: boolean };
   };
   const run = async (token: string, body: Record<string, unknown>) =>
     (await runFull(token, body)).rows;
@@ -158,7 +158,7 @@ describeEachEngine("row rules in measures and metrics", (engine) => {
       select: [{ measure: "revenue" }],
     });
     const mine = limited.rows;
-    expect(limited.rows_limited).toBe(true);
+    expect(limited.rowsLimited).toBe(true);
     const theirs = await run(admin.token, {
       from: "orders",
       select: [{ measure: "revenue" }],
@@ -169,7 +169,7 @@ describeEachEngine("row rules in measures and metrics", (engine) => {
       select: [{ measure: "revenue" }],
     });
     const all = allFull.rows;
-    expect(allFull.rows_limited).toBe(false);
+    expect(allFull.rowsLimited).toBe(false);
     expect(num(mine[0]![0])).toBe(num(theirs[0]![0]));
     expect(num(mine[0]![0])).not.toBe(num(all[0]![0]));
   });
@@ -197,7 +197,7 @@ describeEachEngine("row rules in measures and metrics", (engine) => {
       from: "orders",
       select: [{ measure: "order_count" }, { measure: "region_count" }],
     });
-    expect(limited.rows_limited).toBe(true);
+    expect(limited.rowsLimited).toBe(true);
     const rows = limited.rows;
     // Customer 2 (US) is hidden: its 4 orders stay, its region reads null.
     expect(rows.map((r) => r.map(num))).toEqual([[12, 8]]);
@@ -214,7 +214,7 @@ describeEachEngine("row rules in measures and metrics", (engine) => {
       select: [{ measure: "min_total" }],
     });
     const own = ownFull.rows;
-    expect(ownFull.rows_limited).toBe(true);
+    expect(ownFull.rowsLimited).toBe(true);
     expect(num(own[0]![0])).toBe(num(paidMin![0]));
     expect(num(own[0]![0])).not.toBe(5.25);
     // The query's own table (customers) has no rule; the measure's does.
@@ -224,7 +224,7 @@ describeEachEngine("row rules in measures and metrics", (engine) => {
       limit: 1,
     });
     const apart = apartFull.rows;
-    expect(apartFull.rows_limited).toBe(true);
+    expect(apartFull.rowsLimited).toBe(true);
     expect(num(apart[0]![0])).toBe(num(paidMin![0]));
 
     const [lastShipped] = await run(admin.token, {
@@ -265,12 +265,12 @@ describeEachEngine("row rules in measures and metrics", (engine) => {
       bucket: "month",
     });
     const mine = limited.rows;
-    expect(limited.rows_limited).toBe(true);
+    expect(limited.rowsLimited).toBe(true);
     const unfiltered = await runFull(admin.token, {
       metrics: ["revenue"],
       bucket: "month",
     });
-    expect(unfiltered.rows_limited).toBe(false);
+    expect(unfiltered.rowsLimited).toBe(false);
     expect(byMonth(mine)).not.toEqual(byMonth(unfiltered.rows));
     const theirs = await run(admin.token, {
       from: "orders",
@@ -296,7 +296,7 @@ describeEachEngine("row rules in measures and metrics", (engine) => {
       metrics: ["roas", "revenue", "spend"],
       bucket: "month",
     });
-    expect(limited.rows_limited).toBe(true);
+    expect(limited.rowsLimited).toBe(true);
     const mine = limited.rows;
     const everything = await run(admin.token, {
       metrics: ["roas", "revenue", "spend"],
@@ -370,9 +370,9 @@ describeEachEngine("row rules in measures and metrics", (engine) => {
     const a = await runOnDashboard(paid.id, seeded);
     const b = await runOnDashboard(shipped.id, seeded);
     const c = await runOnDashboard(paidToo.id, seeded);
-    expect(b.cached_at).toBeUndefined();
-    expect(a.rows_limited).toBe(true);
-    expect(b.rows_limited).toBe(true);
+    expect(b.cachedAt).toBeUndefined();
+    expect(a.rowsLimited).toBe(true);
+    expect(b.rowsLimited).toBe(true);
     const adminPaid = await run(admin.token, {
       from: "orders",
       select: [

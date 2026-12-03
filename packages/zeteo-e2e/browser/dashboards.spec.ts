@@ -76,7 +76,7 @@ test("a dashboard renders a chart of the viewer's own query", async ({
         panels: [
           {
             kind: "own",
-            saved_query_id: saved.id,
+            savedQueryId: saved.id,
             title: "Revenue by status",
             chart: { type: "bar", version: 1, x: "status", y: ["revenue"] },
           },
@@ -193,7 +193,7 @@ test("a gauge panel shows a measure's value for the viewer", async ({
         panels: [
           {
             kind: "own",
-            saved_query_id: saved.id,
+            savedQueryId: saved.id,
             title: "Paid against gross",
             chart: {
               type: "gauge",

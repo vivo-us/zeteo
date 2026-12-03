@@ -317,7 +317,7 @@ describe("planSql: measures", () => {
     ]);
   });
 
-  it("refuses a measure's join past the source's max_joins with too_many_joins at the measure", () => {
+  it("refuses a measure's join past the source's maxJoins with too_many_joins at the measure", () => {
     // A second to-one relation to customers, so the query's own join is not the measure's.
     const catalog = catalogWith([], { maxJoins: 1 });
     const buyer = { ...catalog.relations.find((r) => r.name === "customer")! };
@@ -344,7 +344,7 @@ describe("planSql: measures", () => {
     });
   });
 
-  it("hides a measure that could never fit the source's max_joins", () => {
+  it("hides a measure that could never fit the source's maxJoins", () => {
     expect(
       catalogWith([], { maxJoins: 1 }).measures.map((m) => m.name)
     ).not.toContain("pro_rev");

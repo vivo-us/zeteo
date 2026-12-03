@@ -29,6 +29,16 @@ The worker's health port checks nothing outside the process: liveness is "it ans
 drops only while the process drains, so a Postgres or Redis outage does not pull every pod from
 service.
 
+## Cursor keys
+
+Every role needs `CURSOR_KEYS` and `CURSOR_KEY_ID` outside `NODE_ENV=test` ([configuration.md](configuration.md);
+the cursors they sign are in [lists.md](lists.md)). Provide them as secrets, the same in every `api`
+pod: a cursor signed by one replica must verify on another. A key the pods do not all know turns a
+page request that lands on another pod into `400 invalid_cursor`. The chart reads both from
+`secrets.existingSecret` ([its README](../../../charts/zeteo/README.md)). To rotate, add a key to
+`CURSOR_KEYS` first, roll out, then point `CURSOR_KEY_ID` at it and roll out again; drop the old key
+when cursors it signed are no longer wanted.
+
 ## OpenTelemetry
 
 `src/telemetry/register.ts` is loaded before the app with `node --import` (`npm start`, `npm run

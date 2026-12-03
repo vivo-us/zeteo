@@ -34,6 +34,8 @@ kubectl create secret generic zeteo-secrets \
   --from-literal=DATABASE_URL='postgresql://zeteo:...@postgres.example.com:5432/zeteo' \
   --from-literal=REDIS_URL='redis://redis.example.com:6379' \
   --from-literal=ZETEO_MASTER_KEY="$(node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))")" \
+  --from-literal=CURSOR_KEYS="k1:$(node -e "console.log(require('crypto').randomBytes(32).toString('base64'))")" \
+  --from-literal=CURSOR_KEY_ID='k1' \
   --from-literal=TEREO_CLIENT_SECRET='tereo_sk_...' \
   --from-literal=REQUEST_HANDLER_KEY='...'
 ```
@@ -43,6 +45,8 @@ kubectl create secret generic zeteo-secrets \
 | `DATABASE_URL`                  | Zeteo's Postgres (the migration Job reads it too)                                                                             |
 | `REDIS_URL`                     | Redis                                                                                                                         |
 | `ZETEO_MASTER_KEY`              | 32 random bytes, base64url. Wraps the keys that seal every source's settings. **Keep it**: lost, sources cannot be read again |
+| `CURSOR_KEYS`                   | The keys that sign list cursors, as `id:base64key` pairs of 32 bytes separated by commas; every key that may still verify a cursor |
+| `CURSOR_KEY_ID`                 | The id in `CURSOR_KEYS` of the key that signs new cursors. Rotate by adding a key, pointing this at it and dropping the old one later |
 | `TEREO_CLIENT_SECRET`           | The secret of Zeteo's service account in Tereo                                                                                |
 | `REQUEST_HANDLER_KEY`           | The key Zeteo's request handler shares with Tereo                                                                             |
 | `UPLOADS_READER_URL` (optional) | Turns uploads on: the read-only role's URL                                                                                    |

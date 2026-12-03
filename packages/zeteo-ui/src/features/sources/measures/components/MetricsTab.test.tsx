@@ -16,17 +16,17 @@ vi.mock("@tereo-io/react", async () =>
   (await import("@/test/authMock")).mockTereo({ api: { get, delete: del } })
 );
 
-const respond = (can_edit: boolean, can_manage_editors = false) =>
+const respond = (canEdit: boolean, canManageEditors = false) =>
   get.mockReset().mockImplementation(async (url: string) => {
     if (url.endsWith("/metrics"))
       return {
         data: {
           data: [makeMetric(), makeRedactedMetric()],
-          can_edit,
-          can_manage_editors,
+          canEdit,
+          canManageEditors,
         },
       };
-    return { data: { data: [makeMeasure()], can_edit, next_cursor: null } };
+    return { data: { data: [makeMeasure()], canEdit, nextCursor: null } };
   });
 
 describe("MetricsTab", () => {

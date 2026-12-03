@@ -63,7 +63,7 @@ export const RelationForm = ({
     toTableId || undefined
   );
   const columnOptions = (table: typeof fromTable) =>
-    (table?.columns ?? []).filter((c) => !c.missing_since).map((c) => c.name);
+    (table?.columns ?? []).filter((c) => !c.missingSince).map((c) => c.name);
 
   const setPair = (index: number, patch: Partial<Pair>) =>
     setPairs((all) =>
@@ -106,11 +106,11 @@ export const RelationForm = ({
     declare.mutate(
       {
         name,
-        from_table_id: fromTableId,
-        from_columns: pairs.map((p) => p.from),
-        to_table_id: toTableId,
-        to_columns: pairs.map((p) => p.to),
-        to_many: toMany,
+        fromTableId: fromTableId,
+        fromColumns: pairs.map((p) => p.from),
+        toTableId: toTableId,
+        toColumns: pairs.map((p) => p.to),
+        toMany: toMany,
       },
       { onSuccess: onDeclared }
     );

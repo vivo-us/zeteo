@@ -104,11 +104,11 @@ describe("/v1/dashboards/:dashboardId/panels/:panelId", () => {
       path(id, panel.id),
       owner.token,
       {
-        time_column: "nope",
+        timeColumn: "nope",
       }
     );
     expect(stale.body.problems).toEqual([
-      { setting: "time_column", problem: "missing_column" },
+      { setting: "timeColumn", problem: "missing_column" },
     ]);
   });
 

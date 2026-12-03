@@ -1,3 +1,4 @@
+import type { ListWindow } from "../cursor.js";
 import { prisma } from "./prisma.js";
 import type {
   Relation,
@@ -12,29 +13,20 @@ export const findTable = (
 ): Promise<SourceTable | null> =>
   prisma.sourceTable.findFirst({ where: { id: tableId, sourceId } });
 
-/** One page in `schema_name`, `name` order, starting after `after`; `hasMore` says whether another page follows. */
-export const listTablesPage = async (options: {
-  sourceId: string;
-  includeMissing: boolean;
-  limit: number;
-  after?: { schemaName: string; name: string };
-}): Promise<{ rows: SourceTable[]; hasMore: boolean }> => {
-  const { sourceId, includeMissing, limit, after } = options;
-  const rows = await prisma.sourceTable.findMany({
-    where: {
-      sourceId,
-      ...(includeMissing ? {} : { missingSince: null }),
-      ...(after && {
-        OR: [
-          { schemaName: { gt: after.schemaName } },
-          { schemaName: after.schemaName, name: { gt: after.name } },
-        ],
-      }),
-    },
-    orderBy: [{ schemaName: "asc" }, { name: "asc" }],
-    take: limit + 1,
-  });
-  return { rows: rows.slice(0, limit), hasMore: rows.length > limit };
+/** The tables a list window reads (one past the page), and the count of those the filters match. */
+export const listTablesPage = async (
+  window: ListWindow,
+  count = false
+): Promise<{ rows: SourceTable[]; total?: number }> => {
+  const [rows, total] = await Promise.all([
+    prisma.sourceTable.findMany({
+      where: window.where,
+      orderBy: window.orderBy,
+      take: window.take,
+    }),
+    count ? prisma.sourceTable.count({ where: window.countWhere }) : undefined,
+  ]);
+  return { rows, total };
 };
 
 export const listColumns = (tableId: string): Promise<SourceColumn[]> =>
@@ -50,19 +42,20 @@ export const listRelationsFrom = (tableId: string): Promise<Relation[]> =>
     orderBy: { name: "asc" },
   });
 
-/** One page in creation order (the ids are time-ordered), starting after `afterId`. */
-export const listRelationsPage = async (options: {
-  sourceId: string;
-  limit: number;
-  afterId?: string;
-}): Promise<{ rows: Relation[]; hasMore: boolean }> => {
-  const { sourceId, limit, afterId } = options;
-  const rows = await prisma.relation.findMany({
-    where: { sourceId, ...(afterId && { id: { gt: afterId } }) },
-    orderBy: { id: "asc" },
-    take: limit + 1,
-  });
-  return { rows: rows.slice(0, limit), hasMore: rows.length > limit };
+/** The relations a list window reads (one past the page), and the count of those the filters match. */
+export const listRelationsPage = async (
+  window: ListWindow,
+  count = false
+): Promise<{ rows: Relation[]; total?: number }> => {
+  const [rows, total] = await Promise.all([
+    prisma.relation.findMany({
+      where: window.where,
+      orderBy: window.orderBy,
+      take: window.take,
+    }),
+    count ? prisma.relation.count({ where: window.countWhere }) : undefined,
+  ]);
+  return { rows, total };
 };
 
 /** Every table, column and relation of a source, missing ones included, in bulk. */

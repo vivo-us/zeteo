@@ -41,9 +41,9 @@ const strippedView = (view: Record<string, unknown>) => {
     name: _n,
     description: _d,
     owner: _o,
-    created_at: _c,
-    updated_at: _u,
-    shared_at: _s,
+    createdAt: _c,
+    updatedAt: _u,
+    sharedAt: _s,
     ...rest
   } = view;
   return rest;
@@ -116,11 +116,11 @@ describe("a recipient's GET of a saved panel: causes of no access look the same"
       expect(res.body.state, cause).toBe("not_accessible");
       for (const key of [
         "chart",
-        "time_column",
-        "saved_query_id",
+        "timeColumn",
+        "savedQueryId",
         "problems",
-        "used_by",
-        "share_count",
+        "usedBy",
+        "shareCount",
       ]) {
         expect(res.body, cause).not.toHaveProperty(key);
       }
@@ -164,7 +164,7 @@ describe("a recipient's GET of a saved panel: causes of no access look the same"
     expect(res.status).toBe(200);
     expect(res.body.state).toBe("not_available");
     expect(res.body).not.toHaveProperty("chart");
-    expect(res.body).not.toHaveProperty("saved_query_id");
+    expect(res.body).not.toHaveProperty("savedQueryId");
     expect(JSON.stringify(res.body)).not.toContain(query.name);
     await prisma.savedPanel.deleteMany({ where: { id: panel.id } });
   });

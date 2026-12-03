@@ -51,7 +51,7 @@ describeEachEngine("POST /v1/query: calculations", (engine) => {
     ]) {
       await grantTo(user.principal, source.tables[table]!, "all");
     }
-    oneJoin = await seedQuerySource(engine, { max_joins: 1 }, "calc");
+    oneJoin = await seedQuerySource(engine, { maxJoins: 1 }, "calc");
     for (const table of ["accounts", "customers", "orders"]) {
       await grantTo(user.principal, oneJoin.tables[table]!, "all");
     }
@@ -430,7 +430,7 @@ describeEachEngine("POST /v1/query: calculations", (engine) => {
     expect(rows.map((r) => Number(r[0]))).toEqual([3, 2, 1]);
   });
 
-  it("refuses more joins than the source's max_joins with 422 too_many_joins", async () => {
+  it("refuses more joins than the source's maxJoins with 422 too_many_joins", async () => {
     const res = await postQuery(user.token, {
       source: oneJoin.slug,
       from: "orders",

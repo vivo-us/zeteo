@@ -8,8 +8,8 @@
       (`zeteo.sources.read`, or the owner of an upload source) get each in full, with whether it is
       `broken`. Anyone else gets the ones whose measures are all in their own visible catalogue. A
       measure editor also sees the others, redacted (name, description and `usable: false`, never
-      the formula). Editors and those who see every metric get `used_by`. `can_edit` and
-      `can_manage_editors` are as for measures.
+      the formula). Editors and those who see every metric get `usedBy`. `canEdit` and
+      `canManageEditors` are as for measures.
 
       A source the caller has nothing of is `404 not_found`.
 

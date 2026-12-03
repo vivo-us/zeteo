@@ -13,9 +13,9 @@ describe("return path", () => {
   });
 
   it("returns to the page with its query and hash, once", () => {
-    visit("/grants?source_id=x#top");
+    visit("/grants?sourceId=x#top");
     rememberReturnPath();
-    expect(takeReturnPath()).toBe("/grants?source_id=x#top");
+    expect(takeReturnPath()).toBe("/grants?sourceId=x#top");
     expect(takeReturnPath()).toBeUndefined();
   });
 

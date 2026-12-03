@@ -75,14 +75,14 @@ const makeSource = async () => {
       id = (
         await createUploadSource(owner, {
           type: "upload",
-          staging_id: staged.stagingId,
+          stagingId: staged.stagingId,
           name: "Stock",
           tables: [table],
         })
       ).id;
     } else {
       await addTables(owner, id, {
-        staging_id: staged.stagingId,
+        stagingId: staged.stagingId,
         tables: [table],
       });
     }
@@ -91,12 +91,12 @@ const makeSource = async () => {
   const named = (n: string) => tables.find((t) => t.name === n)!;
   await saveMergedTable(owner, id, {
     name: "all_ab",
-    label_column: "store",
+    labelColumn: "store",
     members: [
-      { table_id: named("a").id, label: "A" },
-      { table_id: named("b").id, label: "B" },
+      { tableId: named("a").id, label: "A" },
+      { tableId: named("b").id, label: "B" },
     ],
-    columns: [{ name: "sku", from_name: "sku", include: true }],
+    columns: [{ name: "sku", fromName: "sku", include: true }],
   });
   return { id, a: named("a"), c: named("c") };
 };

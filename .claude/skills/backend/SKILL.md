@@ -57,8 +57,14 @@ every folder; this skill is how to follow the conventions. Per-area notes are in
   a status.
 - An ungranted or nonexistent table, column or row is `not_found_or_not_accessible` or
   `not_found`; never reveal which.
-- Lists use cursors (`utils/cursor.ts`: `encodeCursor`/`decodeCursor`, keyset order with `id` as
-  tie-breaker, as in `utils/db/sources.ts`'s `listPage`); no offsets. Cursors are not signed here.
+- Lists are a `defineList` (`utils/cursor.ts`, with `filters.ts` and `listFilters.ts`; see
+  `docs/lists.md`): `limit`, `cursor`, `sort`, `sortDir`, `filter[<field>]`, optional `includeTotal`;
+  keyset order with `id` as tie-breaker; no offsets. They answer `{ data, hasMore, limit, nextCursor,
+  prevCursor }`. Cursors are signed (`CURSOR_KEYS`, `CURSOR_KEY_ID`) and a changed, foreign or
+  re-parameterised one is `400 invalid_cursor`. `tests/conventions/listParameters.unit.test.ts` keeps
+  the OpenAPI parameters in step.
+- API fields (bodies, query parameters, error details, MCP inputs and outputs) are camelCase; the
+  error body's `error_description` and `request_id`, error codes and enum values stay snake_case.
 - Request ids: `utils/requestId.ts` keeps or makes `X-Request-Id`, puts it on every response, log
   line and error body.
 - Not implemented today, so do not assume them: `ETag`/`If-Match`, `Idempotency-Key`, a Redis rate
@@ -105,7 +111,7 @@ every folder; this skill is how to follow the conventions. Per-area notes are in
   `String @id @default(uuid(7)) @db.Uuid`; camelCase fields with `@map("snake_case")`,
   `@@map("table_name")`.
 - **Catalogue ids are stable**: grants reference table, column and relation ids; a refresh marks
-  `missing_since` and never deletes or renumbers (`docs/catalog.md`). Sources are archived
+  `missingSince` and never deletes or renumbers (`docs/catalog.md`). Sources are archived
   (`archivedAt`), not deleted, except upload sources, which have an explicit delete.
 - Every mutation records the actor, a tereo user id (`SYSTEM_USER_ID`, `definitions/systemUser.ts`,
   for background work), in its audit entry.

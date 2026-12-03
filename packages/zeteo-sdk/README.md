@@ -6,7 +6,9 @@ queries, reading the catalog, and managing sources, grants and per-person limits
 through [`@dianemo/core`](https://github.com/vivo-us/dianemo), which handles the service's OAuth
 token, retries and rate-limit state.
 
-Request and response fields keep the API's names (`snake_case`). Every request and response has a
+Request and response fields keep the API's names (`camelCase`; only the error body's `error`,
+`error_description` and `request_id`, error codes and enum values such as `unlimited_default` are
+snake_case). Every request and response has a
 TypeScript type.
 
 Requires Node.js 22.
@@ -154,7 +156,7 @@ const result = await zeteo.query.run({
 
 console.log(result.columns); // [{ name: "region", type: "text" }, ...]
 console.log(result.rows); // [["EMEA", "1200.50"], ...]
-if (result.truncated) console.log(`cut by ${result.truncated_by}`);
+if (result.truncated) console.log(`cut by ${result.truncatedBy}`);
 ```
 
 Each row is an array in the order of `columns`. 64-bit integers, decimals, `count` and `sum` over
@@ -232,8 +234,18 @@ trailers). Use `export.rows` when you need that check done.
 
 ## Pagination
 
-List calls take `{ limit?, cursor?, ...filters }` and return `{ data, next_cursor }`. `paginate`
-walks every page:
+List calls take `{ limit?, cursor?, sort?, sortDir?, filter?, includeTotal? }` (plus a flag or two on some
+lists: `scope`, `includeArchived`, `mine`, `includeMissing`) and return
+`{ data, hasMore, limit, nextCursor, prevCursor, total? }`; `total` is there only with
+`includeTotal: true`, on the lists that count. `limit` is 1 to 200 (default 50). A cursor works only
+with the `sort`, `sortDir` and `filter` it came from; anything else is `400 invalid_cursor`.
+
+`filter` is an object with one typed key per field the list allows. A bare value means equals, an
+array means `in`, and an object names the operators (`equals`, `in`, `contains`, `startsWith`,
+`endsWith`, `gt`, `gte`, `lt`, `lte`; a range can hold two bounds). The sorts and filters of each
+list are in the API's `docs/lists.md`.
+
+`paginate` walks every page (it follows `nextCursor`):
 
 ```ts
 import { paginate, type Page } from "@zeteo-io/sdk";
@@ -243,7 +255,13 @@ const slugs = [["sales", "support"], ["ops"]];
 const list = async (options: { cursor?: string }): Promise<Page<string>> => {
   const page = Number(options.cursor ?? 0);
   const next = page + 1 < slugs.length ? String(page + 1) : null;
-  return { data: slugs[page], next_cursor: next };
+  return {
+    data: slugs[page],
+    hasMore: next !== null,
+    limit: 50,
+    nextCursor: next,
+    prevCursor: null,
+  };
 };
 
 for await (const slug of paginate(list)) {
@@ -260,29 +278,41 @@ for await (const source of paginate(zeteo.sources.list)) {
   console.log(source.slug);
 }
 
-for await (const run of paginate(zeteo.runs.list, { outcome: "failed" })) {
+for await (const run of paginate(zeteo.runs.list, {
+  filter: { outcome: "failed", createdAt: { gte: "2026-01-01" } },
+  sort: "createdAt",
+  sortDir: "desc",
+})) {
   console.log(run.id);
 }
+
+const first = await zeteo.savedQueries.list({
+  scope: "all",
+  filter: { name: { contains: "revenue" } },
+  includeTotal: true,
+  limit: 20,
+});
+console.log(first.total, first.hasMore);
 ```
 
 ## The other calls
 
-| Group                 | Calls                                                                                                      |
-| --------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `health`              | `live()`, `ready()`                                                                                        |
-| `catalog`             | `get({ source? })`                                                                                         |
-| `query`               | `run(query, { signal? })`                                                                                  |
-| `export`              | `rows(query, { signal? })`, `stream(query, { format?, signal? })`                                          |
-| `runs`                | `list(options?)`                                                                                           |
-| `sources`             | `list`, `get`, `create`, `update`, `archive`, `test`, `refresh`                                            |
-| `sources.tables`      | `list(sourceId)`, `get(sourceId, tableId)`, `update(sourceId, tableId, body)`                              |
-| `sources.relations`   | `list(sourceId)`, `declare(sourceId, body)`, `delete(sourceId, relationId)`                                |
-| `grants`              | `list`, `get`, `create`, `replace`, `delete`, `effective({ user_id, table_id, organization_id? })`         |
-| `identityKeys`        | `list`, `create`, `update`, `delete`, `missing(keyId)`                                                     |
-| `identityKeys.values` | `list(keyId, { user_id?, limit?, cursor? })`, `add(keyId, [{ user_id, value }])`, `delete(keyId, valueId)` |
-| `principalLimits`     | `list`, `get`, `create`, `update`, `delete`                                                                |
-| `me`                  | `get()`                                                                                                    |
-| `principals`          | `search({ type, q, limit? })`, `lookup(principals)`                                                        |
+| Group                 | Calls                                                                                                                             |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `health`              | `live()`, `ready()`                                                                                                               |
+| `catalog`             | `get({ source? })`                                                                                                                |
+| `query`               | `run(query, { signal? })`                                                                                                         |
+| `export`              | `rows(query, { signal? })`, `stream(query, { format?, signal? })`                                                                 |
+| `runs`                | `list(options?)`                                                                                                                  |
+| `sources`             | `list`, `get`, `create`, `update`, `archive`, `test`, `refresh`                                                                   |
+| `sources.tables`      | `list(sourceId)`, `get(sourceId, tableId)`, `update(sourceId, tableId, body)`                                                     |
+| `sources.relations`   | `list(sourceId)`, `declare(sourceId, body)`, `delete(sourceId, relationId)`                                                       |
+| `grants`              | `list`, `get`, `create`, `replace`, `delete`, `effective({ userId, tableId, organizationId? })`                                   |
+| `identityKeys`        | `list` (paged), `create`, `update`, `delete`, `missing(keyId)`                                                                    |
+| `identityKeys.values` | `list(keyId, { filter: { userId?, value? }, limit?, cursor?, ... })`, `add(keyId, [{ userId, value }])`, `delete(keyId, valueId)` |
+| `principalLimits`     | `list`, `get`, `create`, `update`, `delete`                                                                                       |
+| `me`                  | `get()`                                                                                                                           |
+| `principals`          | `search({ type, name, limit?, cursor? })`, `all(options?)`, `lookup(principals)`                                                  |
 
 `sources.get`, `sources.tables.get`, `grants.get` and `principalLimits.get` resolve `null` on a
 404; every other call, `catalog.get` included, throws on it. An id that is empty, is exactly `.`
@@ -291,20 +321,20 @@ request is made.
 
 ### Row rules
 
-A grant carries `row_access` (`unlimited_default`, `all` or `rule`) with, for `rule`, a `row_rule`
+A grant carries `rowAccess` (`unlimited_default`, `all` or `rule`) with, for `rule`, a `rowRule`
 in the query language's `where` syntax over the grant's own table, which may compare a column with
 the caller's identity values (`{ identity: "netsuite_employee_id" }`). `grants.replace` **requires**
-`row_access`. Results carry `rows_limited` (and a catalogue table `rows_limited_reason`). See the
+`rowAccess`. Results carry `rowsLimited` (and a catalogue table `rowsLimitedReason`). See the
 service's `docs/row-rules.md`.
 
 ```typescript
 await client.grants.create({
-  principal_type: "group",
-  principal_id: reps,
-  table_id: orders,
-  all_columns: true,
-  row_access: "rule",
-  row_rule: { sales_rep: { in: { identity: "netsuite_employee_id" } } },
+  principalType: "group",
+  principalId: reps,
+  tableId: orders,
+  allColumns: true,
+  rowAccess: "rule",
+  rowRule: { sales_rep: { in: { identity: "netsuite_employee_id" } } },
 });
 ```
 
@@ -318,15 +348,16 @@ person may do.
 ```typescript
 const { data } = await zeteo.principals.search({
   type: "group",
-  q: "analy",
+  name: "analy",
   limit: 5,
 });
 const named = await zeteo.principals.lookup([{ type: "user", id: userId }]);
 ```
 
-`principals.search` finds users or groups by name for choosing who a grant is for; `limit` is 1 to
-25 and `q` 2 to 100 characters. `principals.lookup` answers 1 to 100 `{ type, id }` pairs by id; one
-tereo does not have comes back `orphaned` with a `null` name. Both resolve `{ data: Principal[] }`,
+`principals.search` finds users or groups by name for choosing who a grant is for, a page at a
+time (`limit` is 1 to 200, `name` 2 to 100 characters; each call reads up to 500 matches from tereo, so
+the pages end there); `principals.all` pages the whole directory. `principals.lookup` answers 1 to 100 `{ type, id }` pairs by id; one
+tereo does not have comes back `orphaned` with a `null` name. `search` and `all` resolve a `Page<Principal>` and `lookup` `{ data: Principal[] }`,
 where a `Principal` has `type`, `id`, `name`, `status` (`active`, `inactive` or `orphaned`) and,
 for users, `email`. `search` needs `zeteo.grants.read`; `lookup` accepts `zeteo.grants.read` or
 `zeteo.runs.read`. A search past 60 a minute per caller throws `ZeteoError` with status 429 and

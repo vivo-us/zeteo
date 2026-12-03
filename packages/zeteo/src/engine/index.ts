@@ -120,22 +120,22 @@ export interface RunQueryResult {
   rows: unknown[][];
   truncated: boolean;
   /** Why rows were left out, when some were. */
-  truncated_by?: "rows" | "bytes";
+  truncatedBy?: "rows" | "bytes";
   warnings: QueryWarning[];
   /** A row rule of the caller's limited the rows of a table the query read. */
-  rows_limited: boolean;
-  run_id: string;
+  rowsLimited: boolean;
+  runId: string;
 }
 
 /**
- * A dashboard run's result: `run_id` only when this run was recorded, and
- * `cached_at` when its rows came from the cache.
+ * A dashboard run's result: `runId` only when this run was recorded, and
+ * `cachedAt` when its rows came from the cache.
  */
-export type DashboardRunResult = Omit<RunQueryResult, "run_id"> & {
-  run_id?: string;
-  cached_at?: string;
+export type DashboardRunResult = Omit<RunQueryResult, "runId"> & {
+  runId?: string;
+  cachedAt?: string;
   /** Rows were left out for the dashboard's or the source's row cap, not the query's own `limit`. */
-  capped_by_dashboard?: true;
+  cappedByDashboard?: true;
 };
 
 /** What every query must be before anything else: an object naming a source. */
@@ -209,7 +209,7 @@ const resultMismatch = (
 ): QueryFailedError => {
   logger.error(
     {
-      source_id: sourceId,
+      sourceId,
       expected: plan.columns.map(({ name, type }) => ({ name, type })),
       received: columns.map(({ name, type }) => ({ name, type })),
     },
@@ -329,7 +329,7 @@ export const recordRunOrPlaceholder = async (
     return await recordRun(run);
   } catch (err) {
     logger.error(
-      { err, source_id: run.sourceId },
+      { err, sourceId: run.sourceId },
       "recording a query run failed; recording it without its query"
     );
     return recordRun({ ...run, query: UNRECORDABLE_QUERY });
@@ -491,7 +491,7 @@ export async function runQuery(
       await record({ ...failure, rowCount: null, truncated: false });
     } catch (recordErr) {
       logger.error(
-        { err: recordErr, source_id: progress.sourceId },
+        { err: recordErr, sourceId: progress.sourceId },
         "a failed query run could not be recorded, even without its query"
       );
     }
@@ -509,7 +509,7 @@ export async function runQuery(
     });
   } catch (err) {
     logger.error(
-      { err, source_id: progress.sourceId },
+      { err, sourceId: progress.sourceId },
       "a query run could not be recorded, even without its query; its rows are withheld"
     );
     throw err;
@@ -522,10 +522,10 @@ export async function runQuery(
     columns: result.columns,
     rows: result.rows,
     truncated: result.truncated !== false,
-    ...(result.truncated !== false && { truncated_by: result.truncated }),
+    ...(result.truncated !== false && { truncatedBy: result.truncated }),
     warnings: plan.warnings,
-    rows_limited: plan.rowsLimited,
-    run_id: runId,
+    rowsLimited: plan.rowsLimited,
+    runId,
   };
 }
 
@@ -534,8 +534,8 @@ const shownOf = (result: QueryResult, at: Date): CachedResult => ({
   columns: result.columns,
   rows: result.rows,
   truncated: result.truncated !== false,
-  ...(result.truncated !== false && { truncated_by: result.truncated }),
-  cached_at: at.toISOString(),
+  ...(result.truncated !== false && { truncatedBy: result.truncated }),
+  cachedAt: at.toISOString(),
 });
 
 /**
@@ -587,7 +587,7 @@ const runDashboardQuery = async (
       });
     } catch (recordErr) {
       logger.error(
-        { err: recordErr, source_id: progress.sourceId },
+        { err: recordErr, sourceId: progress.sourceId },
         "a failed dashboard run could not be recorded, even without its query"
       );
       await release(caller.userId, fingerprint);
@@ -643,18 +643,18 @@ const runDashboardQuery = async (
     throw err;
   }
 
-  const { cached_at: cachedAt, ...rows } = shown;
+  const { cachedAt, ...rows } = shown;
   const result: DashboardRunResult = {
     ...rows,
     warnings: plan.warnings,
     // The viewer's own plan says, not the cache: whoever filled it.
-    rows_limited: plan.rowsLimited,
-    ...(cached && { cached_at: cachedAt }),
+    rowsLimited: plan.rowsLimited,
+    ...(cached && { cachedAt }),
     // The rows were cut by the dashboard's or the source's cap, not by the
     // saved query's own `limit`.
-    ...(shown.truncated_by === "rows" &&
+    ...(shown.truncatedBy === "rows" &&
       (plan.limit === undefined || plan.limit > maxRows) && {
-        capped_by_dashboard: true,
+        cappedByDashboard: true,
       }),
   };
   if (!(await claim(caller.userId, recordAs, windowMinutes))) return result;
@@ -668,7 +668,7 @@ const runDashboardQuery = async (
     });
   } catch (err) {
     logger.error(
-      { err, source_id: progress.sourceId },
+      { err, sourceId: progress.sourceId },
       "a dashboard run could not be recorded, even without its query; its rows are withheld"
     );
     // The window stays closed, so the next run records instead.
@@ -677,7 +677,7 @@ const runDashboardQuery = async (
   }
   // Not waited for: a stamp that fails is logged, and the run stands.
   void stampSavedQueryRun(savedQuery.id, caller.userId);
-  return { ...result, run_id: runId };
+  return { ...result, runId };
 };
 
 /**
@@ -718,7 +718,7 @@ export const recordDashboardRefusal = async (
     });
   } catch (err) {
     logger.error(
-      { err, saved_query_id: savedQueryId },
+      { err, savedQueryId },
       "a refused dashboard panel could not be recorded"
     );
     await release(caller.userId, fingerprint);

@@ -44,12 +44,12 @@ describe("/v1/sources/:sourceId/metrics", () => {
     await createMeasures(app.url, source.id, editor.token, [
       {
         ...measureBody("revenue", { sum: "total" }),
-        date_column: "created_at",
+        dateColumn: "created_at",
       },
       {
         ...measureBody("spend", { sum: "cost" }),
         table: "ad_spend",
-        date_column: "day",
+        dateColumn: "day",
       },
     ]);
   });
@@ -72,10 +72,10 @@ describe("/v1/sources/:sourceId/metrics", () => {
       name: "roas",
       description: "The roas",
       formula: ROAS,
-      created_at: expect.any(String),
-      updated_at: expect.any(String),
+      createdAt: expect.any(String),
+      updatedAt: expect.any(String),
       usable: true,
-      used_by: { saved_queries: 0, panels: 0 },
+      usedBy: { savedQueries: 0, panels: 0 },
     });
     const row = await prisma.metric.findUniqueOrThrow({
       where: { id: res.body.id },
@@ -84,20 +84,20 @@ describe("/v1/sources/:sourceId/metrics", () => {
     expect(row.createdBy).toBe(editor.id);
   });
 
-  it("lists the metrics a reader may use in full, without used_by", async () => {
+  it("lists the metrics a reader may use in full, without usedBy", async () => {
     const res = await api("GET", `/${source.id}/metrics`, reader.token);
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
-      can_edit: false,
-      can_manage_editors: false,
+      canEdit: false,
+      canManageEditors: false,
     });
     const roas = res.body.data.find((m: { name: string }) => m.name === "roas");
     expect(roas).toMatchObject({ formula: ROAS, usable: true });
-    expect(roas).not.toHaveProperty("used_by");
+    expect(roas).not.toHaveProperty("usedBy");
     expect(roas).not.toHaveProperty("broken");
   });
 
-  it("lists every metric to an admin with used_by and broken, and to an editor with can_edit", async () => {
+  it("lists every metric to an admin with usedBy and broken, and to an editor with canEdit", async () => {
     const admin = await api(
       "GET",
       `/${source.id}/metrics`,
@@ -106,12 +106,12 @@ describe("/v1/sources/:sourceId/metrics", () => {
     expect(admin.status).toBe(200);
     for (const item of admin.body.data) {
       expect(item).toMatchObject({
-        used_by: { saved_queries: 0, panels: 0 },
+        usedBy: { savedQueries: 0, panels: 0 },
         broken: null,
       });
     }
     const own = await api("GET", `/${source.id}/metrics`, editor.token);
-    expect(own.body.can_edit).toBe(true);
+    expect(own.body.canEdit).toBe(true);
   });
 
   it("lets a metric query use a new metric at once", async () => {
@@ -194,7 +194,7 @@ describe("/v1/sources/:sourceId/metrics", () => {
       `/${source.id}/metrics/${created.body.id}`,
       editor.token
     );
-    expect(res.body.used_by).toEqual({ saved_queries: 1, panels: 0 });
+    expect(res.body.usedBy).toEqual({ savedQueries: 1, panels: 0 });
     // A measure asked for by name in a metric query is used by it too.
     await prisma.savedQuery.create({
       data: {
@@ -206,14 +206,14 @@ describe("/v1/sources/:sourceId/metrics", () => {
     });
     const measures = await api("GET", `/${source.id}/measures`, editor.token);
     const usedBy = Object.fromEntries(
-      measures.body.data.map((m: { name: string; used_by: unknown }) => [
+      measures.body.data.map((m: { name: string; usedBy: unknown }) => [
         m.name,
-        m.used_by,
+        m.usedBy,
       ])
     );
     expect(usedBy).toEqual({
-      revenue: { saved_queries: 0, panels: 0 },
-      spend: { saved_queries: 1, panels: 0 },
+      revenue: { savedQueries: 0, panels: 0 },
+      spend: { savedQueries: 1, panels: 0 },
     });
   });
 

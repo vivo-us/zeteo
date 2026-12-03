@@ -16,13 +16,13 @@ vi.mock("@tereo-io/react", async () =>
 const MEASURE_ID = "a1111111-1c7a-4a53-9d0e-6a3b1f2c4d01";
 const measure = makeMeasure({ id: MEASURE_ID, name: "paid_revenue" });
 
-const respond = (can_edit: boolean) =>
+const respond = (canEdit: boolean) =>
   get.mockReset().mockImplementation(async (url: string) => {
     if (url.endsWith("/measures"))
       return {
-        data: { data: [measure], can_edit, can_manage_editors: true },
+        data: { data: [measure], canEdit, canManageEditors: true },
       };
-    return { data: { data: [], next_cursor: null } };
+    return { data: { data: [], nextCursor: null } };
   });
 
 const Where = () => <p data-testid="where">{useLocation().pathname}</p>;

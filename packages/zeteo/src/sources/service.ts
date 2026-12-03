@@ -34,14 +34,14 @@ export interface SourceFields {
   description: string;
   settings: unknown;
   schemas: string[];
-  allow_writable_login: boolean;
-  timeout_ms: number;
-  row_cap: number;
-  max_joins: number;
-  export_enabled: boolean;
-  export_row_cap: number;
-  query_concurrency: number;
-  export_concurrency: number;
+  allowWritableLogin: boolean;
+  timeoutMs: number;
+  rowCap: number;
+  maxJoins: number;
+  exportEnabled: boolean;
+  exportRowCap: number;
+  queryConcurrency: number;
+  exportConcurrency: number;
 }
 
 export type CreateSourceInput = Pick<
@@ -55,18 +55,18 @@ export type CreateSourceInput = Pick<
 
 export type UpdateSourceInput = Partial<SourceFields> & {
   /** Minutes between syncs; an upload source only (`not_synced` otherwise). */
-  sync_interval_minutes?: number;
+  syncIntervalMinutes?: number;
 };
 
 /** The per-source limits. */
 const LIMIT_FIELDS: ReadonlySet<keyof SourceFields> = new Set([
-  "timeout_ms",
-  "row_cap",
-  "max_joins",
-  "export_enabled",
-  "export_row_cap",
-  "query_concurrency",
-  "export_concurrency",
+  "timeoutMs",
+  "rowCap",
+  "maxJoins",
+  "exportEnabled",
+  "exportRowCap",
+  "queryConcurrency",
+  "exportConcurrency",
 ]);
 
 /**
@@ -83,32 +83,32 @@ const optionalColumns = (input: Partial<SourceFields>) => ({
   ...(input.name !== undefined && { name: input.name }),
   ...(input.description !== undefined && { description: input.description }),
   ...(input.schemas !== undefined && { schemas: input.schemas }),
-  ...(input.timeout_ms !== undefined && { timeoutMs: input.timeout_ms }),
-  ...(input.row_cap !== undefined && { rowCap: input.row_cap }),
-  ...(input.max_joins !== undefined && { maxJoins: input.max_joins }),
-  ...(input.export_enabled !== undefined && {
-    exportEnabled: input.export_enabled,
+  ...(input.timeoutMs !== undefined && { timeoutMs: input.timeoutMs }),
+  ...(input.rowCap !== undefined && { rowCap: input.rowCap }),
+  ...(input.maxJoins !== undefined && { maxJoins: input.maxJoins }),
+  ...(input.exportEnabled !== undefined && {
+    exportEnabled: input.exportEnabled,
   }),
-  ...(input.export_row_cap !== undefined && {
-    exportRowCap: input.export_row_cap,
+  ...(input.exportRowCap !== undefined && {
+    exportRowCap: input.exportRowCap,
   }),
-  ...(input.query_concurrency !== undefined && {
-    queryConcurrency: input.query_concurrency,
+  ...(input.queryConcurrency !== undefined && {
+    queryConcurrency: input.queryConcurrency,
   }),
-  ...(input.export_concurrency !== undefined && {
-    exportConcurrency: input.export_concurrency,
+  ...(input.exportConcurrency !== undefined && {
+    exportConcurrency: input.exportConcurrency,
   }),
 });
 
 /** The source's limits as they stand, for its audit entries. */
 const limitsMetadata = (row: Source) => ({
-  timeout_ms: row.timeoutMs,
-  row_cap: row.rowCap,
-  max_joins: row.maxJoins,
-  export_enabled: row.exportEnabled,
-  export_row_cap: row.exportRowCap,
-  query_concurrency: row.queryConcurrency,
-  export_concurrency: row.exportConcurrency,
+  timeoutMs: row.timeoutMs,
+  rowCap: row.rowCap,
+  maxJoins: row.maxJoins,
+  exportEnabled: row.exportEnabled,
+  exportRowCap: row.exportRowCap,
+  queryConcurrency: row.queryConcurrency,
+  exportConcurrency: row.exportConcurrency,
 });
 
 /** The adapter's own check of `settings`; the issues name `settings.<field>` and never carry values. */
@@ -153,7 +153,7 @@ const judgeLogin = (findings: LoginFinding[], allow: boolean) => {
 
 const overrideMetadata = (verdict: ReturnType<typeof judgeLogin>) =>
   verdict.overridden
-    ? { writable_login_allowed: true, findings: verdict.codes }
+    ? { writableLoginAllowed: true, findings: verdict.codes }
     : {};
 
 const slugTaken = () =>
@@ -170,7 +170,7 @@ export const createSource = async (
 
   const id = randomUUID();
   const findings = await inspectLogin(adapter, settings);
-  const verdict = judgeLogin(findings, input.allow_writable_login ?? false);
+  const verdict = judgeLogin(findings, input.allowWritableLogin ?? false);
   const sealed = sealSettings(settings, id);
 
   return withAudit(async (tx, audit) => {
@@ -240,14 +240,14 @@ export const updateSource = async (
     isUploadSource(row) &&
     Object.keys(input).some(
       (key) =>
-        key !== "sync_interval_minutes" &&
+        key !== "syncIntervalMinutes" &&
         !UPLOAD_SOURCE_FIELDS.has(key as keyof SourceFields) &&
         !LIMIT_FIELDS.has(key as keyof SourceFields)
     )
   ) {
     throw new NotADatabaseSourceError();
   }
-  if (input.sync_interval_minutes !== undefined && !isUploadSource(row)) {
+  if (input.syncIntervalMinutes !== undefined && !isUploadSource(row)) {
     throw new NotSyncedError();
   }
   if (row.archivedAt) throw new SourceArchivedError();
@@ -264,7 +264,7 @@ export const updateSource = async (
     const adapter = adapterFor(type);
     const settings = parseSettings(adapter, input.settings);
     const findings = await inspectLogin(adapter, settings);
-    const verdict = judgeLogin(findings, input.allow_writable_login ?? false);
+    const verdict = judgeLogin(findings, input.allowWritableLogin ?? false);
     settingsChange = {
       sealed: sealSettings(settings, id),
       redacted: adapter.redact(settings),
@@ -278,8 +278,8 @@ export const updateSource = async (
       where: { id, archivedAt: null },
       data: {
         ...optionalColumns(input),
-        ...(input.sync_interval_minutes !== undefined && {
-          syncIntervalMinutes: input.sync_interval_minutes,
+        ...(input.syncIntervalMinutes !== undefined && {
+          syncIntervalMinutes: input.syncIntervalMinutes,
         }),
         ...(settingsChange && {
           sealedSettings: settingsChange.sealed as Prisma.InputJsonObject,
@@ -298,7 +298,7 @@ export const updateSource = async (
         slug: current.slug,
         type,
         changed: Object.keys(input).filter(
-          (key) => key !== "allow_writable_login"
+          (key) => key !== "allowWritableLogin"
         ),
         limits: limitsMetadata(current),
         ...(settingsChange && {

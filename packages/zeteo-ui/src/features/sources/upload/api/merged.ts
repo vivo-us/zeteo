@@ -5,9 +5,9 @@ import type { Table } from "@/types/tables";
 /** The body of `POST /v1/sources/:id/merged-tables` and `PUT …/tables/:tableId/merged`. */
 export interface MergedTableBody {
   name: string;
-  label_column: string;
-  members: { table_id: string; label: string }[];
-  columns: { name: string; from_name: string; include: boolean }[];
+  labelColumn: string;
+  members: { tableId: string; label: string }[];
+  columns: { name: string; fromName: string; include: boolean }[];
 }
 
 /** One column of the members' union: which members have it, and its type. */

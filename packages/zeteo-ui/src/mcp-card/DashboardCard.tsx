@@ -23,7 +23,7 @@ export const STACK_BELOW = 480;
 
 export const TOO_LARGE = "Too large to preview; open in Zeteo.";
 
-/** A panel's place and settings, from `card_dashboard` without `panel_ids`. */
+/** A panel's place and settings, from `card_dashboard` without `panelIds`. */
 interface LayoutPanel {
   id: string;
   x: number;
@@ -40,13 +40,13 @@ interface Layout {
   id: string;
   name: string;
   url: string | null;
-  time_range: string | null;
+  timeRange: string | null;
   panels: LayoutPanel[];
 }
 
 /** One panel's run: a `PanelLine`, or `{ id, state: "too_large" }`. */
 interface RunLine {
-  panel_id?: string;
+  panelId?: string;
   id?: string;
   state: PanelState | "too_large";
   message?: string;
@@ -56,17 +56,12 @@ interface RunLine {
 
 type Run = RunLine | { failed: string };
 
-/** The dashboard: the input's `dashboard_id`, else its `id`, else the result's. */
+/** The dashboard: the input's `dashboardId`, else its `id`, else the result's. */
 export const dashboardIdOf = (
   input: Record<string, unknown>,
   result: Record<string, unknown>
 ): string | null => {
-  for (const v of [
-    input.dashboard_id,
-    input.id,
-    result.dashboard_id,
-    result.id,
-  ])
+  for (const v of [input.dashboardId, input.id, result.dashboardId, result.id])
     if (typeof v === "string") return v;
   return null;
 };
@@ -172,7 +167,7 @@ export const DashboardCard = ({
       let layout: Layout;
       try {
         layout = (await host.callTool("card_dashboard", {
-          dashboard_id: dashboardId,
+          dashboardId: dashboardId,
         })) as Layout;
       } catch (err) {
         if (live) setLoad({ status: "error", message: errorText(err) });
@@ -189,12 +184,12 @@ export const DashboardCard = ({
         let got: Record<string, Run>;
         try {
           const answer = (await host.callTool("card_dashboard", {
-            dashboard_id: dashboardId,
-            panel_ids: batch,
+            dashboardId: dashboardId,
+            panelIds: batch,
           })) as { panels?: RunLine[] };
           got = Object.fromEntries(
             (answer.panels ?? []).map((line) => [
-              line.panel_id ?? line.id ?? "",
+              line.panelId ?? line.id ?? "",
               line,
             ])
           );
@@ -226,8 +221,8 @@ export const DashboardCard = ({
   const { layout } = load;
   const stacked = width < STACK_BELOW;
   const range =
-    layout.time_range &&
-    (TIME_RANGE_LABELS[layout.time_range as TimeRangeKey] ?? null);
+    layout.timeRange &&
+    (TIME_RANGE_LABELS[layout.timeRange as TimeRangeKey] ?? null);
   const panels = [...layout.panels].sort(byPlace);
   const place = (p: LayoutPanel): CSSProperties =>
     stacked

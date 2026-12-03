@@ -42,7 +42,7 @@ export const initialEdits = (
     tables.map((t) => [
       t.key,
       {
-        keep: !t.already_added && (only === undefined || t.key === only),
+        keep: !t.alreadyAdded && (only === undefined || t.key === only),
         columns: Object.fromEntries(
           t.columns
             .filter((c) => types?.has(c.name) && types.get(c.name) !== c.type)
@@ -78,14 +78,14 @@ export const correctionOf = (
     ...(edit.name !== undefined &&
       edit.name !== table.name && { name: edit.name }),
     ...(edit.headerRow !== undefined &&
-      edit.headerRow !== table.header_row && { header_row: edit.headerRow }),
+      edit.headerRow !== table.headerRow && { headerRow: edit.headerRow }),
     ...(columns.length > 0 && { columns }),
   };
 };
 
 /** Whether every kept table's names are valid, and at least one is kept. */
 export const editsValid = (tables: PreviewTable[], edits: Edits) => {
-  const kept = tables.filter((t) => edits[t.key]?.keep && !t.already_added);
+  const kept = tables.filter((t) => edits[t.key]?.keep && !t.alreadyAdded);
   return (
     kept.length > 0 &&
     kept.every((t) => {
@@ -175,7 +175,7 @@ export const PreviewEditor = ({
 
   return (
     <>
-      {tables.length > 0 && tables.every((t) => t.already_added) && (
+      {tables.length > 0 && tables.every((t) => t.alreadyAdded) && (
         <Alert variant="warning">
           Every tab of this spreadsheet is already in this source.
         </Alert>
@@ -187,7 +187,7 @@ export const PreviewEditor = ({
           aria-label="Tables"
         >
           {tables.map((table) => {
-            const added = table.already_added !== undefined;
+            const added = table.alreadyAdded !== undefined;
             const kept = !added && (edits[table.key]?.keep ?? false);
             return (
               <button
@@ -221,8 +221,8 @@ export const PreviewEditor = ({
         const edit = edits[table.key] ?? { keep: false, columns: {} };
         const name = edit.name ?? table.name;
         const headerRow =
-          edit.headerRow !== undefined ? edit.headerRow : table.header_row;
-        const headerChanged = headerRow !== table.header_row;
+          edit.headerRow !== undefined ? edit.headerRow : table.headerRow;
+        const headerChanged = headerRow !== table.headerRow;
         const setColumn = (
           column: PreviewColumn,
           change: { name?: string; type?: FileColumnType }
@@ -251,8 +251,8 @@ export const PreviewEditor = ({
                   size="sm"
                   label={mode === "one" ? "Use this table" : "Keep"}
                   labelLocation="left"
-                  checked={edit.keep && !table.already_added}
-                  disabled={table.already_added !== undefined}
+                  checked={edit.keep && !table.alreadyAdded}
+                  disabled={table.alreadyAdded !== undefined}
                   onChange={(e) => choose(table.key, e.target.checked)}
                 />
               }
@@ -263,19 +263,19 @@ export const PreviewEditor = ({
                     ? "Tab"
                     : KIND_NAMES[table.kind]}
                 </Badge>
-                <span>{table.row_count.toLocaleString()} rows</span>
+                <span>{table.rowCount.toLocaleString()} rows</span>
               </p>
-              {table.already_added ? (
+              {table.alreadyAdded ? (
                 <p className="z-note">
                   Already in this source as{" "}
                   {sourceId ? (
                     <Link
-                      to={`/sources/${sourceId}/tables/${table.already_added.table_id}`}
+                      to={`/sources/${sourceId}/tables/${table.alreadyAdded.tableId}`}
                     >
-                      <code>{table.already_added.name}</code>
+                      <code>{table.alreadyAdded.name}</code>
                     </Link>
                   ) : (
-                    <code>{table.already_added.name}</code>
+                    <code>{table.alreadyAdded.name}</code>
                   )}
                 </p>
               ) : !edit.keep ? (
@@ -346,8 +346,8 @@ export const PreviewEditor = ({
                         {
                           title: "From header",
                           cellElement: (c) =>
-                            c.original_name && c.original_name !== c.name ? (
-                              c.original_name
+                            c.originalName && c.originalName !== c.name ? (
+                              c.originalName
                             ) : (
                               <span className="z-muted">—</span>
                             ),

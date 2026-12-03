@@ -14,7 +14,7 @@ const input: MeasureInput = {
   formula: { sum: "total" },
   where: { status: { eq: "paid" } },
   fixed: false,
-  date_column: "created_at",
+  dateColumn: "createdAt",
 };
 
 const measure: Measure = {
@@ -25,11 +25,11 @@ const measure: Measure = {
   formula: { sum: "total" },
   where: { status: { eq: "paid" } },
   fixed: false,
-  date_column: "created_at",
-  created_at: "2026-11-19T10:00:00.000Z",
-  updated_at: "2026-11-19T10:00:00.000Z",
+  dateColumn: "createdAt",
+  createdAt: "2026-11-19T10:00:00.000Z",
+  updatedAt: "2026-11-19T10:00:00.000Z",
   usable: true,
-  used_by: { saved_queries: 1, panels: 0 },
+  usedBy: { savedQueries: 1, panels: 0 },
   broken: null,
 };
 
@@ -38,12 +38,12 @@ describe("measures", () => {
 
   it("list sends GET /v1/sources/{id}/measures", async () => {
     t.stub.respond(() => ({
-      body: { data: [measure], can_edit: true, can_manage_editors: false },
+      body: { data: [measure], canEdit: true, canManageEditors: false },
     }));
     const out = await t.client.measures.list(SRC);
     expect(out.data).toEqual([measure]);
-    expect(out.can_edit).toBe(true);
-    expect(out.can_manage_editors).toBe(false);
+    expect(out.canEdit).toBe(true);
+    expect(out.canManageEditors).toBe(false);
     expect(t.stub.requests[0]).toMatchObject({
       method: "GET",
       path: `/v1/sources/${SRC}/measures`,
@@ -118,12 +118,12 @@ describe("measures", () => {
       rows: [["10"]],
       truncated: false,
       warnings: [],
-      run_id: "0193f1c2-7a4e-7c3d-9b1a-2f6e8d0c4b5a",
+      runId: "0193f1c2-7a4e-7c3d-9b1a-2f6e8d0c4b5a",
     };
     t.stub.respond(() => ({ body: result }));
     const body = {
       measure: input,
-      bucket: { unit: "month" as const, column: "created_at" },
+      bucket: { unit: "month" as const, column: "createdAt" },
     };
     expect(await t.client.measures.preview(SRC, body)).toEqual(result);
     expect(t.stub.requests[0]).toMatchObject({
@@ -138,7 +138,7 @@ describe("measures", () => {
       type: "user",
       id: USER,
       name: "Ada",
-      added_at: "2026-11-19T10:00:00.000Z",
+      addedAt: "2026-11-19T10:00:00.000Z",
     };
     t.stub.respond(() => ({ body: { data: [editor] } }));
     expect((await t.client.measures.editors(SRC)).data).toEqual([editor]);

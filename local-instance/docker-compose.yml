@@ -147,6 +147,8 @@ services:
       REDIS_URL: redis://zeteo-redis:6379
       UPLOADS_READER_URL: postgresql://zeteo_uploads_reader:zeteo-uploads-reader-local-only@zeteo-postgres:5432/zeteo
       ZETEO_MASTER_KEY: ${ZETEO_MASTER_KEY:?run local-instance/start.sh}
+      CURSOR_KEYS: local:${CURSOR_KEY:?run local-instance/start.sh}
+      CURSOR_KEY_ID: local
       TEREO_URL: http://tereo:4001
       TEREO_CLIENT_ID: zeteo
       TEREO_CLIENT_SECRET: ${ZETEO_CLIENT_SECRET:?run local-instance/start.sh}

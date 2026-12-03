@@ -70,7 +70,7 @@
               type: string
               description: |
                 Lines of JSON, each ending in `\n`: first `{ "columns": [{ "name", "type" }],
-                "warnings": [...], "run_id": "<uuid>" }`, then one array per row, last
+                "warnings": [...], "runId": "<uuid>" }`, then one array per row, last
                 `{ "status": "complete" | "truncated", "rows": <count> }`. See `POST /v1/export`.
           text/csv:
             schema:

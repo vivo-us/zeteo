@@ -25,14 +25,14 @@ export const SourceSharingPage = () => {
   }
   // The schema names a table only where it tells tables apart.
   const showSchema =
-    !upload && new Set(tables.map((t) => t.schema_name)).size > 1;
+    !upload && new Set(tables.map((t) => t.schemaName)).size > 1;
   return (
     <SourceGrants
       sourceId={source.id}
       tables={tables.map((t) => ({
         id: t.id,
-        name: showSchema ? `${t.schema_name}.${t.name}` : t.name,
-        missing: t.missing_since !== null,
+        name: showSchema ? `${t.schemaName}.${t.name}` : t.name,
+        missing: t.missingSince !== null,
       }))}
       canShare={access.canShare}
       canRemove={access.canRemoveGrants}

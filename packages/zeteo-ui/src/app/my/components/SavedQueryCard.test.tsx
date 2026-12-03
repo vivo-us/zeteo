@@ -14,7 +14,7 @@ describe("SavedQueryCard", () => {
   it("marks a saved query that is available for dashboards", () => {
     renderWithProviders(
       <SavedQueryCard
-        savedQuery={makeSavedQuery({ available_for_dashboards: true })}
+        savedQuery={makeSavedQuery({ availableForDashboards: true })}
         kind="mine"
       />
     );
@@ -24,7 +24,7 @@ describe("SavedQueryCard", () => {
   it("has no mark when it is not", () => {
     renderWithProviders(
       <SavedQueryCard
-        savedQuery={makeSavedQuery({ available_for_dashboards: false })}
+        savedQuery={makeSavedQuery({ availableForDashboards: false })}
         kind="mine"
       />
     );

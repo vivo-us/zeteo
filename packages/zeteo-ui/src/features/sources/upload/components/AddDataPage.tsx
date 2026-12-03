@@ -199,7 +199,7 @@ const AddData = ({ mode }: { mode: Mode }) => {
 
   const onStaged = (s: Staging, defaultName: string) => {
     setStaging(s);
-    unused.current = s.staging_id;
+    unused.current = s.stagingId;
     if (mode.kind === "reupload") {
       // The table of the same name, else the first; columns keep their current types.
       const only =
@@ -237,7 +237,7 @@ const AddData = ({ mode }: { mode: Mode }) => {
       return;
     }
     const kept = staging.tables
-      .filter((t) => edits[t.key]?.keep && !t.already_added)
+      .filter((t) => edits[t.key]?.keep && !t.alreadyAdded)
       .map((t) => correctionOf(t, edits[t.key]!));
     const done = (source: Source) => {
       // The server has used the staging.
@@ -246,7 +246,7 @@ const AddData = ({ mode }: { mode: Mode }) => {
     };
     if (mode.kind === "create") {
       const body = {
-        staging_id: staging.staging_id,
+        stagingId: staging.stagingId,
         name: name.trim(),
         ...(description.trim() && { description: description.trim() }),
         ...(slug && { slug }),
@@ -254,13 +254,13 @@ const AddData = ({ mode }: { mode: Mode }) => {
       };
       create.mutate(
         origin === "sheet"
-          ? { ...body, sync_interval_minutes: Number(syncEvery) }
+          ? { ...body, syncIntervalMinutes: Number(syncEvery) }
           : body,
         { onSuccess: done }
       );
     } else if (mode.kind === "add") {
       add.mutate(
-        { staging_id: staging.staging_id, tables: kept },
+        { stagingId: staging.stagingId, tables: kept },
         { onSuccess: done }
       );
     } else {
@@ -270,7 +270,7 @@ const AddData = ({ mode }: { mode: Mode }) => {
       const { name: _ignored, ...rest } = table;
       void _ignored;
       reupload.mutate(
-        { staging_id: staging.staging_id, ...rest },
+        { stagingId: staging.stagingId, ...rest },
         { onSuccess: done }
       );
     }
@@ -469,12 +469,12 @@ const ReuploadTarget = ({
   const { data: table, error, isLoading } = useTable(source.id, tableId);
   if (isLoading) return <Spinner size="lg" />;
   if (!table) return error ? <ErrorNotice error={error} /> : <NotFound />;
-  if (table.missing_since) return <NotFound />;
+  if (table.missingSince) return <NotFound />;
   const target: Target = {
     id: table.id,
     name: table.name,
     columns: table.columns
-      .filter((c) => !c.missing_since)
+      .filter((c) => !c.missingSince)
       .map((c) => ({ name: c.name, type: c.type })),
   };
   return <AddData mode={{ kind: "reupload", source, target }} />;

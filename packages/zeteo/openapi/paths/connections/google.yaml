@@ -38,7 +38,7 @@
     tags: [Connections]
     summary: Set the Google connection
     description: |
-      Replaces the service-account key Zeteo reads Google Sheets with. The key is `service_account_key`,
+      Replaces the service-account key Zeteo reads Google Sheets with. The key is `serviceAccountKey`,
       either the JSON object or the text of the downloaded key file. Before anything is stored,
       Google signs the key in; a key it refuses is `422 google_key_rejected` and nothing is
       stored. The key is stored encrypted and never returned. A `zeteo.connection.updated` audit

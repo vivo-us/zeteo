@@ -15,7 +15,7 @@ export const FILE_COLUMN_TYPES: FileColumnType[] = [
 export interface PreviewColumn {
   index: number;
   name: string;
-  original_name: string;
+  originalName: string;
   type: FileColumnType;
   samples: string[];
 }
@@ -26,17 +26,17 @@ export interface PreviewTable {
   name: string;
   kind: "csv" | "sheet" | "table";
   /** 0-based; null when the file has no header. */
-  header_row: number | null;
-  row_count: number;
+  headerRow: number | null;
+  rowCount: number;
   columns: PreviewColumn[];
   warnings: string[];
   /** A Google Sheet tab that is already a live table of the source being added to. */
-  already_added?: { table_id: string; name: string };
+  alreadyAdded?: { tableId: string; name: string };
 }
 
 export interface Staging {
-  staging_id: string;
-  expires_at: string;
+  stagingId: string;
+  expiresAt: string;
   tables: PreviewTable[];
 }
 
@@ -54,19 +54,19 @@ export interface ColumnCorrection {
 export interface TableCorrection {
   key: string;
   name?: string;
-  header_row?: number | null;
+  headerRow?: number | null;
   columns?: ColumnCorrection[];
 }
 
 export interface CreateUploadSource {
   type: "upload";
-  staging_id: string;
+  stagingId: string;
   name: string;
   description?: string;
   slug?: string;
   tables: TableCorrection[];
   /** A Google Sheet staging: minutes between syncs, 15 to 1440 (zeteo's default is 60). */
-  sync_interval_minutes?: number;
+  syncIntervalMinutes?: number;
 }
 
 export interface UpdateColumn {

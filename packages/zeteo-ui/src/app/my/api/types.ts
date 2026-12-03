@@ -3,17 +3,17 @@ import type { Run } from "@/types/runs";
 
 /** A run in `GET /v1/me/runs`: the admin run plus the saved query it came from. */
 export interface MyRun extends Run {
-  saved_query?: { id: string; name: string };
+  savedQuery?: { id: string; name: string };
 }
 
 export interface CatalogTable {
   name: string;
-  schema_name?: string;
+  schemaName?: string;
   kind: string;
   description?: string | null;
   /** The caller sees only some of this table's rows. */
-  rows_limited?: boolean;
-  rows_limited_reason?: string;
+  rowsLimited?: boolean;
+  rowsLimitedReason?: string;
   /** Measures usable on this table; absent where the server does not list them. */
   measures?: { name: string; description: string }[];
 }

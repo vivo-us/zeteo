@@ -1,5 +1,6 @@
 import { validateBody, validateQuery } from "../../../utils/validateReq.js";
-import { parseCursor } from "../../../utils/cursor.js";
+import { SCOPE_ALL_FILTERS } from "../../../saved-panels/list.js";
+import { ValidationError } from "../../../utils/errors.js";
 import { callerOf } from "../../../middleware/auth.js";
 import type { Request, Response } from "express";
 import {
@@ -9,22 +10,19 @@ import {
 import {
   CreateSavedPanelSchema,
   ListSavedPanelsQuerySchema,
-  SavedPanelCursorSchema,
 } from "./schemas.js";
 
 export const listSavedPanels = async (req: Request, res: Response) => {
   const query = validateQuery(ListSavedPanelsQuerySchema, req);
-  const page = await list(callerOf(req), {
-    scope: query.scope,
-    q: query.q,
-    ownerId: query.owner_id,
-    cursor:
-      query.cursor === undefined
-        ? undefined
-        : parseCursor(query.cursor, SavedPanelCursorSchema)[0],
-    limit: query.limit,
-  });
-  res.status(200).json({ data: page.data, next_cursor: page.nextCursor });
+  const used = SCOPE_ALL_FILTERS.filter((field) =>
+    Object.keys(req.query).some((key) => key.startsWith(`filter[${field}`))
+  );
+  if (query.scope !== "all" && used.length > 0) {
+    throw new ValidationError(
+      `The filters ${used.join(", ")} apply to scope=all only`
+    );
+  }
+  res.status(200).json(await list(callerOf(req), query, req));
 };
 
 export const createSavedPanel = async (req: Request, res: Response) => {
@@ -33,9 +31,9 @@ export const createSavedPanel = async (req: Request, res: Response) => {
     await create(callerOf(req), {
       name: body.name,
       description: body.description,
-      savedQueryId: body.saved_query_id,
+      savedQueryId: body.savedQueryId,
       chart: body.chart,
-      timeColumn: body.time_column,
+      timeColumn: body.timeColumn,
     })
   );
 };

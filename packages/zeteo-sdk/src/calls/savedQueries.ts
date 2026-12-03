@@ -2,6 +2,7 @@ import { exportMethods, type ExportRows, type ExportStream } from "./export.js";
 import type { QueryResult } from "../types/query.js";
 import { send, type CallContext } from "../send.js";
 import type { Page } from "../types/common.js";
+import { listQuery } from "../listQuery.js";
 import type {
   CopySavedQueryRequest,
   CreateSavedQueryRequest,
@@ -30,7 +31,7 @@ export const savedQueriesCalls = (ctx: CallContext) => {
   }));
   return {
     list: (options?: ListSavedQueriesOptions): Promise<Page<SavedQuery>> =>
-      send(ctx, { op: "listSavedQueries", query: { ...options } }),
+      send(ctx, { op: "listSavedQueries", query: listQuery(options) }),
     get: (id: string): Promise<SavedQuery | null> =>
       send(ctx, {
         op: "getSavedQuery",

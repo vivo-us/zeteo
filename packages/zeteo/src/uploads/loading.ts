@@ -105,7 +105,7 @@ export const withLoadLock = async <T>(
     await withinRedisTimeout(
       redis.eval(RELEASE, 1, lockKey(sourceId), token)
     ).catch((err: unknown) => {
-      logger.warn({ err, source_id: sourceId }, "releasing a load lock failed");
+      logger.warn({ err, sourceId }, "releasing a load lock failed");
     });
   }
 };
@@ -131,7 +131,7 @@ export interface PlannedTable {
 export interface TableCorrection {
   key: string;
   name?: string;
-  header_row?: number | null;
+  headerRow?: number | null;
   columns?: { index: number; name?: string; type?: UploadColumnType }[];
 }
 
@@ -227,11 +227,11 @@ export const planTable = async (
     throw invalid(`${path}.key`, "The upload has no table of this key");
   }
   const headerRow =
-    correction.header_row === undefined
-      ? preview.header_row
-      : correction.header_row;
+    correction.headerRow === undefined
+      ? preview.headerRow
+      : correction.headerRow;
   if (headerRow !== null && headerRow >= staged.rowCount) {
-    throw invalid(`${path}.header_row`, "The table has no such row");
+    throw invalid(`${path}.headerRow`, "The table has no such row");
   }
 
   const given = new Map<number, { name?: string; type?: UploadColumnType }>();
@@ -249,11 +249,11 @@ export const planTable = async (
   }
 
   const base =
-    headerRow === preview.header_row
+    headerRow === preview.headerRow
       ? preview.columns.map((c) => ({
           index: c.index,
           name: c.name,
-          originalName: c.original_name,
+          originalName: c.originalName,
           type: c.type,
         }))
       : await reread(
@@ -305,7 +305,7 @@ const dropLoads = async (sourceId: string, loaded: Loaded[]) => {
   for (const l of loaded) {
     await dropLoadedTable(sourceId, l.physicalName).catch((err: unknown) => {
       logger.error(
-        { err, source_id: sourceId, table: l.physicalName },
+        { err, sourceId, table: l.physicalName },
         "dropping a load that was not swapped in failed"
       );
     });

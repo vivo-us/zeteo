@@ -36,16 +36,16 @@ describe("grant audit entries", () => {
   it("records one entry for each create, replace and delete", async () => {
     const principalId = randomUUID();
     const base = {
-      source_id: sourceId,
-      table_id: table.id,
-      principal_type: "group",
-      principal_id: principalId,
+      sourceId: sourceId,
+      tableId: table.id,
+      principalType: "group",
+      principalId: principalId,
     };
     const made = await call("POST", "", {
-      principal_type: "group",
-      principal_id: principalId,
-      table_id: table.id,
-      all_columns: true,
+      principalType: "group",
+      principalId: principalId,
+      tableId: table.id,
+      allColumns: true,
     });
     expect(made.status).toBe(201);
     const id = made.body.id as string;
@@ -55,11 +55,11 @@ describe("grant audit entries", () => {
         entityType: "grant",
         metadata: {
           ...base,
-          all_columns: true,
-          column_ids: [],
-          row_access: "unlimited_default",
-          row_rule: null,
-          row_rule_description: null,
+          allColumns: true,
+          columnIds: [],
+          rowAccess: "unlimited_default",
+          rowRule: null,
+          rowRuleDescription: null,
           event: "zeteo.grant.created",
         },
       }),
@@ -67,9 +67,9 @@ describe("grant audit entries", () => {
 
     const ids = [columns[1]!.id, columns[0]!.id];
     const replaced = await call("PUT", `/${id}`, {
-      row_access: "unlimited_default",
-      all_columns: false,
-      column_ids: ids,
+      rowAccess: "unlimited_default",
+      allColumns: false,
+      columnIds: ids,
     });
     expect(replaced.status).toBe(200);
     const afterReplace = await auditRows(id);
@@ -79,11 +79,11 @@ describe("grant audit entries", () => {
       entityType: "grant",
       metadata: {
         ...base,
-        all_columns: false,
+        allColumns: false,
         event: "zeteo.grant.updated",
       },
     });
-    expect([...afterReplace[1]!.payload.metadata.column_ids].sort()).toEqual(
+    expect([...afterReplace[1]!.payload.metadata.columnIds].sort()).toEqual(
       [...ids].sort()
     );
 
@@ -95,11 +95,11 @@ describe("grant audit entries", () => {
       entityType: "grant",
       metadata: {
         ...base,
-        all_columns: false,
+        allColumns: false,
         event: "zeteo.grant.removed",
       },
     });
-    expect([...afterDelete[2]!.payload.metadata.column_ids].sort()).toEqual(
+    expect([...afterDelete[2]!.payload.metadata.columnIds].sort()).toEqual(
       [...ids].sort()
     );
   });
@@ -109,40 +109,40 @@ describe("grant audit entries", () => {
     const count = () =>
       prisma.$queryRaw<Array<{ n: bigint }>>`
         SELECT count(*) AS n FROM "core"."core_outbox"
-        WHERE payload->'metadata'->>'principal_id' = ${principalId}`.then(
+        WHERE payload->'metadata'->>'principalId' = ${principalId}`.then(
         (rows) => Number(rows[0]!.n)
       );
 
     const refused = await call("POST", "", {
-      principal_type: "user",
-      principal_id: principalId,
-      table_id: table.id,
-      all_columns: false,
-      column_ids: [randomUUID()],
+      principalType: "user",
+      principalId: principalId,
+      tableId: table.id,
+      allColumns: false,
+      columnIds: [randomUUID()],
     });
     expect(refused.status).toBe(422);
     expect(await count()).toBe(0);
 
     const made = await call("POST", "", {
-      principal_type: "user",
-      principal_id: principalId,
-      table_id: table.id,
-      all_columns: true,
+      principalType: "user",
+      principalId: principalId,
+      tableId: table.id,
+      allColumns: true,
     });
     expect(made.status).toBe(201);
     expect(await count()).toBe(1);
 
     const duplicate = await call("POST", "", {
-      principal_type: "user",
-      principal_id: principalId,
-      table_id: table.id,
-      all_columns: true,
+      principalType: "user",
+      principalId: principalId,
+      tableId: table.id,
+      allColumns: true,
     });
     expect(duplicate.status).toBe(409);
     const badReplace = await call("PUT", `/${made.body.id}`, {
-      row_access: "unlimited_default",
-      all_columns: false,
-      column_ids: [randomUUID()],
+      rowAccess: "unlimited_default",
+      allColumns: false,
+      columnIds: [randomUUID()],
     });
     expect(badReplace.status).toBe(422);
     expect((await call("DELETE", `/${randomUUID()}`)).status).toBe(404);

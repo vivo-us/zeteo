@@ -6,6 +6,14 @@ import path from "path";
 /** A fixed key for tests only: 32 bytes of 0x07, base64url. */
 export const TEST_MASTER_KEY = Buffer.alloc(32, 7).toString("base64url");
 
+/**
+ * Fixed cursor-signing keys for tests (32 bytes of 0x0b and 0x0c): two, so a
+ * rotation can be tested, and `t1` signs. Set after `.env`, so a developer's
+ * own keys never matter. `docker/test` uses the same ones.
+ */
+export const TEST_CURSOR_KEYS = `t1:${Buffer.alloc(32, 11).toString("base64")},t2:${Buffer.alloc(32, 12).toString("base64")}`;
+export const TEST_CURSOR_KEY_ID = "t1";
+
 /** The MCP connector client the test environment allows. */
 export const TEST_MCP_CLIENT = "zeteo-test-connector";
 /** The one browser origin the test environment lets call the MCP endpoint. */
@@ -46,6 +54,8 @@ export function loadUnitTestEnv(): Record<string, string> {
     PUBLIC_URL: "http://localhost:4201",
     TEREO_TEST_MODE: "true",
     ZETEO_MASTER_KEY: TEST_MASTER_KEY,
+    CURSOR_KEYS: TEST_CURSOR_KEYS,
+    CURSOR_KEY_ID: TEST_CURSOR_KEY_ID,
     SOURCE_ALLOWED_HOSTS: TEST_SOURCE_ALLOWED_HOSTS,
   };
 }
@@ -102,6 +112,8 @@ export function loadTestEnv(): Record<string, string> {
     LOG_LEVEL: "silent",
     TEREO_TEST_MODE: "true",
     ZETEO_MASTER_KEY: TEST_MASTER_KEY,
+    CURSOR_KEYS: TEST_CURSOR_KEYS,
+    CURSOR_KEY_ID: TEST_CURSOR_KEY_ID,
     SOURCE_ALLOWED_HOSTS: TEST_SOURCE_ALLOWED_HOSTS,
     // The shared server serves MCP; its PUBLIC_URL above is the Host the
     // endpoint accepts.

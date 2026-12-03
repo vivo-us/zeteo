@@ -181,8 +181,8 @@ describe("/v1/sources/:sourceId/measures: upload sources", () => {
     expect(await namesOf(source.id)).toEqual({ measures: [], metrics: [] });
 
     const withTable = {
-      source_id: source.id,
-      removed_with_table: { id: source.tables.rates!.id, name: "rates" },
+      sourceId: source.id,
+      removedWithTable: { id: source.tables.rates!.id, name: "rates" },
     };
     const [measureEntry] = (await auditRows(measures.fx_rate!)).filter(
       (e) => e.payload.metadata.event === "zeteo.measure.deleted"
@@ -206,8 +206,8 @@ describe("/v1/sources/:sourceId/measures: upload sources", () => {
       (e) => e.payload.metadata.event === "zeteo.source.table_removed"
     );
     expect(sourceEntry?.payload.metadata).toMatchObject({
-      measures_removed: [{ id: measures.fx_rate, name: "fx_rate" }],
-      metrics_removed: [{ id: metrics.rate_x2, name: "rate_x2" }],
+      measuresRemoved: [{ id: measures.fx_rate, name: "fx_rate" }],
+      metricsRemoved: [{ id: metrics.rate_x2, name: "rate_x2" }],
     });
   });
 
@@ -260,7 +260,7 @@ describe("/v1/sources/:sourceId/measures: upload sources", () => {
       `/${source.id}/measures/${created.body.id}`,
       token
     );
-    expect(used.body.used_by).toEqual({ saved_queries: 1, panels: 0 });
+    expect(used.body.usedBy).toEqual({ savedQueries: 1, panels: 0 });
     expect(
       (await api("DELETE", `/${source.id}/measures/${created.body.id}`, token))
         .status

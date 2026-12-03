@@ -155,10 +155,10 @@ export const DashboardDetailsDialog = ({
   const [name, setName] = useState(dashboard.name);
   const [description, setDescription] = useState(dashboard.description);
   const [timeRange, setTimeRange] = useState<TimeRangeKey | null>(
-    dashboard.time_range
+    dashboard.timeRange
   );
   const [refresh, setRefresh] = useState(
-    dashboard.refresh_seconds === null ? "" : String(dashboard.refresh_seconds)
+    dashboard.refreshSeconds === null ? "" : String(dashboard.refreshSeconds)
   );
   const [theme, setTheme] = useState<DashboardTheme>(dashboard.theme);
   const seconds = refresh.trim() === "" ? null : Number(refresh);
@@ -169,8 +169,8 @@ export const DashboardDetailsDialog = ({
       {
         name: name.trim(),
         description,
-        time_range: timeRange,
-        refresh_seconds: seconds,
+        timeRange: timeRange,
+        refreshSeconds: seconds,
         theme,
       },
       { onSuccess: onClose }

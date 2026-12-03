@@ -40,7 +40,7 @@ Before you start: Zeteo stays generic. An external API integration belongs in
       cannot express (partial indexes, CHECK constraints); then `npx prisma generate`
 - [ ] Raw SQL names the schema (`"zeteo"."sources"`); there is no `public` schema
 - [ ] `src/utils/db/<table>.ts`, added to `src/utils/db/index.ts` (`db.sources.…`)
-- [ ] Catalogue rows are never deleted or re-ided (`missing_since`); grants point at their ids
+- [ ] Catalogue rows are never deleted or re-ided (`missingSince`); grants point at their ids
 
 ## Step 3: Access
 
@@ -56,7 +56,7 @@ Folders mirror the URL; each `index.ts` only wires routes; `controllers.ts`, `sc
 (`tests/conventions/routeLayout.unit.test.ts`).
 
 - [ ] `schemas.ts`: Zod, `validateBody/Params/Query` from `utils/validateReq.ts`; strings through
-      `noNul` (`utils/text.ts`); cursor lists through `utils/cursor.ts`
+      `noNul` (`utils/text.ts`); lists through `defineList` (`utils/cursor.ts`, `docs/lists.md`), every API field camelCase
 - [ ] `controllers.ts`: `callerOf(req)`; `db.*` and the area's `service.ts`; `AppError` subclasses,
       never `res.status(…).json(…)`
 - [ ] `index.ts`: `authenticate`, then `requirePermission(…)` on every route; static paths, then
@@ -100,7 +100,7 @@ Rules: `src/tests/README.md`. Two projects, `unit` (no server) and `int` (one re
 - [ ] `tests/routes/v1/<URL path>/<folder>.test.ts`, with `.validation.unit`, `.permissions` and
       `.audit` files beside it as in `tests/routes/v1/sources/`; `// @module-tag` lines first
 - [ ] Tokens from `tests/support/tokens.ts` (`TEREO_TEST_MODE`); a client per permission level
-- [ ] Cover: create, read, update, remove, list with cursor pagination; 403 without the
+- [ ] Cover: create, read, update, remove, list with paging, sort and filters (`invalid_cursor` on a foreign cursor); 403 without the
       permission, 400 on bad input, 404 on unknown or unseen ids
 - [ ] The audit outbox row for each mutation, and none after a rollback
 - [ ] A query-language change: tests on both engines (`(postgres)` and `(azure-sql)`)

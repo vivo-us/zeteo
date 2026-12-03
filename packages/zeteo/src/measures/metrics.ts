@@ -278,7 +278,7 @@ export const createMetric = async (
       resourceType: "metric",
       resourceId: created.id,
       actorId: caller.userId,
-      metadata: { source_id: source.id, slug: source.slug, name: created.name },
+      metadata: { sourceId: source.id, slug: source.slug, name: created.name },
     });
     return created;
   });
@@ -347,7 +347,7 @@ export const updateMetric = async (
       resourceId: id,
       actorId: caller.userId,
       metadata: {
-        source_id: source.id,
+        sourceId: source.id,
         slug: source.slug,
         name: updated.name,
         changed: Object.keys(patch).sort(),
@@ -378,7 +378,7 @@ export const deleteMetric = async (
       resourceType: "metric",
       resourceId: id,
       actorId: caller.userId,
-      metadata: { source_id: source.id, slug: source.slug, name: record.name },
+      metadata: { sourceId: source.id, slug: source.slug, name: record.name },
     });
   });
 };

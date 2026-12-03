@@ -38,7 +38,7 @@ describe("results say when the caller's rows are limited", () => {
   beforeAll(async () => {
     source = await seedQuerySource(
       ENGINES[0]!,
-      { export_enabled: true, export_row_cap: 1_000_000 },
+      { exportEnabled: true, exportRowCap: 1_000_000 },
       "rowslimited"
     );
     const { orders, customers } = source.tables;
@@ -63,13 +63,13 @@ describe("results say when the caller's rows are limited", () => {
     select: ["id", "status"],
   });
 
-  it("POST /v1/query: rows_limited when a table read has a rule", async () => {
+  it("POST /v1/query: rowsLimited when a table read has a rule", async () => {
     const limitedRes = await postQuery(limited.token, ordersQuery());
     expect(limitedRes.status, JSON.stringify(limitedRes.body)).toBe(200);
-    expect(limitedRes.body.rows_limited).toBe(true);
+    expect(limitedRes.body.rowsLimited).toBe(true);
 
     const free = await postQuery(unlimited.token, ordersQuery());
-    expect(free.body.rows_limited).toBe(false);
+    expect(free.body.rowsLimited).toBe(false);
 
     // A table with no rule, for the same caller.
     const customers = await postQuery(limited.token, {
@@ -77,10 +77,10 @@ describe("results say when the caller's rows are limited", () => {
       from: "customers",
       select: ["id"],
     });
-    expect(customers.body.rows_limited).toBe(false);
+    expect(customers.body.rowsLimited).toBe(false);
   });
 
-  it("a saved query's run and a saved panel's preview carry rows_limited", async () => {
+  it("a saved query's run and a saved panel's preview carry rowsLimited", async () => {
     for (const [user, expected] of [
       [limited, true],
       [unlimited, false],
@@ -90,7 +90,7 @@ describe("results say when the caller's rows are limited", () => {
       });
       const run = await savedQueriesCall("POST", `/${sq}/run`, user.token, {});
       expect(run.status, JSON.stringify(run.body)).toBe(200);
-      expect(run.body.rows_limited).toBe(expected);
+      expect(run.body.rowsLimited).toBe(expected);
 
       const panel = await savedPanelOf(user.token, sq);
       const preview = await savedPanelsCall(
@@ -100,11 +100,11 @@ describe("results say when the caller's rows are limited", () => {
         {}
       );
       expect(preview.status, JSON.stringify(preview.body)).toBe(200);
-      expect(preview.body.rows_limited).toBe(expected);
+      expect(preview.body.rowsLimited).toBe(expected);
     }
   });
 
-  it("a dashboard panel's line carries rows_limited", async () => {
+  it("a dashboard panel's line carries rowsLimited", async () => {
     for (const [user, expected] of [
       [limited, true],
       [unlimited, false],
@@ -122,7 +122,7 @@ describe("results say when the caller's rows are limited", () => {
       });
       expect(res.status, res.text).toBe(200);
       const [line] = ndjsonLines(res.text) as Array<Record<string, unknown>>;
-      expect(line).toMatchObject({ state: "ok", rows_limited: expected });
+      expect(line).toMatchObject({ state: "ok", rowsLimited: expected });
     }
   });
 

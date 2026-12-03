@@ -50,16 +50,16 @@ export const placeIssues = (p: Place, ctx: z.RefinementCtx) => {
 
 const ownPanel = z.strictObject({
   kind: z.literal("own"),
-  saved_query_id: IdSchema,
+  savedQueryId: IdSchema,
   chart: chartSchema,
-  time_column: TimeColumnSchema.optional(),
+  timeColumn: TimeColumnSchema.optional(),
   title: PanelTitleSchema.optional(),
   ...PlaceFields,
 });
 
 const linkedPanel = z.strictObject({
   kind: z.literal("linked"),
-  saved_panel_id: IdSchema,
+  savedPanelId: IdSchema,
   title: PanelTitleSchema.optional(),
   ...PlaceFields,
 });
@@ -73,16 +73,16 @@ export const PanelInputSchema = z
     return p.kind === "own"
       ? {
           kind: "own",
-          savedQueryId: p.saved_query_id,
+          savedQueryId: p.savedQueryId,
           chart: p.chart,
-          timeColumn: p.time_column,
+          timeColumn: p.timeColumn,
           title,
           x,
           y,
           w,
           h,
         }
-      : { kind: "linked", savedPanelId: p.saved_panel_id, title, x, y, w, h };
+      : { kind: "linked", savedPanelId: p.savedPanelId, title, x, y, w, h };
   });
 
 /** A panel of a replacement list that keeps its row: its id and place, and optionally a new title, saved query, chart or time column. */
@@ -94,9 +94,9 @@ const existingPanel = z
     w: PlaceFields.w.unwrap(),
     h: PlaceFields.h.unwrap(),
     title: PanelTitleSchema.nullable().optional(),
-    saved_query_id: IdSchema.optional(),
+    savedQueryId: IdSchema.optional(),
     chart: chartSchema.optional(),
-    time_column: TimeColumnSchema.nullable().optional(),
+    timeColumn: TimeColumnSchema.nullable().optional(),
   })
   .superRefine(placeIssues)
   .transform((p): PanelReplacement => ({
@@ -106,9 +106,9 @@ const existingPanel = z
     w: p.w,
     h: p.h,
     title: p.title,
-    savedQueryId: p.saved_query_id,
+    savedQueryId: p.savedQueryId,
     chart: p.chart,
-    timeColumn: p.time_column,
+    timeColumn: p.timeColumn,
   }));
 
 /** A replacement list's entry: an existing panel by `id`, else a new panel. */

@@ -4,11 +4,11 @@
     summary: Get a grant
     description: |
       **Upload source owners:** the owner of an upload source is admitted here for grants on its own
-      tables (and `source_id` filters to a source they own) without `zeteo.grants.*`; for anyone
+      tables (and `sourceId` filters to a source they own) without `zeteo.grants.*`; for anyone
       else's table, or a database source's, the answer is the same `403 forbidden` as ever. An
       owner's `group` grants must be to groups that are global or of their signed-in organization
       (`422 group_not_allowed`; saved-query shares answer `400 invalid_share` instead, a deliberate
-      difference). The owner's own grant has `owner_grant: true` and cannot be removed or narrowed
+      difference). The owner's own grant has `ownerGrant: true` and cannot be removed or narrowed
       (`409 owner_grant_locked`). A row rule an owner writes may not use identity values
       (`400 invalid_row_rule`, with `path` to the reference); only a holder of
       `zeteo.grants.write` may.
@@ -44,7 +44,7 @@
     summary: Replace a grant's columns and rows
     description: |
       Replaces the grant's columns and rows whole: every column, or exactly the listed ones, and
-      `row_access` with its `row_rule` and `row_rule_description`. `row_access` is required, with
+      `rowAccess` with its `rowRule` and `rowRuleDescription`. `rowAccess` is required, with
       no default, so a body of columns only is `400 invalid_request` and cannot drop a rule by
       accident. The principal and table of a grant never change; remove the grant and create
       another for that. An upload source's owner may not use identity values in the rule
@@ -52,7 +52,7 @@
 
       **Required permissions:** `zeteo.grants.write` (`403 forbidden` without).
 
-      **Errors:** `400 invalid_row_rule` (`path` into the body, starting `row_rule`), `404 not_found`, `409 source_archived`, `422 invalid_grant`.
+      **Errors:** `400 invalid_row_rule` (`path` into the body, starting `rowRule`), `404 not_found`, `409 source_archived`, `422 invalid_grant`.
     operationId: replaceGrant
     security:
       - BearerAuth:

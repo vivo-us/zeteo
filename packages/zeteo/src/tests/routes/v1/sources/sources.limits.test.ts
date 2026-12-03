@@ -49,7 +49,7 @@ describe("POST /v1/sources (upload): quota", () => {
   it("lets one of two parallel creates that together pass the quota through", async () => {
     // The size of one such source, measured, then given back.
     const probe = await createUploadSource(app.url, owner, ownerId, CSV);
-    const one = probe.size_bytes;
+    const one = probe.sizeBytes;
     expect(
       (await sourcesCall(app.url, "DELETE", `/${probe.id}`, owner)).status
     ).toBe(204);
@@ -66,7 +66,7 @@ describe("POST /v1/sources (upload): quota", () => {
         staged.map((s, i) =>
           sourcesCall(app.url, "POST", "", owner, {
             type: "upload",
-            staging_id: s.stagingId,
+            stagingId: s.stagingId,
             name: `Race ${i}`,
             tables: [{ key: "csv" }],
           })

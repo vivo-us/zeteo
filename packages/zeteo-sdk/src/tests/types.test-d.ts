@@ -75,7 +75,7 @@ describe("public types", () => {
     expectTypeOf(paginate<Item, ListOptions>).returns.toEqualTypeOf<
       AsyncGenerator<Item>
     >();
-    expectTypeOf<Page<Item>["next_cursor"]>().toEqualTypeOf<string | null>();
+    expectTypeOf<Page<Item>["nextCursor"]>().toEqualTypeOf<string | null>();
   });
 
   it("the errors keep their fields", () => {

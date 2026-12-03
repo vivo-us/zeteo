@@ -68,17 +68,17 @@ describe("whoFilter", () => {
 });
 
 describe("parseWho", () => {
-  it("reads filter[who] as principal_type and principal_id", () => {
+  it("reads filter[who] as principalType and principalId", () => {
     expect(parseWho({ "filter[who]": `group:${G1}` })).toEqual({
-      principal_type: "group",
-      principal_id: G1,
+      principalType: "group",
+      principalId: G1,
     });
   });
 
   it("reads another data key", () => {
     expect(parseWho({ "filter[owner]": `user:${U1}` }, "owner")).toEqual({
-      principal_type: "user",
-      principal_id: U1,
+      principalType: "user",
+      principalId: U1,
     });
     expect(parseWho({ "filter[who]": `user:${U1}` }, "owner")).toEqual({});
   });

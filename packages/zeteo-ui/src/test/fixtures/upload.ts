@@ -22,19 +22,19 @@ export const makeUploadSource = (over: Partial<Source> = {}): Source =>
     type: "upload",
     settings: null,
     schemas: [],
-    owner_id: TEST_ME.id,
-    last_refreshed_at: null,
-    size_bytes: 2_500_000,
-    size_measured_at: null,
-    share_count: 2,
-    created_at: "2026-11-10T10:00:00.000Z",
+    ownerId: TEST_ME.id,
+    lastRefreshedAt: null,
+    sizeBytes: 2_500_000,
+    sizeMeasuredAt: null,
+    shareCount: 2,
+    createdAt: "2026-11-10T10:00:00.000Z",
     ...over,
   });
 
 export interface UploadColumn {
   id: string;
   name: string;
-  original_name: string | null;
+  originalName: string | null;
   type: string;
   description: string | null;
   missing?: boolean;
@@ -45,11 +45,11 @@ export interface UploadTable {
   id: string;
   name: string;
   description: string | null;
-  row_count: number;
-  last_loaded_at: string | null;
+  rowCount: number;
+  lastLoadedAt: string | null;
   missing?: boolean;
   origin?: TableOrigin;
-  sync_error?: { code: string; message: string } | null;
+  syncError?: { code: string; message: string } | null;
   columns: UploadColumn[];
 }
 
@@ -57,20 +57,20 @@ export const ordersTable = (): UploadTable => ({
   id: TABLE_ID,
   name: "orders",
   description: "Orders of the quarter",
-  row_count: 1234,
-  last_loaded_at: "2026-11-15T09:30:00.000Z",
+  rowCount: 1234,
+  lastLoadedAt: "2026-11-15T09:30:00.000Z",
   columns: [
     {
       id: REGION_ID,
       name: "region",
-      original_name: "Region",
+      originalName: "Region",
       type: "text",
       description: null,
     },
     {
       id: AMOUNT_ID,
       name: "amount",
-      original_name: "Amount (EUR)",
+      originalName: "Amount (EUR)",
       type: "number",
       description: "Order total",
     },
@@ -83,20 +83,20 @@ export const makePreviewTable = (
   key: "sheet:Orders",
   name: "orders",
   kind: "sheet",
-  header_row: 0,
-  row_count: 3,
+  headerRow: 0,
+  rowCount: 3,
   columns: [
     {
       index: 0,
       name: "region",
-      original_name: "Region",
+      originalName: "Region",
       type: "text",
       samples: ["North", "South"],
     },
     {
       index: 1,
       name: "zip",
-      original_name: "ZIP",
+      originalName: "ZIP",
       type: "number",
       samples: ["1000", "2000"],
     },
@@ -106,8 +106,8 @@ export const makePreviewTable = (
 });
 
 export const makeStaging = (tables?: PreviewTable[]): Staging => ({
-  staging_id: STAGING_ID,
-  expires_at: "2026-11-17T12:00:00.000Z",
+  stagingId: STAGING_ID,
+  expiresAt: "2026-11-17T12:00:00.000Z",
   tables: tables ?? [
     makePreviewTable(),
     makePreviewTable({
@@ -117,7 +117,7 @@ export const makeStaging = (tables?: PreviewTable[]): Staging => ({
         {
           index: 0,
           name: "note",
-          original_name: "Note",
+          originalName: "Note",
           type: "text",
           samples: ["hello"],
         },
@@ -136,29 +136,29 @@ export const catalogueOf = (
   source: Source,
   tables: UploadTable[],
   url: string,
-  config?: { params?: { include_missing?: boolean } }
+  config?: { params?: { includeMissing?: boolean } }
 ) => {
   const base = `/v1/sources/${source.id}/tables`;
   const tableOf = (t: UploadTable) => ({
     id: t.id,
-    source_id: source.id,
-    schema_name: "zu_x",
+    sourceId: source.id,
+    schemaName: "zu_x",
     name: t.name,
     kind: "table" as const,
     description: t.description,
-    last_seen_at: "2026-11-15T09:30:00.000Z",
-    missing_since: t.missing ? "2026-11-15T09:30:00.000Z" : null,
-    row_count: t.row_count,
-    last_loaded_at: t.last_loaded_at,
+    lastSeenAt: "2026-11-15T09:30:00.000Z",
+    missingSince: t.missing ? "2026-11-15T09:30:00.000Z" : null,
+    rowCount: t.rowCount,
+    lastLoadedAt: t.lastLoadedAt,
     ...(t.origin && { origin: t.origin }),
-    ...(t.sync_error !== undefined && { sync_error: t.sync_error }),
+    ...(t.syncError !== undefined && { syncError: t.syncError }),
   });
   if (url === `/v1/sources/${source.id}`) return { data: source };
   if (url === base) {
-    const listed = config?.params?.include_missing
+    const listed = config?.params?.includeMissing
       ? tables
       : tables.filter((t) => !t.missing);
-    return { data: { data: listed.map(tableOf), next_cursor: null } };
+    return { data: { data: listed.map(tableOf), nextCursor: null } };
   }
   const table = tables.find((t) => url === `${base}/${t.id}`);
   if (!table) return undefined;
@@ -169,13 +169,13 @@ export const catalogueOf = (
         id: c.id,
         name: c.name,
         type: c.type,
-        native_type: c.type,
+        nativeType: c.type,
         nullable: true,
         position: i + 1,
-        is_primary_key: false,
+        isPrimaryKey: false,
         description: c.description,
-        missing_since: c.missing ? "2026-11-15T09:30:00.000Z" : null,
-        original_name: c.original_name,
+        missingSince: c.missing ? "2026-11-15T09:30:00.000Z" : null,
+        originalName: c.originalName,
       })),
       relations: [],
     },
@@ -192,10 +192,10 @@ export const uploadGet =
     tables: () => UploadTable[] = () => [ordersTable()],
     own?: (url: string) => unknown
   ) =>
-  async (url: string, config?: { params?: { include_missing?: boolean } }) =>
+  async (url: string, config?: { params?: { includeMissing?: boolean } }) =>
     own?.(url) ??
     catalogueOf(source(), tables(), url, config) ?? {
-      data: { data: [], next_cursor: null },
+      data: { data: [], nextCursor: null },
     };
 
 export const SHEET_ID = "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789";
@@ -206,10 +206,10 @@ export const makeSheetsSource = (over: Partial<Source> = {}): Source =>
   makeUploadSource({
     name: "Budget sheet",
     slug: "budget-sheet",
-    last_refreshed_at: "2026-11-18T08:00:00.000Z",
+    lastRefreshedAt: "2026-11-18T08:00:00.000Z",
     sync: {
-      interval_minutes: 60,
-      last_attempt_at: "2026-11-18T08:00:00.000Z",
+      intervalMinutes: 60,
+      lastAttemptAt: "2026-11-18T08:00:00.000Z",
       failing: [],
       stale: false,
     },
@@ -218,16 +218,16 @@ export const makeSheetsSource = (over: Partial<Source> = {}): Source =>
 
 /** The origin of a table read from one tab of a spreadsheet. */
 export const sheetOrigin = (
-  spreadsheet_id = SHEET_ID,
-  spreadsheet_title = "Budget 2027",
-  tab_title = "Orders"
+  spreadsheetId = SHEET_ID,
+  spreadsheetTitle = "Budget 2027",
+  tabTitle = "Orders"
 ): TableOrigin => ({
   kind: "google-sheets",
-  spreadsheet_id,
-  spreadsheet_title,
-  url: `https://docs.google.com/spreadsheets/d/${spreadsheet_id}`,
-  tab_id: 0,
-  tab_title,
+  spreadsheetId,
+  spreadsheetTitle,
+  url: `https://docs.google.com/spreadsheets/d/${spreadsheetId}`,
+  tabId: 0,
+  tabTitle,
 });
 
 /** The orders table, read from a Google Sheet. */

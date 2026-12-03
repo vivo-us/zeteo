@@ -158,8 +158,8 @@ const receive = async (
     return;
   }
   res.status(201).json({
-    staging_id: result.stagingId,
-    expires_at: result.expiresAt.toISOString(),
+    stagingId: result.stagingId,
+    expiresAt: result.expiresAt.toISOString(),
     tables: result.tables,
   });
 };

@@ -48,6 +48,37 @@ describe("useDirectory", () => {
     expect(get).toHaveBeenCalledTimes(1);
   });
 
+  it("follows nextCursor through every page, 200 at a time", async () => {
+    get
+      .mockResolvedValueOnce({
+        data: { data: [{ id: "u1" }], nextCursor: "c2" },
+      })
+      .mockResolvedValueOnce({
+        data: { data: [{ id: "u2" }], nextCursor: null },
+      });
+    const { result } = renderHook(() => useDirectory("admin"), {
+      wrapper: makeWrapper(),
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual({
+      data: [{ id: "u1" }, { id: "u2" }],
+      truncated: false,
+    });
+    expect(get.mock.calls[0][1].params).toEqual({ limit: 200 });
+    expect(get.mock.calls[1][1].params).toEqual({ limit: 200, cursor: "c2" });
+  });
+
+  it("says rows are left out when the pages do not end", async () => {
+    get.mockResolvedValue({
+      data: { data: [{ id: "u" }], nextCursor: "more" },
+    });
+    const { result } = renderHook(() => useDirectory("admin"), {
+      wrapper: makeWrapper(),
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data?.truncated).toBe(true);
+  });
+
   it("asks nothing when not enabled", async () => {
     const { result } = renderHook(() => useDirectory("admin", false), {
       wrapper: makeWrapper(),

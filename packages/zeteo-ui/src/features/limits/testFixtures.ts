@@ -8,13 +8,13 @@ export const makeLimit = (
   over: Partial<PrincipalLimit> = {}
 ): PrincipalLimit => ({
   id: LIMIT_ID,
-  principal_type: "user",
-  principal_id: LIMIT_USER_ID,
-  principal_status: "active",
-  query_concurrency: 8,
-  export_concurrency: 3,
-  created_by: "b9999999-1c7a-4a53-9d0e-6a3b1f2c4d09",
-  created_at: "2026-11-01T10:00:00.000Z",
-  updated_at: "2026-11-01T10:00:00.000Z",
+  principalType: "user",
+  principalId: LIMIT_USER_ID,
+  principalStatus: "active",
+  queryConcurrency: 8,
+  exportConcurrency: 3,
+  createdBy: "b9999999-1c7a-4a53-9d0e-6a3b1f2c4d09",
+  createdAt: "2026-11-01T10:00:00.000Z",
+  updatedAt: "2026-11-01T10:00:00.000Z",
   ...over,
 });

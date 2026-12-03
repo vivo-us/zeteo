@@ -3,7 +3,7 @@ TimeRangeKey:
   description: |
     A named time range. The `last_*` ranges run from that long before now to the start of the next
     minute; `today`, `this_*` and `previous_*` are the calendar day, week (starting Monday), month,
-    quarter or year, in UTC. Applied to a panel's `time_column` as `>= start` and `< end`.
+    quarter or year, in UTC. Applied to a panel's `timeColumn` as `>= start` and `< end`.
   enum:
     - last_15_minutes
     - last_hour
@@ -264,8 +264,8 @@ PanelTimeColumn:
 Panel:
   type: object
   description: |
-    A panel as the viewer sees it. What it shows and what it is built on (`chart`, `time_column`,
-    `saved_query_id`, `saved_panel_id`) are present only when `state` is `ok`, and left out (never
+    A panel as the viewer sees it. What it shows and what it is built on (`chart`, `timeColumn`,
+    `savedQueryId`, `savedPanelId`) are present only when `state` is `ok`, and left out (never
     null) otherwise. Of a saved query or saved panel it cannot run, a viewer is never told more than
     the state and `message`.
   required: [id, kind, x, y, w, h, title, state]
@@ -292,9 +292,9 @@ Panel:
         description: What a viewer is told when the state is not `ok`,
       }
     chart: { $ref: "#/ChartSettings" }
-    time_column: { $ref: "#/PanelTimeColumn" }
-    saved_query_id: { type: string, format: uuid }
-    saved_panel_id:
+    timeColumn: { $ref: "#/PanelTimeColumn" }
+    savedQueryId: { type: string, format: uuid }
+    savedPanelId:
       { type: string, format: uuid, description: A linked panel's saved panel }
     problems:
       type: array
@@ -310,11 +310,11 @@ DashboardSummary:
       name,
       description,
       owner,
-      time_range,
-      refresh_seconds,
+      timeRange,
+      refreshSeconds,
       theme,
-      created_at,
-      updated_at,
+      createdAt,
+      updatedAt,
     ]
   properties:
     id: { type: string, format: uuid }
@@ -330,26 +330,26 @@ DashboardSummary:
             type: [string, "null"],
             description: From tereo's directory; null when it could not be looked up,
           }
-    time_range:
+    timeRange:
       description: The dashboard's default time range; null for none
       oneOf:
         - { $ref: "#/TimeRangeKey" }
         - { type: "null" }
-    refresh_seconds:
+    refreshSeconds:
       {
         type: [integer, "null"],
         description: Auto-refresh in seconds; null for none,
       }
     theme: { $ref: "#/DashboardTheme" }
-    created_at: { type: string, format: date-time }
-    updated_at: { type: string, format: date-time }
-    shared_at:
+    createdAt: { type: string, format: date-time }
+    updatedAt: { type: string, format: date-time }
+    sharedAt:
       {
         type: string,
         format: date-time,
         description: When it was first shared with the viewer (or one of their groups); present only when it was,
       }
-    share_count:
+    shareCount:
       {
         type: integer,
         minimum: 0,
@@ -374,12 +374,16 @@ Dashboard:
 
 ListDashboardsResponse:
   type: object
-  required: [data, next_cursor]
+  required: [data, hasMore, limit, nextCursor, prevCursor]
   properties:
     data:
       type: array
       items: { $ref: "#/DashboardSummary" }
-    next_cursor: { type: [string, "null"] }
+    hasMore: { $ref: "../pagination.yaml#/HasMore" }
+    limit: { $ref: "../pagination.yaml#/PageLimit" }
+    nextCursor: { $ref: "../pagination.yaml#/NextCursor" }
+    prevCursor: { $ref: "../pagination.yaml#/PrevCursor" }
+    total: { $ref: "../pagination.yaml#/Total" }
 
 PlaceX:
   {
@@ -388,22 +392,25 @@ PlaceX:
     maximum: 11,
     description: "Column on the grid of 12; goes with `y`, and `x + w` is at most 12",
   }
+
 PlaceY:
   { type: integer, minimum: 0, maximum: 1000, description: Row; goes with `x` }
+
 PlaceW:
   { type: integer, minimum: 1, maximum: 12, description: Width in columns }
+
 PlaceH: { type: integer, minimum: 1, maximum: 24, description: Height in rows }
 
 OwnPanelInput:
   type: object
   additionalProperties: false
   description: A new panel with its own saved query, chart and time column. Without a place it goes in the first free one, in the chart type's default size.
-  required: [kind, saved_query_id, chart]
+  required: [kind, savedQueryId, chart]
   properties:
     kind: { type: string, const: own }
-    saved_query_id: { type: string, format: uuid }
+    savedQueryId: { type: string, format: uuid }
     chart: { $ref: "#/ChartSettings" }
-    time_column: { $ref: "#/PanelTimeColumn" }
+    timeColumn: { $ref: "#/PanelTimeColumn" }
     title: { $ref: "#/PanelTitle" }
     x: { $ref: "#/PlaceX" }
     y: { $ref: "#/PlaceY" }
@@ -414,10 +421,10 @@ LinkedPanelInput:
   type: object
   additionalProperties: false
   description: A new panel linked to a saved panel
-  required: [kind, saved_panel_id]
+  required: [kind, savedPanelId]
   properties:
     kind: { type: string, const: linked }
-    saved_panel_id: { type: string, format: uuid }
+    savedPanelId: { type: string, format: uuid }
     title: { $ref: "#/PanelTitle" }
     x: { $ref: "#/PlaceX" }
     y: { $ref: "#/PlaceY" }
@@ -452,9 +459,9 @@ ExistingPanelInput:
         maxLength: 100,
         description: Null removes the panel's own title,
       }
-    saved_query_id: { type: string, format: uuid }
+    savedQueryId: { type: string, format: uuid }
     chart: { $ref: "#/ChartSettings" }
-    time_column:
+    timeColumn:
       {
         type: [string, "null"],
         minLength: 1,
@@ -486,12 +493,12 @@ CreateDashboardRequest:
         description: "Trimmed; unique per owner, whatever the case",
       }
     description: { type: string, maxLength: 2000, default: "" }
-    time_range:
+    timeRange:
       description: The default time range; null or left out for none
       oneOf:
         - { $ref: "#/TimeRangeKey" }
         - { type: "null" }
-    refresh_seconds:
+    refreshSeconds:
       type: [integer, "null"]
       minimum: 10
       maximum: 86400
@@ -515,11 +522,11 @@ UpdateDashboardRequest:
         description: "Trimmed; unique per owner, whatever the case",
       }
     description: { type: string, maxLength: 2000 }
-    time_range:
+    timeRange:
       oneOf:
         - { $ref: "#/TimeRangeKey" }
         - { type: "null" }
-    refresh_seconds:
+    refreshSeconds:
       {
         type: [integer, "null"],
         minimum: 10,
@@ -540,7 +547,7 @@ UpdatePanelRequest:
   type: object
   additionalProperties: false
   minProperties: 1
-  description: At least one field. `saved_query_id`, `chart` and `time_column` are for an own panel only (`400 invalid_panel` for a linked one).
+  description: At least one field. `savedQueryId`, `chart` and `timeColumn` are for an own panel only (`400 invalid_panel` for a linked one).
   properties:
     title:
       {
@@ -549,9 +556,9 @@ UpdatePanelRequest:
         maxLength: 100,
         description: Null removes the panel's own title,
       }
-    saved_query_id: { type: string, format: uuid }
+    savedQueryId: { type: string, format: uuid }
     chart: { $ref: "#/ChartSettings" }
-    time_column:
+    timeColumn:
       {
         type: [string, "null"],
         minLength: 1,
@@ -579,15 +586,15 @@ CopyDashboardRequest:
 TransferOwnerRequest:
   type: object
   additionalProperties: false
-  required: [user_id]
+  required: [userId]
   properties:
-    user_id:
+    userId:
       {
         type: string,
         format: uuid,
         description: The new owner; a service account is refused (`invalid_transfer`),
       }
-    keep_access:
+    keepAccess:
       {
         type: boolean,
         default: true,
@@ -605,7 +612,7 @@ RunDashboardRequest:
       uniqueItems: true
       description: Run only these panels; the dashboard's others are left out, and an id not on it is ignored
       items: { type: string, format: uuid }
-    time_range:
+    timeRange:
       description: The range for this run; null for none; left out for the dashboard's own
       oneOf:
         - { $ref: "#/TimeRangeKey" }
@@ -616,9 +623,9 @@ PanelLine:
   description: |
     One panel's line of a dashboard's run. Never its chart or its query. A line has `result` only
     for an `ok` panel that ran, and `error` for an `ok` panel whose run failed.
-  required: [panel_id, state]
+  required: [panelId, state]
   properties:
-    panel_id: { type: string, format: uuid }
+    panelId: { type: string, format: uuid }
     state: { $ref: "#/PanelState" }
     message:
       {
@@ -644,7 +651,7 @@ PanelLine:
             type: array
             items: {}
         truncated: { type: boolean }
-        truncated_by:
+        truncatedBy:
           {
             type: string,
             enum: [rows, bytes],
@@ -655,12 +662,12 @@ PanelLine:
             type: string,
             description: "Present when rows were left out for the row cap: what the viewer is told",
           }
-    rows_limited:
+    rowsLimited:
       {
         type: boolean,
         description: "Present with `result`: a row rule of the viewer's limited the rows it read",
       }
-    cached_at:
+    cachedAt:
       {
         type: string,
         format: date-time,

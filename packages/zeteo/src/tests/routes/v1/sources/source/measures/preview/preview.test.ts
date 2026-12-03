@@ -69,7 +69,7 @@ describe("POST /v1/sources/:sourceId/measures/preview", () => {
     expect(Number(res.body.rows[0][0])).toBe(Number(paid.body.rows[0][0]));
 
     const run = (await runsOf([editor.id])).find(
-      (r) => r.id === res.body.run_id
+      (r) => r.id === res.body.runId
     );
     expect(run?.entryPoint).toBe("measure_preview");
     expect(run?.outcome).toBe("ok");

@@ -258,7 +258,7 @@ describe("AddDataPage", () => {
       "/v1/sources",
       {
         type: "upload",
-        staging_id: STAGING_ID,
+        stagingId: STAGING_ID,
         name: "Q3 sales",
         slug: "q3-sales",
         tables: [
@@ -379,14 +379,14 @@ describe("AddDataPage", () => {
             {
               index: 0,
               name: "region",
-              original_name: "Region",
+              originalName: "Region",
               type: "text",
               samples: ["North"],
             },
             {
               index: 1,
               name: "amount",
-              original_name: "Amount (EUR)",
+              originalName: "Amount (EUR)",
               type: "text",
               samples: ["12.5"],
             },
@@ -407,7 +407,7 @@ describe("AddDataPage", () => {
       expect(put).toHaveBeenCalledWith(
         `/v1/sources/${FS_ID}/tables/${TABLE_ID}`,
         {
-          staging_id: STAGING_ID,
+          stagingId: STAGING_ID,
           key: "csv",
           columns: [{ index: 1, type: "number" }],
         }
@@ -468,7 +468,7 @@ describe("AddDataPage", () => {
     await user.click(screen.getByRole("button", { name: "Create source" }));
     await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
     expect(post.mock.calls[1][1].tables).toEqual([
-      { key: "sheet:Orders", header_row: null },
+      { key: "sheet:Orders", headerRow: null },
     ]);
   });
 
@@ -493,7 +493,7 @@ describe("AddDataPage", () => {
     await user.click(screen.getByRole("button", { name: "Add tables" }));
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(`/v1/sources/${FS_ID}/tables`, {
-        staging_id: STAGING_ID,
+        stagingId: STAGING_ID,
         tables: [{ key: "sheet:Orders", name: "orders_2026" }],
       })
     );
@@ -588,9 +588,9 @@ describe("AddDataPage: Google Sheet", () => {
         "/v1/sources",
         expect.objectContaining({
           type: "upload",
-          staging_id: STAGING_ID,
+          stagingId: STAGING_ID,
           name: "Budget 2027",
-          sync_interval_minutes: 30,
+          syncIntervalMinutes: 30,
         })
       )
     );
@@ -633,7 +633,7 @@ describe("AddDataPage: Google Sheet", () => {
     await user.click(screen.getByRole("button", { name: "Preview" }));
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith("/v1/uploads/links", {
-        source_id: FS_ID,
+        sourceId: FS_ID,
         url: LINK,
       })
     );
@@ -649,7 +649,7 @@ describe("AddDataPage: Google Sheet", () => {
     );
   const addedOrders = () =>
     makePreviewTable({
-      already_added: { table_id: TABLE_ID, name: "orders_tab" },
+      alreadyAdded: { tableId: TABLE_ID, name: "orders_tab" },
     });
   const notes = () => makePreviewTable({ key: "sheet:Notes", name: "notes" });
   const preview = async (user: User) => {

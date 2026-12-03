@@ -59,7 +59,7 @@ const TableName = ({
 }) =>
   table ? (
     <span className="z-relation-table">
-      {schema && <span className="z-muted">{table.schema_name}.</span>}
+      {schema && <span className="z-muted">{table.schemaName}.</span>}
       {table.name}
     </span>
   ) : loading ? (
@@ -70,9 +70,9 @@ const TableName = ({
 
 /** `id` when both sides share their column names, else `a, b → c, d`. */
 const keys = (r: Relation) =>
-  r.from_columns.join(",") === r.to_columns.join(",")
-    ? r.from_columns.join(", ")
-    : `${r.from_columns.join(", ")} → ${r.to_columns.join(", ")}`;
+  r.fromColumns.join(",") === r.toColumns.join(",")
+    ? r.fromColumns.join(", ")
+    : `${r.fromColumns.join(", ")} → ${r.toColumns.join(", ")}`;
 
 /** A source's relations: the Relations tab of a database source, and of an upload source. */
 export const RelationsList = ({
@@ -96,17 +96,17 @@ export const RelationsList = ({
   // The schema names a table only where it tells tables apart: a database
   // source reading more than one schema.
   const showSchema =
-    database && new Set(tables.map((t) => t.schema_name)).size > 1;
+    database && new Set(tables.map((t) => t.schemaName)).size > 1;
   const label = (id: string) => {
     const t = byId.get(id);
     if (!t) return id;
-    return showSchema ? `${t.schema_name}.${t.name}` : t.name;
+    return showSchema ? `${t.schemaName}.${t.name}` : t.name;
   };
 
   // Only tables that take part in a relation; a stable key so the filter
   // definitions reset only when that set really changes.
   const tableKey = [
-    ...new Set(relations.flatMap((r) => [r.from_table_id, r.to_table_id])),
+    ...new Set(relations.flatMap((r) => [r.fromTableId, r.toTableId])),
   ]
     .filter((id) => byId.has(id))
     .sort((a, b) => label(a).localeCompare(label(b)))
@@ -155,10 +155,10 @@ export const RelationsList = ({
     (r) =>
       (!q ||
         r.name.toLowerCase().includes(q) ||
-        label(r.from_table_id).toLowerCase().includes(q) ||
-        label(r.to_table_id).toLowerCase().includes(q)) &&
-      (!table || r.from_table_id === table || r.to_table_id === table) &&
-      (!returns || (returns === "many") === r.to_many) &&
+        label(r.fromTableId).toLowerCase().includes(q) ||
+        label(r.toTableId).toLowerCase().includes(q)) &&
+      (!table || r.fromTableId === table || r.toTableId === table) &&
+      (!returns || (returns === "many") === r.toMany) &&
       (!origin || r.origin === origin)
   );
   const anyDeclared = shown.some((r) => r.origin === "declared");
@@ -185,7 +185,7 @@ export const RelationsList = ({
       {canEdit && declaring && (
         <RelationForm
           sourceId={sourceId}
-          tables={tables.filter((t) => !t.missing_since)}
+          tables={tables.filter((t) => !t.missingSince)}
           {...(!showSchema && { getTableLabel: (t: Table) => t.name })}
           onDeclared={() => setDeclaring(false)}
           onClose={() => setDeclaring(false)}
@@ -221,8 +221,8 @@ export const RelationsList = ({
                 title: "From",
                 cellElement: (r) => (
                   <TableName
-                    table={byId.get(r.from_table_id)}
-                    id={r.from_table_id}
+                    table={byId.get(r.fromTableId)}
+                    id={r.fromTableId}
                     loading={tablesLoading}
                     schema={showSchema}
                   />
@@ -238,7 +238,7 @@ export const RelationsList = ({
                         Declared
                       </Badge>
                     )}
-                    {r.missing_since && (
+                    {r.missingSince && (
                       <Badge size="sm" variant="warning">
                         Missing
                       </Badge>
@@ -250,8 +250,8 @@ export const RelationsList = ({
                 title: "To",
                 cellElement: (r) => (
                   <TableName
-                    table={byId.get(r.to_table_id)}
-                    id={r.to_table_id}
+                    table={byId.get(r.toTableId)}
+                    id={r.toTableId}
                     loading={tablesLoading}
                     schema={showSchema}
                   />
@@ -263,7 +263,7 @@ export const RelationsList = ({
               },
               {
                 title: "Returns",
-                cellElement: (r) => (r.to_many ? "Many" : "One"),
+                cellElement: (r) => (r.toMany ? "Many" : "One"),
               },
               ...(canEdit && anyDeclared
                 ? [

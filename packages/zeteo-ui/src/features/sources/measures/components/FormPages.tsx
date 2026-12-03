@@ -38,7 +38,7 @@ export const MeasureEditPage = () => {
   if (isLoading) return <Spinner size="lg" />;
   if (!data) return <ErrorNotice error={error} />;
   const measure = data.data.find((m) => !isRedacted(m) && m.id === measureId);
-  if (!data.can_edit || !measure || isRedacted(measure)) return <NotFound />;
+  if (!data.canEdit || !measure || isRedacted(measure)) return <NotFound />;
   return (
     <MeasureForm
       key={measure.id}
@@ -74,8 +74,7 @@ export const MetricEditPage = () => {
   const metric = data.data.find(
     (m) => !isRedactedMetric(m) && m.id === metricId
   );
-  if (!data.can_edit || !metric || isRedactedMetric(metric))
-    return <NotFound />;
+  if (!data.canEdit || !metric || isRedactedMetric(metric)) return <NotFound />;
   return (
     <MetricForm
       key={metric.id}

@@ -73,11 +73,11 @@ describe("POST /v1/query: upload sources", () => {
       writeToken(),
       {
         name: "customer",
-        from_table_id: source.tables.orders!.id,
-        from_columns: ["customer_id"],
-        to_table_id: source.tables.customers!.id,
-        to_columns: ["id"],
-        to_many: false,
+        fromTableId: source.tables.orders!.id,
+        fromColumns: ["customer_id"],
+        toTableId: source.tables.customers!.id,
+        toColumns: ["id"],
+        toMany: false,
       }
     );
     if (res.status !== 201) {
@@ -169,6 +169,6 @@ describe("POST /v1/query: upload sources", () => {
     expect(res.status).toBe(200);
     expect(res.body.rows).toEqual([["1"], ["2"]]);
     expect(res.body.truncated).toBe(true);
-    expect(res.body.truncated_by).toBe("rows");
+    expect(res.body.truncatedBy).toBe("rows");
   });
 });

@@ -46,8 +46,8 @@ describe("stageSheets", () => {
       ["sheet:77", "notes", "sheet"],
     ]);
     const costs = result.tables[0]!;
-    expect(costs.header_row).toBe(0);
-    expect(costs.row_count).toBe(2);
+    expect(costs.headerRow).toBe(0);
+    expect(costs.rowCount).toBe(2);
     expect(costs.columns.map((c) => [c.name, c.type, c.samples])).toEqual([
       ["item", "text", ["rent", "food"]],
       ["amount", "number", ["1200", "300.5"]],
@@ -90,7 +90,7 @@ describe("stageSheets", () => {
       },
     });
     const stock = result.tables[0]!;
-    expect(stock.header_row).toBe(1);
+    expect(stock.headerRow).toBe(1);
     expect(stock.columns.map((c) => [c.name, c.type])).toEqual([
       ["sku", "text"],
       ["asin", "text"],

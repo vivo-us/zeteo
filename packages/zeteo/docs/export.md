@@ -23,9 +23,9 @@ Three things must all allow it:
 - **The permission.** The route needs `zeteo.exports.read` (`403 forbidden` without). Of the roles
   zeteo declares only `zeteo_admin` carries it; give it to others through a role of the deploy's
   own in Tereo.
-- **The source.** Its `export_enabled` must be true and its `export_row_cap` above 0
+- **The source.** Its `exportEnabled` must be true and its `exportRowCap` above 0
   ([sources.md](sources.md#the-source)); otherwise `403 export_not_enabled`. `GET /v1/catalog`
-  shows both under `limits.export` (`{ enabled, max_rows }`).
+  shows both under `limits.export` (`{ enabled, maxRows }`).
 - **The grants.** An export sees exactly what a query sees: the caller's own and their groups'
   grants ([grants.md](grants.md)). An ungranted source, table, relation or column is refused as one
   that does not exist (`422 not_found_or_not_accessible`), before any byte of the stream.
@@ -85,7 +85,7 @@ memory, however wide its rows.
 One JSON value per line, each ending in `\n`:
 
 ```
-{"columns":[{"name":"id","type":"number"},{"name":"status","type":"text"}],"warnings":[],"run_id":"0193f1c2-7a4e-7c3d-9b1a-2f6e8d0c4b5a"}
+{"columns":[{"name":"id","type":"number"},{"name":"status","type":"text"}],"warnings":[],"runId":"0193f1c2-7a4e-7c3d-9b1a-2f6e8d0c4b5a"}
 [1,"paid"]
 [2,"paid"]
 {"status":"complete","rows":2}
@@ -120,23 +120,23 @@ The tail travels as HTTP trailers after the last record: `X-Zeteo-Export-Status`
 | Truncated: more rows existed than the cap, the first `n` sent were all that may be | last line `{"status":"truncated","rows":n}`                 | trailers `truncated`, `n`                                  |
 | Cut: the export failed, timed out, or the service stopped mid-stream               | no last line; the connection is cut without its final chunk | no trailers; the connection is cut without its final chunk |
 
-The cap is the source's `export_row_cap`, or the query's `limit` when that is lower.
+The cap is the source's `exportRowCap`, or the query's `limit` when that is lower.
 
 **Verify completeness with NDJSON.** A stream that ends without its tail line did not end; one
 with `"status":"complete"` sent every row. CSV's trailers say the same, but trailers are invisible
 to browsers' `fetch` and to a download, an HTTP/1.0 client gets none (there, a cut connection and
 a finished one look alike), and a proxy may drop them. When completeness matters, use NDJSON, or
-check the run's `outcome`, `row_count` and `truncated` with `GET /v1/runs` afterwards.
+check the run's `outcome`, `rowCount` and `truncated` with `GET /v1/runs` afterwards.
 
 A client that disconnects stops the export: the query is cancelled on the source and the run is
 recorded `failed` with `client_closed`.
 
 ## Limits
 
-- **Rows.** Up to the source's `export_row_cap` (at most 1,000,000), lowered by the query's
+- **Rows.** Up to the source's `exportRowCap` (at most 1,000,000), lowered by the query's
   `limit`. There is no byte cap.
 - **Time.** 10 minutes from the start to the last row, time spent waiting on a slow client
-  included; the source's own `timeout_ms` does not apply. Past it the query is cancelled on the
+  included; the source's own `timeoutMs` does not apply. Past it the query is cancelled on the
   source and the stream cut (recorded `timeout`, `query_timeout`); one that runs out before the
   stream starts (its head) is an ordinary `504 query_timeout`. On Postgres an export reads inside
   one transaction, idle between fetches while its client is slow, so a source's
@@ -144,8 +144,8 @@ recorded `failed` with `client_closed`.
 - **Concurrency.** Counted in Redis across replicas, apart from queries: per user
   `USER_EXPORT_CONCURRENCY` at once (1 to 10, default 1), unless the user or one of their groups
   has its own limit ([grants.md](grants.md#concurrency-limits)), one more being
-  `429 too_many_exports`; per source its `export_concurrency` (1 to 10, default 2), one more being
-  `429 source_busy`. Both carry `Retry-After` and `retry_after`. An export holds its two slots for
+  `429 too_many_exports`; per source its `exportConcurrency` (1 to 10, default 2), one more being
+  `429 source_busy`. Both carry `Retry-After` and `retryAfter`. An export holds its two slots for
   30 seconds at a time and renews them every 10 seconds while it runs, so the slots of an export
   whose process died free themselves within 30 seconds. A renewal Redis does not take is logged
   and the export goes on; if Redis stays away past 30 seconds its slots lapse and the limits are
@@ -160,19 +160,19 @@ and never with any of its rows.
 - **Refused before it starts** (any `4xx`, or a failure before the stream starts, its head): one `query_runs`
   row and one `zeteo.export.run` audit entry (verb `CREATE`), exactly as a refused query.
 - **Started**: just before its head is sent, a row with outcome `running` and a
-  `zeteo.export.started` entry (`{ source_id, entry_point }`), in one transaction. When it ends
-  the row is closed and a `zeteo.export.run` entry (verb `UPDATE`) written, with `{ source_id,
-entry_point, outcome, error_code, row_count, duration_ms }`:
+  `zeteo.export.started` entry (`{ sourceId, entryPoint }`), in one transaction. When it ends
+  the row is closed and a `zeteo.export.run` entry (verb `UPDATE`) written, with `{ sourceId,
+entryPoint, outcome, errorCode, rowCount, durationMs }`:
 
-  | How it ended      | `outcome` | `error_code`    | `row_count` | `truncated` |
-  | ----------------- | --------- | --------------- | ----------- | ----------- |
-  | complete          | `ok`      | null            | rows sent   | false       |
-  | truncated         | `ok`      | null            | rows sent   | true        |
-  | client went away  | `failed`  | `client_closed` | rows sent   | false       |
-  | 10-minute limit   | `timeout` | `query_timeout` | rows sent   | false       |
-  | shutdown          | `failed`  | `shutting_down` | rows sent   | false       |
-  | any other failure | `failed`  | its code        | rows sent   | false       |
-  | its process died  | `failed`  | `interrupted`   | null        | false       |
+  | How it ended      | `outcome` | `errorCode`     | `rowCount` | `truncated` |
+  | ----------------- | --------- | --------------- | ---------- | ----------- |
+  | complete          | `ok`      | null            | rows sent  | false       |
+  | truncated         | `ok`      | null            | rows sent  | true        |
+  | client went away  | `failed`  | `client_closed` | rows sent  | false       |
+  | 10-minute limit   | `timeout` | `query_timeout` | rows sent  | false       |
+  | shutdown          | `failed`  | `shutting_down` | rows sent  | false       |
+  | any other failure | `failed`  | its code        | rows sent  | false       |
+  | its process died  | `failed`  | `interrupted`   | null       | false       |
 
   An export is recorded `ok` only once the client has taken its end.
 
@@ -195,7 +195,7 @@ with `shutting_down`. An export that arrives after that is refused with
 
 An export reads up to a million rows in one statement and may hold it open for ten minutes. A
 source's pool is sized for its queries and its exports together (each replica opens up to
-`query_concurrency + export_concurrency + 2` connections per source,
+`queryConcurrency + exportConcurrency + 2` connections per source,
 [sources.md](sources.md#connection-pools)), so exports running at their limit do not leave
 queries without a connection, but they still load the database.
 
@@ -214,7 +214,7 @@ Beyond those of `POST /v1/query` ([querying.md](querying.md#errors)):
 | ------ | ---------------------------------- | ------------------------------------------------------------------------------------------ |
 | 400    | `invalid_request`                  | an unknown `format` or query parameter, or a body the language refuses                     |
 | 403    | `forbidden`                        | no `zeteo.exports.read`                                                                    |
-| 403    | `export_not_enabled`               | the source's exports are off, or its `export_row_cap` is 0                                 |
+| 403    | `export_not_enabled`               | the source's exports are off, or its `exportRowCap` is 0                                   |
 | 422    | `invalid_order`                    | `offset` above 0 without `orderBy`, at path `["offset"]`                                   |
 | 429    | `too_many_exports` / `source_busy` | the user's or the source's export limit is reached                                         |
 | 503    | `temporarily_unavailable`          | Redis, group membership or the source briefly unavailable, or the service is shutting down |

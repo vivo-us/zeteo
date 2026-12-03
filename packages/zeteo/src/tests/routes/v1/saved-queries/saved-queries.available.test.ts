@@ -49,7 +49,7 @@ describe("saved queries available for dashboards", () => {
   it("is off by default and shows no toggle effect to others", async () => {
     const { owner, peerA, id } = await setUp();
     const mine = await savedQueriesCall("GET", `/${id}`, inOrg(owner, orgA));
-    expect(mine.body.available_for_dashboards).toBe(false);
+    expect(mine.body.availableForDashboards).toBe(false);
     expect(
       (await savedQueriesCall("GET", `/${id}`, inOrg(peerA, orgA))).status
     ).toBe(404);
@@ -58,10 +58,10 @@ describe("saved queries available for dashboards", () => {
   it("reaches the owner's organization only, and turning it off removes it", async () => {
     const { owner, peerA, peerB, id } = await setUp();
     const on = await savedQueriesCall("PATCH", `/${id}`, inOrg(owner, orgA), {
-      available_for_dashboards: true,
+      availableForDashboards: true,
     });
     expect(on.status).toBe(200);
-    expect(on.body.available_for_dashboards).toBe(true);
+    expect(on.body.availableForDashboards).toBe(true);
     const row = await prisma.savedQuery.findUniqueOrThrow({ where: { id } });
     expect(row.availableOrganizationId).toBe(orgA);
 
@@ -74,9 +74,9 @@ describe("saved queries available for dashboards", () => {
     const entry = list.body.data.find((s: { id: string }) => s.id === id);
     expect(entry).toMatchObject({
       accessible: true,
-      available_for_dashboards: true,
+      availableForDashboards: true,
     });
-    expect(entry).not.toHaveProperty("used_by");
+    expect(entry).not.toHaveProperty("usedBy");
     expect(
       (await savedQueriesCall("GET", `/${id}`, inOrg(peerA, orgA))).status
     ).toBe(200);
@@ -110,9 +110,9 @@ describe("saved queries available for dashboards", () => {
     );
 
     const off = await savedQueriesCall("PATCH", `/${id}`, inOrg(owner, orgA), {
-      available_for_dashboards: false,
+      availableForDashboards: false,
     });
-    expect(off.body.available_for_dashboards).toBe(false);
+    expect(off.body.availableForDashboards).toBe(false);
     expect(
       (await savedQueriesCall("GET", `/${id}`, inOrg(peerA, orgA))).status
     ).toBe(404);
@@ -123,7 +123,7 @@ describe("saved queries available for dashboards", () => {
     const bare = (u: { id: string }) =>
       tokenFor({ userId: u.id, permissions: [DATA_READ] });
     await savedQueriesCall("PATCH", `/${id}`, bare(owner), {
-      available_for_dashboards: true,
+      availableForDashboards: true,
     });
     expect((await savedQueriesCall("GET", `/${id}`, bare(peerA))).status).toBe(
       200
@@ -137,7 +137,7 @@ describe("saved queries available for dashboards", () => {
     const { owner, peerA, id } = await setUp();
     await shareDirectly(id, { type: "user", id: peerA.id }, owner.id);
     const res = await savedQueriesCall("PATCH", `/${id}`, inOrg(peerA, orgA), {
-      available_for_dashboards: true,
+      availableForDashboards: true,
     });
     expect(res.status).toBe(404);
   });
@@ -145,19 +145,19 @@ describe("saved queries available for dashboards", () => {
   it("audits the toggle in saved_query.updated", async () => {
     const { owner, id } = await setUp();
     await savedQueriesCall("PATCH", `/${id}`, inOrg(owner, orgA), {
-      available_for_dashboards: true,
+      availableForDashboards: true,
     });
     const rows = await prisma.$queryRawUnsafe<Array<{ payload: unknown }>>(
       `SELECT payload FROM "core"."core_outbox" WHERE payload::text LIKE $1`,
       `%${id}%`
     );
-    expect(JSON.stringify(rows)).toContain("available_for_dashboards");
+    expect(JSON.stringify(rows)).toContain("availableForDashboards");
   });
 
-  it("shows used_by to the owner only", async () => {
+  it("shows usedBy to the owner only", async () => {
     const { owner, peerA, id } = await setUp();
     await savedQueriesCall("PATCH", `/${id}`, inOrg(owner, orgA), {
-      available_for_dashboards: true,
+      availableForDashboards: true,
     });
     const dash = await prisma.dashboard.create({
       data: { ownerId: owner.id, name: uniqueName("d"), description: "" },
@@ -183,13 +183,13 @@ describe("saved queries available for dashboards", () => {
     });
     try {
       const mine = await savedQueriesCall("GET", `/${id}`, inOrg(owner, orgA));
-      expect(mine.body.used_by).toEqual({ dashboards: 1, saved_panels: 1 });
+      expect(mine.body.usedBy).toEqual({ dashboards: 1, savedPanels: 1 });
       const theirs = await savedQueriesCall(
         "GET",
         `/${id}`,
         inOrg(peerA, orgA)
       );
-      expect(theirs.body).not.toHaveProperty("used_by");
+      expect(theirs.body).not.toHaveProperty("usedBy");
     } finally {
       await prisma.savedPanel.delete({ where: { id: panel.id } });
       await prisma.dashboard.delete({ where: { id: dash.id } });
@@ -199,7 +199,7 @@ describe("saved queries available for dashboards", () => {
   it("rejects an unknown field and a non-boolean", async () => {
     const { owner, id } = await setUp();
     const res = await savedQueriesCall("PATCH", `/${id}`, inOrg(owner, orgA), {
-      available_for_dashboards: "yes",
+      availableForDashboards: "yes",
     });
     expect(res.status).toBe(400);
   });

@@ -19,11 +19,11 @@ const stripped = (body: Record<string, unknown>) => {
   const {
     id: _id,
     name: _name,
-    created_at: _c,
-    updated_at: _u,
-    shared_at: _s,
-    last_run_at: _l,
-    you_last_ran_at: _y,
+    createdAt: _c,
+    updatedAt: _u,
+    sharedAt: _s,
+    lastRunAt: _l,
+    youLastRanAt: _y,
     request_id: _r,
     ...rest
   } = body;
@@ -73,7 +73,7 @@ describe("available saved queries: six causes of no access look the same", () =>
       for (const body of [entry, get.body]) {
         expect(body, cause).not.toHaveProperty("query");
         expect(body, cause).not.toHaveProperty("source");
-        expect(body, cause).not.toHaveProperty("used_by");
+        expect(body, cause).not.toHaveProperty("usedBy");
       }
       seen.push({ cause, list: stripped(entry), get: stripped(get.body) });
     }

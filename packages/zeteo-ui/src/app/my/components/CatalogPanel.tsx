@@ -49,12 +49,12 @@ const SourceRow = ({ source }: { source: CatalogSource }) => {
       {open && (
         <ul className="z-catalog-tables">
           {source.tables.map((t) => (
-            <li key={`${t.schema_name ?? ""}.${t.name}`}>
+            <li key={`${t.schemaName ?? ""}.${t.name}`}>
               <code>{t.name}</code>
-              {t.rows_limited && (
+              {t.rowsLimited && (
                 <>
                   {" "}
-                  <RowsLimitedPill reason={t.rows_limited_reason} />
+                  <RowsLimitedPill reason={t.rowsLimitedReason} />
                 </>
               )}
               {t.measures && t.measures.length > 0 && (

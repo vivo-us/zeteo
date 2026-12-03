@@ -40,14 +40,14 @@ describe("GET /v1/me/principals", () => {
         id: IN_A,
         name: `Team a ${tag}`,
         status: "active",
-        organization_id: ORG_A,
+        organizationId: ORG_A,
       },
       {
         type: "group",
         id: IN_B,
         name: `Team b ${tag}`,
         status: "active",
-        organization_id: ORG_B,
+        organizationId: ORG_B,
       },
       {
         type: "user",
@@ -71,7 +71,9 @@ describe("GET /v1/me/principals", () => {
   });
 
   it("lists global groups and the caller's organization's, not another's", async () => {
-    const res = await search(`?type=group&q=${tag}`);
+    const res = await search(
+      `?filter[type]=group&filter[name]=${tag}&filter[name_op]=contains`
+    );
     expect(res.status).toBe(200);
     const ids = (res.body.data as Array<{ id: string }>).map((g) => g.id);
     expect(ids.sort()).toEqual([GLOBAL, IN_A].sort());
@@ -80,22 +82,30 @@ describe("GET /v1/me/principals", () => {
 
   it("lists a caller with no organization only the global groups", async () => {
     const res = await search(
-      `?type=group&q=${tag}`,
+      `?filter[type]=group&filter[name]=${tag}&filter[name_op]=contains`,
       tokenFor({ permissions: [DATA_READ] })
     );
     expect(res.body.data.map((g: { id: string }) => g.id)).toEqual([GLOBAL]);
   });
 
   it("finds a user, and no service account", async () => {
-    const res = await search(`?type=user&q=${tag}`);
+    const res = await search(
+      `?filter[type]=user&filter[name]=${tag}&filter[name_op]=contains`
+    );
     expect(res.status).toBe(200);
     expect(res.body.data.map((u: { id: string }) => u.id)).toEqual([ADA]);
   });
 
   it("answers 400 to a q shorter than 2, and 403 without zeteo.data.read", async () => {
-    expect((await search(`?type=user&q=a`)).status).toBe(400);
+    expect(
+      (
+        await search(
+          `?filter[type]=user&filter[name]=a&filter[name_op]=contains`
+        )
+      ).status
+    ).toBe(400);
     const none = await search(
-      `?type=user&q=ada`,
+      `?filter[type]=user&filter[name]=ada&filter[name_op]=contains`,
       tokenFor({ permissions: [] })
     );
     expect(none.status).toBe(403);

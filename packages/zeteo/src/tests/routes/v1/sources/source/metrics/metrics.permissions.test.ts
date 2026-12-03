@@ -68,7 +68,7 @@ describe("/v1/sources/:sourceId/metrics: who may change them", () => {
     const flags = async (token: string) => {
       const res = await api("GET", `/${source.id}/metrics`, token);
       expect(res.status, JSON.stringify(res.body)).toBe(200);
-      return [res.body.can_edit, res.body.can_manage_editors];
+      return [res.body.canEdit, res.body.canManageEditors];
     };
     expect(await flags(listed.token)).toEqual([true, false]);
     expect(await flags(grouped.token)).toEqual([true, false]);

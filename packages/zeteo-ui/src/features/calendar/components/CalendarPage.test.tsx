@@ -18,11 +18,11 @@ vi.mock("@tereo-io/react", async () =>
 
 const year = new Date().getFullYear();
 const calendar = {
-  working_days: [1, 2, 3, 4, 5],
+  workingDays: [1, 2, 3, 4, 5],
   holidays: [{ date: `${year}-12-25`, name: "Christmas" }],
-  fiscal_year_start_month: 1,
-  time_zone: "UTC",
-  updated_at: null,
+  fiscalYearStartMonth: 1,
+  timeZone: "UTC",
+  updatedAt: null,
 };
 
 describe("CalendarPage", () => {
@@ -55,14 +55,14 @@ describe("CalendarPage", () => {
     await user.click(screen.getByRole("button", { name: "Save calendar" }));
     await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
     expect(put).toHaveBeenCalledWith("/v1/calendar", {
-      working_days: [1, 2, 3, 4, 5, 6],
+      workingDays: [1, 2, 3, 4, 5, 6],
       holidays: [
         { date: `${year}-12-25`, name: "Christmas" },
         { date: `${year + 1}-01-01`, name: "New Year" },
         { date: `${year + 1}-07-04`, name: "Independence Day" },
       ],
-      fiscal_year_start_month: 1,
-      time_zone: "UTC",
+      fiscalYearStartMonth: 1,
+      timeZone: "UTC",
     });
     expect(
       screen.queryByText(`No holidays entered for ${year + 1}`)

@@ -27,7 +27,7 @@ const OWNER = {
 };
 const dashboard = makeDashboard({
   owner: OWNER,
-  share_count: 2,
+  shareCount: 2,
   panels: undefined as never,
 });
 const panel = {
@@ -36,10 +36,10 @@ const panel = {
   description: "",
   owner: OWNER,
   state: "ok",
-  used_by: { dashboards: 3 },
-  share_count: 1,
-  created_at: "2026-11-01T10:00:00.000Z",
-  updated_at: "2026-11-02T10:00:00.000Z",
+  usedBy: { dashboards: 3 },
+  shareCount: 1,
+  createdAt: "2026-11-01T10:00:00.000Z",
+  updatedAt: "2026-11-02T10:00:00.000Z",
 };
 
 const OTHER_ID = "d2222222-1c7a-4a53-9d0e-6a3b1f2c4d02";
@@ -68,10 +68,10 @@ beforeEach(() => {
   del.mockReset().mockResolvedValue({});
   get.mockReset().mockImplementation(async (url: string) => {
     if (url === "/v1/dashboards") {
-      return { data: { data: [dashboard], next_cursor: null } };
+      return { data: { data: [dashboard], nextCursor: null } };
     }
     if (url === "/v1/saved-panels") {
-      return { data: { data: [panel], next_cursor: null } };
+      return { data: { data: [panel], nextCursor: null } };
     }
     if (url === "/v1/principals/all") return { data: directory };
     throw new Error(`unexpected ${url}`);
@@ -128,7 +128,7 @@ describe("AdminList's Owner filter", () => {
     await user.click(menu.getByRole("checkbox", { name: "Nina Nobody" }));
     await waitFor(() =>
       expect(listParams("/v1/dashboards").at(-1)).toMatchObject({
-        owner_id: OTHER_ID,
+        "filter[ownerId]": OTHER_ID,
       })
     );
   });
@@ -137,17 +137,17 @@ describe("AdminList's Owner filter", () => {
     held.permissions.push("zeteo.grants.read");
     const user = userEvent.setup();
     renderWithProviders(<AdminSavedPanelsPage />, {
-      route: `/admin/saved-panels?owner_id=${OWNER.id}`,
+      route: `/admin/saved-panels?ownerId=${OWNER.id}`,
     });
     await screen.findByText("Revenue by region");
     expect(listParams("/v1/saved-panels")[0]).toMatchObject({
-      owner_id: OWNER.id,
+      "filter[ownerId]": OWNER.id,
     });
     expect(await filterOptionChecked(user, "Olive Owner", "Owner")).toBe(true);
     await toggleFilterOption(user, "Olive Owner", "Owner");
     await waitFor(() =>
       expect(listParams("/v1/saved-panels").at(-1)).not.toHaveProperty(
-        "owner_id"
+        "filter[ownerId]"
       )
     );
   });
@@ -155,7 +155,7 @@ describe("AdminList's Owner filter", () => {
   it("without zeteo.grants.read, has no Owner filter, says why, and keeps the address's owner as a chip", async () => {
     const user = userEvent.setup();
     renderWithProviders(<AdminDashboardsPage />, {
-      route: `/admin/dashboards?owner_id=${OWNER.id}`,
+      route: `/admin/dashboards?ownerId=${OWNER.id}`,
     });
     await screen.findByText("Sales");
     expect(screen.queryByRole("button", { name: /^Owner/ })).toBeNull();
@@ -168,7 +168,9 @@ describe("AdminList's Owner filter", () => {
     );
     await user.click(screen.getByRole("button", { name: "Clear owner" }));
     await waitFor(() =>
-      expect(listParams("/v1/dashboards").at(-1)).not.toHaveProperty("owner_id")
+      expect(listParams("/v1/dashboards").at(-1)).not.toHaveProperty(
+        "filter[ownerId]"
+      )
     );
   });
 });

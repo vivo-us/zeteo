@@ -9,7 +9,7 @@ export const MAX_PAGES = 50;
 
 interface Page {
   data: Source[];
-  next_cursor: string | null;
+  nextCursor: string | null;
 }
 
 const loadAll = async (
@@ -25,7 +25,7 @@ const loadAll = async (
         await api.get<Page>("/v1/sources", {
           params: {
             limit: PAGE_LIMIT,
-            include_archived: true,
+            includeArchived: true,
             ...(cursor ? { cursor } : {}),
           },
           signal,
@@ -35,8 +35,8 @@ const loadAll = async (
       throw toApiError(err);
     }
     sources.push(...body.data);
-    if (!body.next_cursor) return sources;
-    cursor = body.next_cursor;
+    if (!body.nextCursor) return sources;
+    cursor = body.nextCursor;
   }
   const tooMany: ApiError = {
     status: null,

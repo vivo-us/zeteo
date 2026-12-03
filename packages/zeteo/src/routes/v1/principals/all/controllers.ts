@@ -1,12 +1,13 @@
-import { listAllPrincipals } from "../../../../principals/directory.js";
+import { directorySnapshot } from "../../../../principals/directory.js";
 import { validateQuery } from "../../../../utils/validateReq.js";
-import { ListAllPrincipalsQuerySchema } from "./schemas.js";
+import { directoryPage } from "../../../../principals/page.js";
+import { PrincipalsQuerySchema } from "./schemas.js";
 import type { Request, Response } from "express";
 
-/** Every user and group, for an admin's filters. */
+/** Every user and group, for an admin's filters, a page at a time. */
 export const listAllPrincipalsHandler = async (req: Request, res: Response) => {
-  validateQuery(ListAllPrincipalsQuerySchema, req);
-  const { principals, truncated } = await listAllPrincipals();
+  const query = validateQuery(PrincipalsQuerySchema, req);
+  const { principals } = await directorySnapshot();
   res.setHeader("Cache-Control", "no-store");
-  res.status(200).json({ data: principals, truncated });
+  res.status(200).json(directoryPage(req, query, principals));
 };

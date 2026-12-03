@@ -76,17 +76,17 @@ vi.mock(import("../../../../../../engine/index.js"), async (importOriginal) => {
 });
 
 interface PanelLine {
-  panel_id: string;
+  panelId: string;
   state: string;
   message?: string;
   result?: {
     columns: { name: string; type: string }[];
     rows: unknown[][];
     truncated: boolean;
-    truncated_by?: string;
+    truncatedBy?: string;
     notice?: string;
   };
-  cached_at?: string;
+  cachedAt?: string;
   error?: { error: string; error_description: string };
 }
 
@@ -114,7 +114,7 @@ describe("POST /v1/dashboards/:dashboardId/run", () => {
     return lines.slice(0, -1) as PanelLine[];
   };
   const byPanel = (lines: PanelLine[]) =>
-    new Map(lines.map((l) => [l.panel_id, l]));
+    new Map(lines.map((l) => [l.panelId, l]));
 
   beforeAll(async () => {
     app = await startV1Routes();
@@ -202,7 +202,7 @@ describe("POST /v1/dashboards/:dashboardId/run", () => {
     const line = byPanel(await run(dash.id)).get(big)!;
     expect(line.result).toMatchObject({
       truncated: true,
-      truncated_by: "rows",
+      truncatedBy: "rows",
       notice: NOTICE,
     });
     expect(line.result!.rows).toHaveLength(5000);
@@ -227,7 +227,7 @@ describe("POST /v1/dashboards/:dashboardId/run", () => {
     const { dash, timed } = await fourPanels();
     const lines = await run(dash.id, { panels: [timed] });
     expect(lines).toHaveLength(1);
-    expect(lines[0]).toMatchObject({ panel_id: timed, state: "ok" });
+    expect(lines[0]).toMatchObject({ panelId: timed, state: "ok" });
     expect(opened.count).toBe(1);
   });
 
@@ -243,7 +243,7 @@ describe("POST /v1/dashboards/:dashboardId/run", () => {
     expect(res.headers["content-encoding"]).toBe("gzip");
     const lines = ndjsonLines(res.text);
     expect(lines).toHaveLength(2);
-    expect(lines[0]).toMatchObject({ panel_id: same1, state: "ok" });
+    expect(lines[0]).toMatchObject({ panelId: same1, state: "ok" });
     expect(lines[1]).toEqual({ done: true });
   });
 
@@ -251,13 +251,13 @@ describe("POST /v1/dashboards/:dashboardId/run", () => {
     const { dash, same1, timed } = await fourPanels();
     // The fixture's orders are from January to June 2026.
     const narrowed = byPanel(
-      await run(dash.id, { panels: [same1, timed], time_range: "last_7_days" })
+      await run(dash.id, { panels: [same1, timed], timeRange: "last_7_days" })
     );
     expect(narrowed.get(timed)!.result!.rows).toHaveLength(0);
     expect(narrowed.get(same1)!.result!.rows).toHaveLength(12);
     await clearDashboardKeys();
     const wide = byPanel(
-      await run(dash.id, { panels: [timed], time_range: "last_2_years" })
+      await run(dash.id, { panels: [timed], timeRange: "last_2_years" })
     );
     expect(wide.get(timed)!.result!.rows).toHaveLength(12);
   });
@@ -270,7 +270,7 @@ describe("POST /v1/dashboards/:dashboardId/run", () => {
     });
     const byDefault = await run(dash.id, { panels: [timed] });
     expect(byDefault[0]!.result!.rows).toHaveLength(0);
-    const none = await run(dash.id, { panels: [timed], time_range: null });
+    const none = await run(dash.id, { panels: [timed], timeRange: null });
     expect(none[0]!.result!.rows).toHaveLength(12);
   });
 
@@ -294,16 +294,16 @@ describe("POST /v1/dashboards/:dashboardId/run", () => {
         timeColumn: "aware",
       },
     ]);
-    const lines = await run(dash.id, { time_range: "last_2_years" });
+    const lines = await run(dash.id, { timeRange: "last_2_years" });
     expect(lines.map((l) => l.state)).toEqual(["ok", "ok"]);
     expect(opened.count).toBe(2);
   });
 
-  it("serves a second run of the same panels from the cache, with cached_at", async () => {
+  it("serves a second run of the same panels from the cache, with cachedAt", async () => {
     const { dash, same1 } = await fourPanels();
     await run(dash.id, { panels: [same1] });
     const [again] = await run(dash.id, { panels: [same1] });
-    expect(again!.cached_at).toEqual(expect.any(String));
+    expect(again!.cachedAt).toEqual(expect.any(String));
     expect(opened.count).toBe(1);
   });
 
@@ -313,7 +313,7 @@ describe("POST /v1/dashboards/:dashboardId/run", () => {
     const lines = await run(dash.id, { panels: [same1] });
     expect(lines).toEqual([
       {
-        panel_id: same1,
+        panelId: same1,
         state: "not_accessible",
         message: new SavedQueryNotAccessibleError().message,
       },
@@ -327,7 +327,7 @@ describe("POST /v1/dashboards/:dashboardId/run", () => {
     expect(lines).toHaveLength(2);
     for (const line of lines) {
       expect(line).toEqual({
-        panel_id: line.panel_id,
+        panelId: line.panelId,
         state: "ok",
         error: {
           error: "source_unreachable",

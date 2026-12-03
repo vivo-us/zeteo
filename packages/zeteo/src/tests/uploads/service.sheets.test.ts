@@ -29,7 +29,7 @@ describe("matchColumns (the sync matches by header)", () => {
       column("live", "total", "Amount"),
     ];
     const plan = planned("amount", "Amount");
-    const { matched, gone } = matchColumns(existing, plan, "original_name");
+    const { matched, gone } = matchColumns(existing, plan, "originalName");
     expect(matched.map((c) => c?.id)).toEqual(["live"]);
     expect(plan[0]).toMatchObject({ name: "total", type: "number" });
     expect(gone).toEqual([]);
@@ -40,7 +40,7 @@ describe("matchColumns (the sync matches by header)", () => {
     const { matched } = matchColumns(
       existing,
       planned("amount", "Amount"),
-      "original_name"
+      "originalName"
     );
     expect(matched.map((c) => c?.id)).toEqual(["old"]);
   });
@@ -57,7 +57,7 @@ describe("matchColumns (the sync matches by header)", () => {
         typeGiven: false,
       },
     ];
-    const { matched } = matchColumns(existing, plan, "original_name");
+    const { matched } = matchColumns(existing, plan, "originalName");
     expect(matched.map((c) => c?.id)).toEqual(["a", undefined]);
     expect(plan.map((p) => p.name)).toEqual(["cost", "cost_2"]);
   });

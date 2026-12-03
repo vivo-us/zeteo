@@ -19,7 +19,7 @@ export const runDashboard = async (req: Request, res: Response) => {
     run(
       caller,
       dashboard,
-      { panels: body.panels, timeRange: body.time_range },
+      { panels: body.panels, timeRange: body.timeRange },
       emit,
       signal
     )

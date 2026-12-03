@@ -14,7 +14,7 @@ export const useTransfer = (objectType: SharedObjectType, id: string) => {
   return useMutation<
     TransferResult,
     ApiError,
-    { user_id: string; keep_access: boolean }
+    { userId: string; keepAccess: boolean }
   >({
     mutationFn: async (body) => {
       try {

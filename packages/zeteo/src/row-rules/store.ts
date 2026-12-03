@@ -90,7 +90,7 @@ export const identityKeysOf = (rules: RuleFilter[]): Set<string> => {
 /** Every identity reference in the rule, with where it is. */
 const identityRefs = (rule: RuleFilter): Array<[IdentityRef, Path]> => {
   const found: Array<[IdentityRef, Path]> = [];
-  mapRule(rule, ["row_rule"], (key, condition, path) => {
+  mapRule(rule, ["rowRule"], (key, condition, path) => {
     const [op, raw] = opOf(condition);
     if (isIdentityRef(raw)) found.push([raw, [...path, op]]);
     return [key, condition];
@@ -212,7 +212,7 @@ export const toStoredRule = async (
   const byName = new Map(columns.map((c) => [c.name, c]));
   const used = new Set<string>();
 
-  const stored = mapRule(rule, ["row_rule"], (name, condition, path) => {
+  const stored = mapRule(rule, ["rowRule"], (name, condition, path) => {
     if (name.includes(".")) {
       throw new InvalidRowRuleError(
         `A row rule uses the columns of the grant's own table; "${name}" is a relation path`,

@@ -93,7 +93,7 @@ export const MeasureForm = ({
   const [formula, setFormulaText] = useState(pretty(measure?.formula));
   const [where, setWhereText] = useState(pretty(measure?.where));
   const [fixed, setFixedFlag] = useState(measure?.fixed ?? false);
-  const [dateColumn, setDateColumnPath] = useState(measure?.date_column ?? "");
+  const [dateColumn, setDateColumnPath] = useState(measure?.dateColumn ?? "");
   // A preview is of the draft it ran; any change to the draft clears it.
   const changing =
     <T,>(set: (value: T) => void) =>
@@ -121,7 +121,7 @@ export const MeasureForm = ({
     for (const t of tables) counts.set(t.name, (counts.get(t.name) ?? 0) + 1);
     return tables
       .map((t) =>
-        counts.get(t.name) === 1 ? t.name : `${t.schema_name}.${t.name}`
+        counts.get(t.name) === 1 ? t.name : `${t.schemaName}.${t.name}`
       )
       .sort((a, b) => a.localeCompare(b));
   }, [tables]);
@@ -167,7 +167,7 @@ export const MeasureForm = ({
         formula: (f as { value: unknown }).value,
         ...(w?.ok && { where: w.value }),
         ...(fixed && { fixed }),
-        ...(dateColumn && { date_column: dateColumn }),
+        ...(dateColumn && { dateColumn: dateColumn }),
       },
     };
   };
@@ -200,8 +200,8 @@ export const MeasureForm = ({
     }
     if ((input.fixed ?? false) !== measure.fixed)
       body.fixed = input.fixed ?? false;
-    if ((input.date_column ?? null) !== measure.date_column)
-      body.date_column = input.date_column ?? null;
+    if ((input.dateColumn ?? null) !== measure.dateColumn)
+      body.dateColumn = input.dateColumn ?? null;
     if (Object.keys(body).length === 0) return onDone();
     save.mutate(
       { id: measure.id, body },
@@ -222,12 +222,12 @@ export const MeasureForm = ({
   const server = fieldErrors(failure);
   const previewed = previewFieldErrors(preview.error);
   const err = (f: MeasureField) => local[f] ?? server[f] ?? previewed[f];
-  const used = measure?.used_by;
+  const used = measure?.usedBy;
   const renaming =
     !!measure &&
     name !== measure.name &&
     !!used &&
-    (used.saved_queries > 0 || used.panels > 0);
+    (used.savedQueries > 0 || used.panels > 0);
 
   return (
     <div className="z-form-page z-measure-page">
@@ -284,8 +284,8 @@ export const MeasureForm = ({
                     />
                     {renaming && used && (
                       <p className="z-muted" role="status">
-                        {measure.name} is used by {used.saved_queries}{" "}
-                        {used.saved_queries === 1
+                        {measure.name} is used by {used.savedQueries}{" "}
+                        {used.savedQueries === 1
                           ? "saved query"
                           : "saved queries"}{" "}
                         and {used.panels}{" "}
@@ -339,7 +339,7 @@ export const MeasureForm = ({
                     — usable from any table.
                   </small>
                 </Field>
-                <Field name="date_column" error={err("date_column")}>
+                <Field name="dateColumn" error={err("dateColumn")}>
                   <SearchSelect<string>
                     label="Date column (optional)"
                     placeholder="Search date columns"

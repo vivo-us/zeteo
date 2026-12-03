@@ -125,8 +125,8 @@ describe("row rule model", () => {
     const a = newCondition({ column: "status" });
     const b = newCondition({ column: "amount" });
     const root = newGroup([a, b]);
-    expect(locate(root, ["row_rule", "and", 1, "amount"])).toBe(b.id);
-    expect(locate(newGroup([a]), ["row_rule", "status"])).toBe(a.id);
+    expect(locate(root, ["rowRule", "and", 1, "amount"])).toBe(b.id);
+    expect(locate(newGroup([a]), ["rowRule", "status"])).toBe(a.id);
   });
 });
 

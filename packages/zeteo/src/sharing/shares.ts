@@ -22,7 +22,7 @@ export interface ShareView {
   id: string;
   name: string | null;
   email?: string | null;
-  shared_at: string;
+  sharedAt: string;
 }
 
 export const SHARE_OTHER_ORGANIZATION =
@@ -142,7 +142,7 @@ export const shareViews = async (
       id: s.principalId,
       name: p?.name ?? null,
       ...(s.principalType === "user" && { email: p?.email ?? null }),
-      shared_at: s.createdAt.toISOString(),
+      sharedAt: s.createdAt.toISOString(),
     };
   });
 };

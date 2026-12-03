@@ -8,7 +8,7 @@ export const ndjsonHead = (head: Head): string =>
   JSON.stringify({
     columns: head.columns.map(({ name, type }) => ({ name, type })),
     warnings: head.warnings,
-    run_id: head.runId,
+    runId: head.runId,
   }) + "\n";
 
 /** One row: a JSON array of its values in their wire forms. */

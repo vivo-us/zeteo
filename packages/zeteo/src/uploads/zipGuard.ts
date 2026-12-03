@@ -79,7 +79,7 @@ export const zipEntries = async (zip: Buffer): Promise<ZipEntryData[]> => {
  * passes the limit. No compression ratio is refused as such: counting the
  * real inflated bytes bounds a bomb, and a repetitive workbook may compress
  * very well. A damaged archive or a compression other than stored or deflate
- * is `malformed_xlsx`. The refusal's `max_bytes` is `maxBytes`, the upload
+ * is `malformed_xlsx`. The refusal's `maxBytes` is `maxBytes`, the upload
  * limit, and its message speaks of the workbook's uncompressed content.
  */
 export const checkZipBounds = async (

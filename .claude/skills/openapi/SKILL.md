@@ -47,9 +47,10 @@ spec: Redocly's bundler hoists every component by name.
   `/health/ready` stay at the root. Root `paths:` entries escape `/` as `~1`: `'./paths/sources/sources.yaml#/~1v1~1sources'`.
 - `$ref`s are relative: `'../../components/<area>/schemas.yaml#/Source'` from `paths/<area>/`.
 - Nullable fields: `type: [string, 'null']`, never `nullable: true` (3.0 only).
-- Wire names are `snake_case` (`include_archived`, `next_cursor`, `created_at`), as in the code.
-- **Pagination** is by cursor: `LimitParam` and `CursorParam`; a list answers
-  `{ data, next_cursor }` with `next_cursor` null on the last page. A malformed cursor is a 400.
+- Wire names are `camelCase` (`includeArchived`, `nextCursor`, `createdAt`), as in the code; only the error body's `error_description` and `request_id`, error codes and enum values stay snake_case.
+- **Pagination** is by signed cursor (`packages/zeteo/docs/lists.md`): `LimitParam`, `CursorParam`, `sort`, `sortDir`
+  and `filter[<field>]` with `filter[<field>_op]`; a list answers `{ data, hasMore, limit, nextCursor, prevCursor }`
+  with `nextCursor` null on the last page. A malformed, changed or foreign cursor is `400 invalid_cursor`.
 - **Errors** share the body `{ error, error_description, ...details, request_id }`. List each
   operation's statuses; name its specific codes in the description (`409 slug_taken`). Every code is
   also in `packages/zeteo/docs/errors.md`.

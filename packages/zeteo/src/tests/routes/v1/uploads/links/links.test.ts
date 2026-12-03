@@ -218,8 +218,8 @@ describe("POST /v1/uploads/links", () => {
     expect(costs).toMatchObject({
       name: "costs",
       kind: "sheet",
-      header_row: 0,
-      row_count: 2,
+      headerRow: 0,
+      rowCount: 2,
     });
     expect(
       costs.columns.map(
@@ -235,7 +235,7 @@ describe("POST /v1/uploads/links", () => {
       ["paid", "boolean", ["true", "false"]],
     ]);
     const row = await prisma.uploadStaging.findUniqueOrThrow({
-      where: { id: res.body.staging_id },
+      where: { id: res.body.stagingId },
     });
     expect(row).toMatchObject({
       kind: "google-sheets",
@@ -245,7 +245,7 @@ describe("POST /v1/uploads/links", () => {
     expect(
       (row.tables as { locator: unknown }[]).map((t) => t.locator)
     ).toEqual([{ sheetId: 0 }, { sheetId: 5 }]);
-    expect(Date.parse(res.body.expires_at)).toBeGreaterThan(Date.now());
+    expect(Date.parse(res.body.expiresAt)).toBeGreaterThan(Date.now());
   });
 
   it("accepts a bare id", async () => {
@@ -262,33 +262,33 @@ describe("POST /v1/uploads/links", () => {
     expect(getSpreadsheet).not.toHaveBeenCalled();
   });
 
-  it("with source_id and a url the source already uses stages it for its owner", async () => {
+  it("with sourceId and a url the source already uses stages it for its owner", async () => {
     const source = await makeSource(owner, { vendorFileId: SHEET_ID });
     const res = await post(ownerToken, {
-      source_id: source.id,
+      sourceId: source.id,
       url: SHEET_ID,
     });
     expect(res.status, JSON.stringify(res.body)).toBe(201);
     expect(res.body.spreadsheet.id).toBe(SHEET_ID);
     const row = await prisma.uploadStaging.findUniqueOrThrow({
-      where: { id: res.body.staging_id },
+      where: { id: res.body.stagingId },
     });
     expect(row.vendorFileId).toBe(SHEET_ID);
   });
 
-  it("with source_id marks a tab that is a live table of the source as already_added", async () => {
+  it("with sourceId marks a tab that is a live table of the source as alreadyAdded", async () => {
     const source = await makeSource(owner, { vendorFileId: SHEET_ID });
     const table = await prisma.sourceTable.findFirstOrThrow({
       where: { sourceId: source.id },
     });
     const res = await post(ownerToken, {
-      source_id: source.id,
+      sourceId: source.id,
       url: SHEET_ID,
     });
     expect(res.status, JSON.stringify(res.body)).toBe(201);
     const [costs, notes] = res.body.tables;
-    expect(costs.already_added).toEqual({ table_id: table.id, name: "tab" });
-    expect(notes).not.toHaveProperty("already_added");
+    expect(costs.alreadyAdded).toEqual({ tableId: table.id, name: "tab" });
+    expect(notes).not.toHaveProperty("alreadyAdded");
   });
 
   it("does not mark a tab whose table is missing", async () => {
@@ -298,15 +298,15 @@ describe("POST /v1/uploads/links", () => {
       data: { missingSince: new Date() },
     });
     const res = await post(ownerToken, {
-      source_id: source.id,
+      sourceId: source.id,
       url: SHEET_ID,
     });
     expect(res.status, JSON.stringify(res.body)).toBe(201);
     for (const t of res.body.tables)
-      expect(t).not.toHaveProperty("already_added");
+      expect(t).not.toHaveProperty("alreadyAdded");
   });
 
-  it("marks nothing without source_id", async () => {
+  it("marks nothing without sourceId", async () => {
     await makeSource(owner, { vendorFileId: SHEET_ID });
     const res = await post(ownerToken, { url: SHEET_ID });
     // the source's own claim makes this 409 for a new source; use a free sheet
@@ -314,23 +314,23 @@ describe("POST /v1/uploads/links", () => {
     const free = await post(ownerToken, { url: `${"zZ9y".repeat(8)}` });
     expect(free.status).toBe(201);
     for (const t of free.body.tables)
-      expect(t).not.toHaveProperty("already_added");
+      expect(t).not.toHaveProperty("alreadyAdded");
   });
 
-  it("with the source_id of a file-only source stages any free spreadsheet", async () => {
+  it("with the sourceId of a file-only source stages any free spreadsheet", async () => {
     const source = await makeSource(owner, { vendorFileId: null });
     const res = await post(ownerToken, {
-      source_id: source.id,
+      sourceId: source.id,
       url: SHEET_ID,
     });
     expect(res.status, JSON.stringify(res.body)).toBe(201);
   });
 
-  it("with source_id and a url another source claims is 409 sheet_in_use", async () => {
+  it("with sourceId and a url another source claims is 409 sheet_in_use", async () => {
     await makeSource(stranger, { vendorFileId: SHEET_ID });
     const source = await makeSource(owner, { vendorFileId: null });
     const res = await post(ownerToken, {
-      source_id: source.id,
+      sourceId: source.id,
       url: SHEET_ID,
     });
     expect(res.status).toBe(409);
@@ -339,30 +339,29 @@ describe("POST /v1/uploads/links", () => {
     expect(getSpreadsheet).not.toHaveBeenCalled();
   });
 
-  it("with source_id lets a holder of zeteo.sources.write stage for another person's source", async () => {
+  it("with sourceId lets a holder of zeteo.sources.write stage for another person's source", async () => {
     const source = await makeSource(owner, { vendorFileId: SHEET_ID });
     const res = await post(tokenOf(admin, [SOURCES_WRITE]), {
-      source_id: source.id,
+      sourceId: source.id,
       url: SHEET_ID,
     });
     expect(res.status, JSON.stringify(res.body)).toBe(201);
   });
 
-  it("with another person's source_id is 404", async () => {
+  it("with another person's sourceId is 404", async () => {
     const source = await makeSource(owner);
     const res = await post(tokenOf(stranger), {
-      source_id: source.id,
+      sourceId: source.id,
       url: SHEET_ID,
     });
     expect(res.status).toBe(404);
     expect(getSpreadsheet).not.toHaveBeenCalled();
     expect(
-      (await post(ownerToken, { source_id: randomUUID(), url: SHEET_ID }))
-        .status
+      (await post(ownerToken, { sourceId: randomUUID(), url: SHEET_ID })).status
     ).toBe(404);
   });
 
-  it("with the source_id of a database source is 409 not_an_upload_source", async () => {
+  it("with the sourceId of a database source is 409 not_an_upload_source", async () => {
     const source = await prisma.source.create({
       data: {
         slug: uniqueSlug("links"),
@@ -374,17 +373,17 @@ describe("POST /v1/uploads/links", () => {
       },
     });
     const res = await post(tokenOf(admin, [SOURCES_WRITE]), {
-      source_id: source.id,
+      sourceId: source.id,
       url: SHEET_ID,
     });
     expect(res.status).toBe(409);
     expect(res.body.error).toBe("not_an_upload_source");
   });
 
-  it("with the source_id of an archived source is 409", async () => {
+  it("with the sourceId of an archived source is 409", async () => {
     const source = await makeSource(owner, { archivedAt: new Date() });
     const res = await post(ownerToken, {
-      source_id: source.id,
+      sourceId: source.id,
       url: SHEET_ID,
     });
     expect(res.status).toBe(409);
@@ -393,7 +392,7 @@ describe("POST /v1/uploads/links", () => {
 
   it("refuses a body without a url", async () => {
     expect((await post(ownerToken, {})).status).toBe(400);
-    expect((await post(ownerToken, { source_id: randomUUID() })).status).toBe(
+    expect((await post(ownerToken, { sourceId: randomUUID() })).status).toBe(
       400
     );
   });
@@ -419,7 +418,7 @@ describe("POST /v1/uploads/links", () => {
         provider: "google",
         sealedSettings: {
           sealed: {},
-          service_account_email: "sa@proj.iam.gserviceaccount.com",
+          serviceAccountEmail: "sa@proj.iam.gserviceaccount.com",
         },
         updatedBy: owner,
       },

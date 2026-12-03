@@ -5,9 +5,9 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Badge } from "@kosmeo-ui/react";
 
 interface PrincipalCellProps {
-  principal_type: PrincipalType;
-  principal_id: string;
-  /** The row's own `principal_status`. */
+  principalType: PrincipalType;
+  principalId: string;
+  /** The row's own `principalStatus`. */
   status: PrincipalStatus;
 }
 
@@ -17,11 +17,11 @@ interface PrincipalCellProps {
  * lookup's `inactive`. A failed or contrary lookup never adds a badge.
  */
 export const PrincipalCell = ({
-  principal_type,
-  principal_id,
+  principalType,
+  principalId,
   status,
 }: PrincipalCellProps) => {
-  const ref = { type: principal_type, id: principal_id };
+  const ref = { type: principalType, id: principalId };
   const { get, unavailable } = usePrincipalNames([ref]);
   const principal = get(ref);
 

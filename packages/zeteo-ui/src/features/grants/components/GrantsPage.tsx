@@ -38,13 +38,13 @@ import {
 } from "@kosmeo-ui/react";
 
 const columnsText = (grant: Grant) =>
-  grant.all_columns
+  grant.allColumns
     ? "All columns"
     : `${grant.columns.length} ${grant.columns.length === 1 ? "column" : "columns"}`;
 
 /** What a grant does to the table's rows: a pill when it limits or lifts them. */
 const rowsCell = (grant: Grant) => {
-  const problems = grant.row_rule_problems ?? [];
+  const problems = grant.rowRuleProblems ?? [];
   const warn = problems.length > 0 && (
     <>
       {" "}
@@ -55,17 +55,17 @@ const rowsCell = (grant: Grant) => {
       </span>
     </>
   );
-  if (grant.row_access === "all") {
+  if (grant.rowAccess === "all") {
     return (
       <Badge variant="secondary" size="sm">
         All rows
       </Badge>
     );
   }
-  if (grant.row_access === "rule") {
+  if (grant.rowAccess === "rule") {
     return (
       <>
-        <span title={grant.row_rule_description ?? undefined}>
+        <span title={grant.rowRuleDescription ?? undefined}>
           <Badge variant="secondary" size="sm">
             Row rule
           </Badge>
@@ -85,28 +85,28 @@ const uuidParam = (params: URLSearchParams, key: string) => {
 
 /** The filters the address asks for, minus anything invalid or half a principal. */
 const filtersOf = (params: URLSearchParams): GrantFilters => {
-  const type = params.get("principal_type");
-  const principalId = uuidParam(params, "principal_id");
+  const type = params.get("principalType");
+  const principalId = uuidParam(params, "principalId");
   const principalType = type === "user" || type === "group" ? type : undefined;
   const pair = principalType && principalId;
   return {
-    source_id: uuidParam(params, "source_id"),
-    table_id: uuidParam(params, "table_id"),
-    principal_type: pair ? principalType : undefined,
-    principal_id: pair ? principalId : undefined,
+    sourceId: uuidParam(params, "sourceId"),
+    tableId: uuidParam(params, "tableId"),
+    principalType: pair ? principalType : undefined,
+    principalId: pair ? principalId : undefined,
   };
 };
 
 export const GrantsPage = () => {
   const { hasPermission } = useAuth();
   const [filters, setFilters] = useUrlFilters(
-    ["source_id", "table_id", "principal_type", "principal_id"],
+    ["sourceId", "tableId", "principalType", "principalId"],
     filtersOf
   );
   const canReadSources = hasPermission("zeteo.sources.read");
   const { items, isLoading, error, hasMore, loadMore } = useGrants(filters);
   const sources = useAllSources(canReadSources);
-  const tables = useAllTables(canReadSources ? filters.source_id : undefined);
+  const tables = useAllTables(canReadSources ? filters.sourceId : undefined);
   // Who: everyone in the directory, so anyone can be chosen, granted or not.
   const directory = useDirectory("admin");
 
@@ -114,10 +114,10 @@ export const GrantsPage = () => {
   useEffect(() => setLoadingMore(false), [items.length, hasMore, error]);
 
   const principal: PrincipalRef | null =
-    filters.principal_type && filters.principal_id
-      ? { type: filters.principal_type, id: filters.principal_id }
+    filters.principalType && filters.principalId
+      ? { type: filters.principalType, id: filters.principalId }
       : null;
-  const anyFilter = !!(filters.source_id || filters.table_id || principal);
+  const anyFilter = !!(filters.sourceId || filters.tableId || principal);
   const selectsUnavailable = !canReadSources || sources.error?.status === 403;
   const canWrite = hasPermission("zeteo.grants.write");
   const [dialog, setDialog] = useState<{ grant?: Grant } | null>(null);
@@ -126,15 +126,15 @@ export const GrantsPage = () => {
   // A filter the selects cannot show (no Read sources, or a table from the
   // address without its source) is a chip, named from what is known.
   const sourceChip =
-    filters.source_id && selectsUnavailable
-      ? (items.find((g) => g.source.id === filters.source_id)?.source.slug ??
-        filters.source_id)
+    filters.sourceId && selectsUnavailable
+      ? (items.find((g) => g.source.id === filters.sourceId)?.source.slug ??
+        filters.sourceId)
       : null;
   const tableChip =
-    filters.table_id && (selectsUnavailable || !filters.source_id)
+    filters.tableId && (selectsUnavailable || !filters.sourceId)
       ? (() => {
-          const known = items.find((g) => g.table.id === filters.table_id);
-          return known ? tableLabel(known.table) : filters.table_id;
+          const known = items.find((g) => g.table.id === filters.tableId);
+          return known ? tableLabel(known.table) : filters.tableId;
         })()
       : null;
 
@@ -160,24 +160,24 @@ export const GrantsPage = () => {
           {
             type: "SELECT" as const,
             title: "Source",
-            dataKey: "source_id",
+            dataKey: "sourceId",
             options: sources.sources.map((s) => ({
               id: s.id,
-              name: `${s.name}${s.archived_at ? " (archived)" : ""}`,
-              selected: s.id === filters.source_id,
+              name: `${s.name}${s.archivedAt ? " (archived)" : ""}`,
+              selected: s.id === filters.sourceId,
             })),
           },
         ]),
-    ...(filters.source_id && !selectsUnavailable
+    ...(filters.sourceId && !selectsUnavailable
       ? [
           {
             type: "SELECT" as const,
             title: "Table",
-            dataKey: "table_id",
+            dataKey: "tableId",
             options: tables.tables.map((t) => ({
               id: t.id,
-              name: `${tableLabel(t)}${t.missing_since ? " (missing)" : ""}`,
-              selected: t.id === filters.table_id,
+              name: `${tableLabel(t)}${t.missingSince ? " (missing)" : ""}`,
+              selected: t.id === filters.tableId,
             })),
           },
         ]
@@ -189,38 +189,38 @@ export const GrantsPage = () => {
   const filtersReady =
     !directory.isLoading &&
     (selectsUnavailable ||
-      (!sources.isLoading && !(filters.source_id && tables.isLoading)));
+      (!sources.isLoading && !(filters.sourceId && tables.isLoading)));
 
   const onFiltersChange = (params: Record<string, string>) => {
     // Filters the bar does not show keep what the address says.
-    const source_id = selectsUnavailable
-      ? filters.source_id
-      : params["filter[source_id]"] || undefined;
+    const sourceId = selectsUnavailable
+      ? filters.sourceId
+      : params["filter[sourceId]"] || undefined;
     // A table belongs to one source: changing the source drops it. Without
     // a source there is no Table filter, so a table from the address stays.
-    const table_id =
-      source_id !== filters.source_id
+    const tableId =
+      sourceId !== filters.sourceId
         ? undefined
-        : filters.source_id && !selectsUnavailable
-          ? params["filter[table_id]"] || undefined
-          : filters.table_id;
+        : filters.sourceId && !selectsUnavailable
+          ? params["filter[tableId]"] || undefined
+          : filters.tableId;
     const chosen = whoAvailable
       ? parseWho(params)
       : {
-          principal_type: filters.principal_type,
-          principal_id: filters.principal_id,
+          principalType: filters.principalType,
+          principalId: filters.principalId,
         };
     if (
-      source_id !== filters.source_id ||
-      table_id !== filters.table_id ||
-      chosen.principal_id !== filters.principal_id ||
-      chosen.principal_type !== filters.principal_type
+      sourceId !== filters.sourceId ||
+      tableId !== filters.tableId ||
+      chosen.principalId !== filters.principalId ||
+      chosen.principalType !== filters.principalType
     ) {
       setFilters({
-        source_id,
-        table_id,
-        principal_type: chosen.principal_type,
-        principal_id: chosen.principal_id,
+        sourceId,
+        tableId,
+        principalType: chosen.principalType,
+        principalId: chosen.principalId,
       });
     }
   };
@@ -236,8 +236,8 @@ export const GrantsPage = () => {
               onClear={() =>
                 setFilters({
                   ...filters,
-                  source_id: undefined,
-                  table_id: undefined,
+                  sourceId: undefined,
+                  tableId: undefined,
                 })
               }
             >
@@ -247,7 +247,7 @@ export const GrantsPage = () => {
           {tableChip && (
             <FilterChip
               clearLabel="Clear table"
-              onClear={() => setFilters({ ...filters, table_id: undefined })}
+              onClear={() => setFilters({ ...filters, tableId: undefined })}
             >
               Table: {tableChip}
             </FilterChip>
@@ -258,8 +258,8 @@ export const GrantsPage = () => {
               onClear={() =>
                 setFilters({
                   ...filters,
-                  principal_type: undefined,
-                  principal_id: undefined,
+                  principalType: undefined,
+                  principalId: undefined,
                 })
               }
             >
@@ -308,9 +308,9 @@ export const GrantsPage = () => {
                 title: "Principal",
                 cellElement: (grant) => (
                   <PrincipalCell
-                    principal_type={grant.principal_type}
-                    principal_id={grant.principal_id}
-                    status={grant.principal_status}
+                    principalType={grant.principalType}
+                    principalId={grant.principalId}
+                    status={grant.principalStatus}
                   />
                 ),
               },
@@ -334,9 +334,7 @@ export const GrantsPage = () => {
                       className="z-plain-link"
                       to={`/sources/${grant.source.id}/tables/${grant.table.id}`}
                     >
-                      <span className="z-muted">
-                        {grant.table.schema_name}.
-                      </span>
+                      <span className="z-muted">{grant.table.schemaName}.</span>
                       {grant.table.name}
                     </Link>
                     {grant.table.missing && (

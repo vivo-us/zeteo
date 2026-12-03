@@ -21,7 +21,7 @@ export const savedPanelOf = async (
 ): Promise<string> => {
   const res = await savedPanelsCall("POST", "", token, {
     name: uniqueName("panel"),
-    saved_query_id: savedQueryId,
+    savedQueryId: savedQueryId,
     chart: BAR,
     ...fields,
   });

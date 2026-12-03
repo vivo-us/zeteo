@@ -14,7 +14,7 @@ const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 /**
  * What a caller may discover about one source: the names a query is written
  * with, and nothing else. Ids, native types, settings and every name outside
- * their grants stay out. Measures and metrics are the visible ones only, by name; a measure's date column shows only when the caller can read it. A table whose rows a rule limits says so (`rows_limited`) and why (`rows_limited_reason`). The row limits are those of `entryPoint`.
+ * their grants stay out. Measures and metrics are the visible ones only, by name; a measure's date column shows only when the caller can read it. A table whose rows a rule limits says so (`rowsLimited`) and why (`rowsLimitedReason`). The row limits are those of `entryPoint`.
  */
 export const visibleCatalogView = (
   catalog: VisibleCatalog,
@@ -58,31 +58,28 @@ export const visibleCatalogView = (
       schema: languageSchema,
     },
     limits: {
-      default_rows: runLimits(entryPoint, undefined, source).maxRows,
-      max_rows: runLimits(
-        entryPoint,
-        LIMIT_PROFILES[entryPoint].maxRows,
-        source
-      ).maxRows,
-      timeout_ms: source.timeoutMs,
-      max_joins: source.maxJoins,
+      defaultRows: runLimits(entryPoint, undefined, source).maxRows,
+      maxRows: runLimits(entryPoint, LIMIT_PROFILES[entryPoint].maxRows, source)
+        .maxRows,
+      timeoutMs: source.timeoutMs,
+      maxJoins: source.maxJoins,
       export: {
         enabled: exports,
-        max_rows: exports ? source.exportRowCap : 0,
+        maxRows: exports ? source.exportRowCap : 0,
       },
     },
     tables: tables.map((table) => ({
       name: queryNames.get(table.id),
-      schema_name: table.schemaName,
+      schemaName: table.schemaName,
       kind: table.kind,
       description: table.description,
       missing: table.missing,
-      last_loaded_at: table.lastSyncedAt?.toISOString() ?? null,
+      lastLoadedAt: table.lastSyncedAt?.toISOString() ?? null,
       // Whether the caller's grants show them only some rows, and which, in
       // words that name only their granted columns.
-      rows_limited: table.rowRule !== undefined,
+      rowsLimited: table.rowRule !== undefined,
       ...(table.rowRule !== undefined && {
-        rows_limited_reason: table.rowsLimitedReason,
+        rowsLimitedReason: table.rowsLimitedReason,
       }),
       columns: table.columns.map((c) => ({
         name: c.name,
@@ -95,7 +92,7 @@ export const visibleCatalogView = (
         const to = queryNames.get(r.toTableId);
         return to === undefined
           ? []
-          : [{ name: r.name, to, to_many: r.toMany, missing: r.missing }];
+          : [{ name: r.name, to, toMany: r.toMany, missing: r.missing }];
       }),
       measures: (measuresByTable.get(table.id) ?? []).map((m) => ({
         name: m.name,
@@ -104,7 +101,7 @@ export const visibleCatalogView = (
         where: m.where,
         fixed: m.fixed,
         // Never the stored path: only when the caller can resolve it.
-        date_column: visibleDateColumn(catalog, m),
+        dateColumn: visibleDateColumn(catalog, m),
       })),
     })),
     metrics: [...catalog.metrics]

@@ -48,7 +48,7 @@ describe("ShareDialog", () => {
   const search = async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderWithProviders(
-      <ShareDialog objectType="saved_query" id={SAVED_ID} onClose={vi.fn()} />
+      <ShareDialog objectType="savedQuery" id={SAVED_ID} onClose={vi.fn()} />
     );
     await user.type(
       await screen.findByLabelText("Search by name or email"),
@@ -64,13 +64,18 @@ describe("ShareDialog", () => {
       await screen.findByRole("option", { name: /Pat Person/ })
     ).toBeInTheDocument();
     expect(get).toHaveBeenCalledWith("/v1/me/principals", {
-      params: { type: "user", q: "pat", limit: 10 },
+      params: {
+        "filter[type]": "user",
+        "filter[name]": "pat",
+        "filter[name_op]": "contains",
+        limit: 10,
+      },
     });
   });
 
   it("says the name and description are visible to everyone", async () => {
     renderWithProviders(
-      <ShareDialog objectType="saved_query" id={SAVED_ID} onClose={vi.fn()} />
+      <ShareDialog objectType="savedQuery" id={SAVED_ID} onClose={vi.fn()} />
     );
     expect(
       await screen.findByText(

@@ -32,7 +32,7 @@ import {
 const DRIVER_TEXT =
   /service:|postgres|pg_|sqlstate|statement|cancel|sleep|division|syntax|relation "|ERROR:/i;
 
-/** The highest `query_concurrency` a source takes. */
+/** The highest `queryConcurrency` a source takes. */
 const MAX_SOURCE_QUERY_CONCURRENCY = 50;
 
 describeEachEngine("POST /v1/query: limits", (engine) => {
@@ -75,20 +75,20 @@ describeEachEngine("POST /v1/query: limits", (engine) => {
 
   beforeAll(async () => {
     source = await seedQuerySource(engine);
-    quick = await seedQuerySource(engine, { timeout_ms: 1000 });
-    capped = await seedQuerySource(engine, { row_cap: 3 });
+    quick = await seedQuerySource(engine, { timeoutMs: 1000 });
+    capped = await seedQuerySource(engine, { rowCap: 3 });
     wide = await seedQuerySource(engine, {
       schemas: [...engine.schemas, "probe"],
     });
-    single = await seedQuerySource(engine, { query_concurrency: 1 });
-    six = await seedQuerySource(engine, { query_concurrency: 6 });
+    single = await seedQuerySource(engine, { queryConcurrency: 1 });
+    six = await seedQuerySource(engine, { queryConcurrency: 6 });
     const queryConcurrency = Math.min(
       env.USER_QUERY_CONCURRENCY + 2,
       MAX_SOURCE_QUERY_CONCURRENCY
     );
     roomy = {
       source: await seedQuerySource(engine, {
-        query_concurrency: queryConcurrency,
+        queryConcurrency: queryConcurrency,
       }),
       queryConcurrency,
     };
@@ -152,7 +152,7 @@ describeEachEngine("POST /v1/query: limits", (engine) => {
     expect(res.status).toBe(200);
     expect(res.body.rows).toEqual([[1], [2], [3], [4], [5]]);
     expect(res.body.truncated).toBe(true);
-    expect(res.body.truncated_by).toBe("rows");
+    expect(res.body.truncatedBy).toBe("rows");
   });
 
   it("clamps a limit above the maximum and reports truncation only when more rows existed", async () => {
@@ -178,7 +178,7 @@ describeEachEngine("POST /v1/query: limits", (engine) => {
       expect(res.status).toBe(200);
       expect(res.body.rows).toEqual([[1], [2], [3]]);
       expect(res.body.truncated).toBe(true);
-      expect(res.body.truncated_by).toBe("rows");
+      expect(res.body.truncatedBy).toBe("rows");
     }
     const under = await ask(user.token, capped, {
       from: "orders",
@@ -198,7 +198,7 @@ describeEachEngine("POST /v1/query: limits", (engine) => {
     // The user's limit is reached only on a source that runs more at once.
     skip(
       perUser >= MAX_SOURCE_QUERY_CONCURRENCY,
-      `USER_QUERY_CONCURRENCY is ${perUser}; this test needs it below ${MAX_SOURCE_QUERY_CONCURRENCY}, a source's highest query_concurrency`
+      `USER_QUERY_CONCURRENCY is ${perUser}; this test needs it below ${MAX_SOURCE_QUERY_CONCURRENCY}, a source's highest queryConcurrency`
     );
     expect(roomy.queryConcurrency).toBeGreaterThan(perUser);
     const user = await grantedUser(roomy.source);
@@ -213,7 +213,7 @@ describeEachEngine("POST /v1/query: limits", (engine) => {
     expect(refused.body).toEqual({
       error: "too_many_queries",
       error_description: `At most ${perUser} queries may run at once for one user`,
-      retry_after: 1,
+      retryAfter: 1,
       request_id: expect.any(String),
     });
     const after = await ask(user.token, roomy.source, {
@@ -256,12 +256,12 @@ describeEachEngine("POST /v1/query: limits", (engine) => {
     });
   });
 
-  it("holds a user to their group's query_concurrency 1, and lets a user with their own row of 3 run three", async () => {
+  it("holds a user to their group's queryConcurrency 1, and lets a user with their own row of 3 run three", async () => {
     const groupId = randomUUID();
     limited.push(groupId);
     await setPrincipalLimit(
       { type: "group", id: groupId },
-      { query_concurrency: 1 }
+      { queryConcurrency: 1 }
     );
     const member = await grantedUser(roomy.source);
     await setTestGroups(member.id, [{ id: groupId, organizationId: null }]);
@@ -279,7 +279,7 @@ describeEachEngine("POST /v1/query: limits", (engine) => {
     limited.push(own.id);
     await setPrincipalLimit(
       { type: "user", id: own.id },
-      { query_concurrency: 3 }
+      { queryConcurrency: 3 }
     );
     const ownRuns = await Promise.all(
       Array.from({ length: 4 }, () => slowQuery(own.token, roomy.source))
@@ -303,7 +303,7 @@ describeEachEngine("POST /v1/query: limits", (engine) => {
     const token = `test-token-${id}|client=${id}|perms=${DATA_READ}`;
     const limitId = await setPrincipalLimit(
       { type: "user", id },
-      { query_concurrency: 1 }
+      { queryConcurrency: 1 }
     );
     const twice = () =>
       Promise.all([
@@ -315,13 +315,13 @@ describeEachEngine("POST /v1/query: limits", (engine) => {
       "PATCH",
       `${BASE_URL}/v1/principal-limits/${limitId}`,
       grantsWriteToken(),
-      { query_concurrency: 2 }
+      { queryConcurrency: 2 }
     );
     expect(patched.status).toBe(200);
     expect((await twice()).map((r) => r.status)).toEqual([200, 200]);
   });
 
-  it("refuses a second query on a source with query_concurrency 1 from another user with 429 source_busy and Retry-After", async () => {
+  it("refuses a second query on a source with queryConcurrency 1 from another user with 429 source_busy and Retry-After", async () => {
     const [first, second] = await Promise.all([
       grantedUser(single),
       grantedUser(single),
@@ -355,7 +355,7 @@ describeEachEngine("POST /v1/query: limits", (engine) => {
     errorBodies.push(bodies[at]);
   });
 
-  it("runs six queries at once on a source with query_concurrency 6 and refuses a seventh with 429 source_busy", async () => {
+  it("runs six queries at once on a source with queryConcurrency 6 and refuses a seventh with 429 source_busy", async () => {
     const callers = await Promise.all(
       Array.from({ length: 7 }, () => grantedUser(six))
     );
@@ -380,8 +380,8 @@ describeEachEngine("POST /v1/query: limits", (engine) => {
     ).toBe(200);
   });
 
-  it("applies a changed query_concurrency to the runs that start after it", async () => {
-    const changing = await seedQuerySource(engine, { query_concurrency: 1 });
+  it("applies a changed queryConcurrency to the runs that start after it", async () => {
+    const changing = await seedQuerySource(engine, { queryConcurrency: 1 });
     extra.push(changing.id);
     const [first, second] = await Promise.all([
       grantedUser(changing),
@@ -397,13 +397,13 @@ describeEachEngine("POST /v1/query: limits", (engine) => {
       "PATCH",
       `${BASE_URL}/v1/sources/${changing.id}`,
       writeToken(),
-      { query_concurrency: 2 }
+      { queryConcurrency: 2 }
     );
     expect(patched.status).toBe(200);
     expect((await twice()).map((r) => r.status)).toEqual([200, 200]);
   });
 
-  it("stops at the 10 MB size limit with truncated_by bytes, the body under it", async () => {
+  it("stops at the 10 MB size limit with truncatedBy bytes, the body under it", async () => {
     const user = newQueryUser();
     users.push(user.id);
     await grantTo(user.principal, wide.tables.wide_rows!, "all");
@@ -415,7 +415,7 @@ describeEachEngine("POST /v1/query: limits", (engine) => {
     });
     expect(res.status).toBe(200);
     expect(res.body.truncated).toBe(true);
-    expect(res.body.truncated_by).toBe("bytes");
+    expect(res.body.truncatedBy).toBe("bytes");
     const rows = res.body.rows as [number, string][];
     // 2 KB rows: about 5,000 fit 10 MB, far fewer than the 60,000 there are.
     expect(rows.length).toBeGreaterThan(4000);

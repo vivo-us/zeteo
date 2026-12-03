@@ -4,25 +4,58 @@
     summary: List every user and group
     description: |
       Every user (service accounts included) and every live group in tereo, by name (one without
-      a name last), for an admin's "who" filters: at most 5000 users and 5000 groups, with
-      `truncated` true when there were more. Read page by page from tereo on each call and never
-      cached. Counts against the caller's 60 searches a minute, as `GET /v1/principals` does.
+      a name last), for an admin's "who" filters: at most 5000 users and 5000 groups. Read from tereo page by page and kept in the process for
+      15 seconds, so the pages of one walk read it once; users are never cached in Redis. A page
+      is cut from that list by name then id (`docs/lists.md`). Counts against the caller's 60 searches a minute, as `GET /v1/principals` does.
 
       **Required permissions:** `zeteo.grants.read`, which `zeteo.grants.write` includes (`403 forbidden` without).
 
-      **Errors:** `400 invalid_request` (any query parameter), `429 too_many_requests`,
+      **Errors:** `400 invalid_request` (an unknown filter or query key), `400 invalid_cursor`, `429 too_many_requests`,
       `502 tereo_unreachable`.
     operationId: listAllPrincipals
     security:
       - BearerAuth:
           - zeteo.grants.read
+    parameters:
+      - $ref: "../../components/parameters.yaml#/LimitParam"
+      - $ref: "../../components/parameters.yaml#/CursorParam"
+      - name: sort
+        in: query
+        required: false
+        description: The field to order by, then by `id`
+        schema: { type: string, enum: [name], default: name }
+      - name: sortDir
+        in: query
+        required: false
+        description: A principal without a name is last ascending
+        schema: { type: string, enum: [asc, desc], default: asc }
+      - name: filter[type]
+        in: query
+        required: false
+        description: Users or groups
+        schema: { $ref: "../../components/grants/schemas.yaml#/PrincipalType" }
+      - name: filter[type_op]
+        in: query
+        required: false
+        description: How `filter[type]` compares
+        schema: { type: string, enum: [equals], default: equals }
+      - name: filter[name]
+        in: query
+        required: false
+        description: Text the name (a user's name or email) contains, case-insensitively
+        schema: { type: string, minLength: 1, maxLength: 500 }
+      - name: filter[name_op]
+        in: query
+        required: false
+        description: How `filter[name]` compares; only `contains`
+        schema: { type: string, enum: [contains] }
     responses:
       "200":
         description: The directory, by name
         content:
           application/json:
             schema:
-              $ref: "../../components/principals/schemas.yaml#/ListAllDirectoryPrincipalsResponse"
+              $ref: "../../components/principals/schemas.yaml#/ListDirectoryPrincipalsResponse"
       "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
       "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
       "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }

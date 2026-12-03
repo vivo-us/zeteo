@@ -12,7 +12,7 @@ Error:
     request_id:
       type: string
       description: The request's id, as in its `X-Request-ID` response header; the server's log lines for the request carry it too
-    retry_after:
+    retryAfter:
       type: integer
       description: On a `429`, the seconds to wait, as in the `Retry-After` header
     issues:
@@ -38,9 +38,9 @@ Error:
           name: { type: string }
     path:
       type: array
-      description: On a measure that does not plan (`400`), the part at fault, as `["formula"]`, `["where"]`, `["table"]` or `["date_column"]` (`["formula"]` for a metric)
+      description: On a measure that does not plan (`400`), the part at fault, as `["formula"]`, `["where"]`, `["table"]` or `["dateColumn"]` (`["formula"]` for a metric)
       items: { type: string }
-    merged_table:
+    mergedTable:
       type: string
       description: On `table_in_merged_table`, the name of the live merged table that reads the table
     findings:
@@ -55,7 +55,7 @@ Error:
       description: On `writable_login`, present when the check found more than the 20 listed
 
 BadRequestResponse:
-  description: Bad request - `invalid_request`, with `issues`; on a grant, `invalid_row_rule`, with `path` into the body (starting `row_rule`)
+  description: Bad request - `invalid_request`, with `issues`; on a list, `invalid_cursor` for a cursor that was changed or belongs to another list, `sort`, `sortDir` or filters; on a grant, `invalid_row_rule`, with `path` into the body (starting `rowRule`)
   content:
     application/json:
       schema:
@@ -83,7 +83,7 @@ NotFoundResponse:
         $ref: "#/Error"
 
 ConflictResponse:
-  description: Conflict - `slug_taken`, `grant_exists`, `source_archived` (the source is archived and takes no change), `identity_key_in_use` (an identity key a grant's rule still names; `grant_ids` lists them), `identity_value_taken` (a value of the key held by another user; `value`), `conflict` (a concurrent create of the same thing), or `version_conflict` (a concurrent write; re-read and retry)
+  description: Conflict - `slug_taken`, `grant_exists`, `source_archived` (the source is archived and takes no change), `identity_key_in_use` (an identity key a grant's rule still names; `grantIds` lists them), `identity_value_taken` (a value of the key held by another user; `value`), `conflict` (a concurrent create of the same thing), or `version_conflict` (a concurrent write; re-read and retry)
   content:
     application/json:
       schema:

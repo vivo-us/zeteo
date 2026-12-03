@@ -60,7 +60,7 @@ describeEachEngine("MCP query tool: errors", (engine) => {
 
   beforeAll(async () => {
     source = await seedQuerySource(engine, {}, "mcperr");
-    quick = await seedQuerySource(engine, { timeout_ms: 1000 }, "mcperrq");
+    quick = await seedQuerySource(engine, { timeoutMs: 1000 }, "mcperrq");
     const principal = { type: "user" as const, id: userId };
     await grantTo(principal, source.tables.orders!, "all");
     stubCore = await startStubCore();

@@ -62,10 +62,10 @@ beforeEach(() => {
     }
   );
   window.localStorage.clear();
-  current = makeDashboard({ refresh_seconds: null });
+  current = makeDashboard({ refreshSeconds: null });
   get.mockReset().mockImplementation(async (url: string) => {
     if (url === `/v1/dashboards/${DASHBOARD_ID}`) return { data: current };
-    return { data: { data: [], next_cursor: null } };
+    return { data: { data: [], nextCursor: null } };
   });
   post.mockReset().mockImplementation(okRun);
 });
@@ -77,16 +77,16 @@ afterEach(() => {
 });
 
 describe("DashboardView auto-refresh", () => {
-  it("defaults to the dashboard's refresh_seconds", async () => {
-    current = makeDashboard({ refresh_seconds: 300 });
+  it("defaults to the dashboard's refreshSeconds", async () => {
+    current = makeDashboard({ refreshSeconds: 300 });
     renderView();
     await screen.findByTestId("chart");
     expect(screen.getByLabelText("Auto-refresh")).toHaveValue("5 min");
     expect(screen.getByText("Live · every 5 min")).toBeInTheDocument();
   });
 
-  it("shows a refresh_seconds that is not an option as its own option", async () => {
-    current = makeDashboard({ refresh_seconds: 120 });
+  it("shows a refreshSeconds that is not an option as its own option", async () => {
+    current = makeDashboard({ refreshSeconds: 120 });
     renderView();
     await screen.findByTestId("chart");
     expect(screen.getByLabelText("Auto-refresh")).toHaveValue("Every 2 min");
@@ -112,7 +112,7 @@ describe("DashboardView auto-refresh", () => {
   });
 
   it("hides the manual refresh buttons while live", async () => {
-    current = makeDashboard({ refresh_seconds: 300 });
+    current = makeDashboard({ refreshSeconds: 300 });
     renderView();
     await screen.findByTestId("chart");
     expect(
@@ -124,7 +124,7 @@ describe("DashboardView auto-refresh", () => {
   });
 
   it("prefers the viewer's remembered choice", async () => {
-    current = makeDashboard({ refresh_seconds: 300 });
+    current = makeDashboard({ refreshSeconds: 300 });
     window.localStorage.setItem(KEY, "900");
     renderView();
     await screen.findByTestId("chart");
@@ -132,7 +132,7 @@ describe("DashboardView auto-refresh", () => {
   });
 
   it("remembers Off over the dashboard's interval", async () => {
-    current = makeDashboard({ refresh_seconds: 300 });
+    current = makeDashboard({ refreshSeconds: 300 });
     window.localStorage.setItem(KEY, "off");
     renderView();
     await screen.findByTestId("chart");
@@ -168,7 +168,7 @@ describe("DashboardView auto-refresh", () => {
       .mockImplementation(() => {
         throw new Error("blocked");
       });
-    current = makeDashboard({ refresh_seconds: 60 });
+    current = makeDashboard({ refreshSeconds: 60 });
     renderView();
     await screen.findByTestId("chart");
     expect(screen.getByLabelText("Auto-refresh")).toHaveValue("1 min");
@@ -176,7 +176,7 @@ describe("DashboardView auto-refresh", () => {
   });
 
   it("starts no run while one is pending, and does not abort it", async () => {
-    current = makeDashboard({ refresh_seconds: 60 });
+    current = makeDashboard({ refreshSeconds: 60 });
     const pending = controlledStream();
     post.mockReset().mockResolvedValue({ data: pending.stream });
     renderView();
@@ -190,7 +190,7 @@ describe("DashboardView auto-refresh", () => {
   });
 
   it("runs nothing in a hidden tab, and once on return after an interval", async () => {
-    current = makeDashboard({ refresh_seconds: 60 });
+    current = makeDashboard({ refreshSeconds: 60 });
     renderView();
     await screen.findByTestId("chart");
     setVisibility("hidden");
@@ -204,7 +204,7 @@ describe("DashboardView auto-refresh", () => {
   });
 
   it("does not refresh on return when less than an interval has passed", async () => {
-    current = makeDashboard({ refresh_seconds: 300 });
+    current = makeDashboard({ refreshSeconds: 300 });
     renderView();
     await screen.findByTestId("chart");
     setVisibility("hidden");
@@ -215,7 +215,7 @@ describe("DashboardView auto-refresh", () => {
   });
 
   it("keeps the chart of a failing refresh and says it is stale", async () => {
-    current = makeDashboard({ refresh_seconds: 60 });
+    current = makeDashboard({ refreshSeconds: 60 });
     renderView();
     await screen.findByTestId("chart");
     vi.setSystemTime(new Date(2026, 10, 17, 10, 41, 0));

@@ -11,11 +11,11 @@ const rowCount = (n: number) => `${formatCount(n)} ${n === 1 ? "row" : "rows"}`;
 
 /** A source's Querying and Exports limits, the same for every type of source; Edit in the header changes them. */
 export const LimitSections = ({ source }: { source: Source }) => {
-  const exportRows: Row[] = source.export_enabled
+  const exportRows: Row[] = source.exportEnabled
     ? [
         ["Exports", "On"],
-        ["Row cap", rowCount(source.export_row_cap)],
-        ["Exports at once", formatCount(source.export_concurrency)],
+        ["Row cap", rowCount(source.exportRowCap)],
+        ["Exports at once", formatCount(source.exportConcurrency)],
       ]
     : [["Exports", "Off"]];
 
@@ -24,9 +24,9 @@ export const LimitSections = ({ source }: { source: Source }) => {
       <BorderedSection title="Querying" as="h2">
         <Facts
           rows={[
-            ["Time limit", timeLimit(source.timeout_ms)],
-            ["Row cap", rowCount(source.row_cap)],
-            ["Queries at once", formatCount(source.query_concurrency)],
+            ["Time limit", timeLimit(source.timeoutMs)],
+            ["Row cap", rowCount(source.rowCap)],
+            ["Queries at once", formatCount(source.queryConcurrency)],
           ]}
         />
       </BorderedSection>

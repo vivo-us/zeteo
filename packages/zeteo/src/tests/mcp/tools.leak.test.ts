@@ -68,7 +68,7 @@ describe("MCP discovery tools: what the caller may not see", () => {
         measureBody("hidden_chain", { measure: "hidden_revenue" }),
         {
           ...measureBody("hidden_dated", { count: "*" }),
-          date_column: "created_at",
+          dateColumn: "created_at",
         },
       ],
       [
@@ -139,7 +139,7 @@ describe("MCP discovery tools: what the caller may not see", () => {
     });
     // The measure is shown, its undreadable date column is not.
     expect(described.json.table.measures).toMatchObject([
-      { name: "hidden_dated", fixed: false, date_column: null },
+      { name: "hidden_dated", fixed: false, dateColumn: null },
     ]);
     for (const text of [sources.text, tables.text, described.text]) {
       expect(text).not.toContain("hidden_revenue");

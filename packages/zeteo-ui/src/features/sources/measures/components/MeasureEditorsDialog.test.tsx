@@ -30,7 +30,7 @@ describe("MeasureEditorsDialog", () => {
             id: USER,
             name: "Ada",
             email: "ada@example.com",
-            added_at: "2026-11-01T10:00:00.000Z",
+            addedAt: "2026-11-01T10:00:00.000Z",
           },
         ],
       },

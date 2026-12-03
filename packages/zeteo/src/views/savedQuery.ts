@@ -18,7 +18,7 @@ export interface SavedQueryViewOptions {
 /**
  * A saved query as a viewer sees it. `source` and `query` are left out, not
  * null, unless the viewer has access; an admin who reads sources sees `source`
- * regardless, but never `query`. `share_count` is left out unless given.
+ * regardless, but never `query`. `shareCount` is left out unless given.
  */
 export const savedQueryView = (
   row: SavedQueryRow,
@@ -36,20 +36,20 @@ export const savedQueryView = (
   description: row.description,
   owner: { id: row.ownerId, name: ownerName },
   accessible,
-  created_at: row.createdAt.toISOString(),
-  updated_at: row.updatedAt.toISOString(),
-  ...(row.sharedAt && { shared_at: row.sharedAt.toISOString() }),
-  available_for_dashboards: row.availableForDashboards,
-  last_run_at: row.lastRunAt?.toISOString() ?? null,
-  you_last_ran_at: row.userLastRunAt?.toISOString() ?? null,
+  createdAt: row.createdAt.toISOString(),
+  updatedAt: row.updatedAt.toISOString(),
+  ...(row.sharedAt && { sharedAt: row.sharedAt.toISOString() }),
+  availableForDashboards: row.availableForDashboards,
+  lastRunAt: row.lastRunAt?.toISOString() ?? null,
+  youLastRanAt: row.userLastRunAt?.toISOString() ?? null,
   ...((accessible || showSource) &&
     sourceSlug !== null && { source: { id: row.sourceId, slug: sourceSlug } }),
   ...(accessible && { query: row.query }),
-  ...(shareCount !== undefined && { share_count: shareCount }),
+  ...(shareCount !== undefined && { shareCount }),
   ...(usedBy && {
-    used_by: {
+    usedBy: {
       dashboards: usedBy.dashboards,
-      saved_panels: usedBy.savedPanels,
+      savedPanels: usedBy.savedPanels,
     },
   }),
 });

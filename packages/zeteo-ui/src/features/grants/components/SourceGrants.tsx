@@ -27,7 +27,7 @@ import {
 } from "@kosmeo-ui/react";
 
 const columnsText = (grant: Grant) =>
-  grant.all_columns
+  grant.allColumns
     ? "All columns"
     : grant.columns.map((c) => c.name).join(", ") || "—";
 
@@ -68,11 +68,11 @@ export const SourceGrants = ({
   const tableId = params["filter[table]"];
   const who = parseWho(params);
   const { items, isLoading, error, hasMore, loadMore } = useGrants({
-    source_id: sourceId,
-    ...(tableId && { table_id: tableId }),
+    sourceId: sourceId,
+    ...(tableId && { tableId: tableId }),
     ...who,
   });
-  const filtered = !!tableId || "principal_id" in who;
+  const filtered = !!tableId || "principalId" in who;
 
   // Who: the whole directory, so anyone can be picked, shared with or not.
   // A grants reader sees everyone; an upload's owner, whoever they may share with.
@@ -106,7 +106,7 @@ export const SourceGrants = ({
   );
   const [dialog, setDialog] = useState<{ grant?: Grant } | null>(null);
   // An owner's grant is locked, so a list of only those has no actions.
-  const withActions = canRemove && items.some((g) => !g.owner_grant);
+  const withActions = canRemove && items.some((g) => !g.ownerGrant);
 
   return (
     <>
@@ -151,11 +151,11 @@ export const SourceGrants = ({
                 cellElement: (g) => (
                   <>
                     <PrincipalCell
-                      principal_type={g.principal_type}
-                      principal_id={g.principal_id}
-                      status={g.principal_status}
+                      principalType={g.principalType}
+                      principalId={g.principalId}
+                      status={g.principalStatus}
                     />
-                    {g.owner_grant && (
+                    {g.ownerGrant && (
                       <>
                         {" "}
                         <Badge size="sm" variant="secondary">
@@ -188,7 +188,7 @@ export const SourceGrants = ({
                     {
                       title: "",
                       cellElement: (g: Grant) =>
-                        g.owner_grant ? null : (
+                        g.ownerGrant ? null : (
                           <RowActions align="end">
                             {canShare && (
                               <EditButton

@@ -30,7 +30,7 @@ const tables = [
     id: C,
     name: "gone",
     origin: SHEET,
-    missing_since: "2026-11-01",
+    missingSince: "2026-11-01",
   }),
   makeTable({
     id: M,
@@ -52,7 +52,7 @@ const answer = (detail?: unknown) => (url: string) => {
   if (url === `/v1/sources/${FS_ID}`)
     return Promise.resolve({ data: makeUploadSource() });
   if (url === `/v1/sources/${FS_ID}/tables`)
-    return Promise.resolve({ data: { data: tables, next_cursor: null } });
+    return Promise.resolve({ data: { data: tables, nextCursor: null } });
   if (url.startsWith(`/v1/sources/${FS_ID}/merged-tables/columns`))
     return Promise.resolve({ data: union });
   if (url === `/v1/sources/${FS_ID}/tables/${M}`)
@@ -188,15 +188,15 @@ describe("the merged table editor", () => {
     await waitFor(() => expect(post).toHaveBeenCalled());
     expect(post).toHaveBeenCalledWith(`/v1/sources/${FS_ID}/merged-tables`, {
       name: "all",
-      label_column: "source",
+      labelColumn: "source",
       members: [
-        { table_id: A, label: "Watermelon Ball" },
-        { table_id: B, label: "ChomChom" },
+        { tableId: A, label: "Watermelon Ball" },
+        { tableId: B, label: "ChomChom" },
       ],
       columns: [
-        { name: "sku", from_name: "sku", include: true },
-        { name: "cost", from_name: "price", include: true },
-        { name: "vivo_sku", from_name: "vivo_sku", include: true },
+        { name: "sku", fromName: "sku", include: true },
+        { name: "cost", fromName: "price", include: true },
+        { name: "vivo_sku", fromName: "vivo_sku", include: true },
       ],
     });
     expect(await screen.findByText("Table page")).toBeInTheDocument();
@@ -233,16 +233,16 @@ describe("the merged table editor", () => {
       answer({
         ...makeTableDetail({ id: M, name: "all_brands" }),
         merged: {
-          label_column: "brand",
+          labelColumn: "brand",
           members: [
-            { table_id: A, name: "watermelon", label: "WM", missing: false },
-            { table_id: B, name: "chomchom", label: "CC", missing: false },
+            { tableId: A, name: "watermelon", label: "WM", missing: false },
+            { tableId: B, name: "chomchom", label: "CC", missing: false },
           ],
           columns: [
             {
               id: "x1",
               name: "sku",
-              from_name: "sku",
+              fromName: "sku",
               type: "text",
               members: [A, B],
               missing: false,
@@ -282,24 +282,24 @@ describe("the merged table editor", () => {
       `/v1/sources/${FS_ID}/tables/${M}/merged`
     );
     expect(put.mock.calls[0]![1].members).toEqual([
-      { table_id: A, label: "WM" },
-      { table_id: B, label: "CC" },
+      { tableId: A, label: "WM" },
+      { tableId: B, label: "CC" },
     ]);
   });
 
   const detailWith = (over: object) => ({
     ...makeTableDetail({ id: M, name: "all_brands" }),
     merged: {
-      label_column: "brand",
+      labelColumn: "brand",
       members: [
-        { table_id: A, name: "watermelon", label: "WM", missing: false },
-        { table_id: C, name: "gone", label: "Gone", missing: true },
+        { tableId: A, name: "watermelon", label: "WM", missing: false },
+        { tableId: C, name: "gone", label: "Gone", missing: true },
       ],
       columns: [
         {
           id: "x1",
           name: "item",
-          from_name: "sku",
+          fromName: "sku",
           type: "text",
           members: [A],
           missing: false,
@@ -352,8 +352,8 @@ describe("the merged table editor", () => {
     await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(put).toHaveBeenCalled());
     expect(put.mock.calls[0]![1].members).toEqual([
-      { table_id: A, label: "WM" },
-      { table_id: C, label: "G2" },
+      { tableId: A, label: "WM" },
+      { tableId: C, label: "G2" },
     ]);
   });
 
@@ -363,14 +363,14 @@ describe("the merged table editor", () => {
       answer(
         detailWith({
           members: [
-            { table_id: A, name: "watermelon", label: "WM", missing: false },
-            { table_id: B, name: "chomchom", label: "CC", missing: false },
+            { tableId: A, name: "watermelon", label: "WM", missing: false },
+            { tableId: B, name: "chomchom", label: "CC", missing: false },
           ],
           columns: [
             {
               id: "x1",
               name: "sku",
-              from_name: "sku",
+              fromName: "sku",
               type: "text",
               members: [A, B],
               missing: false,
@@ -378,7 +378,7 @@ describe("the merged table editor", () => {
             {
               id: "x2",
               name: "old_code",
-              from_name: "old",
+              fromName: "old",
               type: "number",
               members: [],
               missing: true,
@@ -396,7 +396,7 @@ describe("the merged table editor", () => {
     await waitFor(() => expect(put).toHaveBeenCalled());
     expect(put.mock.calls[0]![1].columns).toContainEqual({
       name: "old_code",
-      from_name: "old",
+      fromName: "old",
       include: true,
     });
   });

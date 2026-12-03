@@ -16,7 +16,7 @@ export const makePanel = (over: Partial<Panel> = {}): Panel => ({
   title: "Revenue",
   state: "ok",
   chart: { type: "table", version: 1 },
-  saved_query_id: QUERY_ID,
+  savedQueryId: QUERY_ID,
   ...over,
 });
 
@@ -26,12 +26,12 @@ export const makeDashboard = (over: Partial<Dashboard> = {}): Dashboard => ({
   name: "Sales",
   description: "How sales are going",
   owner: { id: TEST_ME.id, name: "Test Admin" },
-  time_range: "last_30_days",
-  refresh_seconds: null,
+  timeRange: "last_30_days",
+  refreshSeconds: null,
   theme: "auto",
-  created_at: "2026-11-01T10:00:00.000Z",
-  updated_at: "2026-11-02T10:00:00.000Z",
-  share_count: 0,
+  createdAt: "2026-11-01T10:00:00.000Z",
+  updatedAt: "2026-11-02T10:00:00.000Z",
+  shareCount: 0,
   panels: [makePanel()],
   ...over,
 });
@@ -52,7 +52,7 @@ export const makeResult = (over: Partial<PanelResult> = {}): PanelResult => ({
 export const okLine = (
   panelId: string,
   result: PanelResult = makeResult()
-): PanelLine => ({ panel_id: panelId, state: "ok", result });
+): PanelLine => ({ panelId: panelId, state: "ok", result });
 
 /** A response body that sends `chunks` (text) as they are pushed, until closed. */
 export const controlledStream = () => {

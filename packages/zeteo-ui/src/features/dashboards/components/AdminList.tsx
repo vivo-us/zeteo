@@ -40,12 +40,12 @@ import {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface Filters {
-  owner_id?: string;
+  ownerId?: string;
 }
 
 const filtersOf = (params: URLSearchParams): Filters => {
-  const id = params.get("owner_id");
-  return { owner_id: id && UUID.test(id) ? id.toLowerCase() : undefined };
+  const id = params.get("ownerId");
+  return { ownerId: id && UUID.test(id) ? id.toLowerCase() : undefined };
 };
 
 /** What the list needs of a dashboard or a saved panel. */
@@ -54,8 +54,8 @@ export interface AdminRow {
   name: string;
   description: string;
   owner: { id: string; name: string | null };
-  share_count?: number;
-  updated_at: string;
+  shareCount?: number;
+  updatedAt: string;
 }
 
 interface AdminListProps<T extends AdminRow> {
@@ -68,7 +68,7 @@ interface AdminListProps<T extends AdminRow> {
   /** Extra text after the name: where a saved panel is used. */
   extraColumn?: { title: string; cell: (row: T) => string };
   deleteText: (row: T) => string;
-  useList: (filters: { owner_id?: string; q?: string }) => {
+  useList: (filters: { ownerId?: string; q?: string }) => {
     items: T[];
     isLoading: boolean;
     error: ApiError | null;
@@ -95,7 +95,7 @@ export const AdminList = <T extends AdminRow>({
   const canWrite = hasPermission("zeteo.dashboards.write");
   // The directory needs zeteo.grants.read; a lookup by id needs only this.
   const canListPeople = hasPermission("zeteo.grants.read");
-  const [filters, setFilters] = useUrlFilters(["owner_id"], filtersOf);
+  const [filters, setFilters] = useUrlFilters(["ownerId"], filtersOf);
   const [search, setSearch] = useState("");
   const { items, isLoading, error, hasMore, loadMore } = useList({
     ...filters,
@@ -104,15 +104,15 @@ export const AdminList = <T extends AdminRow>({
   const remove = useRemove();
   const directory = useDirectory("admin", canListPeople);
   const [dialog, setDialog] = useState<Dialog>(null);
-  const ownerRef = filters.owner_id
-    ? ({ type: "user", id: filters.owner_id } as const)
+  const ownerRef = filters.ownerId
+    ? ({ type: "user", id: filters.ownerId } as const)
     : null;
   const ownerName = (row: T) => row.owner.name ?? row.owner.id;
 
   // Owner chooses from the whole directory (users); without it, an owner from
   // the address is a chip.
   const ownerSelect = !!directory.data;
-  const selectedOwner = filters.owner_id ? whoId("user", filters.owner_id) : "";
+  const selectedOwner = filters.ownerId ? whoId("user", filters.ownerId) : "";
   // TableFilters starts over when its definitions change: they change only
   // with the directory and the owner chosen.
   const filterDefs = useMemo<InfiniteScrollMenuFilter[]>(
@@ -134,8 +134,8 @@ export const AdminList = <T extends AdminRow>({
   const onFiltersChange = (params: Record<string, string>) => {
     setSearch(params["filter[q]"] ?? "");
     if (!ownerSelect) return;
-    const owner_id = parseWho(params, "owner").principal_id;
-    if (owner_id !== filters.owner_id) setFilters({ owner_id });
+    const ownerId = parseWho(params, "owner").principalId;
+    if (ownerId !== filters.ownerId) setFilters({ ownerId });
   };
 
   return (
@@ -146,7 +146,7 @@ export const AdminList = <T extends AdminRow>({
           {ownerRef && !ownerSelect && (
             <FilterChip
               clearLabel="Clear owner"
-              onClear={() => setFilters({ owner_id: undefined })}
+              onClear={() => setFilters({ ownerId: undefined })}
             >
               <PrincipalLabel refValue={ownerRef} />
             </FilterChip>
@@ -174,7 +174,7 @@ export const AdminList = <T extends AdminRow>({
             emptyMessage={
               error ? undefined : (
                 <EmptyState>
-                  {filters.owner_id || search
+                  {filters.ownerId || search
                     ? `No ${noun}s match these filters.`
                     : `No ${noun}s yet.`}
                 </EmptyState>
@@ -225,8 +225,8 @@ export const AdminList = <T extends AdminRow>({
               {
                 title: "Shared with",
                 cellElement: (row) =>
-                  row.share_count ? (
-                    `${row.share_count} ${row.share_count === 1 ? "person or group" : "people or groups"}`
+                  row.shareCount ? (
+                    `${row.shareCount} ${row.shareCount === 1 ? "person or group" : "people or groups"}`
                   ) : (
                     <span className="z-muted">Not shared</span>
                   ),
@@ -234,8 +234,8 @@ export const AdminList = <T extends AdminRow>({
               {
                 title: "Updated",
                 cellElement: (row) => (
-                  <time title={formatDate(row.updated_at)}>
-                    {formatRelative(row.updated_at)}
+                  <time title={formatDate(row.updatedAt)}>
+                    {formatRelative(row.updatedAt)}
                   </time>
                 ),
               },

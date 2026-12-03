@@ -73,7 +73,7 @@ describe("the stored calendar in POST /v1/query", () => {
   it("binds the date in the stored zone", async () => {
     const chicago = "America/Chicago";
     expect(
-      (await put(validCalendar({ time_zone: chicago, holidays: [] }))).status
+      (await put(validCalendar({ timeZone: chicago, holidays: [] }))).status
     ).toBe(200);
     const offset = daysTo(localDate(new Date(), chicago), "2026-02-28");
     expect(await ordersOn(offset)).toBe(1);

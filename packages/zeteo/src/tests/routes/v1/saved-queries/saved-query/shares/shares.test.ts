@@ -47,7 +47,7 @@ describe("/v1/saved-queries/:savedQueryId/shares", () => {
         id,
         name: `Group ${id.slice(0, 6)}`,
         status: "active",
-        organization_id: org,
+        organizationId: org,
       },
     ]);
     return id;
@@ -87,7 +87,7 @@ describe("/v1/saved-queries/:savedQueryId/shares", () => {
         id: recipient.id,
         name: "Rita",
         email: "rita@example.com",
-        shared_at: expect.any(String),
+        sharedAt: expect.any(String),
       },
     ]);
     const listed = await savedQueriesCall("GET", `/${id}/shares`, owner.token);
@@ -128,7 +128,7 @@ describe("/v1/saved-queries/:savedQueryId/shares", () => {
         type: "group",
         id: g,
         name: `Group ${g.slice(0, 6)}`,
-        shared_at: expect.any(String),
+        sharedAt: expect.any(String),
       },
     ]);
   });

@@ -3,6 +3,8 @@
 import { describe, expect, it } from "vitest";
 import { parseEnv } from "../env.js";
 
+const CURSOR_KEYS = `k1:${Buffer.alloc(32, 3).toString("base64")}`;
+
 const base = {
   NODE_ENV: "test",
   DATABASE_URL: "postgresql://x/y",
@@ -196,7 +198,12 @@ describe("env schema", () => {
 
   describe("ZETEO_MASTER_KEY", () => {
     const key = Buffer.alloc(32, 9).toString("base64url");
-    const dev = { ...base, NODE_ENV: "development" };
+    const dev = {
+      ...base,
+      NODE_ENV: "development",
+      CURSOR_KEYS,
+      CURSOR_KEY_ID: "k1",
+    };
 
     it("is required outside NODE_ENV=test", () => {
       expect(() => parseEnv({ ...dev, TEREO_TEST_MODE: "true" })).toThrow(
@@ -217,6 +224,8 @@ describe("env schema", () => {
         DATABASE_URL: "postgresql://x/y",
         REDIS_URL: "redis://x",
         PUBLIC_URL: "https://zeteo.example.com",
+        CURSOR_KEYS,
+        CURSOR_KEY_ID: "k1",
         TEREO_URL: "http://core.example.com",
         TEREO_CLIENT_ID: "zeteo",
         TEREO_CLIENT_SECRET: "secret",
@@ -263,6 +272,8 @@ describe("admin UI settings", () => {
     TEREO_TEST_MODE: "false",
     PUBLIC_URL: "https://zeteo.example.com",
     ZETEO_MASTER_KEY: Buffer.alloc(32, 9).toString("base64url"),
+    CURSOR_KEYS,
+    CURSOR_KEY_ID: "k1",
     TEREO_URL: "https://tereo.example.com",
     TEREO_CLIENT_ID: "zeteo",
     TEREO_CLIENT_SECRET: "secret",
@@ -494,5 +505,50 @@ describe("upload source settings", () => {
     expect(() => parseEnv({ ...base, [name]: "0" })).toThrow(new RegExp(name));
     expect(() => parseEnv({ ...base, [name]: "-5" })).toThrow(new RegExp(name));
     expect(parseEnv({ ...base, [name]: "7" })).toMatchObject({ [name]: 7 });
+  });
+});
+
+describe("cursor keys", () => {
+  const dev = { ...base, NODE_ENV: "development" };
+  const keyed = {
+    ...dev,
+    ZETEO_MASTER_KEY: Buffer.alloc(32, 9).toString("base64url"),
+  };
+
+  it("are required outside NODE_ENV=test, and not inside it", () => {
+    expect(() => parseEnv(keyed)).toThrow(/CURSOR_KEYS/);
+    expect(() => parseEnv(keyed)).toThrow(/CURSOR_KEY_ID/);
+    expect(parseEnv(base).CURSOR_KEYS).toBeUndefined();
+  });
+
+  it("parse as id:base64 pairs of 32 bytes, with the signing id among them", () => {
+    const two = `${CURSOR_KEYS},k2:${Buffer.alloc(32, 4).toString("base64")}`;
+    const env = parseEnv({ ...keyed, CURSOR_KEYS: two, CURSOR_KEY_ID: "k2" });
+    expect([...env.CURSOR_KEYS!.keys()]).toEqual(["k1", "k2"]);
+    expect(env.CURSOR_KEYS!.get("k1")).toEqual(Buffer.alloc(32, 3));
+  });
+
+  it("refuses a key of the wrong size, a repeated id and a signing id not among them, without echoing a key", () => {
+    const short = `k1:${Buffer.alloc(16, 3).toString("base64")}`;
+    expect(() =>
+      parseEnv({ ...keyed, CURSOR_KEYS: short, CURSOR_KEY_ID: "k1" })
+    ).toThrow(/32 bytes/);
+    let message = "";
+    try {
+      parseEnv({ ...keyed, CURSOR_KEYS: short, CURSOR_KEY_ID: "k1" });
+    } catch (err) {
+      message = String(err);
+    }
+    expect(message).not.toContain(Buffer.alloc(16, 3).toString("base64"));
+    expect(() =>
+      parseEnv({
+        ...keyed,
+        CURSOR_KEYS: `${CURSOR_KEYS},${CURSOR_KEYS}`,
+        CURSOR_KEY_ID: "k1",
+      })
+    ).toThrow(/Duplicate/);
+    expect(() =>
+      parseEnv({ ...keyed, CURSOR_KEYS, CURSOR_KEY_ID: "k9" })
+    ).toThrow(/CURSOR_KEY_ID must name a key/);
   });
 });

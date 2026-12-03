@@ -67,7 +67,7 @@ describe("/v1/saved-panels/:savedPanelId/shares", () => {
       (await savedPanelsCall("GET", `/${id}/shares`, owner.token)).body.data
     ).toHaveLength(1);
     expect(
-      (await savedPanelsCall("GET", `/${id}`, a.token)).body.shared_at
+      (await savedPanelsCall("GET", `/${id}`, a.token)).body.sharedAt
     ).toEqual(expect.any(String));
     const cleared = await savedPanelsCall("PUT", `/${id}/shares`, owner.token, {
       principals: [],

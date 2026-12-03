@@ -13,8 +13,8 @@ export const getMetrics = async (req: Request, res: Response) => {
   const list = await listMetrics(callerOf(req), sourceId);
   res.status(200).json({
     data: list.items,
-    can_edit: list.canEdit,
-    can_manage_editors: list.canManageEditors,
+    canEdit: list.canEdit,
+    canManageEditors: list.canManageEditors,
   });
 };
 

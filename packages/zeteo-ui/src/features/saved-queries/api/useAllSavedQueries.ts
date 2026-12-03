@@ -1,11 +1,12 @@
+import { filterParams, nameContains, useCursorList } from "@/lib/api";
 import type { SavedQuery } from "@/types/savedQueries";
-import { useCursorList } from "@/lib/api";
 
 export interface AllSavedQueryFilters {
-  owner_id?: string;
-  source_id?: string;
-  shared_with_type?: "user" | "group";
-  shared_with_id?: string;
+  ownerId?: string;
+  sourceId?: string;
+  sharedWithType?: "user" | "group";
+  sharedWithId?: string;
+  /** Part of the name. */
   q?: string;
 }
 
@@ -13,5 +14,15 @@ export interface AllSavedQueryFilters {
 export const useAllSavedQueries = (filters: AllSavedQueryFilters = {}) =>
   useCursorList<SavedQuery>(["saved-queries", "all"], "/v1/saved-queries", {
     scope: "all",
-    ...filters,
+    ...filterParams({
+      ownerId: filters.ownerId,
+      sourceId: filters.sourceId,
+      ...(filters.sharedWithType === "user"
+        ? { sharedWithUserId: filters.sharedWithId }
+        : {}),
+      ...(filters.sharedWithType === "group"
+        ? { sharedWithGroupId: filters.sharedWithId }
+        : {}),
+    }),
+    ...nameContains(filters.q),
   });

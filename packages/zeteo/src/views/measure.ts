@@ -3,7 +3,7 @@ import type { ShareView } from "../sharing/shares.js";
 
 /** How many saved queries use a measure, and how many dashboard panels show one of them. */
 export interface UsedBy {
-  saved_queries: number;
+  savedQueries: number;
   panels: number;
 }
 
@@ -36,11 +36,11 @@ export const measureView = (
   formula: row.formula,
   where: row.where ?? null,
   fixed: row.fixed,
-  date_column: extra.dateColumn,
-  created_at: row.createdAt.toISOString(),
-  updated_at: row.updatedAt.toISOString(),
+  dateColumn: extra.dateColumn,
+  createdAt: row.createdAt.toISOString(),
+  updatedAt: row.updatedAt.toISOString(),
   usable: extra.usable,
-  ...(extra.usedBy !== undefined && { used_by: extra.usedBy }),
+  ...(extra.usedBy !== undefined && { usedBy: extra.usedBy }),
   ...(extra.broken !== undefined && { broken: extra.broken }),
 });
 
@@ -59,9 +59,9 @@ export type MeasureView = ReturnType<typeof measureView>;
 export type RedactedMeasureView = ReturnType<typeof redactedMeasureView>;
 
 /** A source's measure editor, as `GET` and `PUT .../measure-editors` list it: a share's view, named as an editor's. */
-export const measureEditorView = ({ shared_at, ...principal }: ShareView) => ({
+export const measureEditorView = ({ sharedAt, ...principal }: ShareView) => ({
   ...principal,
-  added_at: shared_at,
+  addedAt: sharedAt,
 });
 
 export type MeasureEditorView = ReturnType<typeof measureEditorView>;

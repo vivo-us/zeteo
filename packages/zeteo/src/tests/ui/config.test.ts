@@ -46,8 +46,8 @@ describe("GET /ui-config.json", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("no-cache");
     expect(await res.json()).toEqual({
-      tereo_url: "https://core.example.com",
-      client_id: "zeteo-ui",
+      tereoUrl: "https://core.example.com",
+      clientId: "zeteo-ui",
       uploads: false,
     });
   });
@@ -74,8 +74,8 @@ describe("GET /ui-config.json", () => {
     });
     const res = await fetch(`${url}/ui-config.json`);
     expect(await res.json()).toEqual({
-      tereo_url: "https://tereo.example.com",
-      client_id: "zeteo-ui",
+      tereoUrl: "https://tereo.example.com",
+      clientId: "zeteo-ui",
       uploads: false,
     });
   });

@@ -60,14 +60,14 @@ describe("/v1/dashboards/:dashboardId", () => {
     const res = await dashboardsCall("GET", `/${id}`, recipient.token);
     expect(res.status).toBe(200);
     expect(res.body.owner.id).toBe(owner.id);
-    expect(res.body.shared_at).toEqual(expect.any(String));
-    expect(res.body).not.toHaveProperty("share_count");
+    expect(res.body.sharedAt).toEqual(expect.any(String));
+    expect(res.body).not.toHaveProperty("shareCount");
     expect(res.body.panels).toEqual([
       expect.objectContaining({
         kind: "own",
         state: "ok",
         chart: BAR,
-        saved_query_id: sq,
+        savedQueryId: sq,
         x: 0,
         y: 0,
         w: 6,
@@ -75,7 +75,7 @@ describe("/v1/dashboards/:dashboardId", () => {
       }),
     ]);
     const own = await dashboardsCall("GET", `/${id}`, owner.token);
-    expect(own.body.share_count).toBe(1);
+    expect(own.body.shareCount).toBe(1);
   });
 
   it("is a 404 to a stranger, and readable by zeteo.dashboards.read", async () => {
@@ -108,25 +108,25 @@ describe("/v1/dashboards/:dashboardId", () => {
     const res = await dashboardsCall("PATCH", `/${id}`, owner.token, {
       name: "Renamed",
       description: "d",
-      time_range: "this_month",
-      refresh_seconds: 120,
+      timeRange: "this_month",
+      refreshSeconds: 120,
       theme: "light",
     });
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
       name: "Renamed",
       description: "d",
-      time_range: "this_month",
-      refresh_seconds: 120,
+      timeRange: "this_month",
+      refreshSeconds: 120,
       theme: "light",
     });
     const cleared = await dashboardsCall("PATCH", `/${id}`, owner.token, {
-      time_range: null,
-      refresh_seconds: null,
+      timeRange: null,
+      refreshSeconds: null,
     });
     expect(cleared.body).toMatchObject({
-      time_range: null,
-      refresh_seconds: null,
+      timeRange: null,
+      refreshSeconds: null,
     });
     expect(
       (await dashboardsCall("PATCH", `/${id}`, recipient.token, { name: "x" }))

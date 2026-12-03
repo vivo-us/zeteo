@@ -81,10 +81,10 @@ describe("MCP card tools: a viewer without access", () => {
       );
       const panelId = dash.panels[0]!.id;
       const [layout, run] = await as(recipient.id, async (client) => [
-        await callTool(client, "card_dashboard", { dashboard_id: dash.id }),
+        await callTool(client, "card_dashboard", { dashboardId: dash.id }),
         await callTool(client, "card_dashboard", {
-          dashboard_id: dash.id,
-          panel_ids: [panelId],
+          dashboardId: dash.id,
+          panelIds: [panelId],
         }),
       ]);
       expect(layout.isError, cause).toBe(false);
@@ -100,7 +100,7 @@ describe("MCP card tools: a viewer without access", () => {
       });
       expect(run.isError, cause).toBe(false);
       expect(run.json.panels, cause).toEqual([
-        { panel_id: panelId, state: "not_accessible", message: NOTICE },
+        { panelId: panelId, state: "not_accessible", message: NOTICE },
       ]);
       const raw = JSON.stringify([layout.json, run.json]).replace(cause, "");
       for (const name of FIXTURE_NAMES) expect(raw, cause).not.toContain(name);
@@ -130,15 +130,15 @@ describe("MCP card tools: a viewer without access", () => {
         recipient.id,
         async (client) => [
           await callTool(client, "card_panel_rows", {
-            saved_query_id: id,
+            savedQueryId: id,
             chart: CHART,
           }),
           await callTool(client, "preview_panel", {
-            saved_query_id: id,
+            savedQueryId: id,
             chart: CHART,
           }),
           await callTool(client, "card_panel_rows", {
-            saved_panel_id: saved.id,
+            savedPanelId: saved.id,
           }),
         ]
       );
@@ -161,10 +161,10 @@ describe("MCP card tools: a viewer without access", () => {
     users.push(stranger.id);
     const [get, layout, run] = await as(stranger.id, async (client) => [
       await callTool(client, "get_dashboard", { id: dash.id }),
-      await callTool(client, "card_dashboard", { dashboard_id: dash.id }),
+      await callTool(client, "card_dashboard", { dashboardId: dash.id }),
       await callTool(client, "card_dashboard", {
-        dashboard_id: dash.id,
-        panel_ids: [dash.panels[0]!.id],
+        dashboardId: dash.id,
+        panelIds: [dash.panels[0]!.id],
       }),
     ]);
     const { request_id: _g, ...expected } = get.json;

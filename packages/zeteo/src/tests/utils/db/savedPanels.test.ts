@@ -2,6 +2,7 @@
 // @module-tag platform
 import { afterAll, describe, expect, it } from "vitest";
 import { db, prisma } from "../../../utils/db/index.js";
+import { windowOf } from "../../support/windows.js";
 import { randomUUID } from "crypto";
 
 const suffix = randomUUID().slice(0, 8);
@@ -55,12 +56,10 @@ describe("saved panels repository", () => {
         owner
       );
     });
-    const { rows } = await db.savedPanels.listVisibleTo({
-      userId,
-      groupIds: [groupId],
-      scope: "shared",
-      limit: 50,
-    });
+    const { rows } = await db.savedPanels.listVisibleTo(
+      { userId, groupIds: [groupId], scope: "shared" },
+      windowOf({}, 50, [{ id: "desc" }])
+    );
     const ids = rows.map((r) => r.id);
     expect(ids).toEqual(expect.arrayContaining([byUser.id, byGroup.id]));
     expect(ids).not.toContain(unshared.id);

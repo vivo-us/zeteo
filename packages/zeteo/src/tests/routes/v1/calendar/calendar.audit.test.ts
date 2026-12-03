@@ -36,10 +36,10 @@ describe("calendar audit entries", () => {
       action: "UPDATE",
       entityType: "calendar",
       metadata: {
-        working_days: [1, 2, 3, 4, 5],
-        holiday_count: 1,
-        fiscal_year_start_month: 4,
-        time_zone: "Europe/Paris",
+        workingDays: [1, 2, 3, 4, 5],
+        holidayCount: 1,
+        fiscalYearStartMonth: 4,
+        timeZone: "Europe/Paris",
         event: "zeteo.calendar.updated",
       },
     });
@@ -51,7 +51,7 @@ describe("calendar audit entries", () => {
       "PUT",
       `${app.url}/v1/calendar`,
       calendarWriteToken(),
-      validCalendar({ time_zone: "Mars/Olympus" })
+      validCalendar({ timeZone: "Mars/Olympus" })
     );
     expect(res.status).toBe(400);
     expect(await auditRows("calendar")).toHaveLength(before);

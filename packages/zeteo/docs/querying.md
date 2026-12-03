@@ -5,12 +5,12 @@ Users query sources through one JSON language, over only the tables and columns 
 same query can be exported whole as NDJSON or CSV ([export.md](export.md)). The reference for the
 routes is `openapi/openapi.yaml`.
 
-| Route                                                                 | Permission           | Result                                                                        |
-| --------------------------------------------------------------------- | -------------------- | ----------------------------------------------------------------------------- |
-| `GET /v1/catalog` (`source`)                                          | `zeteo.data.read`    | `{ sources }`: what the caller may query, and the language schema             |
-| `POST /v1/query`                                                      | `zeteo.data.read`    | `{ columns, rows, truncated, truncated_by?, warnings, rows_limited, run_id }` |
-| `POST /v1/export` (`format`)                                          | `zeteo.exports.read` | a stream of NDJSON or CSV ([export.md](export.md))                            |
-| `GET /v1/runs` (`user_id`, `source_id`, `outcome`, `limit`, `cursor`) | `zeteo.runs.read`    | `{ data, next_cursor }`, newest first                                         |
+| Route                                                                                                                  | Permission           | Result                                                                     |
+| ---------------------------------------------------------------------------------------------------------------------- | -------------------- | -------------------------------------------------------------------------- |
+| `GET /v1/catalog` (`source`)                                                                                           | `zeteo.data.read`    | `{ sources }`: what the caller may query, and the language schema          |
+| `POST /v1/query`                                                                                                       | `zeteo.data.read`    | `{ columns, rows, truncated, truncatedBy?, warnings, rowsLimited, runId }` |
+| `POST /v1/export` (`format`)                                                                                           | `zeteo.exports.read` | a stream of NDJSON or CSV ([export.md](export.md))                         |
+| `GET /v1/runs` ([paging, sorting and filters](lists.md): `filter[userId]`, `filter[sourceId]`, `filter[outcome]`, ...) | `zeteo.runs.read`    | a page of runs, newest first                                               |
 
 ## The SQL query language
 
@@ -54,7 +54,7 @@ results for the same data:
   of a joined table, and `order_lines.products.category` one reached through two relations.
 - **`join`** lists relations by name (see `docs/catalog.md`), `inner` by default or
   `{ "relation": "...", "type": "left" }`. A relation reached through another is joined after it:
-  `["order_lines", "order_lines.products"]`. At most the source's `max_joins` joins (4 unless the source sets more, up to 8; a query over the source's limit is `422 too_many_joins`). A relation can be used only when every key
+  `["order_lines", "order_lines.products"]`. At most the source's `maxJoins` joins (4 unless the source sets more, up to 8; a query over the source's limit is `422 too_many_joins`). A relation can be used only when every key
   column on both sides is granted.
 - **`select`** holds 1 to 50 items: column paths; aggregates `{ "count": path | "*" }`,
   `{ "countDistinct": path }`, `{ "sum": path }`, `{ "avg": path }`, `{ "min": path }`,
@@ -423,16 +423,16 @@ trace of a table, column, relation or source they are not granted.
         "schema": { "type": "object", "properties": { "select": {} } }
       },
       "limits": {
-        "default_rows": 1000,
-        "max_rows": 50000,
-        "timeout_ms": 30000,
-        "max_joins": 4,
-        "export": { "enabled": true, "max_rows": 200000 }
+        "defaultRows": 1000,
+        "maxRows": 50000,
+        "timeoutMs": 30000,
+        "maxJoins": 4,
+        "export": { "enabled": true, "maxRows": 200000 }
       },
       "tables": [
         {
           "name": "orders",
-          "schema_name": "sales",
+          "schemaName": "sales",
           "kind": "table",
           "description": null,
           "missing": false,
@@ -449,7 +449,7 @@ trace of a table, column, relation or source they are not granted.
             {
               "name": "customers",
               "to": "customers",
-              "to_many": false,
+              "toMany": false,
               "missing": false
             }
           ]
@@ -469,11 +469,11 @@ trace of a table, column, relation or source they are not granted.
 - A relation is listed under the table it starts from. Its `name` is what a query's `join`
   names (through a joined relation, `order_lines.products`); `to` is the target table as `from` would
   write it. A relation appears only when every key column on both sides is granted.
-- `limits` are those of `POST /v1/query`: `default_rows` and `max_rows` are lowered to the
-  source's `row_cap`, `timeout_ms` is the source's time limit, `max_joins` the most joins one
+- `limits` are those of `POST /v1/query`: `defaultRows` and `maxRows` are lowered to the
+  source's `rowCap`, `timeoutMs` is the source's time limit, `maxJoins` the most joins one
   query may name. `export` says whether the source
-  takes exports (`enabled`: `export_enabled` and an `export_row_cap` above 0) and up to how many
-  rows (`max_rows`, 0 when it does not); exporting also needs `zeteo.exports.read`.
+  takes exports (`enabled`: `exportEnabled` and an `exportRowCap` above 0) and up to how many
+  rows (`maxRows`, 0 when it does not); exporting also needs `zeteo.exports.read`.
 - `language.schema` is the JSON Schema of the query body.
 - `missing` marks a table, column or relation the last refresh did not find; a query that uses
   one fails with `missing_in_source`.
@@ -513,7 +513,7 @@ Revenue per region and quarter, paid orders only:
   ],
   "truncated": false,
   "warnings": [],
-  "run_id": "0193f1c2-7a4e-7c3d-9b1a-2f6e8d0c4b5a"
+  "runId": "0193f1c2-7a4e-7c3d-9b1a-2f6e8d0c4b5a"
 }
 ```
 
@@ -573,29 +573,29 @@ values in that order. Values arrive in these wire forms on every engine:
 several rows per row sits under an aggregate: the query runs, but a row may be counted more than
 once.
 
-`run_id` is the run's id in the run log.
+`runId` is the run's id in the run log.
 
 ## Limits
 
-| Limit                      | `POST /v1/query`                                                                                                         | MCP `query` tool ([mcp.md](mcp.md))          |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------- |
-| Rows, default / maximum    | 1,000 / 50,000                                                                                                           | 100 / 5,000                                  |
-| Result size (rows as JSON) | 10 MB                                                                                                                    | 1 MB                                         |
-| Time                       | the source's `timeout_ms` (default 30 s)                                                                                 | same                                         |
-| Queries at once            | the user's limit (`USER_QUERY_CONCURRENCY` unless set for them, default 5), the source's `query_concurrency` (default 5) | the same slots, shared with `POST /v1/query` |
+| Limit                      | `POST /v1/query`                                                                                                        | MCP `query` tool ([mcp.md](mcp.md))          |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| Rows, default / maximum    | 1,000 / 50,000                                                                                                          | 100 / 5,000                                  |
+| Result size (rows as JSON) | 10 MB                                                                                                                   | 1 MB                                         |
+| Time                       | the source's `timeoutMs` (default 30 s)                                                                                 | same                                         |
+| Queries at once            | the user's limit (`USER_QUERY_CONCURRENCY` unless set for them, default 5), the source's `queryConcurrency` (default 5) | the same slots, shared with `POST /v1/query` |
 
-- The row limit is `limit`, or the default, lowered to the maximum and to the source's `row_cap`.
+- The row limit is `limit`, or the default, lowered to the maximum and to the source's `rowCap`.
   A `limit` above the maximum is lowered, not refused.
-- When rows were left out the response has `truncated: true` and `truncated_by`: `rows` when
+- When rows were left out the response has `truncated: true` and `truncatedBy`: `rows` when
   more rows existed than the limit, `bytes` when the next row would have passed the size limit.
   A result that ends exactly at the limit is not truncated.
-- `rows_limited` is true when a row rule of the caller's limited the rows of any table the query
+- `rowsLimited` is true when a row rule of the caller's limited the rows of any table the query
   read (fixed measures' and metric parts' tables included): the figures are theirs, not totals.
-  A saved query's run, a saved panel's preview and a dashboard panel's line (`rows_limited` beside
+  A saved query's run, a saved panel's preview and a dashboard panel's line (`rowsLimited` beside
   `result`) say the same; an export says it in `X-Zeteo-Rows-Limited`. In `GET /v1/catalog` each
-  table has `rows_limited` and, when true, `rows_limited_reason`: the caller's rows in words,
+  table has `rowsLimited` and, when true, `rowsLimitedReason`: the caller's rows in words,
   naming only columns they are granted ("some rows only" for a condition on another) and identity
-  keys by label, never their values; a grant's `row_rule_description` replaces its sentence, and
+  keys by label, never their values; a grant's `rowRuleDescription` replaces its sentence, and
   "no rows" means no rule of theirs keeps any; "no rows right now; ask an admin" means their rule
   cannot be applied as written (a column it reads is gone, or it resolves to too many values), and
   a query reading the table is refused with `409 row_rule_unavailable`; "no rows right now; try
@@ -611,13 +611,13 @@ once.
   `USER_QUERY_CONCURRENCY` queries at once (1 to 100, default 5, set in the environment) unless an
   administrator gave them or one of their groups its own limit
   ([grants.md](grants.md#concurrency-limits): the user's own, else the highest of their groups');
-  one more is `429 too_many_queries`. A source runs its `query_concurrency` at once (1 to 50,
+  one more is `429 too_many_queries`. A source runs its `queryConcurrency` at once (1 to 50,
   default 5, set per source, [sources.md](sources.md#the-source)); one more is `429 source_busy`.
-  Both answers carry `Retry-After` and `retry_after` (seconds), and their message states the limit
+  Both answers carry `Retry-After` and `retryAfter` (seconds), and their message states the limit
   that applied. The limits are read as each query starts: a change applies to the queries that start
   after it, and queries already running go on. Exports are counted apart, against
   `USER_EXPORT_CONCURRENCY` per user (1 to 10, default 1, or the user's own limit as for queries;
-  `429 too_many_exports`) and the source's `export_concurrency` (1 to 10, default 2;
+  `429 too_many_exports`) and the source's `exportConcurrency` (1 to 10, default 2;
   `429 source_busy`); see [export.md](export.md#limits). A query's slot is held at most the time limit
   plus 5 s, and is released as soon as the query ends, however it ends; the response does not wait
   for the release, and a release Redis does not take lapses at that expiry. When Redis fails or does
@@ -652,7 +652,7 @@ root of the query) and `suggestions` (up to three close names, closest first).
 - Other `422` codes: `missing_in_source` (the last refresh no longer found a table, column or
   relation the caller is granted), `column_not_queryable` (a column of type `other`),
   `invalid_operator`, `invalid_value`, `invalid_grouping`, `invalid_order`, `invalid_having`,
-  `duplicate_output_name`, `join_parent_missing`, `too_many_joins` (at path `["join"]`: more joins than the source's `max_joins`), `too_many_parameters` (the query binds more
+  `duplicate_output_name`, `join_parent_missing`, `too_many_joins` (at path `["join"]`: more joins than the source's `maxJoins`), `too_many_parameters` (the query binds more
   values than the source's engine takes; see _Filters_).
 - From running: `502 query_failed` (the source refused or failed to run the query),
   `502 source_unreachable`, `504 query_timeout`, `429 too_many_queries` / `source_busy`,
@@ -675,15 +675,15 @@ recorded in the same table, with their own audit entries ([export.md](export.md#
 - The row holds the query as sent, who ran it, the source (null when the caller could not see the
   one named), the entry point (`api`, `mcp`, `export`, `dashboard`, `measure_preview`), the duration, the rows returned, the
   outcome, the error code and whether rows were left out. It never holds result data.
-- The audit entry's metadata is `{ source_id, entry_point, outcome, error_code, row_count,
-duration_ms }`; the query itself is only in the row.
+- The audit entry's metadata is `{ sourceId, entryPoint, outcome, errorCode, rowCount,
+durationMs }`; the query itself is only in the row.
 - Outcomes: `ok`; `refused` for a 4xx answer; `timeout` for `query_timeout`; `failed` for any other
   error, and for a client that went away (`client_closed`); `running` for an export that has
   started and not yet ended.
 - A run of a saved query ([saved-queries.md](saved-queries.md)) is the same row with the saved
   query's id, and its query is the stored JSON as run. When the caller was refused it as
   `saved_query_not_accessible`, the row holds `{ "withheld": true }` as the query and a null
-  `source_id`, so the caller's own runs never show what the refusal withholds.
+  `sourceId`, so the caller's own runs never show what the refusal withholds.
 - When a run cannot be stored, it is stored again with `{ "unrecordable": true }` in place of the
   query (same outcome, code and other fields), and the failure is logged.
 - Rows are sent only once their run is recorded: when neither attempt can be written, a successful
@@ -697,9 +697,9 @@ make it a new one; its row keeps whether
 the result was served from the dashboard cache; every other entry point records every run
 ([dashboards.md](dashboards.md#the-recording-window)).
 
-`GET /v1/runs` lists runs newest first, filtered by `user_id`, `source_id` and `outcome`, as
-`{ id, user_id, source_id, entry_point, query, duration_ms, row_count, outcome, error_code,
-truncated, created_at }`, and `saved_query: { id, name }` for a run of a saved query that still
+`GET /v1/runs` lists runs newest first, filtered by `userId`, `sourceId` and `outcome`, as
+`{ id, userId, sourceId, entryPoint, query, durationMs, rowCount, outcome, errorCode,
+truncated, createdAt }`, and `savedQuery: { id, name }` for a run of a saved query that still
 exists. `GET /v1/me/runs` is the same list for the caller alone.
 
 ## Retention and housekeeping

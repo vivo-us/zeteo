@@ -53,7 +53,7 @@ export const inToolCall = <R>(
   return withRequestId(ctx.requestId, async () => {
     if (httpRequestId && httpRequestId !== ctx.requestId) {
       logger.info(
-        { http_request_id: httpRequestId, request_id: ctx.requestId },
+        { httpRequestId, request_id: ctx.requestId },
         "MCP tool call"
       );
     }

@@ -3,9 +3,9 @@
     tags: [Saved queries]
     summary: Transfer a saved query to another user
     description: |
-      Makes `user_id` the owner: for its owner, or a holder of `zeteo.saved_queries.write` (a
+      Makes `userId` the owner: for its owner, or a holder of `zeteo.saved_queries.write` (a
       holder of `zeteo.saved_queries.read` alone gets `403 forbidden`; anyone else, `404
-      not_found`). With `keep_access` (the default) the previous owner keeps a direct share. The
+      not_found`). With `keepAccess` (the default) the previous owner keeps a direct share. The
       new owner may not already have a saved query of that name (`409 conflict`) and may not be a
       service account (`400 invalid_transfer`, as when the user already owns it or tereo has no
       such user). `warning` says the new owner could not run it. A `zeteo.saved_query.transferred`

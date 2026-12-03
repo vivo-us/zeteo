@@ -46,10 +46,10 @@ describe("/v1/sources", () => {
       name: "Sales",
       type: "postgres",
       schemas: ["public"],
-      writable_login_allowed: false,
+      writableLoginAllowed: false,
       status: "active",
-      last_refreshed_at: expect.any(String),
-      archived_at: null,
+      lastRefreshedAt: expect.any(String),
+      archivedAt: null,
     });
     expect(res.body.settings).toMatchObject({
       user: "zeteo_ro",
@@ -123,49 +123,49 @@ describe("/v1/sources", () => {
     expect(JSON.stringify(rows[0].payload)).not.toContain("ro-test-password");
   });
 
-  it("takes query_concurrency and export_concurrency, 5 and 2 by default, and records them with the other limits", async () => {
+  it("takes queryConcurrency and exportConcurrency, 5 and 2 by default, and records them with the other limits", async () => {
     const plain = await create();
     expect(plain.body).toMatchObject({
-      query_concurrency: 5,
-      export_concurrency: 2,
+      queryConcurrency: 5,
+      exportConcurrency: 2,
     });
     const res = await create({
-      query_concurrency: 12,
-      export_concurrency: 3,
-      timeout_ms: 4000,
+      queryConcurrency: 12,
+      exportConcurrency: 3,
+      timeoutMs: 4000,
     });
     expect(res.status).toBe(201);
     expect(res.body).toMatchObject({
-      query_concurrency: 12,
-      export_concurrency: 3,
+      queryConcurrency: 12,
+      exportConcurrency: 3,
     });
     expect((await get(`/${res.body.id}`)).body).toMatchObject({
-      query_concurrency: 12,
-      export_concurrency: 3,
+      queryConcurrency: 12,
+      exportConcurrency: 3,
     });
     const entry = (await auditRows(res.body.id)).find(
       (r) => r.payload.metadata.event === "zeteo.source.created"
     );
     expect(entry?.payload.metadata.limits).toEqual({
-      timeout_ms: 4000,
-      row_cap: 50_000,
-      max_joins: 4,
-      export_enabled: false,
-      export_row_cap: 0,
-      query_concurrency: 12,
-      export_concurrency: 3,
+      timeoutMs: 4000,
+      rowCap: 50_000,
+      maxJoins: 4,
+      exportEnabled: false,
+      exportRowCap: 0,
+      queryConcurrency: 12,
+      exportConcurrency: 3,
     });
   });
 
-  it("takes max_joins, 4 by default, and reports it", async () => {
-    expect((await create()).body.max_joins).toBe(4);
-    const res = await create({ max_joins: 7 });
+  it("takes maxJoins, 4 by default, and reports it", async () => {
+    expect((await create()).body.maxJoins).toBe(4);
+    const res = await create({ maxJoins: 7 });
     expect(res.status).toBe(201);
-    expect(res.body.max_joins).toBe(7);
-    expect((await get(`/${res.body.id}`)).body.max_joins).toBe(7);
+    expect(res.body.maxJoins).toBe(7);
+    expect((await get(`/${res.body.id}`)).body.maxJoins).toBe(7);
   });
 
-  it.each([{ max_joins: 0 }, { max_joins: 9 }])(
+  it.each([{ maxJoins: 0 }, { maxJoins: 9 }])(
     "refuses %o with 400 invalid_request, storing nothing",
     async (limit) => {
       const slug = uniqueSlug("joins");
@@ -174,17 +174,17 @@ describe("/v1/sources", () => {
       );
       expect(res.status).toBe(400);
       expect(res.body.error).toBe("invalid_request");
-      expect(res.body.error_description).toContain("max_joins");
+      expect(res.body.error_description).toContain("maxJoins");
       expect(await prisma.source.count({ where: { slug } })).toBe(0);
     }
   );
 
   it.each([
-    { query_concurrency: 0 },
-    { query_concurrency: 51 },
-    { query_concurrency: 2.5 },
-    { export_concurrency: 0 },
-    { export_concurrency: 11 },
+    { queryConcurrency: 0 },
+    { queryConcurrency: 51 },
+    { queryConcurrency: 2.5 },
+    { exportConcurrency: 0 },
+    { exportConcurrency: 11 },
   ])("refuses %o with 400 invalid_request, storing nothing", async (limit) => {
     const slug = uniqueSlug("conc");
     const res = await post(
@@ -196,10 +196,10 @@ describe("/v1/sources", () => {
     expect(await prisma.source.count({ where: { slug } })).toBe(0);
   });
 
-  it("accepts the bounds 1 and 50 for query_concurrency and 1 and 10 for export_concurrency", async () => {
+  it("accepts the bounds 1 and 50 for queryConcurrency and 1 and 10 for exportConcurrency", async () => {
     for (const limits of [
-      { query_concurrency: 1, export_concurrency: 1 },
-      { query_concurrency: 50, export_concurrency: 10 },
+      { queryConcurrency: 1, exportConcurrency: 1 },
+      { queryConcurrency: 50, exportConcurrency: 10 },
     ]) {
       const res = await create(limits);
       expect(res.status).toBe(201);
@@ -234,7 +234,7 @@ describe("/v1/sources", () => {
       const res = await create({ schemas: ["sales"] });
       expect(res.status).toBe(201);
       expect(res.body.status).toBe("unreachable");
-      expect(res.body.last_refreshed_at).toBeNull();
+      expect(res.body.lastRefreshedAt).toBeNull();
       expect((await get(`/${res.body.id}/tables`)).body.data).toEqual([]);
     } finally {
       connect.mockRestore();
@@ -351,8 +351,8 @@ describe("/v1/sources", () => {
 
     const first = await get("?limit=1");
     expect(first.body.data).toHaveLength(1);
-    expect(first.body.next_cursor).toEqual(expect.any(String));
-    const second = await get(`?limit=1&cursor=${first.body.next_cursor}`);
+    expect(first.body.nextCursor).toEqual(expect.any(String));
+    const second = await get(`?limit=1&cursor=${first.body.nextCursor}`);
     expect(second.body.data).toHaveLength(1);
     expect(second.body.data[0].id).not.toBe(first.body.data[0].id);
 
@@ -361,13 +361,13 @@ describe("/v1/sources", () => {
     do {
       const res = await get(`?limit=100${cursor ? `&cursor=${cursor}` : ""}`);
       seen.push(...res.body.data.map((s: { id: string }) => s.id));
-      cursor = res.body.next_cursor;
+      cursor = res.body.nextCursor;
     } while (cursor);
     expect(seen).toContain(ids[0]);
     expect(seen).toContain(ids[1]);
     expect(seen).not.toContain(archivedId);
 
-    const all = await get("?include_archived=true&limit=100");
+    const all = await get("?includeArchived=true&limit=100");
     expect(all.body.data.map((s: { id: string }) => s.id)).toContain(
       archivedId
     );

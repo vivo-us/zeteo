@@ -37,13 +37,13 @@ export const dashboardSummary = (
   name: row.name,
   description: row.description,
   owner: { id: row.ownerId, name: ownerName },
-  time_range: row.timeRange,
-  refresh_seconds: row.refreshSeconds,
+  timeRange: row.timeRange,
+  refreshSeconds: row.refreshSeconds,
   theme: row.theme,
-  created_at: row.createdAt.toISOString(),
-  updated_at: row.updatedAt.toISOString(),
-  ...(sharedAt && { shared_at: sharedAt.toISOString() }),
-  ...(shareCount !== undefined && { share_count: shareCount }),
+  createdAt: row.createdAt.toISOString(),
+  updatedAt: row.updatedAt.toISOString(),
+  ...(sharedAt && { sharedAt: sharedAt.toISOString() }),
+  ...(shareCount !== undefined && { shareCount }),
   ...(base !== null && { url: `${base}/dashboards/${row.id}` }),
 });
 
@@ -51,7 +51,7 @@ export type DashboardSummaryView = ReturnType<typeof dashboardSummary>;
 
 /**
  * A dashboard as a viewer sees it, each panel as `panelView` shows it
- * decided for them. `share_count` is left out unless given, and `url` unless
+ * decided for them. `shareCount` is left out unless given, and `url` unless
  * the admin UI is served.
  */
 export const dashboardView = (

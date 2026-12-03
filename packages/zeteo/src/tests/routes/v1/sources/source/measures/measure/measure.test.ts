@@ -59,7 +59,7 @@ describe("/v1/sources/:sourceId/measures/:measureId", () => {
       formula: { sum: "total" },
       where: { status: { eq: "open" } },
       usable: true,
-      used_by: { saved_queries: 0, panels: 0 },
+      usedBy: { savedQueries: 0, panels: 0 },
     });
     expect(res.body).not.toHaveProperty("broken");
   });

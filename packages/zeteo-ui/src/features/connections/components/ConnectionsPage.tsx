@@ -43,12 +43,12 @@ export const ConnectionsPage = () => {
           ) : data ? (
             <Facts
               rows={[
-                ["Service account", data.service_account_email],
-                ["Updated", <When iso={data.updated_at} />],
+                ["Service account", data.serviceAccountEmail],
+                ["Updated", <When iso={data.updatedAt} />],
                 [
                   "Updated by",
                   <PrincipalLabel
-                    refValue={{ type: "user", id: data.updated_by }}
+                    refValue={{ type: "user", id: data.updatedBy }}
                   />,
                 ],
               ]}

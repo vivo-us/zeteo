@@ -41,12 +41,12 @@ describe("GET /v1/identity-keys/:keyId/missing", () => {
       `${app.url}/v1/grants`,
       grantsWriteToken(),
       {
-        principal_type: principalType,
-        principal_id: principalId,
-        table_id: orders.id,
-        all_columns: true,
-        row_access: "rule",
-        row_rule: { notes: { in: { identity: keyName } } },
+        principalType: principalType,
+        principalId: principalId,
+        tableId: orders.id,
+        allColumns: true,
+        rowAccess: "rule",
+        rowRule: { notes: { in: { identity: keyName } } },
       }
     );
     expect(res.status).toBe(201);
@@ -101,12 +101,12 @@ describe("GET /v1/identity-keys/:keyId/missing", () => {
     const res = await missing(keyId);
     expect(res.status).toBe(200);
     const expected = [
-      { user_id: without, via_grant_ids: [withoutGrant, groupGrant].sort() },
-      { user_id: member, via_grant_ids: [groupGrant] },
-    ].sort((a, b) => a.user_id.localeCompare(b.user_id));
+      { userId: without, viaGrantIds: [withoutGrant, groupGrant].sort() },
+      { userId: member, viaGrantIds: [groupGrant] },
+    ].sort((a, b) => a.userId.localeCompare(b.userId));
     expect(res.body).toEqual({ users: expected });
     expect(
-      (res.body.users as { user_id: string }[]).map((u) => u.user_id)
+      (res.body.users as { userId: string }[]).map((u) => u.userId)
     ).not.toContain(withValue);
     expect(withValueGrant).toBeTypeOf("string");
   });
@@ -122,12 +122,12 @@ describe("GET /v1/identity-keys/:keyId/missing", () => {
       `${app.url}/v1/grants`,
       grantsWriteToken(),
       {
-        principal_type: "user",
-        principal_id: onArchived,
-        table_id: archivedOrders.id,
-        all_columns: true,
-        row_access: "rule",
-        row_rule: { notes: { in: { identity: keyName } } },
+        principalType: "user",
+        principalId: onArchived,
+        tableId: archivedOrders.id,
+        allColumns: true,
+        rowAccess: "rule",
+        rowRule: { notes: { in: { identity: keyName } } },
       }
     );
     expect(res.status).toBe(201);
@@ -154,8 +154,8 @@ describe("GET /v1/identity-keys/:keyId/missing", () => {
     });
 
     const listed = (
-      (await missing(keyId)).body.users as { user_id: string }[]
-    ).map((u) => u.user_id);
+      (await missing(keyId)).body.users as { userId: string }[]
+    ).map((u) => u.userId);
     expect(listed).not.toContain(onArchived);
     expect(listed).not.toContain(noColumns);
   });

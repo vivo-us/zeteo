@@ -41,7 +41,7 @@ describe("loadCard", () => {
     expect(loadCard(FIXTURE, largest - 1)).toBeNull();
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn).toHaveBeenCalledWith(
-      { path: FIXTURE, bytes: largest, max_bytes: largest - 1 },
+      { path: FIXTURE, bytes: largest, maxBytes: largest - 1 },
       "MCP preview cards are off: the card at MCP_CARD_PATH is larger than a resource may be"
     );
   });

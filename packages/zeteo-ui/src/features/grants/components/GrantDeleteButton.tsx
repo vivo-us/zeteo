@@ -25,7 +25,7 @@ export const GrantDeleteButton = ({
   icon,
 }: GrantDeleteButtonProps) => {
   const del = useDeleteGrant();
-  const ref = { type: grant.principal_type, id: grant.principal_id };
+  const ref = { type: grant.principalType, id: grant.principalId };
   const principal = usePrincipalNames([ref]).get(ref);
   const who = principal?.name ?? `${ref.type} ${ref.id}`;
   return (

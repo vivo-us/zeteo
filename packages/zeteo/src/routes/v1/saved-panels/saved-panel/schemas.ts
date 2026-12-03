@@ -13,11 +13,11 @@ export const UpdateSavedPanelSchema = z
   .strictObject({
     name: SavedPanelNameSchema.optional(),
     description: SavedPanelDescriptionSchema.optional(),
-    saved_query_id: IdSchema.optional(),
+    savedQueryId: IdSchema.optional(),
     chart: chartSchema.optional(),
-    time_column: TimeColumnSchema.nullable().optional(),
+    timeColumn: TimeColumnSchema.nullable().optional(),
   })
   .refine((body) => Object.keys(body).length > 0, {
     message:
-      "Give at least one of name, description, saved_query_id, chart and time_column",
+      "Give at least one of name, description, savedQueryId, chart and timeColumn",
   });

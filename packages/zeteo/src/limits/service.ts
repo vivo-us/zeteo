@@ -36,14 +36,14 @@ const limitsExist = () =>
 const notFound = () => new NotFoundError("Principal limits not found");
 
 const limitsOf = (row: PrincipalLimit) => ({
-  query_concurrency: row.queryConcurrency,
-  export_concurrency: row.exportConcurrency,
+  queryConcurrency: row.queryConcurrency,
+  exportConcurrency: row.exportConcurrency,
 });
 
 /** The audit metadata of a row as it stands (or stood, for a removal). */
 const auditMetadata = (row: PrincipalLimit) => ({
-  principal_type: row.principalType,
-  principal_id: row.principalId,
+  principalType: row.principalType,
+  principalId: row.principalId,
   ...limitsOf(row),
 });
 

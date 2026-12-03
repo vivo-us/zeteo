@@ -37,23 +37,10 @@ export const ReplacementPanelsSchema = z
 export const CreateDashboardSchema = z.strictObject({
   name: DashboardNameSchema,
   description: DashboardDescriptionSchema.default(""),
-  time_range: TimeRangeSchema.nullable().optional(),
-  refresh_seconds: RefreshSecondsSchema.nullable().optional(),
+  timeRange: TimeRangeSchema.nullable().optional(),
+  refreshSeconds: RefreshSecondsSchema.nullable().optional(),
   theme: ThemeSchema.optional(),
   panels: PanelsSchema.optional(),
 });
 
-export const ListDashboardsQuerySchema = z
-  .strictObject({
-    scope: z.enum(["mine", "shared", "all"]).default("mine"),
-    q: noNul(z.string().min(1).max(100)).optional(),
-    owner_id: IdSchema.optional(),
-    cursor: z.string().max(512).optional(),
-    limit: z.coerce.number().int().min(1).max(100).default(50),
-  })
-  .refine((q) => q.scope === "all" || !q.owner_id, {
-    message: "owner_id applies to scope=all only",
-  });
-
-/** A list cursor's values: the dashboard's id (ids are time-ordered). */
-export const DashboardCursorSchema = z.tuple([IdSchema]);
+export { ListDashboardsQuerySchema } from "../../../dashboards/list.js";

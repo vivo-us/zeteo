@@ -4,7 +4,7 @@ export interface RunResult {
   rows: unknown[][];
   truncated: boolean;
   /** The caller's rows are limited by a row rule. */
-  rows_limited?: boolean;
+  rowsLimited?: boolean;
 }
 
 interface ChartBase {
@@ -129,9 +129,9 @@ export interface Panel {
   state: PanelState;
   message?: string;
   chart?: ChartSettings;
-  time_column?: string;
-  saved_query_id?: string;
-  saved_panel_id?: string;
+  timeColumn?: string;
+  savedQueryId?: string;
+  savedPanelId?: string;
   /** For the panel's editor alone. */
   problems?: ChartProblem[];
 }
@@ -143,13 +143,13 @@ export interface DashboardSummary {
   name: string;
   description: string;
   owner: { id: string; name: string | null };
-  time_range: TimeRangeKey | null;
-  refresh_seconds: number | null;
+  timeRange: TimeRangeKey | null;
+  refreshSeconds: number | null;
   theme: DashboardTheme;
-  created_at: string;
-  updated_at: string;
-  shared_at?: string;
-  share_count?: number;
+  createdAt: string;
+  updatedAt: string;
+  sharedAt?: string;
+  shareCount?: number;
   url?: string;
 }
 
@@ -165,37 +165,37 @@ export interface SavedPanel {
   state: PanelState;
   message?: string;
   chart?: ChartSettings;
-  time_column?: string;
-  saved_query_id?: string;
+  timeColumn?: string;
+  savedQueryId?: string;
   problems?: ChartProblem[];
-  used_by?: { dashboards: number };
-  created_at: string;
-  updated_at: string;
-  shared_at?: string;
-  share_count?: number;
+  usedBy?: { dashboards: number };
+  createdAt: string;
+  updatedAt: string;
+  sharedAt?: string;
+  shareCount?: number;
 }
 
 /** A dashboard run's result for one panel. */
 export interface PanelResult extends RunResult {
-  truncated_by?: "rows" | "bytes";
+  truncatedBy?: "rows" | "bytes";
   notice?: string;
 }
 
 /** One line of a dashboard run's NDJSON stream. */
 export interface PanelLine {
-  panel_id: string;
+  panelId: string;
   state: PanelState;
   message?: string;
   result?: PanelResult;
   /** The viewer's rows were limited by a row rule. */
-  rows_limited?: boolean;
-  cached_at?: string;
+  rowsLimited?: boolean;
+  cachedAt?: string;
   error?: { error: string; error_description: string };
 }
 
 /** The changes a panel's editor makes to an own panel. */
 export interface OwnPanelSettings {
-  saved_query_id: string;
+  savedQueryId: string;
   chart: ChartSettings;
-  time_column?: string;
+  timeColumn?: string;
 }

@@ -37,14 +37,14 @@ export const auditRows = (id: string) =>
 
 /**
  * Deletes the sources, their grants and runs, and every audit row about them or their relations (a
- * relation's entries name the source in `metadata.source_id`).
+ * relation's entries name the source in `metadata.sourceId`).
  */
 export const removeSources = async (ids: string[]) => {
   for (const id of ids) {
     await prisma.$executeRaw`
       DELETE FROM "core"."core_outbox"
       WHERE payload->>'entityId' = ${id}
-         OR payload->'metadata'->>'source_id' = ${id}`;
+         OR payload->'metadata'->>'sourceId' = ${id}`;
   }
   // Saved queries restrict deleting their source; their shares go with them.
   await prisma.savedQuery.deleteMany({ where: { sourceId: { in: ids } } });

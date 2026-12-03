@@ -57,7 +57,7 @@ const PreviewDialog = ({
         <ErrorNotice error={preview.error} />
       ) : preview.data && panel.chart ? (
         <div className="z-db-preview-dialog">
-          {preview.data.rows_limited && <RowsLimitedPill />}
+          {preview.data.rowsLimited && <RowsLimitedPill />}
           <Chart chart={panel.chart} result={preview.data} />
         </div>
       ) : null}
@@ -70,9 +70,9 @@ const asInput = (value: EditorValue) =>
     ? {
         name: value.name ?? "",
         description: value.description,
-        saved_query_id: value.saved_query_id,
+        savedQueryId: value.savedQueryId,
         chart: value.chart,
-        time_column: value.time_column,
+        timeColumn: value.timeColumn,
       }
     : null;
 
@@ -89,7 +89,7 @@ const SavedPanelCard = ({
   const remove = useDeleteSavedPanel();
   const copy = useCopySavedPanel();
   const close = () => setDialog(null);
-  const used = (panel.used_by?.dashboards ?? 0) > 0;
+  const used = (panel.usedBy?.dashboards ?? 0) > 0;
   const ok = panel.state === "ok";
   const type = CHART_TYPES.find((t) => t.value === panel.chart?.type)?.label;
 
@@ -112,8 +112,8 @@ const SavedPanelCard = ({
           <p className="z-note">
             {!mine && <>From {panel.owner.name ?? "someone"} · </>}
             {type ?? "Chart"}
-            {mine && panel.used_by && (
-              <> · On {panel.used_by.dashboards} dashboards</>
+            {mine && panel.usedBy && (
+              <> · On {panel.usedBy.dashboards} dashboards</>
             )}
           </p>
           <div className="z-db-actions">
@@ -150,8 +150,8 @@ const SavedPanelCard = ({
                   danger
                   confirmTitle="Delete saved panel"
                   confirmText={
-                    used && panel.used_by
-                      ? `${usedByWarning(panel.used_by)} Delete "${panel.name}"? Its panels on those dashboards stop showing it.`
+                    used && panel.usedBy
+                      ? `${usedByWarning(panel.usedBy)} Delete "${panel.name}"? Its panels on those dashboards stop showing it.`
                       : `Delete "${panel.name}"? It stops being shared and cannot be recovered.`
                   }
                   confirmLabel="Delete"
@@ -183,10 +183,10 @@ const SavedPanelCard = ({
           onClose={close}
         />
       )}
-      {dialog === "edit-warning" && panel.used_by && (
+      {dialog === "edit-warning" && panel.usedBy && (
         <WarnDialog
           title="Edit saved panel"
-          warning={usedByWarning(panel.used_by)}
+          warning={usedByWarning(panel.usedBy)}
           confirmLabel="Continue"
           onConfirm={() => setDialog("edit")}
           onClose={close}
@@ -199,9 +199,9 @@ const SavedPanelCard = ({
           purpose="saved_panel"
           initial={{
             kind: "own",
-            saved_query_id: panel.saved_query_id,
+            savedQueryId: panel.savedQueryId,
             chart: panel.chart,
-            time_column: panel.time_column,
+            timeColumn: panel.timeColumn,
             name: panel.name,
             description: panel.description,
           }}
@@ -209,7 +209,7 @@ const SavedPanelCard = ({
             const input = asInput(value)!;
             return update.mutateAsync({
               id: panel.id,
-              changes: { ...input, time_column: input.time_column ?? null },
+              changes: { ...input, timeColumn: input.timeColumn ?? null },
             });
           }}
           onClose={close}

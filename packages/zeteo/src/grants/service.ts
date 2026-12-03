@@ -104,15 +104,15 @@ const auditMetadata = (grant: {
   rowRule: Prisma.JsonValue;
   rowRuleDescription: string | null;
 }) => ({
-  source_id: grant.sourceId,
-  table_id: grant.tableId,
-  principal_type: grant.principalType,
-  principal_id: grant.principalId,
-  all_columns: grant.allColumns,
-  column_ids: grant.columnIds,
-  row_access: grant.rowAccess,
-  row_rule: grant.rowRule,
-  row_rule_description: grant.rowRuleDescription,
+  sourceId: grant.sourceId,
+  tableId: grant.tableId,
+  principalType: grant.principalType,
+  principalId: grant.principalId,
+  allColumns: grant.allColumns,
+  columnIds: grant.columnIds,
+  rowAccess: grant.rowAccess,
+  rowRule: grant.rowRule,
+  rowRuleDescription: grant.rowRuleDescription,
 });
 
 /**
@@ -168,7 +168,7 @@ const checkedColumnIds = async (
   });
   if (found !== columns.columnIds.length) {
     throw new InvalidGrantError(
-      "column_ids names a column that is not a column of the table"
+      "columnIds names a column that is not a column of the table"
     );
   }
   return columns.columnIds;

@@ -1,4 +1,4 @@
-import type { PrincipalType } from "./common.js";
+import type { ListOptions, PrincipalType } from "./common.js";
 
 export interface PrincipalRef {
   type: PrincipalType;
@@ -18,19 +18,28 @@ export interface Principal {
   status: DirectoryPrincipalStatus;
 }
 
-/** The whole directory: every user and group, by name (one without a name last). */
-export interface AllPrincipals {
-  data: Principal[];
-  /** True when there were more than 5000 users, or more than 5000 groups, and some are left out. */
-  truncated: boolean;
-}
+/**
+ * The whole directory, a page at a time: every user and group, by name (one
+ * without a name last), narrowed by `filter.type` and `filter.name`.
+ */
+export type ListPrincipalsOptions = Omit<
+  ListOptions<"name", { type?: PrincipalType; name?: { contains: string } }>,
+  "includeTotal"
+>;
 
-export interface SearchPrincipalsOptions {
+/**
+ * A search for users or groups by name: a page of those whose name (a user's
+ * email too) contains `name`. Tereo cannot page under zeteo's order, so each
+ * call reads up to 500 matches and cuts the page from them; the others are
+ * not reachable.
+ */
+export interface SearchPrincipalsOptions extends Omit<
+  ListOptions<"name">,
+  "filter" | "includeTotal"
+> {
   type: PrincipalType;
   /** 2 to 100 characters the name (or a user's email) contains. */
-  q: string;
-  /** 1 to 25; the API's default is 10. */
-  limit?: number;
+  name: string;
 }
 
 export interface Me {

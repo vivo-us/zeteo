@@ -4,10 +4,10 @@ import { withAudit } from "../utils/transaction.js";
 import { db } from "../utils/db/index.js";
 
 export interface CalendarInput {
-  working_days: Weekday[];
+  workingDays: Weekday[];
   holidays: { date: string; name: string }[];
-  fiscal_year_start_month: number;
-  time_zone: string;
+  fiscalYearStartMonth: number;
+  timeZone: string;
 }
 
 /** A calendar as stored, with its change time; null `updatedAt` is the defaults. */
@@ -65,12 +65,12 @@ export const replaceCalendar = async (
   input: CalendarInput,
   actorId: string
 ): Promise<Calendar> => {
-  const workingDays = [...new Set(input.working_days)].sort((a, b) => a - b);
+  const workingDays = [...new Set(input.workingDays)].sort((a, b) => a - b);
   await withAudit(async (tx, audit) => {
     const data = {
       workingDays,
-      fiscalYearStartMonth: input.fiscal_year_start_month,
-      timeZone: input.time_zone,
+      fiscalYearStartMonth: input.fiscalYearStartMonth,
+      timeZone: input.timeZone,
       updatedBy: actorId,
       updatedAt: new Date(),
     };
@@ -92,10 +92,10 @@ export const replaceCalendar = async (
       resourceId: RESOURCE_ID,
       actorId,
       metadata: {
-        working_days: workingDays,
-        holiday_count: input.holidays.length,
-        fiscal_year_start_month: input.fiscal_year_start_month,
-        time_zone: input.time_zone,
+        workingDays,
+        holidayCount: input.holidays.length,
+        fiscalYearStartMonth: input.fiscalYearStartMonth,
+        timeZone: input.timeZone,
       },
     });
   });

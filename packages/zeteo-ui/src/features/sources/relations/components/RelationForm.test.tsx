@@ -111,11 +111,11 @@ describe("RelationForm", () => {
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
     expect(post).toHaveBeenCalledWith(`/v1/sources/${SOURCE_ID}/relations`, {
       name: "customer",
-      from_table_id: ORDERS_ID,
-      from_columns: ["tenant_id", "customer_id"],
-      to_table_id: CUSTOMERS_ID,
-      to_columns: ["tenant_id", "id"],
-      to_many: true,
+      fromTableId: ORDERS_ID,
+      fromColumns: ["tenant_id", "customer_id"],
+      toTableId: CUSTOMERS_ID,
+      toColumns: ["tenant_id", "id"],
+      toMany: true,
     });
     await waitFor(() => expect(onDeclared).toHaveBeenCalled());
   });

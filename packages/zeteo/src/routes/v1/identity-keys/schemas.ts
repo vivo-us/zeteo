@@ -1,4 +1,6 @@
 import { IDENTITY_KEY_NAME } from "../../../row-rules/schema.js";
+import { textFilter } from "../../../utils/listFilters.js";
+import { defineList } from "../../../utils/cursor.js";
 import { noNul } from "../../../utils/text.js";
 import { z } from "zod";
 
@@ -14,3 +16,17 @@ export const CreateIdentityKeySchema = z.strictObject({
   label: KeyLabelSchema,
   description: KeyDescriptionSchema.optional(),
 });
+
+export const identityKeysList = defineList({
+  // Ids are time-ordered, so `createdAt` sorts by id.
+  sortFields: { name: "name", createdAt: "id" },
+  defaultSort: "name",
+  defaultDir: "asc",
+  total: true,
+  filters: {
+    name: textFilter(["equals", "contains", "startsWith"]),
+    label: textFilter(["contains", "startsWith"]),
+  },
+});
+
+export const ListIdentityKeysQuerySchema = identityKeysList.schema();

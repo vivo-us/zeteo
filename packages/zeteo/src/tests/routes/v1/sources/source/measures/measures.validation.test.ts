@@ -37,7 +37,7 @@ describe("POST and PATCH /v1/sources/:sourceId/measures: checks of a definition"
   beforeAll(async () => {
     app = await startV1Routes();
     source = await seedQuerySource(ENGINES[0]!, {}, "measures");
-    narrow = await seedQuerySource(ENGINES[0]!, { max_joins: 1 }, "measures");
+    narrow = await seedQuerySource(ENGINES[0]!, { maxJoins: 1 }, "measures");
     for (const on of [source, narrow]) {
       for (const table of [
         "orders",
@@ -232,31 +232,31 @@ describe("POST and PATCH /v1/sources/:sourceId/measures: checks of a definition"
     const res = await create({
       ...measureBody("line_qty_by_order_day", { sum: "qty" }),
       table: "order_lines",
-      date_column: "orders.created_at",
+      dateColumn: "orders.created_at",
     });
     expect(res.status, JSON.stringify(res.body)).toBe(201);
     expect(res.body).toMatchObject({
       fixed: false,
-      date_column: "orders.created_at",
+      dateColumn: "orders.created_at",
     });
     const fixed = await create({
       ...measureBody("last_order_at", { max: "created_at" }),
       fixed: true,
-      date_column: "created_at",
+      dateColumn: "created_at",
     });
     expect(fixed.status, JSON.stringify(fixed.body)).toBe(201);
     expect(fixed.body).toMatchObject({
       fixed: true,
-      date_column: "created_at",
+      dateColumn: "created_at",
     });
     const cleared = await api(
       "PATCH",
       `/${source.id}/measures/${fixed.body.id}`,
       editor.token,
-      { fixed: false, date_column: null }
+      { fixed: false, dateColumn: null }
     );
     expect(cleared.status, JSON.stringify(cleared.body)).toBe(200);
-    expect(cleared.body).toMatchObject({ fixed: false, date_column: null });
+    expect(cleared.body).toMatchObject({ fixed: false, dateColumn: null });
   });
 
   it.each([
@@ -267,20 +267,20 @@ describe("POST and PATCH /v1/sources/:sourceId/measures: checks of a definition"
       "no_such_column",
       "not_found_or_not_accessible",
     ],
-  ])("refuses a date column on %s, at date_column", async (_, column, code) => {
+  ])("refuses a date column on %s, at dateColumn", async (_, column, code) => {
     const res = await create({
       ...measureBody("dated_total", { sum: "total" }),
-      date_column: column,
+      dateColumn: column,
     });
     expect(res.status).toBe(400);
-    expect(res.body).toMatchObject({ error: code, path: ["date_column"] });
+    expect(res.body).toMatchObject({ error: code, path: ["dateColumn"] });
   });
 
   it("refuses a date column the editor is not granted exactly as one that does not exist", async () => {
     const as = (column: string) =>
       api("POST", `/${source.id}/measures`, dateless.token, {
         ...measureBody("dated_total", { sum: "total" }),
-        date_column: column,
+        dateColumn: column,
       });
     const hidden = await as("created_at");
     const missing = await as("no_such_col");

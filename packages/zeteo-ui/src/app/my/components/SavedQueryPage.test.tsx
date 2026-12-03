@@ -30,10 +30,10 @@ const NOTICE =
 /** Owned by the signed-in test user. */
 const mine = makeSavedQuery({
   owner: { id: TEST_ME.id, name: "Test Admin" },
-  share_count: 1,
+  shareCount: 1,
 });
 const run = makeRun({
-  saved_query: { id: SAVED_ID, name: "Weekly revenue" },
+  savedQuery: { id: SAVED_ID, name: "Weekly revenue" },
   query: mine.query,
 });
 
@@ -65,9 +65,9 @@ describe("SavedQueryPage", () => {
         return { data: { data: [makeShare()] } };
       }
       if (url === "/v1/me/runs") {
-        return { data: { data: [run], next_cursor: null } };
+        return { data: { data: [run], nextCursor: null } };
       }
-      return { data: { data: [], next_cursor: null } };
+      return { data: { data: [], nextCursor: null } };
     });
   });
 
@@ -98,7 +98,7 @@ describe("SavedQueryPage", () => {
     expect(get).toHaveBeenCalledWith(
       "/v1/me/runs",
       expect.objectContaining({
-        params: expect.objectContaining({ saved_query_id: SAVED_ID }),
+        params: expect.objectContaining({ "filter[savedQueryId]": SAVED_ID }),
       })
     );
   });
@@ -106,7 +106,7 @@ describe("SavedQueryPage", () => {
   it("shows a recipient without access the notice and nothing of the query", async () => {
     current = makeSavedQuery({
       owner: { id: OWNER_ID, name: "Olive Owner" },
-      shared_at: "2026-11-05T10:00:00.000Z",
+      sharedAt: "2026-11-05T10:00:00.000Z",
       accessible: false,
       source: undefined,
       query: undefined,
@@ -128,7 +128,7 @@ describe("SavedQueryPage", () => {
   it("lets a recipient with access copy it, but not manage it", async () => {
     current = makeSavedQuery({
       owner: { id: OWNER_ID, name: "Olive Owner" },
-      shared_at: "2026-11-05T10:00:00.000Z",
+      sharedAt: "2026-11-05T10:00:00.000Z",
     });
     renderPage();
     expect(
@@ -144,7 +144,7 @@ describe("SavedQueryPage", () => {
     held.permissions = ["zeteo.data.read", "zeteo.saved_queries.write"];
     current = makeSavedQuery({
       owner: { id: OWNER_ID, name: "Olive Owner" },
-      share_count: 0,
+      shareCount: 0,
     });
     renderPage();
     expect(
@@ -195,7 +195,7 @@ describe("SavedQueryPage", () => {
 
     it("shows the owner the toggle with its note, and turns it on", async () => {
       const user = userEvent.setup();
-      current = { ...mine, available_for_dashboards: false };
+      current = { ...mine, availableForDashboards: false };
       renderPage();
       const toggle = await screen.findByRole("checkbox", {
         name: "Available for dashboards",
@@ -205,7 +205,7 @@ describe("SavedQueryPage", () => {
       await user.click(toggle);
       await waitFor(() =>
         expect(patch).toHaveBeenCalledWith(`/v1/saved-queries/${SAVED_ID}`, {
-          available_for_dashboards: true,
+          availableForDashboards: true,
         })
       );
     });
@@ -214,8 +214,8 @@ describe("SavedQueryPage", () => {
       const user = userEvent.setup();
       current = {
         ...mine,
-        available_for_dashboards: true,
-        used_by: { dashboards: 2, saved_panels: 3 },
+        availableForDashboards: true,
+        usedBy: { dashboards: 2, savedPanels: 3 },
       };
       renderPage();
       await user.click(
@@ -231,14 +231,14 @@ describe("SavedQueryPage", () => {
       );
       await waitFor(() =>
         expect(patch).toHaveBeenCalledWith(`/v1/saved-queries/${SAVED_ID}`, {
-          available_for_dashboards: false,
+          availableForDashboards: false,
         })
       );
     });
 
     it("warns before editing a saved query something uses, and edits only once confirmed", async () => {
       const user = userEvent.setup();
-      current = { ...mine, used_by: { dashboards: 2, saved_panels: 3 } };
+      current = { ...mine, usedBy: { dashboards: 2, savedPanels: 3 } };
       renderPage();
       await user.click(
         await screen.findByRole("button", { name: "Edit details" })
@@ -256,7 +256,7 @@ describe("SavedQueryPage", () => {
 
     it("opens the editor straight away when nothing uses it", async () => {
       const user = userEvent.setup();
-      current = { ...mine, used_by: { dashboards: 0, saved_panels: 0 } };
+      current = { ...mine, usedBy: { dashboards: 0, savedPanels: 0 } };
       renderPage();
       await user.click(
         await screen.findByRole("button", { name: "Edit details" })
@@ -268,8 +268,8 @@ describe("SavedQueryPage", () => {
     it("shows a recipient no toggle", async () => {
       current = makeSavedQuery({
         owner: { id: OWNER_ID, name: "Olive Owner" },
-        shared_at: "2026-11-05T10:00:00.000Z",
-        available_for_dashboards: true,
+        sharedAt: "2026-11-05T10:00:00.000Z",
+        availableForDashboards: true,
       });
       renderPage();
       await screen.findByRole("heading", { name: "Weekly revenue" });

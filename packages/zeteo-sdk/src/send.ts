@@ -82,10 +82,10 @@ export function fromResponse(response: {
     code: str(body.error) ?? `http_${status}`,
     requestId: str(body.request_id) ?? header(response.headers, "x-request-id"),
     retryAfter:
-      typeof body.retry_after === "number" &&
-      Number.isInteger(body.retry_after) &&
-      body.retry_after >= 0
-        ? body.retry_after
+      typeof body.retryAfter === "number" &&
+      Number.isInteger(body.retryAfter) &&
+      body.retryAfter >= 0
+        ? body.retryAfter
         : retryHeader,
     issues: Array.isArray(body.issues)
       ? (body.issues as { path: string; message: string }[])

@@ -95,7 +95,7 @@ export interface MeasureInput {
   /** Computed over its whole home table, ignoring the query it is used in. */
   fixed?: boolean;
   /** A date or timestamp column path from the home table, for metric queries. */
-  date_column?: string | null;
+  dateColumn?: string | null;
 }
 
 type BucketUnit = (typeof BUCKET_UNITS)[number];
@@ -299,7 +299,7 @@ const draftOf = (
   formula: input.formula,
   where: input.where ?? null,
   fixed: input.fixed ?? false,
-  dateColumn: input.date_column ?? null,
+  dateColumn: input.dateColumn ?? null,
 });
 
 /**
@@ -367,7 +367,7 @@ const checkDraft = (
 /**
  * The draft's date column resolved from its home table against the editor's
  * catalogue as a metric query resolves it: a path through to-one relations
- * to a date or timestamp column. Refused at `date_column` with the planner's
+ * to a date or timestamp column. Refused at `dateColumn` with the planner's
  * code otherwise; an ungranted column is not found, exactly as a nonexistent one.
  */
 const checkDateColumn = (
@@ -375,7 +375,7 @@ const checkDateColumn = (
   home: VisibleCatalog["tables"][number],
   dateColumn: string
 ): void => {
-  const at = ["date_column"];
+  const at = ["dateColumn"];
   let type: string;
   try {
     type = resolveDateColumn(catalog, home, dateColumn, at);
@@ -640,10 +640,10 @@ export const createMeasure = async (
       resourceId: created.id,
       actorId: caller.userId,
       metadata: {
-        source_id: source.id,
+        sourceId: source.id,
         slug: source.slug,
         name: created.name,
-        table_id: created.tableId,
+        tableId: created.tableId,
       },
     });
     return {
@@ -714,8 +714,8 @@ export const updateMeasure = async (
       // A date column belongs to its table: moving the measure clears it
       // unless the change sets one.
       dateColumn:
-        patch.date_column !== undefined
-          ? patch.date_column
+        patch.dateColumn !== undefined
+          ? patch.dateColumn
           : tableId !== old.tableId
             ? null
             : old.dateColumn,
@@ -726,7 +726,7 @@ export const updateMeasure = async (
     checkDraft(
       catalogs.mine,
       draft,
-      patch.date_column !== undefined || tableId !== old.tableId
+      patch.dateColumn !== undefined || tableId !== old.tableId
     );
     checkSet(catalogs, draft, old.name);
     const updated = await mapUniqueViolation(
@@ -756,7 +756,7 @@ export const updateMeasure = async (
       resourceId: id,
       actorId: caller.userId,
       metadata: {
-        source_id: source.id,
+        sourceId: source.id,
         slug: source.slug,
         name: updated.name,
         changed: Object.keys(patch).sort(),
@@ -794,7 +794,7 @@ export const deleteMeasure = async (
       resourceId: id,
       actorId: caller.userId,
       metadata: {
-        source_id: source.id,
+        sourceId: source.id,
         slug: source.slug,
         name: record.name,
       },

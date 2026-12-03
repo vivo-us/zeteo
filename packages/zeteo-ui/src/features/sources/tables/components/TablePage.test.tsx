@@ -16,7 +16,7 @@ import {
 const get = vi.hoisted(() => vi.fn());
 const patch = vi.hoisted(() => vi.fn());
 const held = vi.hoisted(() => ({ permissions: ["zeteo.sources.write"] }));
-const sourceOver = vi.hoisted(() => ({ archived_at: null as string | null }));
+const sourceOver = vi.hoisted(() => ({ archivedAt: null as string | null }));
 vi.mock("@tereo-io/react", async () =>
   (await import("@/test/authMock")).mockTereo({
     permissions: () => held.permissions,
@@ -55,11 +55,11 @@ describe("TablePage", () => {
   beforeEach(() => {
     held.permissions = ["zeteo.sources.write"];
     live.table = null;
-    sourceOver.archived_at = null;
+    sourceOver.archivedAt = null;
     patch.mockReset().mockResolvedValue({ data: makeTableDetail() });
     get.mockReset().mockImplementation(async (url: string) => {
       if (url === `/v1/sources/${SOURCE_ID}`) {
-        return { data: makeSource({ archived_at: sourceOver.archived_at }) };
+        return { data: makeSource({ archivedAt: sourceOver.archivedAt }) };
       }
       if (url === TABLE_URL) return { data: live.table ?? makeTableDetail() };
       if (url === OTHER_URL) {
@@ -73,7 +73,7 @@ describe("TablePage", () => {
             makeTable(),
             makeTable({ id: CUSTOMERS_ID, name: "customers" }),
           ],
-          next_cursor: null,
+          nextCursor: null,
         },
       };
     });
@@ -91,7 +91,7 @@ describe("TablePage", () => {
                 ...makeTableDetail().columns[2],
                 id: "c0000000-1c7a-4a53-9d0e-6a3b1f2c4d09",
                 name: "legacy",
-                missing_since: "2026-11-05T10:00:00.000Z",
+                missingSince: "2026-11-05T10:00:00.000Z",
               },
             ],
             relations: [makeRelation()],
@@ -104,7 +104,7 @@ describe("TablePage", () => {
             makeTable(),
             makeTable({ id: CUSTOMERS_ID, name: "customers" }),
           ],
-          next_cursor: null,
+          nextCursor: null,
         },
       };
     });
@@ -144,7 +144,7 @@ describe("TablePage", () => {
   it("shows the native type only where it differs", async () => {
     const [id, ...rest] = makeTableDetail().columns;
     live.table = makeTableDetail({
-      columns: [{ ...id, type: "number", native_type: "bigint" }, ...rest],
+      columns: [{ ...id, type: "number", nativeType: "bigint" }, ...rest],
     });
     renderPage();
     await screen.findByRole("heading", { name: "public.orders" });
@@ -273,7 +273,7 @@ describe("TablePage", () => {
   });
 
   it("has no edit control on an archived source", async () => {
-    sourceOver.archived_at = "2026-11-02T10:00:00.000Z";
+    sourceOver.archivedAt = "2026-11-02T10:00:00.000Z";
     renderPage();
     await screen.findByRole("heading", { name: "public.orders" });
     await waitFor(() =>
@@ -350,7 +350,7 @@ describe("TablePage", () => {
       if (url === TABLE_URL) {
         throw { status: 404, code: "not_found", message: "No such table" };
       }
-      return { data: { data: [], next_cursor: null } };
+      return { data: { data: [], nextCursor: null } };
     });
     renderPage();
     expect(await screen.findByText("No such table")).toBeInTheDocument();

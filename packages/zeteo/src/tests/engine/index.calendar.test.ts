@@ -116,10 +116,10 @@ describeEachEngine("runQuery: grouping in the calendar's zone", (engine) => {
       `${BASE_URL}/v1/calendar`,
       calendarWriteToken(),
       {
-        working_days: [1, 2, 3, 4, 5],
+        workingDays: [1, 2, 3, 4, 5],
         holidays: [],
-        fiscal_year_start_month: ZONED_CALENDAR.fiscalYearStartMonth,
-        time_zone: ZONED_CALENDAR.timeZone,
+        fiscalYearStartMonth: ZONED_CALENDAR.fiscalYearStartMonth,
+        timeZone: ZONED_CALENDAR.timeZone,
       }
     );
     if (res.status !== 200) throw new Error(`calendar not set: ${res.status}`);

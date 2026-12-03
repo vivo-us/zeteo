@@ -74,6 +74,9 @@ services:
       TEREO_TEST_MODE: "true"
       # Tests only: 32 bytes of 0x07.
       ZETEO_MASTER_KEY: BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc
+      # Tests only: the keys tests/setup/testEnv.ts names (32 bytes of 11 and 12).
+      CURSOR_KEYS: t1:CwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCws=,t2:DAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAw=
+      CURSOR_KEY_ID: t1
       # Loopback, and this stack's Postgres and SQL Server by their service names.
       SOURCE_ALLOWED_HOSTS: 127.0.0.0/8,::1/128,localhost,postgres,mssql
       PORT: "4201"

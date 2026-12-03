@@ -90,7 +90,7 @@ so the library shares the app's copies: keep `resolve.dedupe`.
   invalidates by prefix (`["sources"]`, `["sources", id, "tables"]`; see the comment in
   `lib/api/useCursorList.ts`). A mutation catches with `toApiError(err)` and invalidates what it
   changed.
-- Lists page by cursor (`{ data, next_cursor }`) through `useCursorList`; filters that belong in
+- Lists page by cursor (`{ data, hasMore, limit, nextCursor, prevCursor }`) through `useCursorList`; filters that belong in
   the address use `useUrlFilters`. Read an id from the route with `useUuidParam`.
 - Errors are `{ error, error_description, request_id, … }`: `lib/api/errors.ts` turns them into an
   `ApiError`, and `components/ErrorNotice.tsx` shows one (`issueFor` for field errors). There is no

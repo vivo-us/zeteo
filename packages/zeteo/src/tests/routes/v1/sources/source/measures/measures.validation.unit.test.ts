@@ -44,9 +44,9 @@ describe("CreateMeasureSchema", () => {
     ["a filter with an unknown operator", { where: { status: { is: 1 } } }],
     ["an unknown field", { joins: ["customers"] }],
     ["fixed that is not a boolean", { fixed: "yes" }],
-    ["an empty date column", { date_column: "" }],
-    ["a date column holding NUL", { date_column: "a\u0000b" }],
-    ["a date column too long", { date_column: "x".repeat(257) }],
+    ["an empty date column", { dateColumn: "" }],
+    ["a date column holding NUL", { dateColumn: "a\u0000b" }],
+    ["a date column too long", { dateColumn: "x".repeat(257) }],
   ])("refuses %s", (_, change) => {
     expect(CreateMeasureSchema.safeParse({ ...VALID, ...change }).success).toBe(
       false
@@ -55,9 +55,9 @@ describe("CreateMeasureSchema", () => {
 
   it("accepts fixed and a date column, or a null date column", () => {
     for (const change of [
-      { fixed: true, date_column: "created_at" },
-      { date_column: "customers.signed_up_on" },
-      { date_column: null },
+      { fixed: true, dateColumn: "created_at" },
+      { dateColumn: "customers.signed_up_on" },
+      { dateColumn: null },
     ]) {
       expect(
         CreateMeasureSchema.safeParse({ ...VALID, ...change }).success

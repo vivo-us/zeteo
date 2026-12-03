@@ -70,7 +70,7 @@ const makeSource = async () => {
     "west.csv"
   );
   const res = await call("POST", `/${source.id}/tables`, owner, {
-    staging_id: staged.stagingId,
+    stagingId: staged.stagingId,
     tables: [{ key: "csv", name: "west" }],
   });
   expect(res.status, JSON.stringify(res.body)).toBe(201);
@@ -85,15 +85,15 @@ const makeSource = async () => {
 
 const body = (east: string, west: string) => ({
   name: "all_stock",
-  label_column: "region",
+  labelColumn: "region",
   members: [
-    { table_id: east, label: "East" },
-    { table_id: west, label: "West" },
+    { tableId: east, label: "East" },
+    { tableId: west, label: "West" },
   ],
   columns: [
-    { name: "sku", from_name: "sku", include: true },
-    { name: "quantity", from_name: "qty", include: true },
-    { name: "note", from_name: "note", include: false },
+    { name: "sku", fromName: "sku", include: true },
+    { name: "quantity", fromName: "qty", include: true },
+    { name: "note", fromName: "note", include: false },
   ],
 });
 
@@ -168,7 +168,7 @@ describe("merged tables", () => {
     expect(made).toMatchObject({
       name: "all_stock",
       kind: "view",
-      row_count: 2,
+      rowCount: 2,
       origin: { kind: "merged", members: 2 },
     });
 
@@ -176,22 +176,22 @@ describe("merged tables", () => {
     expect(detail.status).toBe(200);
     const merged = detail.body.merged;
     expect(merged).toMatchObject({
-      label_column: "region",
+      labelColumn: "region",
       members: [
-        { table_id: s.east.id, name: "east", label: "East", missing: false },
-        { table_id: s.west.id, name: "west", label: "West", missing: false },
+        { tableId: s.east.id, name: "east", label: "East", missing: false },
+        { tableId: s.west.id, name: "west", label: "West", missing: false },
       ],
       columns: [
         {
           name: "sku",
-          from_name: "sku",
+          fromName: "sku",
           type: "text",
           members: [s.east.id, s.west.id],
           missing: false,
         },
         {
           name: "quantity",
-          from_name: "qty",
+          fromName: "qty",
           type: "number",
           members: [s.east.id, s.west.id],
           missing: false,
@@ -271,7 +271,7 @@ describe("merged tables", () => {
     expect(res.status).toBe(409);
     expect(res.body).toMatchObject({
       error: "table_in_merged_table",
-      merged_table: "all_stock",
+      mergedTable: "all_stock",
     });
   });
 
@@ -281,17 +281,17 @@ describe("merged tables", () => {
     const edit = await call("PUT", `/${s.id}/tables/${made.id}/merged`, owner, {
       ...body(s.east.id, s.west.id),
       columns: [
-        { name: "sku", from_name: "sku", include: true },
-        { name: "quantity", from_name: "qty", include: false },
-        { name: "note", from_name: "note", include: true },
+        { name: "sku", fromName: "sku", include: true },
+        { name: "quantity", fromName: "qty", include: false },
+        { name: "note", fromName: "note", include: true },
       ],
     });
     expect(edit.status, JSON.stringify(edit.body)).toBe(200);
     const detail = await call("GET", `/${s.id}/tables/${made.id}`, owner);
     expect(
-      detail.body.columns.map((c: { name: string; missing_since: unknown }) => [
+      detail.body.columns.map((c: { name: string; missingSince: unknown }) => [
         c.name,
-        c.missing_since === null,
+        c.missingSince === null,
       ])
     ).toEqual([
       ["region", true],

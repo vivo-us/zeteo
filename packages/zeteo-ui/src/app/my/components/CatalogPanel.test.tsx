@@ -53,10 +53,10 @@ describe("CatalogList metrics", () => {
               {
                 name: "orders",
                 kind: "table",
-                rows_limited: true,
-                rows_limited_reason: "region is one of your regions",
+                rowsLimited: true,
+                rowsLimitedReason: "region is one of your regions",
               },
-              { name: "items", kind: "table", rows_limited: false },
+              { name: "items", kind: "table", rowsLimited: false },
             ],
           }),
         ],

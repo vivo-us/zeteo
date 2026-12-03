@@ -88,7 +88,7 @@ describeEachEngine("row rules", (engine) => {
   beforeAll(async () => {
     source = await seedQuerySource(
       engine,
-      { export_enabled: true, export_row_cap: 1_000_000 },
+      { exportEnabled: true, exportRowCap: 1_000_000 },
       "rowrules"
     );
     const { orders, customers, order_lines } = source.tables;
@@ -502,7 +502,7 @@ describeEachEngine("row rules", (engine) => {
         error?: { error: string };
       }>;
       expect(line).toMatchObject({
-        panel_id: dashboard.panels[0]!.id,
+        panelId: dashboard.panels[0]!.id,
         state: "ok",
         error: { error: "row_rule_unavailable" },
       });

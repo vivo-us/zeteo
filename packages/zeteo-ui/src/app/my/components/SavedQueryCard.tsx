@@ -46,13 +46,13 @@ export const SavedQueryCard = ({
   const [dialog, setDialog] = useState<Dialog>(null);
   const remove = useDeleteSavedQuery();
   const close = () => setDialog(null);
-  const lastRan = sq.you_last_ran_at ? (
+  const lastRan = sq.youLastRanAt ? (
     <>
-      You ran it <Time iso={sq.you_last_ran_at} />
+      You ran it <Time iso={sq.youLastRanAt} />
     </>
-  ) : sq.last_run_at ? (
+  ) : sq.lastRunAt ? (
     <>
-      Last run <Time iso={sq.last_run_at} />
+      Last run <Time iso={sq.lastRunAt} />
     </>
   ) : (
     "Never run"
@@ -69,7 +69,7 @@ export const SavedQueryCard = ({
             {sq.accessible && sq.source && (
               <code className="z-sq-source">{sq.source.slug}</code>
             )}
-            {sq.available_for_dashboards && (
+            {sq.availableForDashboards && (
               <Badge size="sm" variant="secondary">
                 Available for dashboards
               </Badge>
@@ -143,10 +143,10 @@ export const SavedQueryCard = ({
         </div>
       </Card>
       {dialog === "share" && (
-        <ShareDialog objectType="saved_query" id={sq.id} onClose={close} />
+        <ShareDialog objectType="savedQuery" id={sq.id} onClose={close} />
       )}
       {dialog === "transfer" && (
-        <TransferDialog objectType="saved_query" id={sq.id} onClose={close} />
+        <TransferDialog objectType="savedQuery" id={sq.id} onClose={close} />
       )}
       {dialog === "edit" && (
         <EditDetailsDialog savedQuery={sq} onClose={close} />

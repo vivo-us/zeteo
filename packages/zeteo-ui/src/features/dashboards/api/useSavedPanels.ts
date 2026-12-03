@@ -1,6 +1,6 @@
+import { filterParams, nameContains, useCursorList } from "@/lib/api";
 import type { ChartSettings, SavedPanel } from "./types";
 import { useApiMutation } from "./mutation";
-import { useCursorList } from "@/lib/api";
 
 /** The caller's own saved panels, or those shared with them; newest first. */
 export const useSavedPanels = (scope: "mine" | "shared") =>
@@ -10,19 +10,20 @@ export const useSavedPanels = (scope: "mine" | "shared") =>
 
 /** Every saved panel (needs `zeteo.dashboards.read`), newest first, narrowed by the filters. */
 export const useAllSavedPanels = (
-  filters: { owner_id?: string; q?: string } = {}
+  filters: { ownerId?: string; q?: string } = {}
 ) =>
   useCursorList<SavedPanel>(["saved-panels", "all"], "/v1/saved-panels", {
     scope: "all",
-    ...filters,
+    ...filterParams({ ownerId: filters.ownerId }),
+    ...nameContains(filters.q),
   });
 
 export interface SavedPanelInput {
   name: string;
   description?: string;
-  saved_query_id: string;
+  savedQueryId: string;
   chart: ChartSettings;
-  time_column?: string;
+  timeColumn?: string;
 }
 
 const SAVED_PANELS = ["saved-panels"];
@@ -40,8 +41,8 @@ export const useUpdateSavedPanel = () =>
     SavedPanel,
     {
       id: string;
-      changes: Partial<Omit<SavedPanelInput, "time_column">> & {
-        time_column?: string | null;
+      changes: Partial<Omit<SavedPanelInput, "timeColumn">> & {
+        timeColumn?: string | null;
       };
     }
   >(

@@ -58,11 +58,11 @@ export const SheetLinkStep = ({ sourceId, onStaged }: SheetLinkStepProps) => {
 
   const read = (link: string) =>
     stage.mutate(
-      { ...(sourceId && { source_id: sourceId }), url: link },
+      { ...(sourceId && { sourceId: sourceId }), url: link },
       { onSuccess: onStaged }
     );
 
-  const email = connection.data?.service_account_email;
+  const email = connection.data?.serviceAccountEmail;
   const error = stage.error;
   const linkError =
     error && LINK_ERRORS.includes(error.code) ? error.message : undefined;

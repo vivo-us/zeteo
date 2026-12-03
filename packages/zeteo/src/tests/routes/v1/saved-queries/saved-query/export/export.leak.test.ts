@@ -42,7 +42,7 @@ describe("POST /v1/saved-queries/:savedQueryId/export: no access", () => {
 
   beforeAll(async () => {
     sources = await seedCauseSources(
-      { export_enabled: true, export_row_cap: 1_000_000 },
+      { exportEnabled: true, exportRowCap: 1_000_000 },
       "exportleak",
       newExportUser()
     );
@@ -105,8 +105,8 @@ describe("POST /v1/saved-queries/:savedQueryId/export: no access", () => {
       expect(audit, cause).toHaveLength(1);
       expect(audit[0]!.payload.metadata, cause).toMatchObject({
         event: "zeteo.export.run",
-        saved_query_id: id,
-        source_id: null,
+        savedQueryId: id,
+        sourceId: null,
       });
     }
     for (const body of bodies) expect(body).toEqual(bodies[0]);

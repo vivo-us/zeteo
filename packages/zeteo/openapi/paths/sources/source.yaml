@@ -37,7 +37,7 @@
       Changes any of the create fields except `slug` and `type`. A request with neither
       `settings` nor `schemas` never contacts the source. With `settings`, the new object replaces
       the old one whole and goes through the same checks as a create (the login check included;
-      send `allow_writable_login: true` again to keep an override); the source's open connections
+      send `allowWritableLogin: true` again to keep an override); the source's open connections
       are closed so the next use connects with the new settings. After a change to `settings` or
       `schemas` is committed, the catalogue is refreshed; if that refresh fails, the change stands,
       `status` is `unreachable` and the answer is still `200`. An audit entry
@@ -50,12 +50,12 @@
       which writes `zeteo.source.updated` (as does an admin's change of those alone); its limits
       need `zeteo.sources.write`.
 
-      On an upload source `sync_interval_minutes` (15 to 1440) sets the minutes between syncs of
+      On an upload source `syncIntervalMinutes` (15 to 1440) sets the minutes between syncs of
       its Google Sheets tables; its owner may send it with `name` and `description`, and an admin
       also with the limit fields, recorded as one change. On a database source it is
       `422 not_synced`.
 
-      **Required permissions:** `zeteo.sources.write` (`403 forbidden` without). On an upload source its owner may send `name`, `description` and `sync_interval_minutes` alone; anyone else gets the same 403.
+      **Required permissions:** `zeteo.sources.write` (`403 forbidden` without). On an upload source its owner may send `name`, `description` and `syncIntervalMinutes` alone; anyone else gets the same 403.
 
       **Errors:** `404 not_found`, `409 source_archived`, `409 not_a_database_source`,
       `422 host_not_allowed`, `422 writable_login`, `422 not_synced`, `502 source_unreachable`.
@@ -89,7 +89,7 @@
       "413":
         { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
       "422":
-        description: The destination or login was refused - `host_not_allowed` or `writable_login` (with `findings`), or `not_synced` (`sync_interval_minutes` on a source that does not sync)
+        description: The destination or login was refused - `host_not_allowed` or `writable_login` (with `findings`), or `not_synced` (`syncIntervalMinutes` on a source that does not sync)
         content:
           application/json:
             schema:
@@ -109,7 +109,7 @@
     description: |
       Archives the upload source and drops its stored data (waiting for queries reading it, up to
       the swap's lock wait: `503 upload_source_busy` past it). Catalogue rows stay, marked missing.
-      Grants stay too, and the owner grants lose their `owner_grant` flag, so an admin with
+      Grants stay too, and the owner grants lose their `ownerGrant` flag, so an admin with
       `zeteo.grants.write` may remove them. A `zeteo.source.deleted` audit entry is written.
       A database source is archived instead (`POST /v1/sources/{sourceId}/archive`).
 

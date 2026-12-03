@@ -35,9 +35,9 @@ describe("DELETE /v1/principal-limits/:id", () => {
       const principalId = randomUUID();
       principals.push(principalId);
       const made = await call("POST", "", {
-        principal_type: "user",
-        principal_id: principalId,
-        query_concurrency: 3,
+        principalType: "user",
+        principalId: principalId,
+        queryConcurrency: 3,
       });
       expect(made.status).toBe(201);
 

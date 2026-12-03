@@ -64,7 +64,7 @@ describe("/v1/sources/:sourceId/measures: audit", () => {
       expect(entry.payload).toMatchObject({
         entityType: "measure",
         userId: editor.id,
-        metadata: { source_id: source.id, name: "audited_sum" },
+        metadata: { sourceId: source.id, name: "audited_sum" },
       });
     }
     expect(entries[1]!.payload.metadata.changed).toEqual(["description"]);

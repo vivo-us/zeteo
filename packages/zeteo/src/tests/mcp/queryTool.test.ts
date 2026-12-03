@@ -104,8 +104,8 @@ describeEachEngine("MCP query tool", (engine) => {
       body
     );
     expect(api.status).toBe(200);
-    const { run_id: mcpRun, ...mcpResult } = call.json;
-    const { run_id: apiRun, ...apiResult } = api.body;
+    const { runId: mcpRun, ...mcpResult } = call.json;
+    const { runId: apiRun, ...apiResult } = api.body;
     expect(mcpResult).toEqual(apiResult);
     expect(mcpResult.rows.length).toBeGreaterThan(3);
 

@@ -63,7 +63,7 @@ export const SavedQueryPage = () => {
 };
 
 const SharesList = ({ savedQueryId }: { savedQueryId: string }) => {
-  const shares = useShares("saved_query", savedQueryId);
+  const shares = useShares("savedQuery", savedQueryId);
   if (shares.isLoading) return <Spinner size="sm" />;
   if (shares.error) return <ErrorNotice error={shares.error} />;
   const list = shares.data ?? [];
@@ -113,14 +113,14 @@ const SavedQueryView = ({ savedQueryId }: { savedQueryId: string }) => {
   const isOwner = !!user && sq.owner.id === user.id;
   const canManage = isOwner || hasPermission("zeteo.saved_queries.write");
   // The server sends a share count only to whoever may see the shares.
-  const seesShares = sq.share_count !== undefined;
-  const backTab = isOwner ? "mine" : sq.shared_at ? "shared" : "mine";
+  const seesShares = sq.shareCount !== undefined;
+  const backTab = isOwner ? "mine" : sq.sharedAt ? "shared" : "mine";
   const close = () => setDialog(null);
-  const used = isUsed(sq.used_by);
-  const available = sq.available_for_dashboards === true;
+  const used = isUsed(sq.usedBy);
+  const available = sq.availableForDashboards === true;
   const setAvailable = (on: boolean) => {
     setDialog(null);
-    update.mutate({ id: sq.id, body: { available_for_dashboards: on } });
+    update.mutate({ id: sq.id, body: { availableForDashboards: on } });
   };
 
   const copyJson = async (query: SavedQuery["query"]) => {
@@ -261,27 +261,27 @@ const SavedQueryView = ({ savedQueryId }: { savedQueryId: string }) => {
               )}
               <dt>You last ran it</dt>
               <dd>
-                <When iso={sq.you_last_ran_at} never="Never" />
+                <When iso={sq.youLastRanAt} never="Never" />
               </dd>
               <dt>Last run</dt>
               <dd>
-                <When iso={sq.last_run_at} never="Never" />
+                <When iso={sq.lastRunAt} never="Never" />
               </dd>
-              {sq.shared_at && (
+              {sq.sharedAt && (
                 <>
                   <dt>Shared with you</dt>
                   <dd>
-                    <When iso={sq.shared_at} never="—" />
+                    <When iso={sq.sharedAt} never="—" />
                   </dd>
                 </>
               )}
               <dt>Updated</dt>
               <dd>
-                <When iso={sq.updated_at} never="—" />
+                <When iso={sq.updatedAt} never="—" />
               </dd>
               <dt>Created</dt>
               <dd>
-                <When iso={sq.created_at} never="—" />
+                <When iso={sq.createdAt} never="—" />
               </dd>
             </dl>
           </BorderedSection>
@@ -319,27 +319,27 @@ const SavedQueryView = ({ savedQueryId }: { savedQueryId: string }) => {
       </div>
 
       {dialog === "share" && (
-        <ShareDialog objectType="saved_query" id={sq.id} onClose={close} />
+        <ShareDialog objectType="savedQuery" id={sq.id} onClose={close} />
       )}
       {dialog === "transfer" && (
-        <TransferDialog objectType="saved_query" id={sq.id} onClose={close} />
+        <TransferDialog objectType="savedQuery" id={sq.id} onClose={close} />
       )}
       {dialog === "edit" && (
         <EditDetailsDialog savedQuery={sq} onClose={close} />
       )}
-      {dialog === "edit-warning" && sq.used_by && (
+      {dialog === "edit-warning" && sq.usedBy && (
         <WarnDialog
           title="Edit saved query"
-          warning={usedByWarning(sq.used_by)}
+          warning={usedByWarning(sq.usedBy)}
           confirmLabel="Continue"
           onConfirm={() => setDialog("edit")}
           onClose={close}
         />
       )}
-      {dialog === "off-warning" && sq.used_by && (
+      {dialog === "off-warning" && sq.usedBy && (
         <WarnDialog
           title="Turn off for dashboards"
-          warning={usedByWarning(sq.used_by)}
+          warning={usedByWarning(sq.usedBy)}
           confirmLabel="Turn off"
           onConfirm={() => setAvailable(false)}
           onClose={close}

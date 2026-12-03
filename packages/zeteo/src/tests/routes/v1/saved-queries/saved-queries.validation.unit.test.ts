@@ -29,7 +29,7 @@ describe("CreateSavedQuerySchema", () => {
     ["a description with NUL", { description: "a\u0000" }],
     ["a query that is not an object", { query: "select 1" }],
     ["a query that is a list", { query: [] }],
-    ["an unknown key", { owner_id: "x" }],
+    ["an unknown key", { ownerId: "x" }],
   ])("refuses %s", (_, fields) => {
     expect(create(fields).success).toBe(false);
   });
@@ -63,7 +63,7 @@ describe("UpdateSavedQuerySchema", () => {
     ["an empty name", { name: "" }],
     ["a null description", { description: null }],
     ["a name with NUL", { name: "a\u0000" }],
-    ["an unknown key", { name: "n", source_id: "x" }],
+    ["an unknown key", { name: "n", sourceId: "x" }],
   ])("refuses %s", (_, body) => {
     expect(UpdateSavedQuerySchema.safeParse(body).success).toBe(false);
   });
@@ -86,37 +86,42 @@ describe("ListSavedQueriesQuerySchema", () => {
   const list = (q: Record<string, unknown>) =>
     ListSavedQueriesQuerySchema.safeParse(q);
 
-  it("defaults to mine, 50 a page", () => {
-    expect(list({}).data).toMatchObject({ scope: "mine", limit: 50 });
+  it("defaults to mine, newest first, 50 a page", () => {
+    expect(list({}).data).toMatchObject({
+      scope: "mine",
+      sort: "createdAt",
+      sortDir: "desc",
+      limit: 50,
+      includeTotal: false,
+    });
   });
-  it("accepts source_id and owner_id with all", () => {
-    expect(list({ scope: "all", source_id: ID, owner_id: ID }).success).toBe(
-      true
-    );
-  });
-  it("accepts shared_with_type and shared_with_id together with all", () => {
+  it("accepts the filters of the list", () => {
     expect(
-      list({ scope: "all", shared_with_type: "group", shared_with_id: ID }).data
-    ).toMatchObject({ shared_with_type: "group", shared_with_id: ID });
+      list({
+        scope: "all",
+        "filter[sourceId]": ID,
+        "filter[ownerId]": ID,
+        "filter[sharedWithGroupId]": ID,
+        "filter[name]": "rev",
+        "filter[name_op]": "contains",
+        "filter[createdAt_gte]": "2026-01-01T00:00:00Z",
+        sort: "name",
+        limit: "200",
+      }).success
+    ).toBe(true);
   });
   it.each([
-    ["source_id without all", { source_id: ID }],
-    ["shared_with_type alone", { scope: "all", shared_with_type: "user" }],
-    ["shared_with_id alone", { scope: "all", shared_with_id: ID }],
-    [
-      "shared_with_* without all",
-      { scope: "mine", shared_with_type: "user", shared_with_id: ID },
-    ],
-    [
-      "an unknown shared_with_type",
-      { scope: "all", shared_with_type: "role", shared_with_id: ID },
-    ],
-    ["owner_id with shared", { scope: "shared", owner_id: ID }],
     ["an unknown scope", { scope: "x" }],
     ["limit 0", { limit: 0 }],
-    ["limit 101", { limit: 101 }],
-    ["an unknown key", { sort: "name" }],
-    ["q with NUL", { q: "a\u0000" }],
+    ["limit 201", { limit: 201 }],
+    ["a sort that is not allowed", { sort: "lastRunAt" }],
+    ["a filter that is not allowed", { "filter[query]": "x" }],
+    [
+      "an operator the field does not allow",
+      { "filter[sourceId_op]": "contains", "filter[sourceId]": ID },
+    ],
+    ["a name with NUL", { "filter[name]": "a\u0000" }],
+    ["an id that is none", { "filter[ownerId]": "me" }],
   ])("refuses %s", (_, q) => {
     expect(list(q).success).toBe(false);
   });

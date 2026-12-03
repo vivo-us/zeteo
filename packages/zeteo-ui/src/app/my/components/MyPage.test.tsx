@@ -41,14 +41,14 @@ const sharedOk = makeSavedQuery({
   name: "Team signups",
   description: "Signups by day",
   owner: { id: OWNER_ID, name: "Sam Sharer" },
-  shared_at: "2026-11-05T10:00:00.000Z",
+  sharedAt: "2026-11-05T10:00:00.000Z",
 });
 const sharedHidden = makeSavedQuery({
   id: "c3333333-1c7a-4a53-9d0e-6a3b1f2c4d03",
   name: "Finance close",
   description: "Month-end numbers",
   owner: { id: OWNER_ID, name: "Fiona Finance" },
-  shared_at: "2026-11-06T10:00:00.000Z",
+  sharedAt: "2026-11-06T10:00:00.000Z",
   accessible: false,
   source: undefined,
   query: undefined,
@@ -80,8 +80,8 @@ const run = makeRun({ query: { source: "sales-db", from: "orders" } });
 const withheldRun = makeRun({
   id: "a9999999-1c7a-4a53-9d0e-6a3b1f2c4d09",
   outcome: "refused",
-  row_count: null,
-  source_id: null,
+  rowCount: null,
+  sourceId: null,
   query: { withheld: true },
 });
 const unrecordableRun = makeRun({
@@ -95,14 +95,14 @@ const answer = (scope: string | undefined, url: string) => {
     return {
       data: {
         data: scope === "shared" ? [sharedOk, sharedHidden] : [mine],
-        next_cursor: null,
+        nextCursor: null,
       },
     };
   }
-  if (url === "/v1/me/runs") return { data: { data: runs, next_cursor: null } };
+  if (url === "/v1/me/runs") return { data: { data: runs, nextCursor: null } };
   if (url === "/v1/catalog") return { data: catalog };
   if (url === "/v1/me/principals") return { data: { data: [] } };
-  return { data: { data: [], next_cursor: null } };
+  return { data: { data: [], nextCursor: null } };
 };
 
 describe("MyPage", () => {
@@ -134,7 +134,7 @@ describe("MyPage", () => {
   });
 
   it("labels a dashboard panel's run Dashboard", async () => {
-    runs = [makeRun({ ...run, entry_point: "dashboard" })];
+    runs = [makeRun({ ...run, entryPoint: "dashboard" })];
     at("runs");
     const list = await screen.findByRole("list", { name: "Recent runs" });
     expect(list.querySelector(".z-run-meta")).toHaveTextContent(/· Dashboard/);

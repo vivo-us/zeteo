@@ -112,7 +112,7 @@ describe("send", () => {
         error: "bad_thing",
         error_description: "it broke",
         request_id: "b-1",
-        retry_after: 3,
+        retryAfter: 3,
         issues: [{ path: "name", message: "required" }],
         findings: [{ a: 1 }],
       },
@@ -284,9 +284,9 @@ describe("send", () => {
     const cases: [Record<string, string>, unknown, number | undefined][] = [
       [{ "retry-after": "7abc" }, {}, undefined],
       [{ "retry-after": "1.5" }, {}, undefined],
-      [{ "retry-after": "12" }, { retry_after: -1 }, 12],
-      [{}, { retry_after: 1.5 }, undefined],
-      [{}, { retry_after: 4 }, 4],
+      [{ "retry-after": "12" }, { retryAfter: -1 }, 12],
+      [{}, { retryAfter: 1.5 }, undefined],
+      [{}, { retryAfter: 4 }, 4],
     ];
     for (const [headers, body, expected] of cases) {
       stub.respond(() => ({ status: 503, headers, body }));

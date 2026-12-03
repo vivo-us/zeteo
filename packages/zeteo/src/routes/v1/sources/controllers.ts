@@ -1,11 +1,9 @@
 import { validateBody, validateQuery } from "../../../utils/validateReq.js";
 import { presentSource, presentSources } from "../../../sources/present.js";
 import { mayActAsOwner, lacking } from "../../../uploads/ownership.js";
-import { encodeCursor, parseCursor } from "../../../utils/cursor.js";
 import { createSource as create } from "../../../sources/service.js";
 import { refreshAfterChange } from "../../../catalog/refresh.js";
 import { hasPermission } from "../../../utils/permissions.js";
-import { storedType } from "../../../sources/types.js";
 import { callerOf } from "../../../middleware/auth.js";
 import type { Request, Response } from "express";
 import { db } from "../../../utils/db/index.js";
@@ -23,43 +21,39 @@ import {
   CreateSourceSchema,
   CreateUploadSourceSchema,
   ListSourcesQuerySchema,
-  SourceCursorSchema,
+  sourcesList,
 } from "./schemas.js";
 
 /**
- * Every source for `zeteo.sources.read`; with `owner_id=me`, also an owner
+ * Every source for `zeteo.sources.read`; with `mine=true`, also an owner
  * holding `zeteo.uploads.write` (and `zeteo.data.read`), who sees only
  * their own.
  */
 export const listSources = async (req: Request, res: Response) => {
-  const query = validateQuery(ListSourcesQuerySchema, req);
+  const parsed = validateQuery(ListSourcesQuerySchema, req);
   const caller = callerOf(req);
   if (
     !hasPermission(caller.permissions, SOURCES_READ) &&
-    !(query.owner_id === "me" && mayActAsOwner(caller))
+    !(parsed.mine && mayActAsOwner(caller))
   ) {
     throw lacking(SOURCES_READ);
   }
-  let after: { createdAt: Date; id: string } | undefined;
-  if (query.cursor !== undefined) {
-    const [createdAt, id] = parseCursor(query.cursor, SourceCursorSchema);
-    after = { createdAt: new Date(createdAt), id };
-  }
-  const page = await db.sources.listPage({
-    includeArchived: query.include_archived,
-    limit: query.limit,
-    after,
-    type: query.type === undefined ? undefined : storedType(query.type),
-    ownerId: query.owner_id === "me" ? caller.userId : query.owner_id,
-  });
-  const last = page.rows.at(-1);
-  res.status(200).json({
-    data: await presentSources(page.rows),
-    next_cursor:
-      page.hasMore && last
-        ? encodeCursor([last.createdAt.toISOString(), last.id])
-        : null,
-  });
+  const query = {
+    ...parsed,
+    filterWhere: {
+      AND: [
+        parsed.filterWhere,
+        ...(parsed.mine ? [{ ownerId: caller.userId }] : []),
+        ...(parsed.includeArchived ? [] : [{ archivedAt: null }]),
+      ],
+    },
+  };
+  const { rows, total } = await db.sources.listPage(
+    sourcesList.window(req, query),
+    query.includeTotal
+  );
+  const page = sourcesList.page(req, query, rows, (row) => row, total);
+  res.status(200).json({ ...page, data: await presentSources(page.data) });
 };
 
 /** Whether a create body names an upload source rather than a database source. */

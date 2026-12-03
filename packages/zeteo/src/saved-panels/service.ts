@@ -1,6 +1,7 @@
 import { withTimeFilter, type TimeRangeKey } from "../dashboards/timeRange.js";
 import { savedPanelView, type SavedPanelView } from "../views/savedPanel.js";
 import type { SavedPanel } from "../../prisma/generated/client/index.js";
+import { savedPanelsList, type SavedPanelsQuery } from "./list.js";
 import { mapUniqueViolation } from "../utils/prismaErrors.js";
 import type { ChartSettings } from "../dashboards/chart.js";
 import { mapConcurrently } from "../utils/concurrency.js";
@@ -10,7 +11,7 @@ import { db, type Prisma } from "../utils/db/index.js";
 import { groupIdsOf } from "../grants/principals.js";
 import type { Caller } from "../middleware/auth.js";
 import { withAudit } from "../utils/transaction.js";
-import { encodeCursor } from "../utils/cursor.js";
+import type { ListAt } from "../utils/cursor.js";
 import { loadAccess } from "../grants/access.js";
 import {
   AUDIT_EVENTS,
@@ -54,7 +55,7 @@ const nameTaken = () =>
 /** The audit metadata every entry carries: the names and ids, never a chart. */
 const auditMetadata = (row: SavedPanel) => ({
   name: row.name,
-  owner_id: row.ownerId,
+  ownerId: row.ownerId,
 });
 
 type ManagePermission = typeof DASHBOARDS_READ | typeof DASHBOARDS_WRITE;
@@ -153,46 +154,33 @@ const presentOne = async (
   row: SavedPanel
 ): Promise<SavedPanelView> => (await present(caller, [row]))[0]!;
 
-export interface ListSavedPanelsInput {
-  scope: "mine" | "shared" | "all";
-  q?: string;
-  /** `scope: "all"` only. */
-  ownerId?: string;
-  cursor?: string;
-  limit: number;
-}
-
+/** A page of saved panels for `scope`, as `at` (the request, or an MCP tool's own name) lists them. */
 export const listSavedPanels = async (
   caller: Caller,
-  input: ListSavedPanelsInput
+  query: SavedPanelsQuery,
+  at: ListAt
 ) => {
   if (
-    input.scope === "all" &&
+    query.scope === "all" &&
     !hasPermission(caller.permissions, DASHBOARDS_READ)
   ) {
     throw new ForbiddenError(`Requires the ${DASHBOARDS_READ} permission`);
   }
-  const page =
-    input.scope === "all"
-      ? await db.savedPanels.listAll({
-          ownerId: input.ownerId,
-          q: input.q,
-          cursor: input.cursor,
-          limit: input.limit,
-        })
-      : await db.savedPanels.listVisibleTo({
-          userId: caller.userId,
-          groupIds: [...(await groupIdsOf(caller))],
-          scope: input.scope,
-          q: input.q,
-          cursor: input.cursor,
-          limit: input.limit,
-        });
-  const last = page.rows.at(-1);
-  return {
-    data: await present(caller, page.rows),
-    nextCursor: page.hasMore && last ? encodeCursor([last.id]) : null,
-  };
+  const window = savedPanelsList.window(at, query);
+  const { rows, total } =
+    query.scope === "all"
+      ? await db.savedPanels.listAll(window, query.includeTotal)
+      : await db.savedPanels.listVisibleTo(
+          {
+            userId: caller.userId,
+            groupIds: [...(await groupIdsOf(caller))],
+            scope: query.scope,
+          },
+          window,
+          query.includeTotal
+        );
+  const page = savedPanelsList.page(at, query, rows, (row) => row, total);
+  return { ...page, data: await present(caller, page.data) };
 };
 
 export const getSavedPanel = async (caller: Caller, id: string) =>
@@ -306,7 +294,7 @@ export const saveFromPanel = async (
       timeColumn: panel.timeColumn,
     },
     AUDIT_EVENTS.savedPanelCreated,
-    { from_dashboard: dashboardId, from_panel: panelId }
+    { fromDashboard: dashboardId, fromPanel: panelId }
   );
   return presentOne(caller, row);
 };
@@ -314,17 +302,17 @@ export const saveFromPanel = async (
 export interface UpdateSavedPanelInput {
   name?: string;
   description?: string;
-  saved_query_id?: string;
+  savedQueryId?: string;
   chart?: ChartSettings;
-  time_column?: string | null;
+  timeColumn?: string | null;
 }
 
 const CHANGEABLE = [
   "name",
   "description",
-  "saved_query_id",
+  "savedQueryId",
   "chart",
-  "time_column",
+  "timeColumn",
 ] as const;
 
 /** Changes the caller's own saved panel; new settings are checked as a new saved panel's are. */
@@ -335,15 +323,15 @@ export const updateSavedPanel = async (
 ): Promise<SavedPanelView> => {
   const found = await findOwned(caller, id);
   const changesSettings =
-    patch.saved_query_id !== undefined ||
+    patch.savedQueryId !== undefined ||
     patch.chart !== undefined ||
-    patch.time_column !== undefined;
+    patch.timeColumn !== undefined;
   if (changesSettings) {
     await checkOwnPanel(caller, await loadAccess(caller), null, {
-      savedQueryId: patch.saved_query_id ?? found.savedQueryId,
+      savedQueryId: patch.savedQueryId ?? found.savedQueryId,
       chart: patch.chart ?? found.chart,
       timeColumn:
-        patch.time_column !== undefined ? patch.time_column : found.timeColumn,
+        patch.timeColumn !== undefined ? patch.timeColumn : found.timeColumn,
     });
   }
   const row = await withAudit(async (tx, audit) => {
@@ -359,12 +347,12 @@ export const updateSavedPanel = async (
             ...(patch.description !== undefined && {
               description: patch.description,
             }),
-            ...(patch.saved_query_id !== undefined && {
-              savedQueryId: patch.saved_query_id,
+            ...(patch.savedQueryId !== undefined && {
+              savedQueryId: patch.savedQueryId,
             }),
             ...(patch.chart !== undefined && { chart: asJson(patch.chart) }),
-            ...(patch.time_column !== undefined && {
-              timeColumn: patch.time_column,
+            ...(patch.timeColumn !== undefined && {
+              timeColumn: patch.timeColumn,
             }),
           },
           tx
@@ -380,7 +368,7 @@ export const updateSavedPanel = async (
       metadata: {
         ...auditMetadata(updated),
         ...(patch.name !== undefined &&
-          patch.name !== current.name && { previous_name: current.name }),
+          patch.name !== current.name && { previousName: current.name }),
         changed: CHANGEABLE.filter((field) => patch[field] !== undefined),
       },
     });
@@ -418,7 +406,7 @@ export const refusalOf = (decision: PanelDecision): Error => {
   }
   return new InvalidPanelError(
     decision.message ?? "This saved panel is not available",
-    decision.problems ?? [{ setting: "saved_panel", problem: decision.state }]
+    decision.problems ?? [{ setting: "savedPanel", problem: decision.state }]
   );
 };
 
@@ -440,7 +428,7 @@ export const copySavedPanel = async (
       : await db.savedQueries.findById(source.savedQueryId);
   if (!savedQuery) {
     throw new InvalidPanelError("The saved panel's saved query was deleted", [
-      { setting: "saved_query", problem: "not_available" },
+      { setting: "savedQuery", problem: "not_available" },
     ]);
   }
   const decision = await decideNewPanel(caller, access, {
@@ -460,7 +448,7 @@ export const copySavedPanel = async (
       timeColumn: source.timeColumn,
     },
     AUDIT_EVENTS.savedPanelCopied,
-    { copied_from: source.id }
+    { copiedFrom: source.id }
   );
   return presentOne(caller, row);
 };
@@ -599,7 +587,7 @@ export const transferSavedPanel = async (
         ...auditMetadata(updated),
         from: current.ownerId,
         to: userId,
-        keep_access: keepAccess,
+        keepAccess,
       },
     });
     return updated;

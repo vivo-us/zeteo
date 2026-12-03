@@ -31,7 +31,7 @@ RelativeDate:
     dashboard's panels share one), in the calendar's time zone (`GET /v1/calendar`; `UTC` by
     default): `startOf` cuts to the start of the unit there, converted to a UTC instant for a
     timestamp column and to a calendar date for a date column. A week starts on Monday; the fiscal
-    units follow the calendar's `fiscal_year_start_month`. Never stored as a date: a saved query
+    units follow the calendar's `fiscalYearStartMonth`. Never stored as a date: a saved query
     keeps it relative.
   properties:
     relative:
@@ -134,7 +134,7 @@ SelectItem:
             The first day of the period, a date; weeks start on Monday. A timestamp is bucketed by
             its date in the calendar's time zone (UTC by default), a date as it is. A fiscal bucket
             gives the start date of the fiscal quarter or year, which begins in the calendar's
-            `fiscal_year_start_month`.
+            `fiscalYearStartMonth`.
         column: { $ref: "#/Path" }
         as: { $ref: "#/Alias" }
     - type: object
@@ -146,7 +146,7 @@ SelectItem:
         an aggregate. A measure the caller cannot use, or one of another table, is refused as one
         that does not exist (`not_found_or_not_accessible`, with the usable measures as
         `suggestions`). Joins the measure needs that the query lacks are added as left joins and
-        count toward `max_joins`. A query that joins a to-many relation cannot use a measure
+        count toward `maxJoins`. A query that joins a to-many relation cannot use a measure
         (`measure_needs_single_rows`).
       properties:
         measure: { $ref: "#/Alias" }
@@ -307,7 +307,7 @@ CalcOperation:
     datePart:
       description: |
         `[part, date or timestamp]`: a number. `weekday` is 1 for Monday to 7 for Sunday. The
-        fiscal parts follow the calendar's `fiscal_year_start_month`, a fiscal year named by the
+        fiscal parts follow the calendar's `fiscalYearStartMonth`, a fiscal year named by the
         calendar year in which it ends. `business_day` is which business day of its month the date
         is (0 before the month's first). Every part reads a timestamp as its date in the calendar's
         time zone.
@@ -437,7 +437,7 @@ MetricQuery:
     Combines measures (and metrics) of different tables of one source, per period. The result
     is `period` (the bucket's first day, a date, when `bucket` is given) then one column per name, in order;
     without `bucket` there is one row. `bucket` and `range` apply to each non-fixed measure's own
-    `date_column`; a measure without one, or whose date column the caller cannot read, is
+    `dateColumn`; a measure without one, or whose date column the caller cannot read, is
     `measure_has_no_date` at its name (when `bucket` or `range` is given). A fixed measure reads
     no periods, so a `bucket` over fixed measures only is `invalid_operator`. At most 20
     distinct measures in all, a metric counting those of its formula (`too_complex`), and fixed
@@ -520,7 +520,7 @@ TableQuery:
     join:
       type: array
       maxItems: 8
-      description: Relations to join, by name, at most the source's `max_joins`; one reached through another is written `order_lines.products`
+      description: Relations to join, by name, at most the source's `maxJoins`; one reached through another is written `order_lines.products`
       items:
         oneOf:
           - { $ref: "#/Path" }
@@ -573,7 +573,7 @@ QueryWarning:
 
 QueryResult:
   type: object
-  required: [columns, rows, truncated, warnings, rows_limited, run_id]
+  required: [columns, rows, truncated, warnings, rowsLimited, runId]
   properties:
     columns:
       type: array
@@ -598,19 +598,19 @@ QueryResult:
         type: array
         items: {}
     truncated: { type: boolean, description: Rows were left out }
-    truncated_by:
+    truncatedBy:
       type: string
       enum: [rows, bytes]
       description: Present when `truncated`. `rows`, more rows existed than the limit; `bytes`, the next row would have passed the result size limit (10 MB; 1 MB through MCP)
     warnings:
       type: array
       items: { $ref: "#/QueryWarning" }
-    rows_limited:
+    rowsLimited:
       {
         type: boolean,
         description: "A row rule of the caller's limited the rows of a table the query read: the figures are the caller's own, not totals",
       }
-    run_id:
+    runId:
       { type: string, format: uuid, description: The run's id in the run log }
 
 QueryError:
@@ -672,27 +672,27 @@ Run:
   required:
     [
       id,
-      user_id,
-      source_id,
-      entry_point,
+      userId,
+      sourceId,
+      entryPoint,
       query,
-      duration_ms,
-      row_count,
+      durationMs,
+      rowCount,
       outcome,
-      error_code,
+      errorCode,
       truncated,
-      created_at,
+      createdAt,
     ]
   properties:
     id: { type: string, format: uuid }
-    user_id: { type: string, format: uuid }
-    source_id:
+    userId: { type: string, format: uuid }
+    sourceId:
       {
         type: [string, "null"],
         format: uuid,
         description: Null when the query named no source the caller could see,
       }
-    entry_point:
+    entryPoint:
       {
         type: string,
         enum: [api, mcp, export, dashboard, measure_preview],
@@ -702,21 +702,21 @@ Run:
       description: |
         The query as it was sent. In `GET /v1/me/runs`, `{ "withheld": true }` instead for a run of a
         saved query the caller cannot open (and for a refused saved query run).
-    duration_ms: { type: integer }
-    row_count:
+    durationMs: { type: integer }
+    rowCount:
       {
         type: [integer, "null"],
         description: "Rows returned; null unless the run succeeded. For an export that started, the rows sent to the client (null while `running`)",
       }
     outcome: { $ref: "#/RunOutcome" }
-    error_code:
+    errorCode:
       {
         type: [string, "null"],
         description: "The error answered; `client_closed` when the client went away first; for an export, also `shutting_down` (stopped by the service shutting down) and `interrupted` (its process died)",
       }
     truncated: { type: boolean }
-    created_at: { type: string, format: date-time }
-    saved_query:
+    createdAt: { type: string, format: date-time }
+    savedQuery:
       type: object
       description: The saved query the run was of; named only while the viewer owns it or it is shared with them (always in the admin list); absent otherwise
       required: [id, name]
@@ -726,12 +726,15 @@ Run:
 
 ListRunsResponse:
   type: object
-  required: [data, next_cursor]
+  required: [data, hasMore, limit, nextCursor, prevCursor]
   properties:
     data:
       type: array
       items: { $ref: "#/Run" }
-    next_cursor: { type: [string, "null"] }
+    hasMore: { $ref: "../pagination.yaml#/HasMore" }
+    limit: { $ref: "../pagination.yaml#/PageLimit" }
+    nextCursor: { $ref: "../pagination.yaml#/NextCursor" }
+    prevCursor: { $ref: "../pagination.yaml#/PrevCursor" }
 
 DiscoveredColumn:
   type: object
@@ -751,7 +754,7 @@ DiscoveredColumn:
 DiscoveredRelation:
   type: object
   description: A join the caller may use from the table it is listed under; every key column on both sides is granted
-  required: [name, to, to_many, missing]
+  required: [name, to, toMany, missing]
   properties:
     name: { type: string, description: What a query's `join` names }
     to:
@@ -759,7 +762,7 @@ DiscoveredRelation:
         type: string,
         description: The target table as a query writes it in `from`,
       }
-    to_many:
+    toMany:
       {
         type: boolean,
         description: "One row can match several, so aggregates over the join may count a row more than once",
@@ -772,12 +775,12 @@ DiscoveredTable:
   required:
     [
       name,
-      schema_name,
+      schemaName,
       kind,
       description,
       missing,
-      last_loaded_at,
-      rows_limited,
+      lastLoadedAt,
+      rowsLimited,
       columns,
       relations,
       measures,
@@ -788,26 +791,26 @@ DiscoveredTable:
         type: string,
         description: "As a query writes it in `from`: the bare name when no other table the caller can see in the source shares it, else `schema.table`",
       }
-    schema_name: { type: string }
+    schemaName: { type: string }
     kind: { type: string, enum: [table, view] }
     description: { type: [string, "null"] }
     missing:
       { type: boolean, description: The last refresh did not find the table }
-    last_loaded_at:
+    lastLoadedAt:
       {
         type: [string, "null"],
         format: date-time,
         description: "When an upload source's table was last loaded: its data is as of then. Null for a database table",
       }
-    rows_limited:
+    rowsLimited:
       {
         type: boolean,
         description: "The caller's grants show them only some of the table's rows",
       }
-    rows_limited_reason:
+    rowsLimitedReason:
       {
         type: string,
-        description: 'Present when `rows_limited`: which rows, in words. Names only columns the caller is granted (a condition on another reads "some rows only") and identity keys by label, never the caller''s values; a grant''s `row_rule_description` replaces its generated sentence; "no rows" when no rule keeps any, "no rows right now; ask an admin" when the caller''s rule cannot be applied as written, and "no rows right now; try again shortly" when it uses `below` and Tereo cannot give the reporting lines now (either way a query reading the table is refused with `row_rule_unavailable`)',
+        description: 'Present when `rowsLimited`: which rows, in words. Names only columns the caller is granted (a condition on another reads "some rows only") and identity keys by label, never the caller''s values; a grant''s `rowRuleDescription` replaces its generated sentence; "no rows" when no rule keeps any, "no rows right now; ask an admin" when the caller''s rule cannot be applied as written, and "no rows right now; try again shortly" when it uses `below` and Tereo cannot give the reporting lines now (either way a query reading the table is refused with `row_rule_unavailable`)',
       }
     columns:
       type: array
@@ -823,7 +826,7 @@ DiscoveredTable:
 
 DiscoveredMeasure:
   type: object
-  required: [name, description, formula, where, fixed, date_column]
+  required: [name, description, formula, where, fixed, dateColumn]
   properties:
     name:
       {
@@ -835,7 +838,7 @@ DiscoveredMeasure:
         type: boolean,
         description: "A fixed measure ignores the query it is in: it is computed over its whole home table and can be used from any table of the source, and as a comparison value",
       }
-    date_column:
+    dateColumn:
       {
         type: [string, "null"],
         description: "The date or timestamp column (a path from the home table) a metric query buckets and ranges the measure by; null when it has none, or when the caller cannot read it",
@@ -870,7 +873,7 @@ DiscoveredSource:
       {
         type: string,
         enum: [database, upload],
-        description: "`upload` for an upload source, whose tables carry `last_loaded_at`",
+        description: "`upload` for an upload source, whose tables carry `lastLoadedAt`",
       }
     language:
       type: object
@@ -886,13 +889,13 @@ DiscoveredSource:
     limits:
       type: object
       description: What one query on this source may return and take
-      required: [default_rows, max_rows, timeout_ms, max_joins, export]
+      required: [defaultRows, maxRows, timeoutMs, maxJoins, export]
       properties:
-        default_rows:
+        defaultRows:
           { type: integer, description: Rows when the query sets no `limit` }
-        max_rows: { type: integer, description: The most a `limit` may ask for }
-        timeout_ms: { type: integer }
-        max_joins:
+        maxRows: { type: integer, description: The most a `limit` may ask for }
+        timeoutMs: { type: integer }
+        maxJoins:
           {
             type: integer,
             description: The most joins a query on this source may use,
@@ -900,17 +903,17 @@ DiscoveredSource:
         export:
           type: object
           description: What `POST /v1/export` may take from this source; it also needs `zeteo.exports.read`
-          required: [enabled, max_rows]
+          required: [enabled, maxRows]
           properties:
             enabled:
               {
                 type: boolean,
                 description: The source's exports are on and its export cap is above 0,
               }
-            max_rows:
+            maxRows:
               {
                 type: integer,
-                description: The source's `export_row_cap`; 0 when exports are off,
+                description: The source's `exportRowCap`; 0 when exports are off,
               }
     tables:
       type: array

@@ -118,7 +118,7 @@ export const describeTable = async (
       metadata: {
         slug: source.slug,
         type: typeOf(source),
-        table_id: tableId,
+        tableId,
         table: `${found.schemaName}.${found.name}`,
         changed: [
           ...(input.description !== undefined ? ["description"] : []),
@@ -137,12 +137,12 @@ const checkJoin = (
 ): void => {
   if (input.fromColumns.length !== input.toColumns.length) {
     throw new InvalidRelationError(
-      "from_columns and to_columns must have the same number of columns"
+      "fromColumns and toColumns must have the same number of columns"
     );
   }
   for (const [side, names] of [
-    ["from_columns", input.fromColumns],
-    ["to_columns", input.toColumns],
+    ["fromColumns", input.fromColumns],
+    ["toColumns", input.toColumns],
   ] as const) {
     if (new Set(names).size !== names.length) {
       throw new InvalidRelationError(`${side} lists a column twice`);
@@ -154,12 +154,12 @@ const checkJoin = (
     const to = toColumns.find((c) => c.name === toName);
     if (!from || from.missingSince) {
       throw new InvalidRelationError(
-        `from_columns: ${fromName} is not a column of the from table that is present in the source`
+        `fromColumns: ${fromName} is not a column of the from table that is present in the source`
       );
     }
     if (!to || to.missingSince) {
       throw new InvalidRelationError(
-        `to_columns: ${toName} is not a column of the to table that is present in the source`
+        `toColumns: ${toName} is not a column of the to table that is present in the source`
       );
     }
     if (from.type !== to.type) {
@@ -190,13 +190,11 @@ export const declareRelation = async (
     const has = (id: string) => tables.some((t) => t.id === id);
     if (!has(input.fromTableId)) {
       throw new InvalidRelationError(
-        "from_table_id is not a table of this source"
+        "fromTableId is not a table of this source"
       );
     }
     if (!has(input.toTableId)) {
-      throw new InvalidRelationError(
-        "to_table_id is not a table of this source"
-      );
+      throw new InvalidRelationError("toTableId is not a table of this source");
     }
     const [fromColumns, toColumns] = await Promise.all([
       tx.sourceColumn.findMany({ where: { tableId: input.fromTableId } }),
@@ -241,11 +239,11 @@ export const declareRelation = async (
       resourceId: relation.id,
       actorId,
       metadata: {
-        source_id: sourceId,
+        sourceId,
         slug: source.slug,
         name: relation.name,
-        from_table_id: relation.fromTableId,
-        to_table_id: relation.toTableId,
+        fromTableId: relation.fromTableId,
+        toTableId: relation.toTableId,
       },
     });
     return relation;
@@ -280,7 +278,7 @@ export const removeRelation = async (
       resourceId: relationId,
       actorId,
       metadata: {
-        source_id: sourceId,
+        sourceId,
         slug: source.slug,
         name: relation.name,
       },
@@ -336,10 +334,10 @@ export const renameRelation = async (
       resourceId: relation.id,
       actorId,
       metadata: {
-        source_id: sourceId,
+        sourceId,
         slug: source.slug,
         name: renamed.name,
-        previous_name: relation.name,
+        previousName: relation.name,
       },
     });
     return renamed;

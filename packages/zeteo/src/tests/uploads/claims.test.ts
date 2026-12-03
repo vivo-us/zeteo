@@ -80,7 +80,7 @@ const fileSource = async (token: string, userId: string) => {
   const staged = await stageFile(userId, csvOf(["a"], [["1"]]), "numbers.csv");
   const res = await call("POST", "", token, {
     type: "upload",
-    staging_id: staged.stagingId,
+    stagingId: staged.stagingId,
     name: "Numbers",
     tables: [{ key: "csv", name: "data" }],
   });
@@ -98,7 +98,7 @@ const addTab = async (
   name: string
 ) =>
   call("POST", `/${sourceId}/tables`, token, {
-    staging_id: (await stage(userId, sheet)).stagingId,
+    stagingId: (await stage(userId, sheet)).stagingId,
     tables: [{ key, name }],
   });
 
@@ -187,11 +187,11 @@ describe("mixed upload sources", () => {
     ]);
     const results = await Promise.all([
       call("POST", `/${a}/tables`, owner, {
-        staging_id: sa.stagingId,
+        stagingId: sa.stagingId,
         tables: [{ key: "sheet:11" }],
       }),
       call("POST", `/${b}/tables`, other, {
-        staging_id: sb.stagingId,
+        stagingId: sb.stagingId,
         tables: [{ key: "sheet:11" }],
       }),
     ]);
@@ -326,7 +326,7 @@ describe("mixed upload sources", () => {
     expect(res.status).toBe(409);
     expect(res.body).toMatchObject({
       error: "table_in_merged_table",
-      merged_table: "all_data",
+      mergedTable: "all_data",
     });
     expect((await uploadTablesOf(id))[0]!.missing).toBe(false);
 

@@ -131,7 +131,7 @@ describe("runs housekeeping", () => {
         )
       ).length === 1;
 
-    it("deletes a staging past expires_at and drops its table, and keeps a live one", async () => {
+    it("deletes a staging past expiresAt and drops its table, and keeps a live one", async () => {
       const expired = await stagingRow(new Date(NOW.getTime() - MINUTE));
       const live = await stagingRow(new Date(NOW.getTime() + MINUTE));
       expect(await deleteExpiredStagings(NOW)).toBe(1);
@@ -212,9 +212,9 @@ describe("runs housekeeping", () => {
         metadata: {
           event: "zeteo.export.run",
           outcome: "failed",
-          error_code: "interrupted",
-          row_count: 42,
-          source_id: sourceId,
+          errorCode: "interrupted",
+          rowCount: 42,
+          sourceId: sourceId,
         },
       });
       expect(await auditRows(recent.id)).toHaveLength(0);
@@ -235,7 +235,7 @@ describe("runs housekeeping", () => {
       expect(audit).toHaveLength(1);
       expect(audit[0]!.metadata).toMatchObject({
         event: "zeteo.export.run",
-        saved_query_id: saved.id,
+        savedQueryId: saved.id,
       });
     });
 

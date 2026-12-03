@@ -79,7 +79,7 @@ const createFrom = (
 ) =>
   call("POST", "", token, {
     type: "upload",
-    staging_id: stagingId,
+    stagingId: stagingId,
     name: "Book",
     tables: [{ key }],
     ...extra,
@@ -95,7 +95,7 @@ describe("POST /v1/sources (google-sheets)", () => {
     expect(res.status, JSON.stringify(res.body)).toBe(201);
     expect(res.body).toMatchObject({
       type: "upload",
-      owner_id: ownerId,
+      ownerId: ownerId,
       settings: null,
     });
     expect(await schemaExists(res.body.id)).toBe(true);
@@ -194,10 +194,10 @@ describe("POST /v1/sources (google-sheets)", () => {
     ).toEqual([expect.objectContaining({ fileId: sheet })]);
   });
 
-  it("a file staging creates an upload source, keeping sync_interval_minutes for later Sheets tables", async () => {
+  it("a file staging creates an upload source, keeping syncIntervalMinutes for later Sheets tables", async () => {
     const fileStaged = await stageFile(ownerId, csvOf(["a"], [["1"]]), "a.csv");
     const res = await createFrom(owner, fileStaged.stagingId, "csv", {
-      sync_interval_minutes: 30,
+      syncIntervalMinutes: 30,
     });
     expect(res.status, JSON.stringify(res.body)).toBe(201);
     expect(res.body.type).toBe("upload");
@@ -215,7 +215,7 @@ describe("POST /v1/sources (google-sheets)", () => {
 
     // Its first Sheets tables keep the interval given at create.
     const added = await call("POST", `/${res.body.id}/tables`, owner, {
-      staging_id: (await stage(ownerId, newSheetId())).stagingId,
+      stagingId: (await stage(ownerId, newSheetId())).stagingId,
       tables: [{ key: "sheet:11" }],
     });
     expect(added.status, JSON.stringify(added.body)).toBe(201);
@@ -257,7 +257,7 @@ describe("POST /v1/sources (google-sheets)", () => {
     expect(created.status).toBe(201);
 
     const added = await call("POST", `/${created.body.id}/tables`, owner, {
-      staging_id: (await stage(ownerId, sheet, tabs)).stagingId,
+      stagingId: (await stage(ownerId, sheet, tabs)).stagingId,
       tables: [{ key: "sheet:22" }],
     });
     expect(added.status, JSON.stringify(added.body)).toBe(201);
@@ -274,7 +274,7 @@ describe("POST /v1/sources (google-sheets)", () => {
     });
 
     const dup = await call("POST", `/${created.body.id}/tables`, owner, {
-      staging_id: (await stage(ownerId, sheet, tabs)).stagingId,
+      stagingId: (await stage(ownerId, sheet, tabs)).stagingId,
       tables: [{ key: "sheet:22", name: "items_two" }],
     });
     expect(dup.status).toBe(409);
@@ -292,7 +292,7 @@ describe("POST /v1/sources (google-sheets)", () => {
     });
     expect(created.status, JSON.stringify(created.body)).toBe(201);
     const added = await call("POST", `/${created.body.id}/tables`, owner, {
-      staging_id: (await stage(ownerId, newSheetId())).stagingId,
+      stagingId: (await stage(ownerId, newSheetId())).stagingId,
       tables: [{ key: "sheet:11", name: "sheet_orders" }],
     });
     expect(added.status, JSON.stringify(added.body)).toBe(201);
@@ -301,7 +301,7 @@ describe("POST /v1/sources (google-sheets)", () => {
     );
     const reupload = async (tableId: string) =>
       call("PUT", `/${created.body.id}/tables/${tableId}`, owner, {
-        staging_id: (
+        stagingId: (
           await stageFile(
             ownerId,
             csvOf(["Order ID", "Total"], [["9", "9"]]),
@@ -336,7 +336,7 @@ describe("POST /v1/sources (google-sheets)", () => {
       `/${created.body.id}/tables/${table!.id}`,
       owner,
       {
-        staging_id: (await stage(ownerId, newSheetId())).stagingId,
+        stagingId: (await stage(ownerId, newSheetId())).stagingId,
         key: "sheet:11",
       }
     );
@@ -364,7 +364,7 @@ describe("a file table's origin keeps its worksheet", () => {
     const staged = await stageFile(ownerId, await book(), "b.xlsx");
     const created = await call("POST", "", owner, {
       type: "upload",
-      staging_id: staged.stagingId,
+      stagingId: staged.stagingId,
       name: "Book",
       tables: [
         { key: "sheet:Sales", name: "sales" },
@@ -380,7 +380,7 @@ describe("a file table's origin keeps its worksheet", () => {
 
     const csv = await stageFile(ownerId, csvOf(["c"], [["3"]]), "c.csv");
     const added = await call("POST", `/${id}/tables`, owner, {
-      staging_id: csv.stagingId,
+      stagingId: csv.stagingId,
       tables: [{ key: "csv", name: "plain" }],
     });
     expect(added.status, JSON.stringify(added.body)).toBe(201);
@@ -394,7 +394,7 @@ describe("a file table's origin keeps its worksheet", () => {
     );
     const again = await stageFile(ownerId, await book(), "b2.xlsx");
     const re = await call("PUT", `/${id}/tables/${byName.sales}`, owner, {
-      staging_id: again.stagingId,
+      stagingId: again.stagingId,
       key: "sheet:Costs",
     });
     expect(re.status, JSON.stringify(re.body)).toBe(200);

@@ -34,18 +34,18 @@ export const savedPanelView = (
   ...(decision.state === "ok" && {
     chart: decision.chart,
     ...(decision.timeColumn !== undefined && {
-      time_column: decision.timeColumn,
+      timeColumn: decision.timeColumn,
     }),
-    saved_query_id: decision.savedQuery.id,
+    savedQueryId: decision.savedQuery.id,
   }),
   ...(decision.problems && { problems: decision.problems as ChartProblem[] }),
   ...(usedByDashboards !== undefined && {
-    used_by: { dashboards: usedByDashboards },
+    usedBy: { dashboards: usedByDashboards },
   }),
-  created_at: row.createdAt.toISOString(),
-  updated_at: row.updatedAt.toISOString(),
-  ...(sharedAt && { shared_at: sharedAt.toISOString() }),
-  ...(shareCount !== undefined && { share_count: shareCount }),
+  createdAt: row.createdAt.toISOString(),
+  updatedAt: row.updatedAt.toISOString(),
+  ...(sharedAt && { sharedAt: sharedAt.toISOString() }),
+  ...(shareCount !== undefined && { shareCount }),
 });
 
 export type SavedPanelView = ReturnType<typeof savedPanelView>;

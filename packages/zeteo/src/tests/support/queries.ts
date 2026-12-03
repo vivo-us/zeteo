@@ -29,7 +29,7 @@ export interface Principal {
 /**
  * A source over the engine's fixture, registered (and so refreshed) through
  * the shared server's API. `fields` sets other source fields, such as
- * `timeout_ms` or `row_cap`.
+ * `timeoutMs` or `rowCap`.
  */
 export const seedQuerySource = async (
   engine: EngineFixture,
@@ -84,24 +84,24 @@ export const grantTo = async (
     `${BASE_URL}/v1/grants`,
     grantsWriteToken(),
     {
-      principal_type: principal.type,
-      principal_id: principal.id,
-      table_id: table.id,
+      principalType: principal.type,
+      principalId: principal.id,
+      tableId: table.id,
       ...(columns === "all"
-        ? { all_columns: true }
+        ? { allColumns: true }
         : {
-            all_columns: false,
-            column_ids: columns.map((name) => {
+            allColumns: false,
+            columnIds: columns.map((name) => {
               const id = table.columns[name];
               if (!id) throw new Error(`no column ${name}`);
               return id;
             }),
           }),
       ...(rows && {
-        row_access: rows.access,
-        ...(rows.rule !== undefined && { row_rule: rows.rule }),
+        rowAccess: rows.access,
+        ...(rows.rule !== undefined && { rowRule: rows.rule }),
         ...(rows.description !== undefined && {
-          row_rule_description: rows.description,
+          rowRuleDescription: rows.description,
         }),
       }),
     }

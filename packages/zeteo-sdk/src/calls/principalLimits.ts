@@ -1,5 +1,6 @@
 import { send, type CallContext } from "../send.js";
 import type { Page } from "../types/common.js";
+import { listQuery } from "../listQuery.js";
 import type {
   CreatePrincipalLimitRequest,
   ListPrincipalLimitsOptions,
@@ -9,7 +10,7 @@ import type {
 
 export const principalLimitsCalls = (ctx: CallContext) => ({
   list: (options?: ListPrincipalLimitsOptions): Promise<Page<PrincipalLimit>> =>
-    send(ctx, { op: "listPrincipalLimits", query: { ...options } }),
+    send(ctx, { op: "listPrincipalLimits", query: listQuery(options) }),
   get: (id: string): Promise<PrincipalLimit | null> =>
     send(ctx, {
       op: "getPrincipalLimit",

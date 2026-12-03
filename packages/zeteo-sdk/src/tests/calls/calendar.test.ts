@@ -3,12 +3,12 @@ import { useStubbedClient } from "../support/callContext.js";
 import { describe, expect, it } from "vitest";
 
 const input: CalendarInput = {
-  working_days: [1, 2, 3, 4, 5],
+  workingDays: [1, 2, 3, 4, 5],
   holidays: [{ date: "2026-12-25", name: "Christmas Day" }],
-  fiscal_year_start_month: 7,
-  time_zone: "America/Chicago",
+  fiscalYearStartMonth: 7,
+  timeZone: "America/Chicago",
 };
-const calendar: Calendar = { ...input, updated_at: "2026-11-19T10:00:00.000Z" };
+const calendar: Calendar = { ...input, updatedAt: "2026-11-19T10:00:00.000Z" };
 
 describe("calendar", () => {
   const t = useStubbedClient();

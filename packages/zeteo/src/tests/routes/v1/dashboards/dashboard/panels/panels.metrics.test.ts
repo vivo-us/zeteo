@@ -36,7 +36,7 @@ import {
 } from "../../../../../support/queries.js";
 
 // A panel over a metric query follows the dashboard's time range through
-// time_column "range", and through no other; for a table query "range" is an
+// timeColumn "range", and through no other; for a table query "range" is an
 // ordinary column path.
 
 const LINE = { type: "line", version: 1, x: "period", y: ["roas", "revenue"] };
@@ -65,12 +65,12 @@ describe("panels over metric queries", () => {
       [
         {
           ...measureBody("revenue", { sum: "total" }),
-          date_column: "created_at",
+          dateColumn: "created_at",
         },
         {
           ...measureBody("spend", { sum: "cost" }),
           table: "ad_spend",
-          date_column: "day",
+          dateColumn: "day",
         },
       ],
       [
@@ -99,44 +99,44 @@ describe("panels over metric queries", () => {
     await removeUploadSourcesOf([owner.id]);
   });
 
-  it("accepts time_column range on a panel of a metric query", async () => {
-    const id = await dashboardOf(owner.token, { time_range: "last_year" });
+  it("accepts timeColumn range on a panel of a metric query", async () => {
+    const id = await dashboardOf(owner.token, { timeRange: "last_year" });
     const res = await addPanel(
       owner.token,
       id,
-      ownPanel(metricQuery, { chart: LINE, time_column: "range" })
+      ownPanel(metricQuery, { chart: LINE, timeColumn: "range" })
     );
     expect(res.status, JSON.stringify(res.body)).toBe(201);
-    expect(res.body).toMatchObject({ state: "ok", time_column: "range" });
+    expect(res.body).toMatchObject({ state: "ok", timeColumn: "range" });
   });
 
   it("refuses any other time column on a metric query, and tells the owner which setting", async () => {
-    const id = await dashboardOf(owner.token, { time_range: "last_year" });
-    for (const time_column of ["created_at", "period"]) {
+    const id = await dashboardOf(owner.token, { timeRange: "last_year" });
+    for (const timeColumn of ["created_at", "period"]) {
       const res = await addPanel(
         owner.token,
         id,
-        ownPanel(metricQuery, { chart: LINE, time_column })
+        ownPanel(metricQuery, { chart: LINE, timeColumn })
       );
       expect(res.status).toBe(400);
       expect(res.body.error).toBe("invalid_panel");
       expect(res.body.problems).toEqual([
-        { setting: "time_column", problem: "wrong_type" },
+        { setting: "timeColumn", problem: "wrong_type" },
       ]);
     }
   });
 
-  it("reads time_column range on a table query as a column, missing when the table has none", async () => {
-    const id = await dashboardOf(owner.token, { time_range: "last_year" });
+  it("reads timeColumn range on a table query as a column, missing when the table has none", async () => {
+    const id = await dashboardOf(owner.token, { timeRange: "last_year" });
     const res = await addPanel(
       owner.token,
       id,
-      ownPanel(tableQuery, { time_column: "range" })
+      ownPanel(tableQuery, { timeColumn: "range" })
     );
     expect(res.status).toBe(400);
     expect(res.body.error).toBe("invalid_panel");
     expect(res.body.problems).toEqual([
-      { setting: "time_column", problem: "missing_column" },
+      { setting: "timeColumn", problem: "missing_column" },
     ]);
   });
 
@@ -162,14 +162,14 @@ describe("panels over metric queries", () => {
     const rangeQuery = await savedQueryOf(owner.token, upload, {
       query: { source: upload.slug, from: "bookings", select: ["id", "range"] },
     });
-    const id = await dashboardOf(owner.token, { time_range: "last_30_days" });
+    const id = await dashboardOf(owner.token, { timeRange: "last_30_days" });
     const panel = await addPanel(
       owner.token,
       id,
-      ownPanel(rangeQuery, { chart: TABLE, time_column: "range" })
+      ownPanel(rangeQuery, { chart: TABLE, timeColumn: "range" })
     );
     expect(panel.status, JSON.stringify(panel.body)).toBe(201);
-    expect(panel.body).toMatchObject({ state: "ok", time_column: "range" });
+    expect(panel.body).toMatchObject({ state: "ok", timeColumn: "range" });
     const res = await postExport({
       token: owner.token,
       body: {},
@@ -187,40 +187,40 @@ describe("panels over metric queries", () => {
 
   it("holds the same rules for a saved panel", async () => {
     const ok = await post({
-      saved_query_id: metricQuery,
+      savedQueryId: metricQuery,
       chart: LINE,
-      time_column: "range",
+      timeColumn: "range",
     });
     expect(ok.status, JSON.stringify(ok.body)).toBe(201);
-    expect(ok.body.time_column).toBe("range");
+    expect(ok.body.timeColumn).toBe("range");
     const other = await post({
-      saved_query_id: metricQuery,
+      savedQueryId: metricQuery,
       chart: LINE,
-      time_column: "created_at",
+      timeColumn: "created_at",
     });
     expect(other.status).toBe(400);
     expect(other.body.problems).toEqual([
-      { setting: "time_column", problem: "wrong_type" },
+      { setting: "timeColumn", problem: "wrong_type" },
     ]);
     const table = await post({
-      saved_query_id: tableQuery,
+      savedQueryId: tableQuery,
       chart: TABLE,
-      time_column: "range",
+      timeColumn: "range",
     });
     expect(table.status).toBe(400);
     expect(table.body.problems).toEqual([
-      { setting: "time_column", problem: "missing_column" },
+      { setting: "timeColumn", problem: "missing_column" },
     ]);
   });
 
   it("runs a metric panel cut to the dashboard's range, and the same panel without a time column over all of it", async () => {
     // The fixture's orders and spend are January to July 2026: nothing in the
     // previous month, whenever this runs after them.
-    const id = await dashboardOf(owner.token, { time_range: "previous_month" });
+    const id = await dashboardOf(owner.token, { timeRange: "previous_month" });
     const ranged = await addPanel(
       owner.token,
       id,
-      ownPanel(metricQuery, { chart: LINE, time_column: "range" })
+      ownPanel(metricQuery, { chart: LINE, timeColumn: "range" })
     );
     const whole = await addPanel(
       owner.token,
@@ -237,12 +237,12 @@ describe("panels over metric queries", () => {
     });
     expect(res.status, res.text).toBe(200);
     const lines = ndjsonLines(res.text) as Array<{
-      panel_id: string;
+      panelId: string;
       state: string;
       result?: { rows: unknown[][] };
     }>;
     const rows = (panelId: string) =>
-      lines.find((l) => l.panel_id === panelId)!.result!.rows;
+      lines.find((l) => l.panelId === panelId)!.result!.rows;
     expect(rows(whole.body.id)).toHaveLength(7);
     expect(rows(ranged.body.id)).toHaveLength(0);
   });

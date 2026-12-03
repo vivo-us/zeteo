@@ -27,10 +27,10 @@ export const SourceTablesPage = () => {
           minWidth: "9.5rem",
           align: "right",
           cellElement: (t) =>
-            t.row_count === null ? (
+            t.rowCount === null ? (
               <span className="z-muted">—</span>
             ) : (
-              t.row_count.toLocaleString()
+              t.rowCount.toLocaleString()
             ),
         },
       ]}

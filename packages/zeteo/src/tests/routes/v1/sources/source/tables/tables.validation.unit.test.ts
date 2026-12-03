@@ -1,17 +1,39 @@
 // @module-tag unit
 // @module-tag platform
-import { TableCursorSchema } from "../../../../../../routes/v1/sources/source/tables/schemas.js";
+import { ListTablesQuerySchema } from "../../../../../../routes/v1/sources/source/tables/schemas.js";
 import { describe, expect, it } from "vitest";
 
-describe("TableCursorSchema", () => {
-  it("accepts a schema and a table name", () => {
-    expect(TableCursorSchema.safeParse(["sales", "orders"]).success).toBe(true);
+describe("ListTablesQuerySchema", () => {
+  it("defaults to the name order, 50 a page, without missing tables", () => {
+    expect(ListTablesQuerySchema.parse({})).toMatchObject({
+      sort: "name",
+      sortDir: "asc",
+      limit: 50,
+      includeMissing: false,
+      includeTotal: false,
+    });
   });
 
   it.each([
-    ["the schema name", ["sa\u0000les", "orders"]],
-    ["the table name", ["sales", "or\u0000ders"]],
-  ])("refuses a NUL character in %s", (_, values) => {
-    expect(TableCursorSchema.safeParse(values).success).toBe(false);
+    [{ "filter[name]": "ord", "filter[name_op]": "startsWith" }],
+    [{ "filter[schemaName]": "sales,hr", "filter[schemaName_op]": "in" }],
+    [{ "filter[kind]": "view" }],
+    [{ includeMissing: "true", includeTotal: "true", sort: "lastSeenAt" }],
+  ])("accepts %j", (query) => {
+    expect(ListTablesQuerySchema.safeParse(query).success).toBe(true);
+  });
+
+  it.each([
+    ["a NUL character in a filter", { "filter[name]": "or\u0000ders" }],
+    ["a kind that is none", { "filter[kind]": "materialized" }],
+    ["a field that is not allowed", { "filter[rowCount]": "3" }],
+    [
+      "an operator the field does not allow",
+      { "filter[kind]": "x", "filter[kind_op]": "gt" },
+    ],
+    ["a sort that is not allowed", { sort: "rowCount" }],
+    ["includeMissing that is no boolean", { includeMissing: "1" }],
+  ])("refuses %s", (_, query) => {
+    expect(ListTablesQuerySchema.safeParse(query).success).toBe(false);
   });
 });

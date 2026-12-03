@@ -24,18 +24,18 @@ const XSS = "<img src=x onerror=alert(1)>";
 const hostile = makeRun({
   id: "a2222222-1c7a-4a53-9d0e-6a3b1f2c4d02",
   outcome: "failed",
-  error_code: "query_failed",
+  errorCode: "query_failed",
   truncated: true,
-  entry_point: "mcp",
+  entryPoint: "mcp",
   query: { note: XSS },
 });
 const running = makeRun({
   id: "a3333333-1c7a-4a53-9d0e-6a3b1f2c4d03",
   outcome: "running",
-  entry_point: "export",
-  duration_ms: 0,
-  row_count: null,
-  source_id: null,
+  entryPoint: "export",
+  durationMs: 0,
+  rowCount: null,
+  sourceId: null,
   query: null,
 });
 
@@ -104,11 +104,11 @@ describe("RunsPage", () => {
     get.mockReset().mockImplementation(async (url: string) => {
       if (url === "/v1/runs") {
         return {
-          data: { data: [makeRun(), hostile, running], next_cursor: null },
+          data: { data: [makeRun(), hostile, running], nextCursor: null },
         };
       }
       if (url === "/v1/sources") {
-        return { data: { data: [makeSource()], next_cursor: null } };
+        return { data: { data: [makeSource()], nextCursor: null } };
       }
       if (url === "/v1/principals/all") return { data: directory };
       throw new Error(`unexpected ${url}`);
@@ -146,19 +146,19 @@ describe("RunsPage", () => {
           data: {
             data: [
               makeRun({
-                saved_query: {
+                savedQuery: {
                   id: "c1111111-1c7a-4a53-9d0e-6a3b1f2c4d01",
                   name: "Weekly revenue",
                 },
               }),
               hostile,
             ],
-            next_cursor: null,
+            nextCursor: null,
           },
         };
       }
       if (url === "/v1/sources") {
-        return { data: { data: [makeSource()], next_cursor: null } };
+        return { data: { data: [makeSource()], nextCursor: null } };
       }
       throw new Error(`unexpected ${url}`);
     });
@@ -182,13 +182,13 @@ describe("RunsPage", () => {
       if (url === "/v1/runs") {
         return {
           data: {
-            data: [makeRun({ entry_point: entryPoint })],
-            next_cursor: null,
+            data: [makeRun({ entryPoint: entryPoint })],
+            nextCursor: null,
           },
         };
       }
       if (url === "/v1/sources") {
-        return { data: { data: [makeSource()], next_cursor: null } };
+        return { data: { data: [makeSource()], nextCursor: null } };
       }
       throw new Error(`unexpected ${url}`);
     });
@@ -210,26 +210,26 @@ describe("RunsPage", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("maps the filters of the address to user_id, source_id and outcome", async () => {
+  it("maps the filters of the address to userId, sourceId and outcome", async () => {
     renderWithProviders(<RunsPage />, {
-      route: `/runs?user_id=${RUN_USER_ID}&source_id=${SOURCE_ID}&outcome=timeout`,
+      route: `/runs?userId=${RUN_USER_ID}&sourceId=${SOURCE_ID}&outcome=timeout`,
     });
     await screen.findAllByText("Ada Lovelace");
     expect(runParams()[0]).toMatchObject({
-      user_id: RUN_USER_ID,
-      source_id: SOURCE_ID,
-      outcome: "timeout",
+      "filter[userId]": RUN_USER_ID,
+      "filter[sourceId]": SOURCE_ID,
+      "filter[outcome]": "timeout",
     });
   });
 
   it("ignores hand-edited invalid values in the address", async () => {
     renderWithProviders(<RunsPage />, {
-      route: "/runs?user_id=nope&source_id=%3Cx%3E&outcome=weird",
+      route: "/runs?userId=nope&sourceId=%3Cx%3E&outcome=weird",
     });
     await screen.findAllByText("Ada Lovelace");
     const params = runParams()[0];
-    expect(params).not.toHaveProperty("user_id");
-    expect(params).not.toHaveProperty("source_id");
+    expect(params).not.toHaveProperty("userId");
+    expect(params).not.toHaveProperty("sourceId");
     expect(params).not.toHaveProperty("outcome");
   });
 
@@ -239,20 +239,20 @@ describe("RunsPage", () => {
         <Probe />
         <RunsPage />
       </>,
-      { route: `/runs?user_id=nope&source_id=%3Cx%3E&outcome=ok` }
+      { route: `/runs?userId=nope&sourceId=%3Cx%3E&outcome=ok` }
     );
     await screen.findAllByText("Ada Lovelace");
     await waitFor(() =>
       expect(screen.getByTestId("search")).toHaveTextContent("?outcome=ok")
     );
-    expect(screen.getByTestId("search")).not.toHaveTextContent("user_id");
+    expect(screen.getByTestId("search")).not.toHaveTextContent("userId");
   });
 
   it("shows an active source filter as a chip without zeteo.sources.read, clearable", async () => {
     held.permissions = ["zeteo.runs.read"];
     const user = userEvent.setup();
     renderWithProviders(<RunsPage />, {
-      route: `/runs?source_id=${SOURCE_ID}&outcome=failed`,
+      route: `/runs?sourceId=${SOURCE_ID}&outcome=failed`,
     });
     await screen.findAllByText("Ada Lovelace");
     const chip = screen
@@ -260,14 +260,14 @@ describe("RunsPage", () => {
       .closest(".z-filter-chip")!;
     expect(chip).toHaveTextContent(`Source: ${SOURCE_ID}`);
     expect(runParams()[0]).toMatchObject({
-      source_id: SOURCE_ID,
-      outcome: "failed",
+      "filter[sourceId]": SOURCE_ID,
+      "filter[outcome]": "failed",
     });
     await user.click(screen.getByRole("button", { name: "Clear source" }));
     await waitFor(() =>
-      expect(runParams().at(-1)).not.toHaveProperty("source_id")
+      expect(runParams().at(-1)).not.toHaveProperty("filter[sourceId]")
     );
-    expect(runParams().at(-1)).toMatchObject({ outcome: "failed" });
+    expect(runParams().at(-1)).toMatchObject({ "filter[outcome]": "failed" });
   });
 
   it("keeps a source from the address in the Source filter, by name, when sources are readable", async () => {
@@ -277,7 +277,7 @@ describe("RunsPage", () => {
         <Probe />
         <RunsPage />
       </>,
-      { route: `/runs?source_id=${SOURCE_ID}` }
+      { route: `/runs?sourceId=${SOURCE_ID}` }
     );
     await screen.findAllByText("Ada Lovelace");
     expect(
@@ -286,7 +286,7 @@ describe("RunsPage", () => {
     await user.click(await screen.findByRole("button", { name: /^Source/ }));
     expect(screen.getByRole("checkbox", { name: "Orders DB" })).toBeChecked();
     expect(screen.getByTestId("search")).toHaveTextContent(
-      `?source_id=${SOURCE_ID}`
+      `?sourceId=${SOURCE_ID}`
     );
   });
 
@@ -332,18 +332,16 @@ describe("RunsPage", () => {
     await screen.findAllByText("Ada Lovelace");
     await toggleFilterOption(user, "Nightly export bot", "Person");
     await waitFor(() =>
-      expect(runParams().at(-1)).toMatchObject({ user_id: BOT_ID })
+      expect(runParams().at(-1)).toMatchObject({ "filter[userId]": BOT_ID })
     );
-    expect(screen.getByTestId("search")).toHaveTextContent(
-      `?user_id=${BOT_ID}`
-    );
+    expect(screen.getByTestId("search")).toHaveTextContent(`?userId=${BOT_ID}`);
   });
 
   it("preselects the person of the address, and clears them", async () => {
     held.permissions = ["zeteo.runs.read", "zeteo.grants.read"];
     const user = userEvent.setup();
     renderWithProviders(<RunsPage />, {
-      route: `/runs?user_id=${RUN_USER_ID}`,
+      route: `/runs?userId=${RUN_USER_ID}`,
     });
     await screen.findAllByText("Ada Lovelace");
     expect(await filterOptionChecked(user, "Ada Lovelace", "Person")).toBe(
@@ -351,13 +349,13 @@ describe("RunsPage", () => {
     );
     await toggleFilterOption(user, "Ada Lovelace", "Person");
     await waitFor(() =>
-      expect(runParams().at(-1)).not.toHaveProperty("user_id")
+      expect(runParams().at(-1)).not.toHaveProperty("filter[userId]")
     );
   });
 
   it("says no run matches when filters are active, and no runs recorded when none are", async () => {
     get.mockImplementation(async () => ({
-      data: { data: [], next_cursor: null },
+      data: { data: [], nextCursor: null },
     }));
     const user = userEvent.setup();
     renderWithProviders(<RunsPage />, { route: "/runs?outcome=refused" });
@@ -394,13 +392,13 @@ describe("RunsPage", () => {
     await screen.findAllByText("Ada Lovelace");
     await chooseFilter(user, "Outcome", "Refused");
     await waitFor(() =>
-      expect(runParams().at(-1)).toMatchObject({ outcome: "refused" })
+      expect(runParams().at(-1)).toMatchObject({ "filter[outcome]": "refused" })
     );
     await chooseFilter(user, "Source", "Orders DB");
     await waitFor(() =>
       expect(runParams().at(-1)).toMatchObject({
-        outcome: "refused",
-        source_id: SOURCE_ID,
+        "filter[outcome]": "refused",
+        "filter[sourceId]": SOURCE_ID,
       })
     );
   });
@@ -408,12 +406,12 @@ describe("RunsPage", () => {
   it("shows the person of the address as a chip without zeteo.grants.read, and clears it", async () => {
     const user = userEvent.setup();
     renderWithProviders(<RunsPage />, {
-      route: `/runs?user_id=${RUN_USER_ID}`,
+      route: `/runs?userId=${RUN_USER_ID}`,
     });
     await screen.findAllByText("Ada Lovelace");
     await user.click(screen.getByRole("button", { name: "Clear person" }));
     await waitFor(() =>
-      expect(runParams().at(-1)).not.toHaveProperty("user_id")
+      expect(runParams().at(-1)).not.toHaveProperty("filter[userId]")
     );
   });
 

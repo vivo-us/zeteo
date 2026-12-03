@@ -42,7 +42,7 @@
     summary: Delete an identity key
     description: |
       Deletes the key and every value under it. Refused while a grant's rule names it
-      (`409 identity_key_in_use`, with the `grant_ids`). An audit entry
+      (`409 identity_key_in_use`, with the `grantIds`). An audit entry
       `zeteo.identity_key.removed` is written.
 
       **Required permissions:** `zeteo.grants.write` (`403 forbidden` without).

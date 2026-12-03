@@ -25,8 +25,8 @@ describe("loadConfig", () => {
   it("reads /ui-config.json from the page's origin", async () => {
     fetchMock.mockResolvedValue(
       jsonResponse(200, {
-        tereo_url: "https://tereo.example.com/",
-        client_id: "zeteo-ui",
+        tereoUrl: "https://tereo.example.com/",
+        clientId: "zeteo-ui",
       })
     );
     const { loadConfig } = await load();
@@ -51,7 +51,7 @@ describe("loadConfig", () => {
     "keeps %s as %s (origin and path, no trailing slash)",
     async (raw, kept) => {
       fetchMock.mockResolvedValue(
-        jsonResponse(200, { tereo_url: raw, client_id: "c" })
+        jsonResponse(200, { tereoUrl: raw, clientId: "c" })
       );
       const { loadConfig } = await load();
       expect((await loadConfig()).tereoUrl).toBe(kept);
@@ -66,8 +66,8 @@ describe("loadConfig", () => {
   ])("reads uploads %s as %s", async (raw, on) => {
     fetchMock.mockResolvedValue(
       jsonResponse(200, {
-        tereo_url: "https://t.example",
-        client_id: "c",
+        tereoUrl: "https://t.example",
+        clientId: "c",
         uploads: raw,
       })
     );
@@ -77,7 +77,7 @@ describe("loadConfig", () => {
 
   it("fetches once however often it is asked", async () => {
     fetchMock.mockResolvedValue(
-      jsonResponse(200, { tereo_url: "https://t.example", client_id: "c" })
+      jsonResponse(200, { tereoUrl: "https://t.example", clientId: "c" })
     );
     const { loadConfig } = await load();
 
@@ -105,35 +105,35 @@ describe("loadConfig", () => {
 
   it.each<[string, Response]>([
     ["not JSON", new Response("<html>", { status: 200 })],
-    ["no client_id", jsonResponse(200, { tereo_url: "https://t.example" })],
+    ["no clientId", jsonResponse(200, { tereoUrl: "https://t.example" })],
     [
-      "an empty client_id",
-      jsonResponse(200, { tereo_url: "https://t.example", client_id: "" }),
+      "an empty clientId",
+      jsonResponse(200, { tereoUrl: "https://t.example", clientId: "" }),
     ],
-    ["no tereo_url", jsonResponse(200, { client_id: "c" })],
+    ["no tereoUrl", jsonResponse(200, { clientId: "c" })],
     [
-      "a tereo_url that is not a URL",
-      jsonResponse(200, { tereo_url: "tereo", client_id: "c" }),
+      "a tereoUrl that is not a URL",
+      jsonResponse(200, { tereoUrl: "tereo", clientId: "c" }),
     ],
     [
-      "a tereo_url that is not http(s)",
-      jsonResponse(200, { tereo_url: "javascript:alert(1)", client_id: "c" }),
+      "a tereoUrl that is not http(s)",
+      jsonResponse(200, { tereoUrl: "javascript:alert(1)", clientId: "c" }),
     ],
     ["an array", jsonResponse(200, [])],
     ...(
       [
-        ["an ftp tereo_url", "ftp://tereo.example"],
-        ["a file tereo_url", "file:///etc/passwd"],
-        ["a tereo_url with a user", "https://user@tereo.example"],
-        ["a tereo_url with credentials", "https://user:pw@tereo.example"],
-        ["a tereo_url with a query", "https://tereo.example/?a=1"],
-        ["a tereo_url with a bare ?", "https://tereo.example/?"],
-        ["a tereo_url with a fragment", "https://tereo.example/#x"],
-        ["a tereo_url with a bare #", "https://tereo.example#"],
+        ["an ftp tereoUrl", "ftp://tereo.example"],
+        ["a file tereoUrl", "file:///etc/passwd"],
+        ["a tereoUrl with a user", "https://user@tereo.example"],
+        ["a tereoUrl with credentials", "https://user:pw@tereo.example"],
+        ["a tereoUrl with a query", "https://tereo.example/?a=1"],
+        ["a tereoUrl with a bare ?", "https://tereo.example/?"],
+        ["a tereoUrl with a fragment", "https://tereo.example/#x"],
+        ["a tereoUrl with a bare #", "https://tereo.example#"],
       ] as const
-    ).map(([name, tereo_url]): [string, Response] => [
+    ).map(([name, tereoUrl]): [string, Response] => [
       name,
-      jsonResponse(200, { tereo_url, client_id: "c" }),
+      jsonResponse(200, { tereoUrl, clientId: "c" }),
     ]),
   ])("rejects with a ConfigError on %s", async (_name, response) => {
     fetchMock.mockResolvedValue(response);

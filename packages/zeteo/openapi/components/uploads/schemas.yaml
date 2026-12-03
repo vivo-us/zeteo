@@ -10,7 +10,7 @@ UploadColumnName:
 
 StagedColumn:
   type: object
-  required: [index, name, original_name, type, samples]
+  required: [index, name, originalName, type, samples]
   properties:
     index:
       {
@@ -23,7 +23,7 @@ StagedColumn:
         type: string,
         description: "The name it would get: duplicates are suffixed `_2`, `_3`, blank headers are `column_<n>`",
       }
-    original_name:
+    originalName:
       { type: string, description: The header as written in the file }
     type: { $ref: "#/UploadColumnType" }
     samples:
@@ -34,7 +34,7 @@ StagedColumn:
 StagedTable:
   type: object
   description: One table found in an upload
-  required: [key, name, kind, header_row, row_count, columns, warnings]
+  required: [key, name, kind, headerRow, rowCount, columns, warnings]
   properties:
     key:
       {
@@ -43,12 +43,12 @@ StagedTable:
       }
     name: { type: string }
     kind: { type: string, enum: [csv, sheet, table] }
-    header_row:
+    headerRow:
       {
         type: [integer, "null"],
         description: The 0-based header row; null when the first row looks like data,
       }
-    row_count:
+    rowCount:
       {
         type: integer,
         minimum: 0,
@@ -63,10 +63,10 @@ StagedTable:
 
 UploadResponse:
   type: object
-  required: [staging_id, expires_at, tables]
+  required: [stagingId, expiresAt, tables]
   properties:
-    staging_id: { type: string, format: uuid }
-    expires_at:
+    stagingId: { type: string, format: uuid }
+    expiresAt:
       {
         type: string,
         format: date-time,
@@ -100,7 +100,7 @@ TableCorrection:
     name:
       allOf: [{ $ref: "#/UploadColumnName" }]
       description: The table's name; it cannot contain `__load_`
-    header_row: { type: [integer, "null"], minimum: 0 }
+    headerRow: { type: [integer, "null"], minimum: 0 }
     columns:
       type: array
       maxItems: 1600
@@ -110,10 +110,10 @@ CreateUploadSourceRequest:
   type: object
   description: An upload source, made from the caller's staging of a file or of a spreadsheet (`POST /v1/uploads`, `POST /v1/uploads/links`)
   additionalProperties: false
-  required: [type, staging_id, name, tables]
+  required: [type, stagingId, name, tables]
   properties:
     type: { type: string, const: upload }
-    staging_id: { type: string, format: uuid }
+    stagingId: { type: string, format: uuid }
     name: { type: string, minLength: 1, maxLength: 255 }
     description:
       {
@@ -133,7 +133,7 @@ CreateUploadSourceRequest:
       maxItems: 100
       description: The staged tables to load, with any corrections
       items: { $ref: "#/TableCorrection" }
-    sync_interval_minutes:
+    syncIntervalMinutes:
       {
         type: integer,
         minimum: 15,
@@ -145,9 +145,9 @@ CreateUploadSourceRequest:
 AddTablesRequest:
   type: object
   additionalProperties: false
-  required: [staging_id, tables]
+  required: [stagingId, tables]
   properties:
-    staging_id: { type: string, format: uuid }
+    stagingId: { type: string, format: uuid }
     tables:
       type: array
       minItems: 1
@@ -157,11 +157,11 @@ AddTablesRequest:
 ReuploadTableRequest:
   type: object
   additionalProperties: false
-  required: [staging_id, key]
+  required: [stagingId, key]
   properties:
-    staging_id: { type: string, format: uuid }
+    stagingId: { type: string, format: uuid }
     key: { type: string, minLength: 1, maxLength: 1024 }
-    header_row: { type: [integer, "null"], minimum: 0 }
+    headerRow: { type: [integer, "null"], minimum: 0 }
     columns:
       type: array
       maxItems: 1600
@@ -179,15 +179,15 @@ UpdateUploadColumnRequest:
 TransferSourceRequest:
   type: object
   additionalProperties: false
-  required: [user_id]
+  required: [userId]
   properties:
-    user_id:
+    userId:
       {
         type: string,
         format: uuid,
         description: "The new owner, a tereo user who is not a service account",
       }
-    keep_access:
+    keepAccess:
       {
         type: boolean,
         default: true,
@@ -208,12 +208,12 @@ SheetsUploadResponse:
               - $ref: "#/StagedTable"
               - type: object
                 properties:
-                  already_added:
+                  alreadyAdded:
                     type: object
-                    description: "Only with `source_id`: this tab is already a table of that source (not a missing one); adding it is 409 `tab_already_added`"
-                    required: [table_id, name]
+                    description: "Only with `sourceId`: this tab is already a table of that source (not a missing one); adding it is 409 `tab_already_added`"
+                    required: [tableId, name]
                     properties:
-                      table_id: { type: string, format: uuid }
+                      tableId: { type: string, format: uuid }
                       name: { type: string }
         spreadsheet:
           type: object
@@ -224,7 +224,7 @@ SheetsUploadResponse:
 
 LinkRequest:
   type: object
-  description: A spreadsheet to stage, by its link or id; with `source_id`, to add its tabs to an upload source
+  description: A spreadsheet to stage, by its link or id; with `sourceId`, to add its tabs to an upload source
   additionalProperties: false
   required: [url]
   properties:
@@ -235,7 +235,7 @@ LinkRequest:
         maxLength: 2048,
         description: "The link from the sheet's address bar or Share dialog, or the bare spreadsheet id",
       }
-    source_id:
+    sourceId:
       {
         type: string,
         format: uuid,

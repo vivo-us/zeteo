@@ -4,9 +4,9 @@ import { toApiError, useZeteoApi, type ApiError } from "@/lib/api";
 /** `GET /v1/connections/google`: who Zeteo signs in to Google as; never the key. */
 export interface GoogleConnection {
   provider: "google";
-  service_account_email: string;
-  updated_at: string;
-  updated_by: string;
+  serviceAccountEmail: string;
+  updatedAt: string;
+  updatedBy: string;
 }
 
 const KEY = ["connections", "google"];
@@ -42,7 +42,7 @@ export const useSetGoogleKey = () => {
       try {
         return (
           await api.put<GoogleConnection>("/v1/connections/google", {
-            service_account_key: key,
+            serviceAccountKey: key,
           })
         ).data;
       } catch (err) {

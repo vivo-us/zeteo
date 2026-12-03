@@ -141,37 +141,37 @@ describe("/v1/sources failure paths", () => {
     }
   });
 
-  it("accepts it with allow_writable_login and records the override in the audit entry", async () => {
+  it("accepts it with allowWritableLogin and records the override in the audit entry", async () => {
     const res = await call(
       "POST",
       "",
       writeToken(),
-      sourceBody(sourceSettings("rw"), { allow_writable_login: true })
+      sourceBody(sourceSettings("rw"), { allowWritableLogin: true })
     );
     expect(res.status).toBe(201);
     created.push(res.body.id);
-    expect(res.body.writable_login_allowed).toBe(true);
+    expect(res.body.writableLoginAllowed).toBe(true);
     const [entry] = await auditRows(res.body.id);
     expect(entry.payload.metadata).toMatchObject({
       event: "zeteo.source.created",
       slug: res.body.slug,
       type: "postgres",
-      writable_login_allowed: true,
+      writableLoginAllowed: true,
     });
     expect(entry.payload.metadata.findings).toContain("can_write_tables");
     expect(JSON.stringify(entry.payload)).not.toContain("rw-test-password");
   });
 
-  it("stores writable_login_allowed false when the login is clean, whatever the flag says", async () => {
+  it("stores writableLoginAllowed false when the login is clean, whatever the flag says", async () => {
     const res = await call(
       "POST",
       "",
       writeToken(),
-      sourceBody(sourceSettings("ro"), { allow_writable_login: true })
+      sourceBody(sourceSettings("ro"), { allowWritableLogin: true })
     );
     expect(res.status).toBe(201);
     created.push(res.body.id);
-    expect(res.body.writable_login_allowed).toBe(false);
+    expect(res.body.writableLoginAllowed).toBe(false);
     const [entry] = await auditRows(res.body.id);
     expect(entry.payload.metadata.findings).toBeUndefined();
   });

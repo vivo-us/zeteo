@@ -9,7 +9,7 @@ import {
 
 /**
  * Listing: an admin's `zeteo.sources.read`, or an owner's
- * `zeteo.uploads.write` (their own, with `owner_id=me`; the controller
+ * `zeteo.uploads.write` (their own, with `ownerId=me`; the controller
  * decides). The guard names what the controller finally requires of an
  * owner: `zeteo.data.read` too.
  */

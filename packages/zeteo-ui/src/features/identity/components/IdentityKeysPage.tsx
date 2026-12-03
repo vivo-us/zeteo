@@ -158,7 +158,7 @@ export const IdentityKeysPage = () => {
             },
             {
               title: "People with a value",
-              cellElement: (key) => key.value_count ?? 0,
+              cellElement: (key) => key.valueCount ?? 0,
             },
           ]}
           rows={keys}

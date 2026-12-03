@@ -5,13 +5,13 @@ import { grantsWriteToken } from "./grants.js";
 /** Gives the principal its own limits through the shared server's API; returns the row's id. */
 export const setPrincipalLimit = async (
   principal: { type: "user" | "group"; id: string },
-  limits: { query_concurrency?: number; export_concurrency?: number }
+  limits: { queryConcurrency?: number; exportConcurrency?: number }
 ): Promise<string> => {
   const res = await fetchJson(
     "POST",
     `${BASE_URL}/v1/principal-limits`,
     grantsWriteToken(),
-    { principal_type: principal.type, principal_id: principal.id, ...limits }
+    { principalType: principal.type, principalId: principal.id, ...limits }
   );
   if (res.status !== 201) {
     throw new Error(`limits not created: ${res.status} ${res.body?.error}`);

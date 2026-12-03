@@ -1,10 +1,12 @@
 import { SavedQueryNotAccessibleError } from "../utils/errors.js";
+import { ListDashboardsQuerySchema } from "../dashboards/list.js";
 import { MCP_READ } from "../definitions/tereoDeclaration.js";
 import { DASHBOARD_CARD_URI, withCardNote } from "./card.js";
 import type { DashboardView } from "../views/dashboard.js";
 import { chartSchema } from "../dashboards/chart.js";
 import { NotFoundError } from "../utils/errors.js";
 import { CHART_SUMMARY } from "./reference.js";
+import { mcpListAt } from "../utils/cursor.js";
 import type { TereoMcp } from "@tereo-io/mcp";
 import { requireDataRead } from "./caller.js";
 import { db } from "../utils/db/index.js";
@@ -58,20 +60,24 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
     name: "list_dashboards",
     title: "List dashboards",
     description:
-      'List the dashboards you own ("mine", the default) or others shared with you ("shared"). Returns { dashboards: [{ id, name, description, owner, time_range, refresh_seconds, theme, url? }], truncated }; truncated is true when only the first 100 are shown. Give the user a dashboard\'s url, when it has one, to open it.',
+      'List the dashboards you own ("mine", the default) or others shared with you ("shared"). Returns { dashboards: [{ id, name, description, owner, timeRange, refreshSeconds, theme, url? }], truncated }; truncated is true when only the first 100 are shown. Give the user a dashboard\'s url, when it has one, to open it.',
     permission: MCP_READ,
     readOnly: true,
     input: z.strictObject({ scope: z.enum(["mine", "shared"]).optional() }),
     handler: (input, ctx) =>
       inToolCall(ctx, async () => {
         const caller = requireDataRead(ctx.auth);
-        const page = await listDashboards(caller, {
-          scope: input.scope ?? "mine",
-          limit: LIST_LIMIT,
-        });
+        const page = await listDashboards(
+          caller,
+          ListDashboardsQuerySchema.parse({
+            scope: input.scope ?? "mine",
+            limit: LIST_LIMIT,
+          }),
+          mcpListAt("list_dashboards")
+        );
         return {
           dashboards: page.data.map(forModel),
-          truncated: page.nextCursor !== null,
+          truncated: page.hasMore,
         };
       }),
   });
@@ -83,7 +89,7 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
     description: withCardNote(
       cards,
       "dashboard",
-      "Read one dashboard by id, with its panels: each with its id, place, title, state and, when you can run it, its chart, time_column and saved_query_id (or saved_panel_id). A panel whose state is not ok carries none of those, and a message that says what to do. Includes url when the dashboard has one."
+      "Read one dashboard by id, with its panels: each with its id, place, title, state and, when you can run it, its chart, timeColumn and savedQueryId (or savedPanelId). A panel whose state is not ok carries none of those, and a message that says what to do. Includes url when the dashboard has one."
     ),
     permission: MCP_READ,
     readOnly: true,
@@ -99,15 +105,15 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
     name: "create_dashboard",
     title: "Create a dashboard",
     description:
-      "Create an empty dashboard of your own; add panels with add_panel. time_range is its default range for panels that have a time column (for example last_30_days). refresh_seconds is the auto-refresh interval. Returns the dashboard, with url when it has one: give it to the user.",
+      "Create an empty dashboard of your own; add panels with add_panel. timeRange is its default range for panels that have a time column (for example last_30_days). refreshSeconds is the auto-refresh interval. Returns the dashboard, with url when it has one: give it to the user.",
     permission: MCP_READ,
     readOnly: false,
     destructive: false,
     input: z.strictObject({
       name: DashboardNameSchema.describe("A name, unique among your own"),
       description: DashboardDescriptionSchema.optional(),
-      time_range: TimeRangeSchema.optional(),
-      refresh_seconds: RefreshSecondsSchema.optional(),
+      timeRange: TimeRangeSchema.optional(),
+      refreshSeconds: RefreshSecondsSchema.optional(),
       theme: ThemeSchema.optional(),
     }),
     handler: (input, ctx) =>
@@ -124,7 +130,7 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
     description: withCardNote(
       cards,
       "dashboard",
-      "Change the settings of a dashboard you own: name, description, time_range, refresh_seconds, theme. Only what you give changes; panels are changed with add_panel, update_panel and remove_panel."
+      "Change the settings of a dashboard you own: name, description, timeRange, refreshSeconds, theme. Only what you give changes; panels are changed with add_panel, update_panel and remove_panel."
     ),
     permission: MCP_READ,
     readOnly: false,
@@ -134,8 +140,8 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
       id: Id("The dashboard's id"),
       name: DashboardNameSchema.optional(),
       description: DashboardDescriptionSchema.optional(),
-      time_range: TimeRangeSchema.optional(),
-      refresh_seconds: RefreshSecondsSchema.optional(),
+      timeRange: TimeRangeSchema.optional(),
+      refreshSeconds: RefreshSecondsSchema.optional(),
       theme: ThemeSchema.optional(),
     }),
     handler: (input, ctx) =>
@@ -177,17 +183,17 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
     description: withCardNote(
       cards,
       "dashboard",
-      `Add a panel to a dashboard you own: a saved query shown as a chart. Requires dashboard_id, saved_query_id and chart. ${CHART_SUMMARY} time_column, a date or timestamp column path, makes the panel follow the dashboard's time range. Check the chart with preview_panel first. Leave x, y, w and h out to place it in the first free cell at its chart's default size. Returns the panel; what is wrong with the chart or time_column is told as problems. Call query_guide for chart and placement rules.`
+      `Add a panel to a dashboard you own: a saved query shown as a chart. Requires dashboardId, savedQueryId and chart. ${CHART_SUMMARY} timeColumn, a date or timestamp column path, makes the panel follow the dashboard's time range. Check the chart with preview_panel first. Leave x, y, w and h out to place it in the first free cell at its chart's default size. Returns the panel; what is wrong with the chart or timeColumn is told as problems. Call query_guide for chart and placement rules.`
     ),
     permission: MCP_READ,
     readOnly: false,
     destructive: false,
     input: z
       .strictObject({
-        dashboard_id: Id("The dashboard's id"),
-        saved_query_id: Id("The saved query to show"),
+        dashboardId: Id("The dashboard's id"),
+        savedQueryId: Id("The saved query to show"),
         chart: chartSchema,
-        time_column: TimeColumnSchema.optional().describe(
+        timeColumn: TimeColumnSchema.optional().describe(
           "A date or timestamp column path of the query, filtered by the dashboard's time range"
         ),
         title: PanelTitleSchema.optional(),
@@ -197,11 +203,11 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
     handler: (input, ctx) =>
       inToolCall(ctx, async () => {
         const caller = requireDataRead(ctx.auth);
-        return addPanel(caller, input.dashboard_id, {
+        return addPanel(caller, input.dashboardId, {
           kind: "own",
-          savedQueryId: input.saved_query_id,
+          savedQueryId: input.savedQueryId,
           chart: input.chart,
-          timeColumn: input.time_column,
+          timeColumn: input.timeColumn,
           title: input.title,
           x: input.x,
           y: input.y,
@@ -218,7 +224,7 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
     description: withCardNote(
       cards,
       "dashboard",
-      "Change an own panel of a dashboard you own: its chart, time_column, title or place. Only what you give changes. A linked panel has no chart of its own: change the saved panel, or detach_panel first."
+      "Change an own panel of a dashboard you own: its chart, timeColumn, title or place. Only what you give changes. A linked panel has no chart of its own: change the saved panel, or detach_panel first."
     ),
     permission: MCP_READ,
     readOnly: false,
@@ -226,10 +232,10 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
     idempotent: true,
     input: z
       .strictObject({
-        dashboard_id: Id("The dashboard's id"),
-        panel_id: Id("The panel's id"),
+        dashboardId: Id("The dashboard's id"),
+        panelId: Id("The panel's id"),
         chart: chartSchema.optional(),
-        time_column: TimeColumnSchema.optional(),
+        timeColumn: TimeColumnSchema.optional(),
         title: PanelTitleSchema.optional(),
         ...PlaceFields,
       })
@@ -237,11 +243,7 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
     handler: (input, ctx) =>
       inToolCall(ctx, async () => {
         const caller = requireDataRead(ctx.auth);
-        const {
-          dashboard_id: dashboardId,
-          panel_id: panelId,
-          ...patch
-        } = input;
+        const { dashboardId, panelId, ...patch } = input;
         // A panel whose saved query the caller can no longer run is not
         // theirs to change: the generic notice, as for every other use of it.
         const view: DashboardView = await getDashboard(caller, dashboardId);
@@ -267,13 +269,13 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
     destructive: true,
     idempotent: true,
     input: z.strictObject({
-      dashboard_id: Id("The dashboard's id"),
-      panel_id: Id("The panel's id"),
+      dashboardId: Id("The dashboard's id"),
+      panelId: Id("The panel's id"),
     }),
     handler: (input, ctx) =>
       inToolCall(ctx, async () => {
         const caller = requireDataRead(ctx.auth);
-        await removePanel(caller, input.dashboard_id, input.panel_id);
+        await removePanel(caller, input.dashboardId, input.panelId);
         return { removed: true };
       }),
   });
@@ -292,8 +294,8 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
     destructive: false,
     input: z
       .strictObject({
-        dashboard_id: Id("The dashboard's id"),
-        saved_panel_id: Id("The saved panel's id"),
+        dashboardId: Id("The dashboard's id"),
+        savedPanelId: Id("The saved panel's id"),
         title: PanelTitleSchema.optional(),
         ...PlaceFields,
       })
@@ -301,9 +303,9 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
     handler: (input, ctx) =>
       inToolCall(ctx, async () => {
         const caller = requireDataRead(ctx.auth);
-        return addPanel(caller, input.dashboard_id, {
+        return addPanel(caller, input.dashboardId, {
           kind: "linked",
-          savedPanelId: input.saved_panel_id,
+          savedPanelId: input.savedPanelId,
           title: input.title,
           x: input.x,
           y: input.y,
@@ -326,13 +328,13 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
     readOnly: false,
     destructive: false,
     input: z.strictObject({
-      dashboard_id: Id("The dashboard's id"),
-      panel_id: Id("The panel's id"),
+      dashboardId: Id("The dashboard's id"),
+      panelId: Id("The panel's id"),
     }),
     handler: (input, ctx) =>
       inToolCall(ctx, async () => {
         const caller = requireDataRead(ctx.auth);
-        return detachPanel(caller, input.dashboard_id, input.panel_id);
+        return detachPanel(caller, input.dashboardId, input.panelId);
       }),
   });
 };

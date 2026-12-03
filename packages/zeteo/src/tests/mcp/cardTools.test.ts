@@ -39,17 +39,17 @@ describe("MCP card tools", () => {
   };
 
   const dashboardOf = async (
-    panels: Array<{ saved_query_id: string; chart: unknown; title?: string }>
+    panels: Array<{ savedQueryId: string; chart: unknown; title?: string }>
   ) => {
     const made = await callTool(session.client, "create_dashboard", {
       name: uniqueName("mcpcard"),
-      time_range: "last_30_days",
+      timeRange: "last_30_days",
     });
     expect(made.isError, made.text).toBe(false);
     const ids: string[] = [];
     for (const panel of panels) {
       const added = await callTool(session.client, "add_panel", {
-        dashboard_id: made.json.id,
+        dashboardId: made.json.id,
         ...panel,
       });
       expect(added.isError, added.text).toBe(false);
@@ -95,7 +95,7 @@ describe("MCP card tools", () => {
       limit: 50,
     });
     const call = await callTool(session.client, "card_panel_rows", {
-      saved_query_id: query,
+      savedQueryId: query,
       chart: TABLE,
     });
     expect(call.isError, call.text).toBe(false);
@@ -118,16 +118,16 @@ describe("MCP card tools", () => {
     const chart = { ...BAR, y: ["total", "revenue"] };
     const [card, preview] = await Promise.all([
       callTool(session.client, "card_panel_rows", {
-        saved_query_id: query,
+        savedQueryId: query,
         chart,
-        time_column: "created_at",
-        time_range: "last_30_days",
+        timeColumn: "created_at",
+        timeRange: "last_30_days",
       }),
       callTool(session.client, "preview_panel", {
-        saved_query_id: query,
+        savedQueryId: query,
         chart,
-        time_column: "created_at",
-        time_range: "last_30_days",
+        timeColumn: "created_at",
+        timeRange: "last_30_days",
       }),
     ]);
     expect(card.isError, card.text).toBe(false);
@@ -138,7 +138,7 @@ describe("MCP card tools", () => {
     expect(card.json.columns).toEqual(preview.json.columns);
   });
 
-  it("card_panel_rows by saved_panel_id returns its chart and title", async () => {
+  it("card_panel_rows by savedPanelId returns its chart and title", async () => {
     const query = await savedQuery({
       from: "orders",
       select: ["id", "status", "total"],
@@ -146,12 +146,12 @@ describe("MCP card tools", () => {
     const name = uniqueName("cardsp");
     const made = await callTool(session.client, "create_saved_panel", {
       name,
-      saved_query_id: query,
+      savedQueryId: query,
       chart: BAR,
     });
     expect(made.isError, made.text).toBe(false);
     const call = await callTool(session.client, "card_panel_rows", {
-      saved_panel_id: made.json.id,
+      savedPanelId: made.json.id,
     });
     expect(call.isError, call.text).toBe(false);
     expect(call.json).toMatchObject({
@@ -186,8 +186,8 @@ describe("MCP card tools", () => {
     const filtered = await callTool(session.client, "card_panel_rows", {
       query,
       chart: BAR,
-      time_column: "created_at",
-      time_range: "last_30_days",
+      timeColumn: "created_at",
+      timeRange: "last_30_days",
     });
     expect(filtered.isError, filtered.text).toBe(false);
     expect(filtered.json.rows).toEqual([]);
@@ -202,11 +202,11 @@ describe("MCP card tools", () => {
     const query = { source: "x", from: "orders", select: ["id"] };
     for (const args of [
       {},
-      { saved_query_id: "x" },
-      { saved_panel_id: "x", saved_query_id: "y", chart: TABLE },
+      { savedQueryId: "x" },
+      { savedPanelId: "x", savedQueryId: "y", chart: TABLE },
       { query },
-      { query, saved_query_id: "y", chart: TABLE },
-      { query, saved_panel_id: "x" },
+      { query, savedQueryId: "y", chart: TABLE },
+      { query, savedPanelId: "x" },
     ]) {
       const call = await callTool(session.client, "card_panel_rows", args);
       expect(call.isError, JSON.stringify(args)).toBe(true);
@@ -214,29 +214,29 @@ describe("MCP card tools", () => {
     }
   });
 
-  it("card_dashboard without panel_ids returns the layout and runs nothing", async () => {
+  it("card_dashboard without panelIds returns the layout and runs nothing", async () => {
     const query = await savedQuery({
       from: "orders",
       select: ["id", "status", "total"],
     });
     const dash = await dashboardOf([
-      { saved_query_id: query, chart: BAR, title: "Totals" },
-      { saved_query_id: query, chart: TABLE },
+      { savedQueryId: query, chart: BAR, title: "Totals" },
+      { savedQueryId: query, chart: TABLE },
     ]);
     const before = (await runsOf([userId])).length;
     const call = await callTool(session.client, "card_dashboard", {
-      dashboard_id: dash.id,
+      dashboardId: dash.id,
     });
     expect(call.isError, call.text).toBe(false);
     expect(Object.keys(call.json).sort()).toEqual([
       "id",
       "name",
       "panels",
-      "time_range",
+      "timeRange",
       "url",
     ]);
     expect(call.json.id).toBe(dash.id);
-    expect(call.json.time_range).toBe("last_30_days");
+    expect(call.json.timeRange).toBe("last_30_days");
     expect(call.json.url === null || typeof call.json.url === "string").toBe(
       true
     );
@@ -255,27 +255,27 @@ describe("MCP card tools", () => {
     expect((await runsOf([userId])).length).toBe(before);
   });
 
-  it("card_dashboard with two panel_ids returns two lines, recorded as dashboard runs", async () => {
+  it("card_dashboard with two panelIds returns two lines, recorded as dashboard runs", async () => {
     const a = await savedQuery({ from: "orders", select: ["id", "status"] });
     const b = await savedQuery({
       from: "orders",
       select: ["id", "status", "total"],
     });
     const dash = await dashboardOf([
-      { saved_query_id: a, chart: TABLE },
-      { saved_query_id: b, chart: BAR },
-      { saved_query_id: a, chart: TABLE, title: "not asked for" },
+      { savedQueryId: a, chart: TABLE },
+      { savedQueryId: b, chart: BAR },
+      { savedQueryId: a, chart: TABLE, title: "not asked for" },
     ]);
     const asked = dash.panelIds.slice(0, 2);
     const call = await callTool(session.client, "card_dashboard", {
-      dashboard_id: dash.id,
-      panel_ids: asked,
+      dashboardId: dash.id,
+      panelIds: asked,
     });
     expect(call.isError, call.text).toBe(false);
     expect(Object.keys(call.json)).toEqual(["panels"]);
     expect(call.json.panels).toHaveLength(2);
     expect(
-      call.json.panels.map((l: { panel_id: string }) => l.panel_id).sort()
+      call.json.panels.map((l: { panelId: string }) => l.panelId).sort()
     ).toEqual([...asked].sort());
     for (const line of call.json.panels) {
       expect(line.state).toBe("ok");
@@ -289,10 +289,10 @@ describe("MCP card tools", () => {
     for (const run of runs) expect(run.entryPoint).toBe("dashboard");
   });
 
-  it("card_dashboard refuses five panel_ids with invalid_request", async () => {
+  it("card_dashboard refuses five panelIds with invalid_request", async () => {
     const call = await callTool(session.client, "card_dashboard", {
-      dashboard_id: "anything",
-      panel_ids: ["a", "b", "c", "d", "e"],
+      dashboardId: "anything",
+      panelIds: ["a", "b", "c", "d", "e"],
     });
     expect(call.isError).toBe(true);
     expect(call.json.error).toBe("invalid_request");
@@ -300,8 +300,8 @@ describe("MCP card tools", () => {
 
   it("card_dashboard refuses a panel named twice with invalid_request", async () => {
     const call = await callTool(session.client, "card_dashboard", {
-      dashboard_id: "anything",
-      panel_ids: ["a", "b", "a"],
+      dashboardId: "anything",
+      panelIds: ["a", "b", "a"],
     });
     expect(call.isError).toBe(true);
     expect(call.json.error).toBe("invalid_request");
@@ -319,17 +319,17 @@ describe("MCP card tools", () => {
       select: ["id", "status"],
     });
     const dash = await dashboardOf([
-      { saved_query_id: big, chart: TABLE },
-      { saved_query_id: small, chart: TABLE },
+      { savedQueryId: big, chart: TABLE },
+      { savedQueryId: small, chart: TABLE },
     ]);
     const call = await callTool(session.client, "card_dashboard", {
-      dashboard_id: dash.id,
-      panel_ids: dash.panelIds,
+      dashboardId: dash.id,
+      panelIds: dash.panelIds,
     });
     expect(call.isError, call.text.slice(0, 200)).toBe(false);
     const byId = Object.fromEntries(
-      call.json.panels.map((l: { panel_id?: string; id?: string }) => [
-        l.panel_id ?? l.id,
+      call.json.panels.map((l: { panelId?: string; id?: string }) => [
+        l.panelId ?? l.id,
         l,
       ])
     );

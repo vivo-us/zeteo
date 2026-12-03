@@ -99,7 +99,7 @@ const readSize = async (
     const bytes = await conn.readSize(row.schemas);
     return bytes === null ? null : { bytes, measuredAt: new Date() };
   } catch (err) {
-    logger.warn({ err, source_id: row.id }, "reading the source's size failed");
+    logger.warn({ err, sourceId: row.id }, "reading the source's size failed");
     return null;
   }
 };
@@ -113,7 +113,7 @@ const readRowCounts = async (
     return await conn.readRowCounts(row.schemas);
   } catch (err) {
     logger.warn(
-      { err, source_id: row.id },
+      { err, sourceId: row.id },
       "reading the source's row counts failed"
     );
     return null;
@@ -149,7 +149,7 @@ const readSource = async (row: Source): Promise<SourceRead> => {
         })
         .catch((cause: unknown) => {
           logger.error(
-            { err: cause, source_id: row.id },
+            { err: cause, sourceId: row.id },
             "marking the source unreachable failed"
           );
         });
@@ -671,7 +671,7 @@ export const refreshSource = async (
  * snapshot read before another refresh landed could be the older of the two,
  * and one read before the source's settings or schemas changed describes the
  * old target, so after taking the lock the write checks that
- * `last_refreshed_at` and `updated_at` still have the values seen before the
+ * `lastRefreshedAt` and `updatedAt` still have the values seen before the
  * read, and reads again when either does not. The catalogue therefore ends
  * matching the newest read of the current settings. The same read measures
  * the size of the source's tables, kept with the source, and each table's
@@ -735,7 +735,7 @@ export const refreshDatabaseSource = async (
     );
     if (summary) return summary;
     logger.info(
-      { source_id: sourceId, round },
+      { sourceId, round },
       "the source changed or another refresh landed during the read; reading again"
     );
   }
@@ -757,7 +757,7 @@ export const refreshAfterChange = async (
       err instanceof SourceUnreachableError ||
       err instanceof HostNotAllowedError;
     logger[expected ? "warn" : "error"](
-      { err, source_id: sourceId },
+      { err, sourceId },
       "catalogue refresh after a change failed"
     );
   }

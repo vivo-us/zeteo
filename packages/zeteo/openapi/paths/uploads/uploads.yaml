@@ -13,7 +13,7 @@
       closed.
 
       Uploads are bounded per user: one who already holds `UPLOAD_MAX_STAGINGS` (default 5)
-      unexpired stagings is refused with `429 too_many_stagings` (`retry_after` is when the oldest
+      unexpired stagings is refused with `429 too_many_stagings` (`retryAfter` is when the oldest
       expires), and one with `UPLOAD_MAX_IN_FLIGHT` (default 2) uploads in flight with `429
       too_many_uploads`; both before the body is read. An xlsx workbook, read whole into memory,
       waits for one of `UPLOAD_XLSX_CONCURRENCY` (default 2) reading slots of the process; one
@@ -51,7 +51,7 @@
             schema:
               $ref: "../../components/responses.yaml#/Error"
       "413":
-        description: Payload too large - `file_too_large`, over `UPLOAD_MAX_BYTES` (`max_bytes`), or an xlsx whose content inflates past twice that (`max_uncompressed_bytes` too); nothing is left behind
+        description: Payload too large - `file_too_large`, over `UPLOAD_MAX_BYTES` (`maxBytes`), or an xlsx whose content inflates past twice that (`maxUncompressedBytes` too); nothing is left behind
         content:
           application/json:
             schema:
@@ -69,7 +69,7 @@
             schema:
               $ref: "../../components/responses.yaml#/Error"
       "429":
-        description: Too many requests - `too_many_stagings` or `too_many_uploads`, with `retry_after` and the `Retry-After` header
+        description: Too many requests - `too_many_stagings` or `too_many_uploads`, with `retryAfter` and the `Retry-After` header
         content:
           application/json:
             schema:

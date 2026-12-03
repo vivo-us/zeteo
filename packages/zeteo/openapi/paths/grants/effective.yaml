@@ -10,7 +10,7 @@
       that cannot be applied, a merged table whose members carry rules the table itself does
       not, and a rule on a group of another organization than the sign-in's
       (`org_scoped_rule_inactive`). Groups scoped to an organization count only when
-      `organization_id` is theirs, as they count for a token only when it is signed in to their
+      `organizationId` is theirs, as they count for a token only when it is signed in to their
       organization; `organizations` lists the organizations of the user's groups to ask again
       with. Asks tereo for the user's groups and is never cached.
 
@@ -22,15 +22,15 @@
       - BearerAuth:
           - zeteo.grants.read
     parameters:
-      - name: user_id
+      - name: userId
         in: query
         required: true
         schema: { type: string, format: uuid }
-      - name: table_id
+      - name: tableId
         in: query
         required: true
         schema: { type: string, format: uuid }
-      - name: organization_id
+      - name: organizationId
         in: query
         required: false
         description: Count this organization's groups as if the user were signed in to it; absent, global groups only

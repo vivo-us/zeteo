@@ -2,7 +2,7 @@
 
 /** How many saved queries use a measure, and how many dashboard panels show one of them. */
 export interface UsedBy {
-  saved_queries: number;
+  savedQueries: number;
   panels: number;
 }
 
@@ -24,12 +24,12 @@ export interface Measure {
   /** One value over the whole table, ignoring a query's filters; usable from any table. */
   fixed: boolean;
   /** A column path from the home table through to-one relations; null for none. */
-  date_column: string | null;
-  created_at: string;
-  updated_at: string;
+  dateColumn: string | null;
+  createdAt: string;
+  updatedAt: string;
   usable: boolean;
   /** Editors and admins only. */
-  used_by?: UsedBy;
+  usedBy?: UsedBy;
   /** Those who see every measure; null when it plans. */
   broken?: Broken | null;
 }
@@ -48,9 +48,9 @@ export type MeasureListItem = Measure | RedactedMeasure;
 export interface MeasureList {
   data: MeasureListItem[];
   /** Creating, changing and deleting: an editor holding `zeteo.measures.write`, on a source not archived. */
-  can_edit: boolean;
+  canEdit: boolean;
   /** Replacing the editor list: a sources admin or the upload's owner, on a source not archived. */
-  can_manage_editors: boolean;
+  canManageEditors: boolean;
 }
 
 export const isRedacted = (m: MeasureListItem): m is RedactedMeasure =>
@@ -64,7 +64,7 @@ export interface MeasureInput {
   formula: unknown;
   where?: unknown;
   fixed?: boolean;
-  date_column?: string | null;
+  dateColumn?: string | null;
 }
 
 export interface MeasureEditor {
@@ -72,7 +72,7 @@ export interface MeasureEditor {
   id: string;
   name: string | null;
   email?: string | null;
-  added_at: string;
+  addedAt: string;
 }
 
 export interface PreviewResult {
@@ -80,7 +80,7 @@ export interface PreviewResult {
   rows: unknown[][];
   truncated: boolean;
   /** A row rule of the caller's limits the rows of a table the preview reads. */
-  rows_limited?: boolean;
+  rowsLimited?: boolean;
 }
 
 /** A metric the caller sees in full (the server's `metricView`). */
@@ -89,11 +89,11 @@ export interface Metric {
   name: string;
   description: string;
   formula: unknown;
-  created_at: string;
-  updated_at: string;
+  createdAt: string;
+  updatedAt: string;
   usable: boolean;
   /** Editors and admins only. */
-  used_by?: UsedBy;
+  usedBy?: UsedBy;
   broken?: Broken | null;
 }
 
@@ -108,8 +108,8 @@ export type MetricListItem = Metric | RedactedMetric;
 
 export interface MetricList {
   data: MetricListItem[];
-  can_edit: boolean;
-  can_manage_editors: boolean;
+  canEdit: boolean;
+  canManageEditors: boolean;
 }
 
 export const isRedactedMetric = (m: MetricListItem): m is RedactedMetric =>

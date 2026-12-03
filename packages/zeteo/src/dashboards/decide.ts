@@ -177,7 +177,7 @@ const decideRun = (ctx: DecideContext, r: Resolved): PanelDecision => {
           r.timeColumn,
           ctx.timeRange ?? CHECK_RANGE
         );
-  // A metric query follows the range through `time_column: "range"` only;
+  // A metric query follows the range through `timeColumn: "range"` only;
   // for a table query "range" is a column path like any other.
   const wrongForMetrics =
     r.timeColumn !== null &&
@@ -204,7 +204,7 @@ const decideRun = (ctx: DecideContext, r: Resolved): PanelDecision => {
         message: PANEL_MESSAGES.needs_update,
         problems: [
           {
-            setting: "time_column",
+            setting: "timeColumn",
             problem: wrongForMetrics ? "wrong_type" : "missing_column",
           },
         ],

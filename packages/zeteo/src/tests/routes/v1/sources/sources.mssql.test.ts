@@ -71,7 +71,7 @@ describe("/v1/sources with azure-sql", () => {
       type: "azure-sql",
       schemas: ["sales"],
       status: "active",
-      writable_login_allowed: false,
+      writableLoginAllowed: false,
     });
     const settings = mssqlSourceSettings("ro");
     expect(res.body.settings).toEqual({

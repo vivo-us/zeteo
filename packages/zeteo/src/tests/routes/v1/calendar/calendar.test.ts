@@ -37,18 +37,18 @@ describe("/v1/calendar", () => {
     const res = await get();
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
-      working_days: [1, 2, 3, 4, 5],
+      workingDays: [1, 2, 3, 4, 5],
       holidays: [],
-      fiscal_year_start_month: 1,
-      time_zone: "UTC",
-      updated_at: null,
+      fiscalYearStartMonth: 1,
+      timeZone: "UTC",
+      updatedAt: null,
     });
   });
 
   it("returns what a PUT saved, holidays sorted by date", async () => {
     const saved = await put(
       validCalendar({
-        working_days: [5, 1, 3],
+        workingDays: [5, 1, 3],
         holidays: [
           { date: "2026-12-25", name: "Christmas Day" },
           { date: "2026-01-01", name: "New Year" },
@@ -59,23 +59,23 @@ describe("/v1/calendar", () => {
     const res = await get();
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
-      working_days: [1, 3, 5],
+      workingDays: [1, 3, 5],
       holidays: [
         { date: "2026-01-01", name: "New Year" },
         { date: "2026-12-25", name: "Christmas Day" },
       ],
-      fiscal_year_start_month: 4,
-      time_zone: "Europe/Paris",
+      fiscalYearStartMonth: 4,
+      timeZone: "Europe/Paris",
     });
-    expect(typeof res.body.updated_at).toBe("string");
+    expect(typeof res.body.updatedAt).toBe("string");
     expect(saved.body).toEqual(res.body);
   });
 
   it("replaces the holidays and the rest on the next PUT", async () => {
     await put(validCalendar());
-    await put(validCalendar({ holidays: [], fiscal_year_start_month: 7 }));
+    await put(validCalendar({ holidays: [], fiscalYearStartMonth: 7 }));
     const res = await get();
     expect(res.body.holidays).toEqual([]);
-    expect(res.body.fiscal_year_start_month).toBe(7);
+    expect(res.body.fiscalYearStartMonth).toBe(7);
   });
 });

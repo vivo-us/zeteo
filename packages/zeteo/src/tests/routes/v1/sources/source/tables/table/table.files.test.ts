@@ -120,7 +120,7 @@ describe("PUT /v1/sources/:sourceId/tables/:tableId", () => {
 
     const staged = await stageFile(ownerId, SECOND);
     const res = await call("PUT", `/${source.id}/tables/${table.id}`, owner, {
-      staging_id: staged.stagingId,
+      stagingId: staged.stagingId,
       key: "csv",
     });
     expect(res.status, JSON.stringify(res.body)).toBe(200);
@@ -132,9 +132,9 @@ describe("PUT /v1/sources/:sourceId/tables/:tableId", () => {
     expect(after.old).toEqual([before.old![0], "text", true]);
     expect(after.added).toEqual([expect.any(String), "boolean", false]);
     expect(tables[0]!.id).toBe(table.id);
-    expect(tables[0]!.row_count).toBe(3);
-    expect(Date.parse(tables[0]!.last_loaded_at!)).toBeGreaterThan(
-      Date.parse(table.last_loaded_at!) - 1
+    expect(tables[0]!.rowCount).toBe(3);
+    expect(Date.parse(tables[0]!.lastLoadedAt!)).toBeGreaterThan(
+      Date.parse(table.lastLoadedAt!) - 1
     );
     expect(await storedTables(source.id)).toEqual(["data"]);
 
@@ -173,7 +173,7 @@ describe("PUT /v1/sources/:sourceId/tables/:tableId", () => {
     // `id` now holds text: its current type, number, does not fit.
     const bad = csvOf(["id", "name"], [["A1", "z"]]);
     const res = await call("PUT", `/${source.id}/tables/${table.id}`, owner, {
-      staging_id: (await stageFile(ownerId, bad)).stagingId,
+      stagingId: (await stageFile(ownerId, bad)).stagingId,
       key: "csv",
     });
     expect(res.status).toBe(422);
@@ -191,7 +191,7 @@ describe("PUT /v1/sources/:sourceId/tables/:tableId", () => {
       `/${source.id}/tables/${table.id}`,
       owner,
       {
-        staging_id: (await stageFile(ownerId, bad)).stagingId,
+        stagingId: (await stageFile(ownerId, bad)).stagingId,
         key: "csv",
         columns: [{ index: 0, type: "text" }],
       }
@@ -219,7 +219,7 @@ describe("PUT /v1/sources/:sourceId/tables/:tableId", () => {
         "PUT",
         `/${source.id}/tables/${source.tables[0]!.id}`,
         owner,
-        { staging_id: (await stageFile(ownerId, SECOND)).stagingId, key: "csv" }
+        { stagingId: (await stageFile(ownerId, SECOND)).stagingId, key: "csv" }
       );
       expect(res.status).toBe(503);
       expect(res.body.error).toBe("upload_source_busy");
@@ -253,7 +253,7 @@ describe("PUT /v1/sources/:sourceId/tables/:tableId", () => {
         "PUT",
         `/${source.id}/tables/${source.tables[0]!.id}`,
         owner,
-        { staging_id: (await stageFile(ownerId, SECOND)).stagingId, key: "csv" }
+        { stagingId: (await stageFile(ownerId, SECOND)).stagingId, key: "csv" }
       );
       expect(res.status).toBe(503);
       expect(res.body.error).toBe("upload_source_busy");
@@ -275,7 +275,7 @@ describe("PUT /v1/sources/:sourceId/tables/:tableId", () => {
         "PUT",
         `/${source.id}/tables/${source.tables[0]!.id}`,
         owner,
-        { staging_id: (await stageFile(ownerId, SECOND)).stagingId, key: "csv" }
+        { stagingId: (await stageFile(ownerId, SECOND)).stagingId, key: "csv" }
       );
       expect(res.status).toBe(503);
       expect(res.body.error).toBe("upload_source_busy");
@@ -293,7 +293,7 @@ describe("PUT /v1/sources/:sourceId/tables/:tableId", () => {
       "PUT",
       `/${source.id}/tables/${source.tables[0]!.id}`,
       other,
-      { staging_id: staged.stagingId, key: "csv" }
+      { stagingId: staged.stagingId, key: "csv" }
     );
     expect(theirs.status).toBe(403);
     expect(bodyOf(theirs)).toEqual(
@@ -302,7 +302,7 @@ describe("PUT /v1/sources/:sourceId/tables/:tableId", () => {
           "PUT",
           `/${source.id}/tables/${source.tables[0]!.id}`,
           nobody,
-          { staging_id: staged.stagingId, key: "csv" }
+          { stagingId: staged.stagingId, key: "csv" }
         )
       )
     );
@@ -311,7 +311,7 @@ describe("PUT /v1/sources/:sourceId/tables/:tableId", () => {
       "PUT",
       `/${source.id}/tables/${second.tables[0]!.id}`,
       owner,
-      { staging_id: (await stageFile(ownerId, SECOND)).stagingId, key: "csv" }
+      { stagingId: (await stageFile(ownerId, SECOND)).stagingId, key: "csv" }
     );
     expect(wrong.status).toBe(404);
   });
@@ -349,7 +349,7 @@ describe("DELETE /v1/sources/:sourceId/tables/:tableId", () => {
 
 describe("upload-only table routes on a database source", () => {
   it.each([
-    ["PUT", { staging_id: "00000000-0000-4000-8000-000000000000", key: "csv" }],
+    ["PUT", { stagingId: "00000000-0000-4000-8000-000000000000", key: "csv" }],
     ["DELETE", undefined],
   ])("%s answers 409 not_an_upload_source", async (method, body) => {
     const res = await call(

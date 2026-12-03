@@ -27,7 +27,12 @@ export const principalSearchQuery =
       queryFn: async () => {
         try {
           const res = await api.get<{ data: Principal[] }>(endpoint, {
-            params: { type, q, limit: Math.min(max, LIMIT) },
+            params: {
+              "filter[type]": type,
+              "filter[name]": q,
+              "filter[name_op]": "contains",
+              limit: Math.min(max, LIMIT),
+            },
           });
           return res.data.data;
         } catch (err) {

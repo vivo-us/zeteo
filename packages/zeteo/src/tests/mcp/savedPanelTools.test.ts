@@ -61,7 +61,7 @@ describe("MCP saved panel tools", () => {
       "That is the preview's limit, not the saved query's or the dashboard's"
     );
     expect(preview.description).toContain("up to 1,000 rows");
-    expect(preview.description).toContain("saved_query_id or query");
+    expect(preview.description).toContain("savedQueryId or query");
   });
 
   it("creates, lists, reads, updates and deletes a saved panel, with no owner id", async () => {
@@ -70,7 +70,7 @@ describe("MCP saved panel tools", () => {
     const created = await callTool(session.client, "create_saved_panel", {
       name,
       description: "totals",
-      saved_query_id: query,
+      savedQueryId: query,
       chart: BAR,
     });
     expect(created.isError, created.text).toBe(false);
@@ -78,16 +78,16 @@ describe("MCP saved panel tools", () => {
       name,
       state: "ok",
       chart: BAR,
-      saved_query_id: query,
+      savedQueryId: query,
     });
     expect(created.json.owner).not.toHaveProperty("id");
     const id = created.json.id as string;
 
     const listed = await callTool(session.client, "list_saved_panels");
-    expect(listed.json.saved_panels.map((p: { id: string }) => p.id)).toContain(
+    expect(listed.json.savedPanels.map((p: { id: string }) => p.id)).toContain(
       id
     );
-    for (const p of listed.json.saved_panels) {
+    for (const p of listed.json.savedPanels) {
       expect(p.owner).not.toHaveProperty("id");
     }
     expect(
@@ -121,35 +121,35 @@ describe("MCP saved panel tools", () => {
     const query = await savedQuery();
     const saved = await callTool(session.client, "create_saved_panel", {
       name: uniqueName("sp"),
-      saved_query_id: query,
+      savedQueryId: query,
       chart: BAR,
     });
     const dashboard = await callTool(session.client, "create_dashboard", {
       name: uniqueName("mcpsp"),
     });
     const linked = await callTool(session.client, "link_saved_panel", {
-      dashboard_id: dashboard.json.id,
-      saved_panel_id: saved.json.id,
+      dashboardId: dashboard.json.id,
+      savedPanelId: saved.json.id,
       title: "Linked",
     });
     expect(linked.isError, linked.text).toBe(false);
     expect(linked.json).toMatchObject({
       kind: "linked",
       state: "ok",
-      saved_panel_id: saved.json.id,
+      savedPanelId: saved.json.id,
     });
 
     const blocked = await callTool(session.client, "update_panel", {
-      dashboard_id: dashboard.json.id,
-      panel_id: linked.json.id,
+      dashboardId: dashboard.json.id,
+      panelId: linked.json.id,
       chart: BAR,
     });
     expect(blocked.isError).toBe(true);
     expect(blocked.json.error).toBe("invalid_panel");
 
     const detached = await callTool(session.client, "detach_panel", {
-      dashboard_id: dashboard.json.id,
-      panel_id: linked.json.id,
+      dashboardId: dashboard.json.id,
+      panelId: linked.json.id,
     });
     expect(detached.isError, detached.text).toBe(false);
     expect(detached.json).toMatchObject({
@@ -157,11 +157,11 @@ describe("MCP saved panel tools", () => {
       kind: "own",
       title: "Linked",
       chart: BAR,
-      saved_query_id: query,
+      savedQueryId: query,
     });
   });
 
-  it("preview_panel previews a query that is not saved: rows, problems and time_range", async () => {
+  it("preview_panel previews a query that is not saved: rows, problems and timeRange", async () => {
     const query = {
       source: source.slug,
       from: "orders",
@@ -176,9 +176,9 @@ describe("MCP saved panel tools", () => {
     expect(Object.keys(whole.json).sort()).toEqual([
       "columns",
       "problems",
-      "row_count",
+      "rowCount",
       "rows",
-      "rows_limited",
+      "rowsLimited",
       "truncated",
     ]);
     expect(whole.json.columns.map((c: { name: string }) => c.name)).toEqual([
@@ -186,7 +186,7 @@ describe("MCP saved panel tools", () => {
       "status",
       "total",
     ]);
-    expect(whole.json.row_count).toBe(12);
+    expect(whole.json.rowCount).toBe(12);
     expect(whole.json.rows).toHaveLength(12);
     expect(whole.json.rows[0]).toEqual([1, "paid", "10.00"]);
     expect(whole.json.truncated).toBe(false);
@@ -198,12 +198,12 @@ describe("MCP saved panel tools", () => {
     const filtered = await callTool(session.client, "preview_panel", {
       query,
       chart: BAR,
-      time_column: "created_at",
-      time_range: "last_30_days",
+      timeColumn: "created_at",
+      timeRange: "last_30_days",
     });
     expect(filtered.isError, filtered.text).toBe(false);
     expect(filtered.json).toMatchObject({
-      row_count: 0,
+      rowCount: 0,
       rows: [],
       problems: [],
     });
@@ -234,10 +234,10 @@ describe("MCP saved panel tools", () => {
     const query = { source: source.slug, from: "orders", select: ["id"] };
     for (const [args, description] of [
       [
-        { saved_query_id: id, query, chart: TABLE },
-        "Give saved_query_id or query, not both",
+        { savedQueryId: id, query, chart: TABLE },
+        "Give savedQueryId or query, not both",
       ],
-      [{ chart: TABLE }, "Give either saved_query_id or query, exactly one"],
+      [{ chart: TABLE }, "Give either savedQueryId or query, exactly one"],
     ] as const) {
       const call = await callTool(session.client, "preview_panel", args);
       expect(call.isError, JSON.stringify(args)).toBe(true);
@@ -250,7 +250,7 @@ describe("MCP saved panel tools", () => {
     const query = await savedQuery();
     const saved = await callTool(session.client, "create_saved_panel", {
       name: uniqueName("sp"),
-      saved_query_id: query,
+      savedQueryId: query,
       chart: BAR,
     });
     const other = await connectMcp(mcpToken([MCP_READ, DATA_READ]));

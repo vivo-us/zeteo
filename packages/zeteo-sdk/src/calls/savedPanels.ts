@@ -1,6 +1,7 @@
 import type { QueryResult } from "../types/query.js";
 import { send, type CallContext } from "../send.js";
 import type { Page } from "../types/common.js";
+import { listQuery } from "../listQuery.js";
 import type {
   CopySavedPanelRequest,
   CreateSavedPanelRequest,
@@ -17,7 +18,7 @@ import type {
 
 export const savedPanelsCalls = (ctx: CallContext) => ({
   list: (options?: ListSavedPanelsOptions): Promise<Page<SavedPanel>> =>
-    send(ctx, { op: "listSavedPanels", query: { ...options } }),
+    send(ctx, { op: "listSavedPanels", query: listQuery(options) }),
   create: (body: CreateSavedPanelRequest): Promise<SavedPanel> =>
     send(ctx, { op: "createSavedPanel", body, once: true }),
   get: (id: string): Promise<SavedPanel | null> =>
@@ -68,7 +69,7 @@ export const savedPanelsCalls = (ctx: CallContext) => ({
       once: true,
     }),
   /**
-   * Runs the saved panel's saved query as the caller, with `time_range`
+   * Runs the saved panel's saved query as the caller, with `timeRange`
    * applied to its time column, at most 5000 rows. A panel the caller may not
    * run is a `ZeteoError` with code `saved_query_not_accessible` (403).
    * Read-only, so it may be repeated after a 5xx.

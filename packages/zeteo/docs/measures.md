@@ -20,7 +20,7 @@ column, and both SQL dialects, the caps and the dashboard cache work unchanged.
 | `formula`     | An expression of the query language that is group-level: every column it reads sits inside an aggregate, or comes from other measures. It may use `case`, date operations, calendar functions and `{ "measure": name }` of other measures **on the same home table**. |
 | `where`       | Optional filter over the home table's columns and its to-one relation paths, with literal or relative values. It applies to every aggregate in the formula, including those of measures it uses.                                                                      |
 | `fixed`       | Optional boolean, default false. See [Fixed measures](#fixed-measures).                                                                                                                                                                                               |
-| `date_column` | Optional path to a date or timestamp column on the home table or through its to-one relations (`created_at`, `customer.signup_date`). Metric queries bucket and cut the measure by it.                                                                                |
+| `dateColumn`  | Optional path to a date or timestamp column on the home table or through its to-one relations (`created_at`, `customer.signup_date`). Metric queries bucket and cut the measure by it.                                                                                |
 
 The joins a measure needs are derived from the paths the formula and `where` read; each must be a
 to-one relation path from the home table.
@@ -59,7 +59,7 @@ to-one relation path from the home table.
   the caller cannot see) the answer is `not_found_or_not_accessible`, with `suggestions` listing the
   measures usable from `from`.
 - Joins the measure needs and the query has not made are added as left joins after the query's own
-  (a path the query joined is reused). They count toward the source's `max_joins`
+  (a path the query joined is reused). They count toward the source's `maxJoins`
   (`too_many_joins`). Being to-one, they neither drop nor repeat rows, so adding a measure never
   changes the other aggregates of the query.
 - A query that joins a to-many relation cannot use a measure: `measure_needs_single_rows`. Query
@@ -87,17 +87,17 @@ table (its own `where` still applies) and is one value, such as `last_actuals_mo
 - **At group level** it is the same value on every group and row; the query's filters and `groupBy`
   do not change it, and in a metric query `bucket` and `range` do not cut it.
 - A query holds at most 10 fixed-measure subqueries, and a fixed measure's own joins must fit the
-  source's `max_joins`.
+  source's `maxJoins`.
 - Visible under the grant rule below, planned alone against the caller's catalogue.
 
 ## Date columns
 
-`date_column` is checked when saved: it must resolve, through to-one relations, to a date or
-timestamp column (refused at `date_column` otherwise). A caller who cannot read that column sees
-the measure with `date_column: null` (a sources admin or an upload's owner sees it as stored), and
+`dateColumn` is checked when saved: it must resolve, through to-one relations, to a date or
+timestamp column (refused at `dateColumn` otherwise). A caller who cannot read that column sees
+the measure with `dateColumn: null` (a sources admin or an upload's owner sees it as stored), and
 in a bucketed or ranged metric query it is `measure_has_no_date`. An editor who cannot read a
 measure's date column and changes something else with `PATCH` keeps it as stored: it is checked
-only when the change sets `date_column` or moves the measure to another table.
+only when the change sets `dateColumn` or moves the measure to another table.
 
 ## Metrics
 
@@ -135,7 +135,7 @@ A metric is visible to a caller only if every measure it uses is; otherwise it i
 it is `not_found_or_not_accessible`. The calls are `GET` and `POST /v1/sources/{id}/metrics`,
 `GET`, `PATCH` and `DELETE .../metrics/{metricId}` and `POST .../metrics/preview` (entry point
 `measure_preview`), with the measures' permissions, editors and redaction (an editor sees a metric
-they cannot fully see as name, description and `usable: false`, never `formula`), `used_by` and
+they cannot fully see as name, description and `usable: false`, never `formula`), `usedBy` and
 `broken`. Audit events: `zeteo.metric.created`, `.updated`, `.deleted`.
 
 ## Metric queries
@@ -160,7 +160,7 @@ source per period:
   trivial metric).
 - `bucket` (optional, any bucket unit, fiscal ones included) and `range` (optional, `gte`, `lt` or
   both, each `{ "date" }`, `{ "timestamp" }` or `{ "relative" }`, half-open) apply to each non-fixed
-  measure's own date column (`date_column`, through its to-one relations). A measure without one, or
+  measure's own date column (`dateColumn`, through its to-one relations). A measure without one, or
   whose date column the caller cannot read, is `measure_has_no_date` at its name; without `bucket`
   and `range` it is fine. A relative bound resolves in the calendar's time zone: a date column gets
   the local date, a timestamp column the instant. A date bound against a timestamp column is local
@@ -227,14 +227,14 @@ source's whole catalogue (home table, result type, loops, nesting, node limits, 
 a dependent (a measure or a metric) would break, the save is refused with `409 measure_in_use` and
 `dependents: [{ "kind": "measure" | "metric", "name": ... }]`; renaming or deleting a measure other
 measures or metrics use is refused the same way. Saved queries and panels
-do not block a change: `used_by` (`saved_queries`, `panels`) shows how many use a measure so an
+do not block a change: `usedBy` (`savedQueries`, `panels`) shows how many use a measure so an
 editor knows before changing it. Once a measure they use is renamed or deleted, those saved queries
 fail with `saved_query_not_accessible`, like any saved query the caller cannot run, and their panels
 show a state other than `ok`; a direct query naming it fails with `not_found_or_not_accessible`.
 
 Removing an upload table deletes the measures on it and the metrics that use any of them, each
 recorded as its own `zeteo.measure.deleted` or `zeteo.metric.deleted` entry with
-`removed_with_table: { id, name }` in its metadata. As with deleting a measure, a dependent elsewhere
+`removedWithTable: { id, name }` in its metadata. As with deleting a measure, a dependent elsewhere
 blocks it: a measure of another table that uses one of the table's (a fixed measure is usable from
 any table), directly or through others, refuses the removal with `409 measure_in_use`, its
 `dependents` naming those measures and the metrics that use them, and nothing changes. Deleting the
@@ -246,14 +246,14 @@ usable) until an editor fixes it.
 
 ## The API
 
-| Call                                                                                                                | Permission                                                        | Returns                                                                                                                                                                                                                                                                                                              |
-| ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /v1/sources/{id}/measures`                                                                                     | `zeteo.data.read`, `zeteo.sources.read` or `zeteo.measures.write` | the measures the caller sees: visible ones in full, others (for editors and admins) flagged `usable: false`, with `used_by` and `broken` where the caller may see them; `can_edit` and `can_manage_editors`, whether the caller may change the measures and the editor list (both false once the source is archived) |
-| `POST /v1/sources/{id}/measures`                                                                                    | `zeteo.measures.write`, an editor                                 | the created measure                                                                                                                                                                                                                                                                                                  |
-| `GET`, `PATCH`, `DELETE /v1/sources/{id}/measures/{measureId}`                                                      | read as above; changes `zeteo.measures.write`, an editor          | the measure; `409 measure_in_use` when a dependent would break                                                                                                                                                                                                                                                       |
-| `POST /v1/sources/{id}/measures/preview`                                                                            | `zeteo.measures.write`, an editor                                 | runs an unsaved draft grouped by nothing or by an optional bucket, as a normal query (the API's limits, run log with entry point `measure_preview`); the MCP tools `preview_measure` and `preview_metric` run under MCP's limits instead, recorded the same way                                                      |
-| `GET`, `POST /v1/sources/{id}/metrics`; `GET`, `PATCH`, `DELETE .../metrics/{metricId}`; `POST .../metrics/preview` | as measures                                                       | see [Metrics](#metrics)                                                                                                                                                                                                                                                                                              |
-| `GET`, `PUT /v1/sources/{id}/measure-editors`                                                                       | read as above; `PUT` as described above                           | the editors, users and groups                                                                                                                                                                                                                                                                                        |
+| Call                                                                                                                | Permission                                                        | Returns                                                                                                                                                                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/sources/{id}/measures`                                                                                     | `zeteo.data.read`, `zeteo.sources.read` or `zeteo.measures.write` | the measures the caller sees: visible ones in full, others (for editors and admins) flagged `usable: false`, with `usedBy` and `broken` where the caller may see them; `canEdit` and `canManageEditors`, whether the caller may change the measures and the editor list (both false once the source is archived) |
+| `POST /v1/sources/{id}/measures`                                                                                    | `zeteo.measures.write`, an editor                                 | the created measure                                                                                                                                                                                                                                                                                              |
+| `GET`, `PATCH`, `DELETE /v1/sources/{id}/measures/{measureId}`                                                      | read as above; changes `zeteo.measures.write`, an editor          | the measure; `409 measure_in_use` when a dependent would break                                                                                                                                                                                                                                                   |
+| `POST /v1/sources/{id}/measures/preview`                                                                            | `zeteo.measures.write`, an editor                                 | runs an unsaved draft grouped by nothing or by an optional bucket, as a normal query (the API's limits, run log with entry point `measure_preview`); the MCP tools `preview_measure` and `preview_metric` run under MCP's limits instead, recorded the same way                                                  |
+| `GET`, `POST /v1/sources/{id}/metrics`; `GET`, `PATCH`, `DELETE .../metrics/{metricId}`; `POST .../metrics/preview` | as measures                                                       | see [Metrics](#metrics)                                                                                                                                                                                                                                                                                          |
+| `GET`, `PUT /v1/sources/{id}/measure-editors`                                                                       | read as above; `PUT` as described above                           | the editors, users and groups                                                                                                                                                                                                                                                                                    |
 
 Audit events: `zeteo.measure.created`, `.updated`, `.deleted`, `zeteo.measure_editors.updated`. The
 SDK has `zeteo.measures` (`list`, `create`, `get`, `update`, `delete`, `preview`, `editors`,

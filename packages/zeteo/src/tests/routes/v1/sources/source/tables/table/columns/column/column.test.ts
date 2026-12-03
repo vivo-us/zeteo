@@ -179,7 +179,7 @@ describe("PATCH /v1/sources/:sourceId/tables/:tableId/columns/:columnId", () => 
     )!;
     expect(column).toMatchObject({
       id: path.split("/").at(-1),
-      original_name: "note",
+      originalName: "note",
       description: "What was said",
       type: "text",
     });

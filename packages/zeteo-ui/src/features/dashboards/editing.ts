@@ -85,7 +85,7 @@ const joinPaths = (query: Record<string, unknown>): string[] =>
 
 /**
  * The date and timestamp column paths a saved query can filter on: those of
- * its `from` table, then of each relation it joins (`orders.created_at`), as
+ * its `from` table, then of each relation it joins (`orders.createdAt`), as
  * the query language names them; for a metric query, its `range`.
  */
 export const timeColumnOptions = (

@@ -61,10 +61,10 @@ const CalendarForm = ({
   canWrite: boolean;
 }) => {
   const save = useSaveCalendar();
-  const [days, setDays] = useState(new Set(calendar.working_days));
-  const [month, setMonth] = useState(calendar.fiscal_year_start_month);
-  const [zone, setZone] = useState(calendar.time_zone);
-  const [zones] = useState(() => timeZoneOptions(calendar.time_zone));
+  const [days, setDays] = useState(new Set(calendar.workingDays));
+  const [month, setMonth] = useState(calendar.fiscalYearStartMonth);
+  const [zone, setZone] = useState(calendar.timeZone);
+  const [zones] = useState(() => timeZoneOptions(calendar.timeZone));
   const [holidays, setHolidays] = useState(calendar.holidays);
   const [adding, setAdding] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -83,19 +83,19 @@ const CalendarForm = ({
       )
     );
   const body: CalendarBody = {
-    working_days: [...days].sort((a, b) => a - b),
+    workingDays: [...days].sort((a, b) => a - b),
     holidays: [...holidays].sort((a, b) => a.date.localeCompare(b.date)),
-    fiscal_year_start_month: month,
-    time_zone: zone,
+    fiscalYearStartMonth: month,
+    timeZone: zone,
   };
   // Saved as it is: the calendar the server last returned.
   const stored: CalendarBody = {
-    working_days: [...calendar.working_days].sort((a, b) => a - b),
+    workingDays: [...calendar.workingDays].sort((a, b) => a - b),
     holidays: [...calendar.holidays].sort((a, b) =>
       a.date.localeCompare(b.date)
     ),
-    fiscal_year_start_month: calendar.fiscal_year_start_month,
-    time_zone: calendar.time_zone,
+    fiscalYearStartMonth: calendar.fiscalYearStartMonth,
+    timeZone: calendar.timeZone,
   };
   const changed = JSON.stringify(body) !== JSON.stringify(stored);
   // With none at all, the table says so; otherwise the years still to fill.

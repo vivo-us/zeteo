@@ -8,10 +8,10 @@ export const calendarWriteToken = () =>
   tokenFor({ permissions: [CALENDAR_WRITE] });
 
 export const validCalendar = (overrides: Record<string, unknown> = {}) => ({
-  working_days: [1, 2, 3, 4, 5],
+  workingDays: [1, 2, 3, 4, 5],
   holidays: [{ date: "2026-12-25", name: "Christmas Day" }],
-  fiscal_year_start_month: 4,
-  time_zone: "Europe/Paris",
+  fiscalYearStartMonth: 4,
+  timeZone: "Europe/Paris",
   ...overrides,
 });
 
@@ -26,10 +26,10 @@ export const resetCalendar = async (): Promise<void> => {
     `${BASE_URL}/v1/calendar`,
     calendarWriteToken(),
     {
-      working_days: [1, 2, 3, 4, 5],
+      workingDays: [1, 2, 3, 4, 5],
       holidays: [],
-      fiscal_year_start_month: 1,
-      time_zone: "UTC",
+      fiscalYearStartMonth: 1,
+      timeZone: "UTC",
     }
   );
   if (res.status !== 200) throw new Error(`calendar not reset: ${res.status}`);

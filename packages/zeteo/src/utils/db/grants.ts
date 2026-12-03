@@ -1,4 +1,5 @@
 import { prisma, type Prisma } from "./prisma.js";
+import type { ListWindow } from "../cursor.js";
 import type {
   Grant,
   GrantColumn,
@@ -61,28 +62,19 @@ export const listForPrincipals = (
         orderBy: { id: "asc" },
       });
 
-/** One page in `id` order (creation order), starting after the `cursor` id; `hasMore` says whether another page follows. */
-export const listPage = async (options: {
-  principalType?: PrincipalType;
-  principalId?: string;
-  tableId?: string;
-  sourceId?: string;
-  cursor?: string;
-  limit: number;
-}): Promise<{ rows: GrantDetail[]; hasMore: boolean }> => {
-  const { principalType, principalId, tableId, sourceId, cursor, limit } =
-    options;
-  const rows = await prisma.grant.findMany({
-    where: {
-      ...(principalType && { principalType }),
-      ...(principalId && { principalId }),
-      ...(tableId && { tableId }),
-      ...(sourceId && { table: { sourceId } }),
-      ...(cursor && { id: { gt: cursor } }),
-    },
-    include: detailInclude,
-    orderBy: { id: "asc" },
-    take: limit + 1,
-  });
-  return { rows: rows.slice(0, limit), hasMore: rows.length > limit };
+/** The grants a list window reads (one past the page, to tell whether another follows), and the count of those the filters match. */
+export const listPage = async (
+  window: ListWindow,
+  count = false
+): Promise<{ rows: GrantDetail[]; total?: number }> => {
+  const [rows, total] = await Promise.all([
+    prisma.grant.findMany({
+      where: window.where,
+      include: detailInclude,
+      orderBy: window.orderBy,
+      take: window.take,
+    }),
+    count ? prisma.grant.count({ where: window.countWhere }) : undefined,
+  ]);
+  return { rows, total };
 };

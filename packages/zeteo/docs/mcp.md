@@ -123,28 +123,28 @@ query tool descriptions carry a short summary of the language, and every tool de
 under 1,500 characters. The reference is one module, `src/mcp/reference.ts`; its worked examples
 are run by the tests.
 
-| Tool                 | Input                                                             | Result                                                                                                                                                                                                                                                                                                      |
-| -------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `list_sources`       | none                                                              | `{ sources: [{ slug, name, description, type, kind, language, tables, limits: { default_rows, max_rows, timeout_ms, max_joins } }] }`: the sources the caller has a grant on, by slug; `tables` counts the tables they can see                                                                              |
-| `list_tables`        | `{ source }`                                                      | `{ source, tables: [{ name, schema_name, kind, description, missing, columns, rows_limited, rows_limited_reason? }] }`; `columns` counts the granted columns                                                                                                                                                |
-| `describe_table`     | `{ source, table }`, `table` as `list_tables` names it            | `{ source, table }`, the table as `GET /v1/catalog` shows it: granted columns with type, nullability and description, and the relations the caller may join, with `rows_limited` and, when true, `rows_limited_reason` when a row rule limits the caller's rows of the table ([row-rules.md](row-rules.md)) |
-| `query_guide`        | none                                                              | `{ guide }`, the reference as Markdown; needs only `zeteo.mcp.read`, not `zeteo.data.read`, as it reads no data                                                                                                                                                                                             |
-| `query`              | a query in the source's language, as the body of `POST /v1/query` | `{ columns, rows, truncated, truncated_by?, warnings, rows_limited, run_id }`                                                                                                                                                                                                                               |
-| `list_saved_queries` | `{ scope?: "mine" \| "shared" }`                                  | `{ saved_queries: [view], truncated }` (`truncated` is true when the first 100 were all it returned), the view of `GET /v1/saved-queries` without `owner.id`; one the caller cannot run has `accessible: false` and no `query` or `source`                                                                  |
-| `get_saved_query`    | `{ id }`                                                          | the same view                                                                                                                                                                                                                                                                                               |
-| `run_saved_query`    | `{ id, limit?, offset? }`                                         | as `query` (`rows_limited` included); refused with `saved_query_not_accessible` when the caller cannot run it                                                                                                                                                                                               |
-| `create_saved_query` | `{ name, description?, query }`, `query` as for `query`           | the view; the query is planned against the caller's own grants                                                                                                                                                                                                                                              |
-| `update_saved_query` | `{ id, name?, description?, query? }`                             | the view                                                                                                                                                                                                                                                                                                    |
-| `delete_saved_query` | `{ id }`                                                          | `{ deleted: true }`                                                                                                                                                                                                                                                                                         |
+| Tool                 | Input                                                             | Result                                                                                                                                                                                                                                                                                                   |
+| -------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `list_sources`       | none                                                              | `{ sources: [{ slug, name, description, type, kind, language, tables, limits: { defaultRows, maxRows, timeoutMs, maxJoins } }] }`: the sources the caller has a grant on, by slug; `tables` counts the tables they can see                                                                               |
+| `list_tables`        | `{ source }`                                                      | `{ source, tables: [{ name, schemaName, kind, description, missing, columns, rowsLimited, rowsLimitedReason? }] }`; `columns` counts the granted columns                                                                                                                                                 |
+| `describe_table`     | `{ source, table }`, `table` as `list_tables` names it            | `{ source, table }`, the table as `GET /v1/catalog` shows it: granted columns with type, nullability and description, and the relations the caller may join, with `rowsLimited` and, when true, `rowsLimitedReason` when a row rule limits the caller's rows of the table ([row-rules.md](row-rules.md)) |
+| `query_guide`        | none                                                              | `{ guide }`, the reference as Markdown; needs only `zeteo.mcp.read`, not `zeteo.data.read`, as it reads no data                                                                                                                                                                                          |
+| `query`              | a query in the source's language, as the body of `POST /v1/query` | `{ columns, rows, truncated, truncatedBy?, warnings, rowsLimited, runId }`                                                                                                                                                                                                                               |
+| `list_saved_queries` | `{ scope?: "mine" \| "shared" }`                                  | `{ savedQueries: [view], truncated }` (`truncated` is true when the first 100 were all it returned), the view of `GET /v1/saved-queries` without `owner.id`; one the caller cannot run has `accessible: false` and no `query` or `source`                                                                |
+| `get_saved_query`    | `{ id }`                                                          | the same view                                                                                                                                                                                                                                                                                            |
+| `run_saved_query`    | `{ id, limit?, offset? }`                                         | as `query` (`rowsLimited` included); refused with `saved_query_not_accessible` when the caller cannot run it                                                                                                                                                                                             |
+| `create_saved_query` | `{ name, description?, query }`, `query` as for `query`           | the view; the query is planned against the caller's own grants                                                                                                                                                                                                                                           |
+| `update_saved_query` | `{ id, name?, description?, query? }`                             | the view                                                                                                                                                                                                                                                                                                 |
+| `delete_saved_query` | `{ id }`                                                          | `{ deleted: true }`                                                                                                                                                                                                                                                                                      |
 
-| `list_dashboards` | `{ scope?: "mine" \| "shared" }` | `{ dashboards: [{ id, name, description, owner, time_range, refresh_seconds, theme, url? }], truncated }`; `url` is the admin UI's address when it is served |
-| `get_dashboard` | `{ id }` | the dashboard with its panels, each with `id`, place, `title`, `state` and, for an `ok` panel, its `chart`, `time_column` and `saved_query_id` or `saved_panel_id`; a panel that is not `ok` carries a message instead ([dashboards.md](dashboards.md#panel-states-and-their-copy)) |
-| `create_dashboard`, `update_dashboard`, `delete_dashboard` | name, description, `time_range`, `refresh_seconds`, `theme` | the caller's own dashboard |
-| `add_panel`, `update_panel`, `remove_panel` | a dashboard's id and a panel's saved query, chart, `time_column`, title and place | the panel; what is wrong with the chart is told as `problems` |
-| `preview_panel` | a saved query (`saved_query_id`) or a query that is not saved (`query`, as the `query` tool takes it), exactly one; a chart; optionally `time_range` with `time_column` | `{ columns, row_count, truncated, rows_limited, rows (the first 20), problems }`; a `query` runs exactly as the `query` tool's (recorded as an `mcp` run with no saved query), so a model can show a chart without saving anything; runs as the caller under MCP's row limits, so a query (saved or not) without its own `limit` reads at most 100 rows (`truncated` when there are more); the tool's description says so, so a model does not mistake it for the dashboard's limit (1,000 rows by default) |
+| `list_dashboards` | `{ scope?: "mine" \| "shared" }` | `{ dashboards: [{ id, name, description, owner, timeRange, refreshSeconds, theme, url? }], truncated }`; `url` is the admin UI's address when it is served |
+| `get_dashboard` | `{ id }` | the dashboard with its panels, each with `id`, place, `title`, `state` and, for an `ok` panel, its `chart`, `timeColumn` and `savedQueryId` or `savedPanelId`; a panel that is not `ok` carries a message instead ([dashboards.md](dashboards.md#panel-states-and-their-copy)) |
+| `create_dashboard`, `update_dashboard`, `delete_dashboard` | name, description, `timeRange`, `refreshSeconds`, `theme` | the caller's own dashboard |
+| `add_panel`, `update_panel`, `remove_panel` | a dashboard's id and a panel's saved query, chart, `timeColumn`, title and place | the panel; what is wrong with the chart is told as `problems` |
+| `preview_panel` | a saved query (`savedQueryId`) or a query that is not saved (`query`, as the `query` tool takes it), exactly one; a chart; optionally `timeRange` with `timeColumn` | `{ columns, rowCount, truncated, rowsLimited, rows (the first 20), problems }`; a `query` runs exactly as the `query` tool's (recorded as an `mcp` run with no saved query), so a model can show a chart without saving anything; runs as the caller under MCP's row limits, so a query (saved or not) without its own `limit` reads at most 100 rows (`truncated` when there are more); the tool's description says so, so a model does not mistake it for the dashboard's limit (1,000 rows by default) |
 | `list_saved_panels`, `get_saved_panel`, `create_saved_panel`, `update_saved_panel`, `delete_saved_panel` | as the saved query tools, with a chart | the saved panel (a saved query with its chart) |
 | `link_saved_panel`, `detach_panel` | a dashboard and a saved panel, or a linked panel | the panel |
-| `list_measures`, `list_metrics` | `{ source }` (slug) | `{ measures \| metrics: [view], can_edit }`: the views of `GET /v1/sources/:id/measures` and `/metrics` without `id`, redacted ones included for editors |
+| `list_measures`, `list_metrics` | `{ source }` (slug) | `{ measures \| metrics: [view], canEdit }`: the views of `GET /v1/sources/:id/measures` and `/metrics` without `id`, redacted ones included for editors |
 | `preview_measure`, `preview_metric` | `{ source }` and a draft's fields; a measure optionally with `bucket: { unit, column }`, a metric with `bucket` and `range` | as `query`, under MCP's limits (at most 100 rows, `truncated` when there are more, and MCP's byte cap); the draft is not saved (recorded with entry point `measure_preview`) |
 | `create_measure`, `update_measure`, `delete_measure`; `create_metric`, `update_metric`, `delete_metric` | `{ source }` and the fields of `POST`/`PATCH` on the API; update and delete name the current one (`measure`, `metric`) | the view without `id`, or `{ deleted: true }` |
 
@@ -158,12 +158,12 @@ limits; its rows are in the same wire forms. There is no export over MCP.
 ### Measures over MCP
 
 `describe_table` lists the table's measures the caller may use (name, description, formula,
-filter, `fixed` and `date_column`), `list_tables` shows a count of them per table and the source's
+filter, `fixed` and `dateColumn`), `list_tables` shows a count of them per table and the source's
 metrics the caller may use (name, description, formula), and `list_sources` counts measures and
 metrics per source. `query` also takes a metric query (`{ "source", "metrics": [...], "bucket"?,
-"range"? }`), and `preview_panel` and `add_panel` take `time_column: "range"` for one (a
+"range"? }`), and `preview_panel` and `add_panel` take `timeColumn: "range"` for one (a
 `preview_panel` with another time column over a metric query reports a `wrong_type` problem at
-`time_column`; over a table query `"range"` is an ordinary column). `query`
+`timeColumn`; over a table query `"range"` is an ordinary column). `query`
 takes `{ "measure": ... }` like any query ([measures.md](measures.md)). The static instructions and
 `query_guide` tell a model to prefer a measure over writing the calculation, not to re-derive its
 formula, and to ask the user which one when several could answer, quoting their descriptions;
@@ -177,7 +177,7 @@ see answers exactly as one that does not exist, and an unknown slug as a source 
 edit. Their arguments are checked by the API's own schemas, so errors have the same paths. Their
 descriptions, the static instructions and `query_guide` tell a model to change them only when the
 user asks, since everyone who queries the source shares them, and to say what uses one
-(`used_by`) before renaming or deleting it.
+(`usedBy`) before renaming or deleting it.
 
 ## Instructions for each caller
 
@@ -205,10 +205,10 @@ resources, `ui://zeteo/panel-card.html` and `ui://zeteo/dashboard-card.html` (mi
 only; the card draws its rows through two tools of its own, run as the viewer with their own
 grants:
 
-| Tool              | Gives                                                                                                                                                                            |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `card_panel_rows` | a saved panel's, or a saved query's or unsaved `query`'s with a chart, `{ title, chart, columns, rows, truncated, rows_limited, problems }` (`title` null but for a saved panel) |
-| `card_dashboard`  | a dashboard's layout, or, with `panel_ids` (1-4, each once), those panels run as the dashboard runs them, one line each                                                          |
+| Tool              | Gives                                                                                                                                                                           |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `card_panel_rows` | a saved panel's, or a saved query's or unsaved `query`'s with a chart, `{ title, chart, columns, rows, truncated, rowsLimited, problems }` (`title` null but for a saved panel) |
+| `card_dashboard`  | a dashboard's layout, or, with `panelIds` (1-4, each once), those panels run as the dashboard runs them, one line each                                                          |
 
 Both are visible to the card's app only (`visibility: ["app"]`), need `zeteo.mcp.read` and
 `zeteo.data.read`, and say they are not for answering questions. `preview_panel`,
@@ -218,7 +218,7 @@ Both are visible to the card's app only (`visibility: ["app"]`), need `zeteo.mcp
 
 The card edits nothing and runs everything as the viewer with their own grants. Its runs are
 recorded like any other: in `query_runs` (entry point `mcp` for `card_panel_rows`, `dashboard`
-within the record window for `card_dashboard`), and a saved query's `last_run_at` is stamped. Each
+within the record window for `card_dashboard`), and a saved query's `lastRunAt` is stamped. Each
 render also counts toward the viewer's MCP rate limit (`MCP_RATE_LIMIT_PER_MINUTE`): a panel card
 makes one card-tool call, a dashboard card of n panels 1 + ceil(n/4), and a host may render older
 cards again when a conversation is reopened. It follows the host's light or dark theme; the
@@ -244,13 +244,13 @@ fails when they drift. See `plugins/zeteo/README.md`.
 
 ## Limits
 
-| Limit                      | MCP                                                                                        | `POST /v1/query` |
-| -------------------------- | ------------------------------------------------------------------------------------------ | ---------------- |
-| Rows, default / maximum    | 100 / 5,000                                                                                | 1,000 / 50,000   |
-| Result size (rows as JSON) | 1 MB                                                                                       | 10 MB            |
-| Time                       | the source's `timeout_ms`                                                                  | same             |
-| Queries at once            | the same slots as `/v1/query`: the user's query limit and the source's `query_concurrency` |                  |
-| Tool calls                 | `MCP_RATE_LIMIT_PER_MINUTE` per user per minute                                            | none             |
+| Limit                      | MCP                                                                                       | `POST /v1/query` |
+| -------------------------- | ----------------------------------------------------------------------------------------- | ---------------- |
+| Rows, default / maximum    | 100 / 5,000                                                                               | 1,000 / 50,000   |
+| Result size (rows as JSON) | 1 MB                                                                                      | 10 MB            |
+| Time                       | the source's `timeoutMs`                                                                  | same             |
+| Queries at once            | the same slots as `/v1/query`: the user's query limit and the source's `queryConcurrency` |                  |
+| Tool calls                 | `MCP_RATE_LIMIT_PER_MINUTE` per user per minute                                           | none             |
 
 `list_sources` reports the MCP row limits. The rate limit counts only tool calls; over it the call
 is a tool error saying how many seconds to wait. If Redis does not answer within a second the call
@@ -276,8 +276,8 @@ stops waiting, but the query runs on to its end or its time limit.
   not saved, as `query` does.
 - The discovery tools and the saved query, dashboard and saved panel tools that only read write no
   run and no audit entry.
-- Every tool call is one log line from `@tereo-io/mcp` (`tool`, `user_id`, `client_id`,
-  `request_id`, `outcome`, `duration_ms`); zeteo's own lines for the call carry the same
+- Every tool call is one log line from `@tereo-io/mcp` (`tool`, `userId`, `clientId`,
+  `request_id`, `outcome`, `durationMs`); zeteo's own lines for the call carry the same
   `request_id`. Inputs and results are never logged.
 
 ## Errors as the model sees them

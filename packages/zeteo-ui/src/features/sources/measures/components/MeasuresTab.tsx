@@ -32,15 +32,15 @@ const plural = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
 
 const usedText = (m: Measure) =>
-  m.used_by
-    ? `${plural(m.used_by.saved_queries, "saved query", "saved queries")} and ${plural(m.used_by.panels, "panel", "panels")}`
+  m.usedBy
+    ? `${plural(m.usedBy.savedQueries, "saved query", "saved queries")} and ${plural(m.usedBy.panels, "panel", "panels")}`
     : null;
 
 interface MeasuresTabProps {
   sourceId: string;
   /**
    * May hold `zeteo.measures.write` on a source that is not archived; the
-   * list's `can_edit` (being an editor) decides whether the actions show.
+   * list's `canEdit` (being an editor) decides whether the actions show.
    */
   canWrite: boolean;
   /** Replaces the editor list: a sources admin, or an upload's owner. */
@@ -58,9 +58,8 @@ export const MeasuresTab = ({
   const { data: list, isLoading, error } = useMeasures(sourceId);
   const data = list?.data;
   // The server knows whether the caller is on the editor list.
-  const canEdit = canWrite && !!list?.can_edit;
-  const joinHint =
-    canWrite && !!list && !list.can_edit && list.can_manage_editors;
+  const canEdit = canWrite && !!list?.canEdit;
+  const joinHint = canWrite && !!list && !list.canEdit && list.canManageEditors;
   const del = useDeleteMeasure(sourceId);
   const [params, setParams] = useState<Record<string, string>>({});
   const navigate = useNavigate();
@@ -185,9 +184,9 @@ export const MeasuresTab = ({
                               label="Delete"
                               confirmTitle="Delete this measure?"
                               confirmText={
-                                m.used_by &&
-                                (m.used_by.saved_queries > 0 ||
-                                  m.used_by.panels > 0)
+                                m.usedBy &&
+                                (m.usedBy.savedQueries > 0 ||
+                                  m.usedBy.panels > 0)
                                   ? `${m.name} is used by ${usedText(m)}; they will stop working. A measure other measures use cannot be deleted.`
                                   : `No saved query or panel uses ${m.name}. A measure other measures use cannot be deleted.`
                               }

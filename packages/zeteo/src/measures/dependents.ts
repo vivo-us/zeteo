@@ -285,10 +285,10 @@ export const usedBy = async (
   sourceId: string,
   name: string,
   kind: "measure" | "metric" = "measure"
-): Promise<{ saved_queries: number; panels: number }> => {
+): Promise<{ savedQueries: number; panels: number }> => {
   const asMeasure = kind === "measure";
   const [row] = await prisma.$queryRaw<
-    { saved_queries: number; panels: number }[]
+    { savedQueries: number; panels: number }[]
   >`
     WITH used AS (
       SELECT q."id" FROM "zeteo"."saved_queries" q
@@ -307,12 +307,12 @@ export const usedBy = async (
          )
     )
     SELECT
-      (SELECT count(*)::int FROM used) AS "saved_queries",
+      (SELECT count(*)::int FROM used) AS "savedQueries",
       (SELECT count(*)::int FROM "zeteo"."dashboard_panels" p
         WHERE p."saved_query_id" IN (SELECT "id" FROM used)
            OR p."saved_panel_id" IN (
              SELECT sp."id" FROM "zeteo"."saved_panels" sp
               WHERE sp."saved_query_id" IN (SELECT "id" FROM used)
            )) AS "panels"`;
-  return row ?? { saved_queries: 0, panels: 0 };
+  return row ?? { savedQueries: 0, panels: 0 };
 };

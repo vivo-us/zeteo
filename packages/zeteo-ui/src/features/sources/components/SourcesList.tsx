@@ -87,13 +87,13 @@ export const SourcesList = ({
   const type = params["filter[type]"];
   const shown = sources.filter(
     (s) =>
-      (includeArchived || !s.archived_at) &&
+      (includeArchived || !s.archivedAt) &&
       (!q ||
         s.name.toLowerCase().includes(q) ||
         s.slug.toLowerCase().includes(q)) &&
       (!type || s.type === type)
   );
-  const anyVisible = sources.some((s) => includeArchived || !s.archived_at);
+  const anyVisible = sources.some((s) => includeArchived || !s.archivedAt);
 
   return (
     <>
@@ -158,9 +158,9 @@ export const SourcesList = ({
                     {
                       title: "Owner",
                       cellElement: (source: Source) =>
-                        source.owner_id ? (
+                        source.ownerId ? (
                           <PrincipalLabel
-                            refValue={{ type: "user", id: source.owner_id }}
+                            refValue={{ type: "user", id: source.ownerId }}
                           />
                         ) : (
                           <span className="z-muted">—</span>
@@ -182,17 +182,17 @@ export const SourcesList = ({
               {
                 title: "Size",
                 cellElement: (source) =>
-                  source.size_bytes === null ? (
+                  source.sizeBytes === null ? (
                     <span className="z-muted">—</span>
                   ) : (
-                    formatBytes(source.size_bytes)
+                    formatBytes(source.sizeBytes)
                   ),
               },
               {
                 title: "Shared with",
                 cellElement: (source) =>
-                  source.share_count > 0 ? (
-                    source.share_count.toLocaleString()
+                  source.shareCount > 0 ? (
+                    source.shareCount.toLocaleString()
                   ) : (
                     <span className="z-muted">Not shared</span>
                   ),
@@ -202,8 +202,8 @@ export const SourcesList = ({
                     {
                       title: "Last refreshed",
                       cellElement: (source: Source) =>
-                        source.last_refreshed_at ? (
-                          <Time iso={source.last_refreshed_at} />
+                        source.lastRefreshedAt ? (
+                          <Time iso={source.lastRefreshedAt} />
                         ) : (
                           // An upload is never refreshed: it is loaded.
                           <span className="z-muted">
@@ -215,7 +215,7 @@ export const SourcesList = ({
                 : []),
               {
                 title: "Added",
-                cellElement: (source) => <Time iso={source.created_at} />,
+                cellElement: (source) => <Time iso={source.createdAt} />,
               },
               ...(rowActions
                 ? [

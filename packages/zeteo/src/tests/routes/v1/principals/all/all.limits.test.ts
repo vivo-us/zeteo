@@ -26,7 +26,24 @@ describe("GET /v1/principals/all limits", () => {
     await app.close();
   });
 
-  it("lists at most 5000 users and says truncated past it", async () => {
+  /** Every page of the directory, 200 at a time. */
+  const walk = async (token: string) => {
+    const rows: unknown[] = [];
+    let cursor: string | null = null;
+    do {
+      const res = await fetchJson(
+        "GET",
+        `${app.url}/v1/principals/all?limit=200${cursor ? `&cursor=${cursor}` : ""}`,
+        token
+      );
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      rows.push(...res.body.data);
+      cursor = res.body.nextCursor;
+    } while (cursor);
+    return rows;
+  };
+
+  it("lists at most 5000 users, a page at a time", async () => {
     expect(MAX_DIRECTORY).toBe(5000);
     const users = (n: number) =>
       Array.from({ length: n }, (_, i) => ({
@@ -37,15 +54,14 @@ describe("GET /v1/principals/all limits", () => {
         status: "active" as const,
       }));
     await seedDirectory(users(MAX_DIRECTORY));
-    const full = await list(tokenFor({ permissions: [GRANTS_READ] }));
-    expect(full.body.data).toHaveLength(MAX_DIRECTORY);
-    expect(full.body.truncated).toBe(false);
+    expect(await walk(tokenFor({ permissions: [GRANTS_READ] }))).toHaveLength(
+      MAX_DIRECTORY
+    );
 
     await seedDirectory(users(MAX_DIRECTORY + 1));
-    const over = await list(tokenFor({ permissions: [GRANTS_READ] }));
-    expect(over.status).toBe(200);
-    expect(over.body.data).toHaveLength(MAX_DIRECTORY);
-    expect(over.body.truncated).toBe(true);
+    expect(await walk(tokenFor({ permissions: [GRANTS_READ] }))).toHaveLength(
+      MAX_DIRECTORY
+    );
   });
 
   it("counts against the caller's searches a minute", async () => {

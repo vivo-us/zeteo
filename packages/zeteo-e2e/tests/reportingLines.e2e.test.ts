@@ -57,19 +57,19 @@ describe("row rules: everyone below the caller in Tereo's reporting lines", () =
     keyId = key.body.id as string;
     const values = await zeteo("POST", `/identity-keys/${keyId}/values`, {
       values: [
-        { user_id: rep, value: "1" },
-        { user_id: otherRep, value: "2" },
+        { userId: rep, value: "1" },
+        { userId: otherRep, value: "2" },
       ],
     });
     expect(values.status).toBe(201);
 
     const grant = await zeteo("POST", "/grants", {
-      principal_type: "user",
-      principal_id: director,
-      table_id: e2e.source.tables.orders,
-      all_columns: true,
-      row_access: "rule",
-      row_rule: { customer_id: { in: { identity: name, below: true } } },
+      principalType: "user",
+      principalId: director,
+      tableId: e2e.source.tables.orders,
+      allColumns: true,
+      rowAccess: "rule",
+      rowRule: { customer_id: { in: { identity: name, below: true } } },
     });
     expect(grant.status).toBe(201);
     grantId = grant.body.id as string;
@@ -90,7 +90,7 @@ describe("row rules: everyone below the caller in Tereo's reporting lines", () =
       [1, 1],
       [2, 1],
     ]);
-    expect(res.body.rows_limited).toBe(true);
+    expect(res.body.rowsLimited).toBe(true);
 
     // The director's own sentence names no one below them.
     const catalog = await requestJson("GET", `${stack.zeteoUrl}/v1/catalog`, {
@@ -104,7 +104,7 @@ describe("row rules: everyone below the caller in Tereo's reporting lines", () =
     // An admin's effective access for the director has no warning.
     const effective = await zeteo(
       "GET",
-      `/grants/effective?user_id=${director}&table_id=${e2e.source.tables.orders}`
+      `/grants/effective?userId=${director}&tableId=${e2e.source.tables.orders}`
     );
     expect(effective.status).toBe(200);
     expect(effective.body.rows).toBe("limited");

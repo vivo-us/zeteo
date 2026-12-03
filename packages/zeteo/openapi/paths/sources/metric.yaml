@@ -39,7 +39,7 @@
     description: |
       Changes any of the create fields, at least one. An editor may change only a metric they can
       see in full (else the 404 of a metric that does not exist for them). The changed metric is
-      checked as on create. Saved queries that use it do not block a change; `used_by` says how
+      checked as on create. Saved queries that use it do not block a change; `usedBy` says how
       many there are. A `zeteo.metric.updated` audit entry is written.
 
       **Required permissions:** `zeteo.measures.write`, and being an editor of the source (`403 forbidden` otherwise).
