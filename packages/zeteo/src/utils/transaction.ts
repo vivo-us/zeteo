@@ -1,3 +1,4 @@
+import { runInTransactionScope, insideTransaction, getTereo } from "./tereo.js";
 import type { AuditLogWritableAction } from "@tereo-io/sdk";
 import type { Prisma } from "./db/prisma.js";
 import { collector } from "./db/outbox.js";
@@ -7,7 +8,6 @@ import {
   AUDIT_EVENTS,
   type AuditEvent,
 } from "../definitions/tereoDeclaration.js";
-import { runInTransactionScope, insideTransaction, getTereo } from "./tereo.js";
 
 export interface AuditEntry {
   action: AuditEvent;

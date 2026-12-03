@@ -1,7 +1,7 @@
 // @module-tag int
 // @module-tag platform
 import { afterAll, describe, expect, it } from "vitest";
-import { prisma } from "../../../utils/db/index.js";
+import { prisma } from "../../../utils/db/prisma.js";
 import { randomUUID } from "crypto";
 
 const suffix = randomUUID().slice(0, 8);

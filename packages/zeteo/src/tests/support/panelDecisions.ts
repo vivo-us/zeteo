@@ -2,9 +2,10 @@ import { DATA_READ } from "../../definitions/tereoDeclaration.js";
 import type { PanelInput } from "../../utils/db/dashboards.js";
 import type { Caller } from "../../middleware/auth.js";
 import type { Prisma } from "../../utils/db/prisma.js";
-import { db, prisma } from "../../utils/db/index.js";
+import { prisma } from "../../utils/db/prisma.js";
 import type { SeededSource } from "./queries.js";
 import { uniqueName } from "./savedQueries.js";
+import { db } from "../../utils/db/index.js";
 
 // Fixtures for deciding panels: dashboards, saved panels and saved queries
 // written straight to the database, as the routes would leave them.
