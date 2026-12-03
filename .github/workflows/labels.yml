@@ -4,6 +4,10 @@ on:
   pull_request:
     types: [opened, edited, synchronize, reopened]
 
+# Each job asks for what it needs on top of this.
+permissions:
+  contents: read
+
 jobs:
   check-names:
     name: Check branch name and PR title
