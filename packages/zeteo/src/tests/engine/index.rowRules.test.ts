@@ -1,5 +1,6 @@
 // @module-tag int
 // @module-tag platform
+import { orgHuman } from "../support/orgCallers.js";
 import { ndjsonLines, newExportUser, postExport } from "../support/exports.js";
 import { describeEachEngine, type EngineFixture } from "../support/engines.js";
 import { savedQueriesCall, shareDirectly } from "../support/savedQueries.js";
@@ -30,11 +31,8 @@ import {
   type SeededSource,
 } from "../support/queries.js";
 import {
-  admin as tereoAdmin,
   createGroup,
   createOrganization,
-  createUser,
-  tereoCall,
 } from "../support/tereo.js";
 
 // Every query reads only the rows the caller's row rules keep, on both
@@ -61,10 +59,11 @@ describeEachEngine("row rules", (engine) => {
   let bigRef: Awaited<ReturnType<typeof newQueryUser>>;
   let list100: Awaited<ReturnType<typeof newQueryUser>>;
   let list101: Awaited<ReturnType<typeof newQueryUser>>;
-  // A user of Tereo in one organization's group and a global group. Tereo
-  // allows no zeteo permission within an organization, so the sign-in to an
-  // organization (a token with an org_id) is a caller given to the engine.
+  // A human of Tereo in one organization, in a group of it and a global group.
+  // Their token carries the organization's org_id; a sign-in to no
+  // organization or to another is a caller given to the engine.
   let orgMember: string;
+  let orgToken: string;
   let orgId: string;
   let users: Array<{ id: string }>;
   const keyIds: string[] = [];
@@ -94,13 +93,9 @@ describeEachEngine("row rules", (engine) => {
     list100 = await newQueryUser();
     list101 = await newQueryUser();
     orgId = (await createOrganization()).id;
-    orgMember = (await createUser({ password: false })).id;
-    const joined = await tereoCall(
-      "POST",
-      `/v1/admin/organizations/${orgId}/members`,
-      { token: await tereoAdmin(), body: { userId: orgMember } }
-    );
-    expect(joined.status, JSON.stringify(joined.body)).toBeLessThan(300);
+    const human = await orgHuman(orgId, [DATA_READ]);
+    orgMember = human.userId;
+    orgToken = human.token;
     await initializeTereo();
     users = [
       admin,
@@ -116,6 +111,7 @@ describeEachEngine("row rules", (engine) => {
       bigRef,
       list100,
       list101,
+      { id: orgMember },
     ];
     source = await seedQuerySource(
       engine,
@@ -330,6 +326,9 @@ describeEachEngine("row rules", (engine) => {
           })
         ).rows
       );
+    expect(ids(await ok(orgToken, { from: "orders", select: ["id"] }))).toEqual(
+      PAID_IDS
+    );
     expect(await as(orgId)).toEqual(PAID_IDS);
     const every = Array.from({ length: 12 }, (_, i) => i + 1);
     expect(await as(null)).toEqual(every);

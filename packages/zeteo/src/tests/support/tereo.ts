@@ -385,6 +385,14 @@ export const createGroup = async (
   return group;
 };
 
+/** Archives a group (Tereo keeps it, with `archivedAt` set, and stops listing it). */
+export const archiveGroup = async (groupId: string) =>
+  expectStatus(
+    200,
+    `archive group ${groupId}`,
+    await adminUpdate("POST", `/v1/admin/groups/${groupId}/archive`, undefined, `/v1/admin/groups/${groupId}`)
+  );
+
 export const addMembers = async (groupId: string, userIds: string[]) =>
   expectStatus(
     200,

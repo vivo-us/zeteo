@@ -15,6 +15,7 @@ import {
   createGroup,
   createOrganization,
   createUser,
+  archiveGroup,
   deactivateUser,
   unique,
 } from "../../../../support/tereo.js";
@@ -64,12 +65,13 @@ describe("GET /v1/principals/all", () => {
   let GLOBAL: string;
   let IN_ORG: string;
   let INACTIVE: string;
+  let ARCHIVED: string;
   const list = (token: string | null = readToken, query = "") =>
     fetchJson("GET", `${app.url}/v1/principals/all${query}`, token);
   const byTag = `?filter[name]=${tag}&filter[name_op]=contains`;
   const ours = (data: Principal[]) =>
     data.filter((p) =>
-      new Set<string>([ADA, BOT, GLOBAL, IN_ORG, INACTIVE]).has(p.id)
+      new Set<string>([ADA, BOT, GLOBAL, IN_ORG, INACTIVE, ARCHIVED]).has(p.id)
     );
 
   beforeAll(async () => {
@@ -90,6 +92,8 @@ describe("GET /v1/principals/all", () => {
       })
     ).id;
     await deactivateUser(INACTIVE);
+    ARCHIVED = (await createGroup({ name: `f ${tag}` })).id;
+    await archiveGroup(ARCHIVED);
     BOT = (await serviceCaller([])).userId;
     botName = (await adminGet(`/v1/admin/users/${BOT}`)).body.name as string;
     GLOBAL = (await createGroup({ name: `B ${tag}` })).id;
@@ -132,6 +136,7 @@ describe("GET /v1/principals/all", () => {
       name: `B ${tag}`,
       status: "active",
     });
+    expect(ours(res.body.data).map((p) => p.id)).not.toContain(ARCHIVED);
     const inactive = res.body.data.find((p: Principal) => p.id === INACTIVE);
     expect(inactive.status).toBe("inactive");
     const bots = await list(

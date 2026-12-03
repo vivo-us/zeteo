@@ -1,7 +1,8 @@
+import { orgHuman } from "../../../../../support/orgCallers.js";
 // @module-tag int
 // @module-tag platform
 import { DATA_READ } from "../../../../../../definitions/tereoDeclaration.js";
-import { orgCaller, serviceCaller } from "../../../../../support/callers.js";
+import { serviceCaller } from "../../../../../support/callers.js";
 import type { Principal } from "../../../../../../principals/directory.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startV1Routes } from "../../../../../support/v1App.js";
@@ -39,7 +40,7 @@ describe("GET /v1/me/principals/all", () => {
     app = await startV1Routes();
     const orgA = await createOrganization();
     const orgB = await createOrganization();
-    token = (await orgCaller([DATA_READ], orgA.id)).token;
+    token = (await orgHuman(orgA.id, [DATA_READ])).token;
     tokenWithoutOrg = (await serviceCaller([DATA_READ])).token;
     GLOBAL = (await createGroup({ name: `b ${tag}` })).id;
     IN_A = (await createGroup({ name: `c ${tag}`, organizationId: orgA.id }))

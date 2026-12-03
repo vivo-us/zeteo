@@ -1,5 +1,4 @@
 import {
-  addOrganizationMember,
   admin,
   clientCredentialsToken,
   createUser,
@@ -118,22 +117,6 @@ export const humanCaller = async (
       resource: options.resource,
     }
   );
-  return { token, userId: user.id, user };
-};
-
-/**
- * A human user holding `permissions` and belonging to one organization, whose
- * token carries that organization's `org_id` (a service account cannot hold
- * zeteo permissions within an organization, so this is the way to a token of
- * an organization that may call zeteo). Signs in after joining.
- */
-export const orgCaller = async (
-  permissions: string[],
-  organizationId: string
-): Promise<HumanCaller> => {
-  const user = await createUser({ permissions });
-  await addOrganizationMember(organizationId, user.id);
-  const token = await signIn(LOGIN_CLIENTS.web, user.email);
   return { token, userId: user.id, user };
 };
 

@@ -1,9 +1,8 @@
 import type { HumanCaller } from "./callers.js";
 import {
-  admin,
+  addOrganizationMember,
   createUser,
   signIn,
-  tereoCall,
   LOGIN_CLIENTS,
   type LoginClientName,
 } from "./tereo.js";
@@ -20,16 +19,7 @@ export const orgHuman = async (
   client: LoginClientName = "web"
 ): Promise<HumanCaller> => {
   const user = await createUser({ permissions });
-  const res = await tereoCall(
-    "POST",
-    `/v1/admin/organizations/${organizationId}/members`,
-    { token: await admin(), body: { userId: user.id } }
-  );
-  if (res.status !== 201) {
-    throw new Error(
-      `Tereo add organization member: ${res.status} ${JSON.stringify(res.body)}`
-    );
-  }
+  await addOrganizationMember(organizationId, user.id);
   return {
     token: await signIn(LOGIN_CLIENTS[client], user.email),
     userId: user.id,

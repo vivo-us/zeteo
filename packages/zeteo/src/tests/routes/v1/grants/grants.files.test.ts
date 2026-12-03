@@ -1,3 +1,4 @@
+import { orgHuman } from "../../../support/orgCallers.js";
 // @module-tag int
 // @module-tag platform
 import { columnsOf, registerSource, tableOf } from "../../../support/grants.js";
@@ -13,7 +14,6 @@ import {
   GRANTS_WRITE,
 } from "../../../../definitions/tereoDeclaration.js";
 import {
-  orgCaller,
   serviceCaller,
   sharedToken,
   tokenOf,
@@ -84,7 +84,7 @@ describe("/v1/grants (upload sources)", () => {
   beforeAll(async () => {
     app = await startV1Routes();
     ORG = (await createOrganization()).id;
-    const human = await orgCaller([DATA_READ, UPLOADS_WRITE], ORG);
+    const human = await orgHuman(ORG, [DATA_READ, UPLOADS_WRITE]);
     ownerId = human.userId;
     ownerUser = human.user;
     owner = human.token;
