@@ -5,6 +5,7 @@ import {
   signIn,
   tereoCall,
   LOGIN_CLIENTS,
+  type LoginClientName,
 } from "./tereo.js";
 
 /**
@@ -15,7 +16,8 @@ import {
  */
 export const orgHuman = async (
   organizationId: string,
-  permissions: string[] = []
+  permissions: string[] = [],
+  client: LoginClientName = "web"
 ): Promise<HumanCaller> => {
   const user = await createUser({ permissions });
   const res = await tereoCall(
@@ -29,7 +31,7 @@ export const orgHuman = async (
     );
   }
   return {
-    token: await signIn(LOGIN_CLIENTS.web, user.email),
+    token: await signIn(LOGIN_CLIENTS[client], user.email),
     userId: user.id,
     user,
   };
