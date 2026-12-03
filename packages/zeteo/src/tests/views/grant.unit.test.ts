@@ -48,17 +48,17 @@ describe("grantView", () => {
   it("shows the grant, its table and source, and flags a missing column", () => {
     expect(grantView(detail(), "unknown", noNames)).toEqual({
       id: "0198f7a2-0000-7000-8000-000000000001",
-      principal_type: "group",
-      principal_id: "0198f7a2-0000-7000-8000-000000000002",
-      principal_status: "unknown",
+      principalType: "group",
+      principalId: "0198f7a2-0000-7000-8000-000000000002",
+      principalStatus: "unknown",
       source: { id: "0198f7a2-0000-7000-8000-000000000005", slug: "sales-db" },
       table: {
         id: "0198f7a2-0000-7000-8000-000000000003",
-        schema_name: "sales",
+        schemaName: "sales",
         name: "orders",
         missing: false,
       },
-      all_columns: false,
+      allColumns: false,
       columns: [
         {
           id: "0198f7a2-0000-7000-8000-000000000006",
@@ -66,13 +66,13 @@ describe("grantView", () => {
           missing: true,
         },
       ],
-      row_access: "unlimited_default",
-      row_rule: null,
-      row_rule_description: null,
-      row_rule_problems: [],
-      created_by: "0198f7a2-0000-7000-8000-000000000004",
-      created_at: "2026-11-12T00:00:00.000Z",
-      updated_at: "2026-11-12T00:00:00.000Z",
+      rowAccess: "unlimited_default",
+      rowRule: null,
+      rowRuleDescription: null,
+      rowRuleProblems: [],
+      createdBy: "0198f7a2-0000-7000-8000-000000000004",
+      createdAt: "2026-11-12T00:00:00.000Z",
+      updatedAt: "2026-11-12T00:00:00.000Z",
     });
   });
 
@@ -95,12 +95,12 @@ describe("grantView", () => {
       }
     );
     expect(view).toMatchObject({
-      row_access: "rule",
-      row_rule: {
+      rowAccess: "rule",
+      rowRule: {
         and: [{ rep: { in: { identity: "rep_id" } } }, { [gone]: { eq: 1 } }],
       },
-      row_rule_description: "Own rows",
-      row_rule_problems: ["column_missing:rep", `column_unknown:${gone}`],
+      rowRuleDescription: "Own rows",
+      rowRuleProblems: ["column_missing:rep", `column_unknown:${gone}`],
     });
   });
 });

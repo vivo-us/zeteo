@@ -1,6 +1,6 @@
 // @module-tag int
 // @module-tag platform
-import { DATA_READ, MCP_USE } from "../../definitions/tereoDeclaration.js";
+import { DATA_READ, MCP_READ } from "../../definitions/tereoDeclaration.js";
 import { describeEachEngine } from "../support/engines.js";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { removeSources } from "../support/sources.js";
@@ -32,7 +32,7 @@ describeEachEngine("MCP query tool", (engine) => {
     const principal = { type: "user" as const, id: userId };
     await grantTo(principal, source.tables.orders!, "all");
     await grantTo(principal, source.tables.customers!, "all");
-    session = await connectMcp(mcpToken([MCP_USE, DATA_READ], userId));
+    session = await connectMcp(mcpToken([MCP_READ, DATA_READ], userId));
   });
   afterAll(async () => {
     await session?.close();
@@ -104,8 +104,8 @@ describeEachEngine("MCP query tool", (engine) => {
       body
     );
     expect(api.status).toBe(200);
-    const { run_id: mcpRun, ...mcpResult } = call.json;
-    const { run_id: apiRun, ...apiResult } = api.body;
+    const { runId: mcpRun, ...mcpResult } = call.json;
+    const { runId: apiRun, ...apiResult } = api.body;
     expect(mcpResult).toEqual(apiResult);
     expect(mcpResult.rows.length).toBeGreaterThan(3);
 
@@ -196,7 +196,7 @@ describeEachEngine("MCP query tool", (engine) => {
   it("refuses a caller without zeteo.data.read before running anything", async () => {
     const other = randomUUID();
     users.push(other);
-    const without = await connectMcp(mcpToken([MCP_USE], other));
+    const without = await connectMcp(mcpToken([MCP_READ], other));
     try {
       const call = await callTool(without.client, "query", {
         source: source.slug,

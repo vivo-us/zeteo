@@ -38,10 +38,10 @@ describe("/v1/grants", () => {
   /** A grant of all columns of `table` to a fresh principal unless overridden. */
   const create = (overrides: Record<string, unknown> = {}, table = customers) =>
     call("POST", "", grantsWriteToken(), {
-      principal_type: "user",
-      principal_id: randomUUID(),
-      table_id: table.id,
-      all_columns: true,
+      principalType: "user",
+      principalId: randomUUID(),
+      tableId: table.id,
+      allColumns: true,
       ...overrides,
     });
 
@@ -63,30 +63,30 @@ describe("/v1/grants", () => {
   describe("POST /", () => {
     it("creates an all-columns grant and answers 201 with the view", async () => {
       const principalId = randomUUID();
-      const res = await create({ principal_id: principalId });
+      const res = await create({ principalId: principalId });
       expect(res.status).toBe(201);
       expect(res.body).toEqual({
         id: expect.any(String),
-        principal_type: "user",
-        principal_id: principalId,
-        principal_status: "active",
+        principalType: "user",
+        principalId: principalId,
+        principalStatus: "active",
         source: { id: sourceId, slug: expect.any(String) },
         table: {
           id: customers.id,
-          schema_name: "sales",
+          schemaName: "sales",
           name: "customers",
           missing: false,
         },
-        all_columns: true,
-        owner_grant: false,
+        allColumns: true,
+        ownerGrant: false,
         columns: [],
-        row_access: "unlimited_default",
-        row_rule: null,
-        row_rule_description: null,
-        row_rule_problems: [],
-        created_by: expect.any(String),
-        created_at: expect.any(String),
-        updated_at: expect.any(String),
+        rowAccess: "unlimited_default",
+        rowRule: null,
+        rowRuleDescription: null,
+        rowRuleProblems: [],
+        createdBy: expect.any(String),
+        createdAt: expect.any(String),
+        updatedAt: expect.any(String),
       });
     });
 
@@ -94,16 +94,16 @@ describe("/v1/grants", () => {
       const [first, second] = customerColumns;
       const res = await create(
         {
-          principal_type: "group",
+          principalType: "group",
           // given in reverse of the table's order
-          column_ids: [second!.id, first!.id],
-          all_columns: false,
+          columnIds: [second!.id, first!.id],
+          allColumns: false,
         },
         customers
       );
       expect(res.status).toBe(201);
-      expect(res.body.principal_type).toBe("group");
-      expect(res.body.all_columns).toBe(false);
+      expect(res.body.principalType).toBe("group");
+      expect(res.body.allColumns).toBe(false);
       expect(res.body.columns).toEqual([
         { id: first!.id, name: first!.name, missing: false },
         { id: second!.id, name: second!.name, missing: false },
@@ -111,12 +111,12 @@ describe("/v1/grants", () => {
     });
 
     it("does not require the principal to exist", async () => {
-      const res = await create({ principal_id: randomUUID() }, orders);
+      const res = await create({ principalId: randomUUID() }, orders);
       expect(res.status).toBe(201);
     });
 
     it("answers 404 not_found for an unknown table", async () => {
-      const res = await create({ table_id: randomUUID() });
+      const res = await create({ tableId: randomUUID() });
       expect(res.status).toBe(404);
       expect(res.body.error).toBe("not_found");
     });
@@ -139,9 +139,9 @@ describe("/v1/grants", () => {
     it("answers 422 invalid_grant for a column of another table", async () => {
       const principalId = randomUUID();
       const res = await create({
-        principal_id: principalId,
-        all_columns: false,
-        column_ids: [customerColumns[0]!.id, orderColumns[0]!.id],
+        principalId: principalId,
+        allColumns: false,
+        columnIds: [customerColumns[0]!.id, orderColumns[0]!.id],
       });
       expect(res.status).toBe(422);
       expect(res.body.error).toBe("invalid_grant");
@@ -150,8 +150,8 @@ describe("/v1/grants", () => {
 
     it("answers 422 invalid_grant for a column id that does not exist", async () => {
       const res = await create({
-        all_columns: false,
-        column_ids: [randomUUID()],
+        allColumns: false,
+        columnIds: [randomUUID()],
       });
       expect(res.status).toBe(422);
       expect(res.body.error).toBe("invalid_grant");
@@ -159,18 +159,18 @@ describe("/v1/grants", () => {
 
     it("answers 409 grant_exists for the same principal and table", async () => {
       const principalId = randomUUID();
-      expect((await create({ principal_id: principalId })).status).toBe(201);
+      expect((await create({ principalId: principalId })).status).toBe(201);
       const again = await create({
-        principal_id: principalId,
-        all_columns: false,
-        column_ids: [customerColumns[0]!.id],
+        principalId: principalId,
+        allColumns: false,
+        columnIds: [customerColumns[0]!.id],
       });
       expect(again.status).toBe(409);
       expect(again.body.error).toBe("grant_exists");
       // The same id as a group is another principal.
       const asGroup = await create({
-        principal_id: principalId,
-        principal_type: "group",
+        principalId: principalId,
+        principalType: "group",
       });
       expect(asGroup.status).toBe(201);
     });
@@ -204,11 +204,11 @@ describe("/v1/grants", () => {
 
     it("reports a principal Tereo no longer knows as orphaned", async () => {
       const principalId = randomUUID();
-      const made = await create({ principal_id: principalId });
+      const made = await create({ principalId: principalId });
       await markOrphaned(principalId);
       try {
         const res = await call("GET", `/${made.body.id}`, grantsReadToken());
-        expect(res.body.principal_status).toBe("orphaned");
+        expect(res.body.principalStatus).toBe("orphaned");
       } finally {
         await clearOrphaned(principalId);
       }
@@ -217,9 +217,9 @@ describe("/v1/grants", () => {
     it("keeps a grant's columns when one goes missing from the source", async () => {
       const [first, second] = customerColumns;
       const made = await create({
-        principal_type: "group",
-        all_columns: false,
-        column_ids: [first!.id, second!.id],
+        principalType: "group",
+        allColumns: false,
+        columnIds: [first!.id, second!.id],
       });
       await prisma.sourceColumn.update({
         where: { id: second!.id },
@@ -262,23 +262,23 @@ describe("/v1/grants", () => {
       const made = await create();
       const first = customerColumns[0]!;
       const toList = await call("PUT", `/${made.body.id}`, grantsWriteToken(), {
-        row_access: "unlimited_default",
-        all_columns: false,
-        column_ids: [first.id],
+        rowAccess: "unlimited_default",
+        allColumns: false,
+        columnIds: [first.id],
       });
       expect(toList.status).toBe(200);
-      expect(toList.body.all_columns).toBe(false);
+      expect(toList.body.allColumns).toBe(false);
       expect(toList.body.columns).toEqual([
         { id: first.id, name: first.name, missing: false },
       ]);
       expect(toList.body.id).toBe(made.body.id);
 
       const toAll = await call("PUT", `/${made.body.id}`, grantsWriteToken(), {
-        row_access: "unlimited_default",
-        all_columns: true,
+        rowAccess: "unlimited_default",
+        allColumns: true,
       });
       expect(toAll.status).toBe(200);
-      expect(toAll.body.all_columns).toBe(true);
+      expect(toAll.body.allColumns).toBe(true);
       expect(toAll.body.columns).toEqual([]);
       expect(
         await prisma.grantColumn.count({ where: { grantId: made.body.id } })
@@ -288,18 +288,18 @@ describe("/v1/grants", () => {
     it("answers 422 invalid_grant for a column of another table and keeps the grant", async () => {
       const made = await create();
       const res = await call("PUT", `/${made.body.id}`, grantsWriteToken(), {
-        row_access: "unlimited_default",
-        all_columns: false,
-        column_ids: [orderColumns[0]!.id],
+        rowAccess: "unlimited_default",
+        allColumns: false,
+        columnIds: [orderColumns[0]!.id],
       });
       expect(res.status).toBe(422);
       expect(res.body.error).toBe("invalid_grant");
       const kept = await call("GET", `/${made.body.id}`, grantsReadToken());
-      expect(kept.body.all_columns).toBe(true);
+      expect(kept.body.allColumns).toBe(true);
     });
 
     it("answers 404 for an unknown grant, 403 to a read-only caller", async () => {
-      const body = { row_access: "unlimited_default", all_columns: true };
+      const body = { rowAccess: "unlimited_default", allColumns: true };
       expect(
         (await call("PUT", `/${randomUUID()}`, grantsWriteToken(), body)).status
       ).toBe(404);
@@ -320,9 +320,9 @@ describe("/v1/grants", () => {
         writeToken()
       );
       const res = await call("PUT", `/${made.body.id}`, grantsWriteToken(), {
-        row_access: "unlimited_default",
-        all_columns: false,
-        column_ids: [(await columnsOf(table.id))[0]!.id],
+        rowAccess: "unlimited_default",
+        allColumns: false,
+        columnIds: [(await columnsOf(table.id))[0]!.id],
       });
       expect(res.status).toBe(409);
       expect(res.body.error).toBe("source_archived");
@@ -334,8 +334,8 @@ describe("/v1/grants", () => {
   describe("DELETE /:id", () => {
     it("removes the grant with its columns and answers 204", async () => {
       const made = await create({
-        all_columns: false,
-        column_ids: [customerColumns[0]!.id],
+        allColumns: false,
+        columnIds: [customerColumns[0]!.id],
       });
       const res = await call("DELETE", `/${made.body.id}`);
       expect(res.status).toBe(204);
@@ -365,7 +365,7 @@ describe("/v1/grants", () => {
       // Three grants to one principal: two tables of one source, one of another.
       const otherCustomers = await tableOf(otherSourceId, "customers");
       for (const table of [customers, orders, otherCustomers]) {
-        const res = await create({ principal_id: principalId }, table);
+        const res = await create({ principalId: principalId }, table);
         expect(res.status).toBe(201);
         ids.push(res.body.id);
       }
@@ -376,19 +376,21 @@ describe("/v1/grants", () => {
       body.data.map((g) => g.id);
 
     it("filters by principal", async () => {
-      const res = await list(`principal_type=user&principal_id=${principalId}`);
+      const res = await list(
+        `filter[principalType]=user&filter[principalId]=${principalId}`
+      );
       expect(res.status).toBe(200);
       expect(idsOf(res.body)).toEqual(ids);
-      expect(res.body.next_cursor).toBeNull();
+      expect(res.body.nextCursor).toBeNull();
       const asGroup = await list(
-        `principal_type=group&principal_id=${principalId}`
+        `filter[principalType]=group&filter[principalId]=${principalId}`
       );
       expect(asGroup.body.data).toEqual([]);
     });
 
     it("filters by source and by table", async () => {
       const bySource = await list(
-        `principal_id=${principalId}&source_id=${sourceId}`
+        `filter[principalId]=${principalId}&filter[sourceId]=${sourceId}`
       );
       expect(idsOf(bySource.body)).toEqual(ids.slice(0, 2));
       expect(
@@ -397,29 +399,29 @@ describe("/v1/grants", () => {
         )
       ).toBe(true);
       const byTable = await list(
-        `principal_id=${principalId}&table_id=${orders.id}`
+        `filter[principalId]=${principalId}&filter[tableId]=${orders.id}`
       );
       expect(idsOf(byTable.body)).toEqual([ids[1]]);
     });
 
     it("pages in creation order with a cursor", async () => {
-      const first = await list(`principal_id=${principalId}&limit=2`);
+      const first = await list(`filter[principalId]=${principalId}&limit=2`);
       expect(idsOf(first.body)).toEqual(ids.slice(0, 2));
-      expect(first.body.next_cursor).toEqual(expect.any(String));
+      expect(first.body.nextCursor).toEqual(expect.any(String));
       const second = await list(
-        `principal_id=${principalId}&limit=2&cursor=${first.body.next_cursor}`
+        `filter[principalId]=${principalId}&limit=2&cursor=${first.body.nextCursor}`
       );
       expect(idsOf(second.body)).toEqual([ids[2]]);
-      expect(second.body.next_cursor).toBeNull();
+      expect(second.body.nextCursor).toBeNull();
     });
 
     it("marks an orphaned principal's grants", async () => {
       await markOrphaned(principalId);
       try {
-        const res = await list(`principal_id=${principalId}`);
+        const res = await list(`filter[principalId]=${principalId}`);
         expect(
           res.body.data.map(
-            (g: { principal_status: string }) => g.principal_status
+            (g: { principalStatus: string }) => g.principalStatus
           )
         ).toEqual(["orphaned", "orphaned", "orphaned"]);
       } finally {
@@ -429,19 +431,89 @@ describe("/v1/grants", () => {
 
     it("answers 400 for a bad filter, limit or cursor, 403 without permission", async () => {
       for (const query of [
-        "principal_type=robot",
-        "principal_id=nope",
-        "table_id=nope",
-        "source_id=nope",
+        "filter[principalType]=robot",
+        "filter[principalId]=nope",
+        "filter[tableId]=nope",
+        "filter[sourceId]=nope",
+        "filter[principalType]=user&filter[principalType_op]=contains",
+        "filter[createdBy]=x",
+        "sort=principalType",
+        "sortDir=up",
         "limit=0",
-        "limit=101",
-        "cursor=!!",
-        "cursor=W10",
+        "limit=201",
+        "includeTotal=maybe",
         "extra=1",
+        "principalType=user",
       ]) {
         expect((await list(query)).status, query).toBe(400);
       }
+      for (const cursor of ["!!", "W10", "a.b", "e30.AAAA"]) {
+        const res = await list(`cursor=${cursor}`);
+        expect(res.status, cursor).toBe(400);
+        expect(res.body.error, cursor).toBe("invalid_cursor");
+      }
       expect((await call("GET", "", tokenOf())).status).toBe(403);
+    });
+
+    it("pages in both directions, and sorts and counts on request", async () => {
+      const forward = await list(
+        `filter[principalId]=${principalId}&limit=2&includeTotal=true`
+      );
+      expect(forward.body).toMatchObject({
+        hasMore: true,
+        limit: 2,
+        total: 3,
+        prevCursor: null,
+      });
+      const second = await list(
+        `filter[principalId]=${principalId}&limit=2&cursor=${forward.body.nextCursor}`
+      );
+      expect(idsOf(second.body)).toEqual([ids[2]]);
+      expect(second.body).toMatchObject({ hasMore: false, nextCursor: null });
+      expect(second.body).not.toHaveProperty("total");
+      const back = await list(
+        `filter[principalId]=${principalId}&limit=2&cursor=${second.body.prevCursor}`
+      );
+      expect(idsOf(back.body)).toEqual(ids.slice(0, 2));
+      expect(back.body.prevCursor).toBeNull();
+      const newestFirst = await list(
+        `filter[principalId]=${principalId}&sortDir=desc`
+      );
+      expect(idsOf(newestFirst.body)).toEqual([...ids].reverse());
+    });
+
+    it("refuses a cursor on another list, sort, direction or filters", async () => {
+      const first = await list(`filter[principalId]=${principalId}&limit=1`);
+      const cursor = first.body.nextCursor as string;
+      const refused = [
+        `filter[principalId]=${principalId}&limit=1&cursor=${cursor}&sortDir=desc`,
+        `filter[principalId]=${principalId}&limit=1&cursor=${cursor}&sort=updatedAt`,
+        `filter[principalType]=user&filter[principalId]=${principalId}&limit=1&cursor=${cursor}`,
+        `limit=1&cursor=${cursor}`,
+      ];
+      for (const query of refused) {
+        const res = await list(query);
+        expect(res.status, query).toBe(400);
+        expect(res.body.error, query).toBe("invalid_cursor");
+      }
+      // The same cursor on another list.
+      const other = await fetchJson(
+        "GET",
+        `${app.url}/v1/principal-limits?cursor=${cursor}`,
+        grantsReadToken()
+      );
+      expect(other.status).toBe(400);
+      expect(other.body.error).toBe("invalid_cursor");
+      // A cursor with its signature changed.
+      const [payload, tag] = cursor.split(".");
+      const forged = `${payload}.${tag!.slice(0, -2)}AA`;
+      expect(
+        (
+          await list(
+            `filter[principalId]=${principalId}&limit=1&cursor=${forged}`
+          )
+        ).body.error
+      ).toBe("invalid_cursor");
     });
   });
 });

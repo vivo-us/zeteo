@@ -1,6 +1,6 @@
 // @module-tag int
 // @module-tag platform
-import { DATA_READ, MCP_USE } from "../../definitions/tereoDeclaration.js";
+import { DATA_READ, MCP_READ } from "../../definitions/tereoDeclaration.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { savedQueryOf } from "../support/savedQueries.js";
 import { removeSources } from "../support/sources.js";
@@ -39,7 +39,7 @@ describe("MCP tools: rows limited", () => {
       access: "rule",
       rule: { region: { in: ["EU"] } },
     });
-    session = await connectMcp(mcpToken([MCP_USE, DATA_READ], userId));
+    session = await connectMcp(mcpToken([MCP_READ, DATA_READ], userId));
   });
   afterAll(async () => {
     await session?.close();
@@ -53,17 +53,17 @@ describe("MCP tools: rows limited", () => {
     });
     expect(call.isError, call.text).toBe(false);
     const byName = new Map(
-      (call.json.tables as Array<{ name: string; rows_limited: boolean }>).map(
+      (call.json.tables as Array<{ name: string; rowsLimited: boolean }>).map(
         (t) => [t.name, t]
       )
     );
     expect(byName.get("orders")).toMatchObject({
-      rows_limited: true,
-      rows_limited_reason: "some rows only",
+      rowsLimited: true,
+      rowsLimitedReason: "some rows only",
     });
     expect(byName.get("customers")).toMatchObject({
-      rows_limited: true,
-      rows_limited_reason: "region is one of EU",
+      rowsLimited: true,
+      rowsLimitedReason: "region is one of EU",
     });
   });
 
@@ -74,20 +74,20 @@ describe("MCP tools: rows limited", () => {
     });
     expect(orders.isError, orders.text).toBe(false);
     expect(orders.json.table).toMatchObject({
-      rows_limited: true,
-      rows_limited_reason: "some rows only",
+      rowsLimited: true,
+      rowsLimitedReason: "some rows only",
     });
     expect(orders.text).not.toContain("status");
   });
 
-  it("query and run_saved_query carry rows_limited", async () => {
+  it("query and run_saved_query carry rowsLimited", async () => {
     const query = await callTool(session.client, "query", {
       source: source.slug,
       from: "orders",
       select: ["id"],
     });
     expect(query.isError, query.text).toBe(false);
-    expect(query.json.rows_limited).toBe(true);
+    expect(query.json.rowsLimited).toBe(true);
 
     const savedId = await savedQueryOf(
       tokenFor({ userId, permissions: [DATA_READ] }),
@@ -98,10 +98,10 @@ describe("MCP tools: rows limited", () => {
       id: savedId,
     });
     expect(run.isError, run.text).toBe(false);
-    expect(run.json.rows_limited).toBe(true);
+    expect(run.json.rowsLimited).toBe(true);
   });
 
-  it("preview_panel and card_panel_rows carry rows_limited", async () => {
+  it("preview_panel and card_panel_rows carry rowsLimited", async () => {
     const args = {
       query: { source: source.slug, from: "orders", select: ["id", "total"] },
       chart: { type: "table", version: 1 },
@@ -109,7 +109,7 @@ describe("MCP tools: rows limited", () => {
     for (const tool of ["preview_panel", "card_panel_rows"]) {
       const call = await callTool(session.client, tool, args);
       expect(call.isError, call.text).toBe(false);
-      expect(call.json.rows_limited, tool).toBe(true);
+      expect(call.json.rowsLimited, tool).toBe(true);
     }
   });
 });

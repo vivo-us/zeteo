@@ -1,24 +1,27 @@
 import { SavedQueryPagingFields } from "../routes/v1/saved-queries/saved-query/schemas.js";
-import { MCP_USE } from "../definitions/tereoDeclaration.js";
+import { ListSavedQueriesQuerySchema } from "../saved-queries/list.js";
+import { MCP_READ } from "../definitions/tereoDeclaration.js";
 import type { SavedQueryView } from "../views/savedQuery.js";
 import { NotFoundError } from "../utils/errors.js";
+import { mcpListAt } from "../utils/cursor.js";
 import { runQuery } from "../engine/index.js";
 import type { TereoMcp } from "@tereo-io/mcp";
 import { requireDataRead } from "./caller.js";
 import { db } from "../utils/db/index.js";
 import { inToolCall } from "./errors.js";
+import { commit } from "./commit.js";
 import { z } from "zod";
 import {
   SavedQueryDescriptionSchema,
   SavedQueryNameSchema,
 } from "../routes/v1/saved-queries/schemas.js";
 import {
-  createSavedQuery,
-  deleteSavedQuery,
+  prepareCreateSavedQuery,
+  prepareDeleteSavedQuery,
   getSavedQuery,
   listSavedQueries,
   savedQueryToRun,
-  updateSavedQuery,
+  prepareUpdateSavedQuery,
 } from "../saved-queries/service.js";
 import {
   QUERY_LANGUAGE_SUMMARY,
@@ -43,8 +46,8 @@ export const defineSavedQueryTools = (mcp: TereoMcp): void => {
     name: "list_saved_queries",
     title: "List saved queries",
     description:
-      'List the saved queries you own ("mine", the default), others shared with you ("shared"), or saved queries of others available for dashboards in your organization ("available"). Returns { saved_queries: [{ id, name, description, owner, accessible, source?, query?, last_run_at, you_last_ran_at }], truncated }; truncated is true when only the first 100 are shown. A saved query with accessible false cannot be run by you and carries no query, and no source unless you can read sources.',
-    permission: MCP_USE,
+      'List the saved queries you own ("mine", the default), others shared with you ("shared"), or saved queries of others available for dashboards in your organization ("available"). Returns { savedQueries: [{ id, name, description, owner, accessible, source?, query?, lastRunAt, youLastRanAt }], truncated }; truncated is true when only the first 100 are shown. A saved query with accessible false cannot be run by you and carries no query, and no source unless you can read sources.',
+    permission: MCP_READ,
     readOnly: true,
     input: z.strictObject({
       scope: z.enum(["mine", "shared", "available"]).optional(),
@@ -52,13 +55,17 @@ export const defineSavedQueryTools = (mcp: TereoMcp): void => {
     handler: (input, ctx) =>
       inToolCall(ctx, async () => {
         const caller = requireDataRead(ctx.auth);
-        const page = await listSavedQueries(caller, {
-          scope: input.scope ?? "mine",
-          limit: LIST_LIMIT,
-        });
+        const page = await listSavedQueries(
+          caller,
+          ListSavedQueriesQuerySchema.parse({
+            scope: input.scope ?? "mine",
+            limit: LIST_LIMIT,
+          }),
+          mcpListAt("list_saved_queries")
+        );
         return {
-          saved_queries: page.data.map(forModel),
-          truncated: page.nextCursor !== null,
+          savedQueries: page.data.map(forModel),
+          truncated: page.hasMore,
         };
       }),
   });
@@ -68,7 +75,7 @@ export const defineSavedQueryTools = (mcp: TereoMcp): void => {
     title: "Get a saved query",
     description:
       "Read one saved query by id: its name, description, owner and, when you can run it, its source and query.",
-    permission: MCP_USE,
+    permission: MCP_READ,
     readOnly: true,
     input: z.strictObject({ id: Id }),
     handler: (input, ctx) =>
@@ -82,8 +89,8 @@ export const defineSavedQueryTools = (mcp: TereoMcp): void => {
     name: "run_saved_query",
     title: "Run a saved query",
     description:
-      "Run a saved query you can see, as the query tool would run its query. limit and offset replace the saved ones. Returns { columns, rows, truncated, truncated_by?, warnings, rows_limited, run_id }.",
-    permission: MCP_USE,
+      "Run a saved query you can see, as the query tool would run its query. limit and offset replace the saved ones. Returns { columns, rows, truncated, truncatedBy?, warnings, rowsLimited, runId }.",
+    permission: MCP_READ,
     readOnly: true,
     timeoutMs: QUERY_TOOL_TIMEOUT_MS,
     input: z.strictObject({
@@ -111,7 +118,7 @@ export const defineSavedQueryTools = (mcp: TereoMcp): void => {
     name: "create_saved_query",
     title: "Save a query",
     description: `Save a query under a name, for you to run again. Call it only when the user asks to save a query. The query is the same JSON the query tool takes, and is checked against your own access. ${QUERY_LANGUAGE_SUMMARY}`,
-    permission: MCP_USE,
+    permission: MCP_READ,
     readOnly: false,
     destructive: false,
     input: z.strictObject({
@@ -123,11 +130,13 @@ export const defineSavedQueryTools = (mcp: TereoMcp): void => {
       inToolCall(ctx, async () => {
         const caller = requireDataRead(ctx.auth);
         return forModel(
-          await createSavedQuery(caller, {
-            name: input.name,
-            description: input.description ?? "",
-            query: input.query,
-          })
+          await commit(
+            await prepareCreateSavedQuery(caller, {
+              name: input.name,
+              description: input.description ?? "",
+              query: input.query,
+            })
+          )
         );
       }),
   });
@@ -136,7 +145,7 @@ export const defineSavedQueryTools = (mcp: TereoMcp): void => {
     name: "update_saved_query",
     title: "Change a saved query",
     description: `Change the name, description or query of a saved query you own. Only what you give changes. ${QUERY_LANGUAGE_SUMMARY}`,
-    permission: MCP_USE,
+    permission: MCP_READ,
     readOnly: false,
     destructive: false,
     idempotent: true,
@@ -150,7 +159,9 @@ export const defineSavedQueryTools = (mcp: TereoMcp): void => {
       inToolCall(ctx, async () => {
         const caller = requireDataRead(ctx.auth);
         const { id, ...patch } = input;
-        return forModel(await updateSavedQuery(caller, id, patch));
+        return forModel(
+          await commit(await prepareUpdateSavedQuery(caller, id, patch))
+        );
       }),
   });
 
@@ -159,7 +170,7 @@ export const defineSavedQueryTools = (mcp: TereoMcp): void => {
     title: "Delete a saved query",
     description:
       "Delete a saved query you own, for good. Call it only when the user asks.",
-    permission: MCP_USE,
+    permission: MCP_READ,
     readOnly: false,
     destructive: true,
     idempotent: true,
@@ -173,7 +184,7 @@ export const defineSavedQueryTools = (mcp: TereoMcp): void => {
         if (!row || row.ownerId !== caller.userId) {
           throw new NotFoundError("Saved query not found");
         }
-        await deleteSavedQuery(caller, input.id);
+        await commit(await prepareDeleteSavedQuery(caller, input.id));
         return { deleted: true };
       }),
   });

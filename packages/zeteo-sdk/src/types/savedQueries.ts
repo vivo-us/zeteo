@@ -1,5 +1,11 @@
-import type { ListOptions, PrincipalType } from "./common.js";
 import type { Query } from "./query.js";
+import type {
+  IdFilter,
+  ListOptions,
+  PrincipalType,
+  RangeFilter,
+  TextFilter,
+} from "./common.js";
 
 /**
  * A saved query as the viewer sees it. `source` and `query` are absent, not
@@ -13,41 +19,46 @@ export interface SavedQuery {
   owner: { id: string; name: string | null };
   /** Whether the viewer may run it now, planned against what they are granted. */
   accessible: boolean;
-  created_at: string;
-  updated_at: string;
+  createdAt: string;
+  updatedAt: string;
   /** When it was shared with the viewer; present only when it was. */
-  shared_at?: string;
+  sharedAt?: string;
   /** Whether its owner offers it to dashboards, in the organization they are signed in to. */
-  available_for_dashboards: boolean;
+  availableForDashboards: boolean;
   /** The last run by anyone. */
-  last_run_at: string | null;
+  lastRunAt: string | null;
   /** The viewer's own last run. */
-  you_last_ran_at: string | null;
+  youLastRanAt: string | null;
   source?: { id: string; slug: string };
   query?: Query;
   /** Present only when the viewer may see the share list. */
-  share_count?: number;
+  shareCount?: number;
   /** On a single read, for its owner and `zeteo.saved_queries.read`: what is built on it. */
-  used_by?: { dashboards: number; saved_panels: number };
+  usedBy?: { dashboards: number; savedPanels: number };
 }
 
-export interface ListSavedQueriesOptions extends ListOptions {
+export interface ListSavedQueriesOptions extends ListOptions<
+  "createdAt" | "updatedAt" | "name",
+  {
+    name?: TextFilter;
+    /** `scope: "all"` only; also needs `zeteo.sources.read`. */
+    sourceId?: IdFilter;
+    /** `scope: "all"` only. */
+    ownerId?: IdFilter;
+    /** `scope: "all"` only. */
+    sharedWithUserId?: IdFilter;
+    /** `scope: "all"` only. */
+    sharedWithGroupId?: IdFilter;
+    createdAt?: RangeFilter;
+    updatedAt?: RangeFilter;
+  }
+> {
   /**
    * `mine` (the default), `shared` with the caller, `available` (offered to
    * dashboards in the caller's organization, not the caller's own), or `all`
    * (`zeteo.saved_queries.read`).
    */
   scope?: "mine" | "shared" | "available" | "all";
-  /** 1 to 100 characters of the name, case-insensitively. */
-  q?: string;
-  /** `scope: "all"` only; also needs `zeteo.sources.read`. */
-  source_id?: string;
-  /** `scope: "all"` only. */
-  owner_id?: string;
-  /** `scope: "all"` only; goes with `shared_with_id`. */
-  shared_with_type?: PrincipalType;
-  /** `scope: "all"` only; goes with `shared_with_type`. */
-  shared_with_id?: string;
 }
 
 export interface CreateSavedQueryRequest {
@@ -64,7 +75,7 @@ export interface UpdateSavedQueryRequest {
   description?: string;
   query?: Query;
   /** Offers it to dashboards, or withdraws it. */
-  available_for_dashboards?: boolean;
+  availableForDashboards?: boolean;
 }
 
 /** A dashboard or saved panel built on a saved query. */
@@ -97,7 +108,7 @@ export interface SavedQueryShare {
   name: string | null;
   /** Users only. */
   email?: string | null;
-  shared_at: string;
+  sharedAt: string;
 }
 
 export interface SavedQueryShares {
@@ -111,9 +122,9 @@ export interface ReplaceSharesResponse {
 }
 
 export interface TransferSavedQueryRequest {
-  user_id: string;
+  userId: string;
   /** The previous owner keeps a direct share; the API's default is true. */
-  keep_access?: boolean;
+  keepAccess?: boolean;
 }
 
 export interface TransferSavedQueryResponse {

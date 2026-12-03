@@ -1,0 +1,22 @@
+HasMore:
+  type: boolean
+  description: Whether a page follows this one
+
+PageLimit:
+  type: integer
+  minimum: 1
+  maximum: 200
+  description: The page size the request asked for (default 50)
+
+NextCursor:
+  type: [string, "null"]
+  description: The cursor of the page after this one, `null` on the last. Opaque, signed and bound to this list, its `sort`, `sortDir` and filters; anything else is `400 invalid_cursor`
+
+PrevCursor:
+  type: [string, "null"]
+  description: The cursor of the page before this one, `null` on the first
+
+Total:
+  type: integer
+  minimum: 0
+  description: How many rows the filters match across every page, ignoring the cursor. Only with `includeTotal=true`, and only on lists that offer it

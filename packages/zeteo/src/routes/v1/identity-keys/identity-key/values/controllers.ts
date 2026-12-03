@@ -1,6 +1,6 @@
 import { addValues, listValues } from "../../../../../identity/service.js";
-import { encodeCursor, parseCursor } from "../../../../../utils/cursor.js";
 import { identityValueView } from "../../../../../views/identityKey.js";
+import { withTransaction } from "../../../../../utils/transaction.js";
 import { callerOf } from "../../../../../middleware/auth.js";
 import { IdentityKeyParamsSchema } from "../schemas.js";
 import type { Request, Response } from "express";
@@ -11,37 +11,39 @@ import {
 } from "../../../../../utils/validateReq.js";
 import {
   AddIdentityValuesSchema,
-  IdentityValueCursorSchema,
+  identityValuesList,
   ListIdentityValuesQuerySchema,
 } from "./schemas.js";
 
 export const listIdentityValues = async (req: Request, res: Response) => {
   const { keyId } = validateParams(IdentityKeyParamsSchema, req);
   const query = validateQuery(ListIdentityValuesQuerySchema, req);
-  const cursor =
-    query.cursor === undefined
-      ? undefined
-      : parseCursor(query.cursor, IdentityValueCursorSchema)[0];
-  const page = await listValues({
+  const { rows, total } = await listValues(
     keyId,
-    userId: query.user_id,
-    cursor,
-    limit: query.limit,
-  });
-  const last = page.rows.at(-1);
-  res.status(200).json({
-    data: page.rows.map(identityValueView),
-    next_cursor: page.hasMore && last ? encodeCursor([last.id]) : null,
-  });
+    identityValuesList.window(req, query),
+    query.includeTotal
+  );
+  const page = identityValuesList.page(
+    req,
+    query,
+    rows,
+    identityValueView,
+    total
+  );
+  res.status(200).json(page);
 };
 
 export const addIdentityValues = async (req: Request, res: Response) => {
   const { keyId } = validateParams(IdentityKeyParamsSchema, req);
   const body = validateBody(AddIdentityValuesSchema, req);
-  const { rows, nearDuplicates } = await addValues(
-    keyId,
-    body.values.map((v) => ({ userId: v.user_id, value: v.value })),
-    callerOf(req).userId
+  const actorId = callerOf(req).userId;
+  const { rows, nearDuplicates } = await withTransaction((tx) =>
+    addValues(
+      tx,
+      keyId,
+      body.values.map((v) => ({ userId: v.userId, value: v.value })),
+      actorId
+    )
   );
   res.status(201).json({
     data: rows.map(identityValueView),
@@ -49,7 +51,7 @@ export const addIdentityValues = async (req: Request, res: Response) => {
     warnings: nearDuplicates.map((d) => ({
       code: "near_duplicate",
       value: d.value,
-      user_id: d.userId,
+      userId: d.userId,
     })),
   });
 };

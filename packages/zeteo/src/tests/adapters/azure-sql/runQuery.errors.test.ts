@@ -1,7 +1,7 @@
 // @module-tag int
 // @module-tag platform
+import type { AzureSqlConnection } from "../../../adapters/azure-sql/connect.js";
 import { AzureSqlPreparedQuery } from "../../../adapters/azure-sql/runQuery.js";
-import { AzureSqlConnection } from "../../../adapters/azure-sql/connect.js";
 import { toMssqlConfig } from "../../../adapters/azure-sql/settings.js";
 import { mssqlDialect } from "../../../adapters/sql/dialects/mssql.js";
 import type { TablePlan } from "../../../adapters/sql/types.js";

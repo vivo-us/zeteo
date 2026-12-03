@@ -1,4 +1,4 @@
-import { DATA_EXPORT } from "../../../../../definitions/tereoDeclaration.js";
+import { EXPORTS_READ } from "../../../../../definitions/tereoDeclaration.js";
 import { requirePermission } from "../../../../../middleware/auth.js";
 import { exportSavedQuery } from "./controllers.js";
 import express, { Router } from "express";
@@ -9,7 +9,7 @@ const json64k = express.json({ limit: "64kb" });
 
 exportRouter.post(
   "/",
-  requirePermission(DATA_EXPORT),
+  requirePermission(EXPORTS_READ),
   json64k,
   exportSavedQuery
 );

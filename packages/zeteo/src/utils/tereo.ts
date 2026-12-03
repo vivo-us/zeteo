@@ -1,7 +1,7 @@
 import { SERVICE_SLUG, AUDIT_EVENTS } from "../definitions/tereoDeclaration.js";
 import { createCoreClient, type CoreClient } from "@tereo-io/sdk";
 import { AsyncLocalStorage } from "node:async_hooks";
-import { prisma } from "./db/prisma.js";
+import { outboxDb } from "./db/index.js";
 import { logger } from "./logger.js";
 import { redis } from "./redis.js";
 import env from "../env.js";
@@ -10,20 +10,24 @@ let client: CoreClient | null = null;
 
 const transactionScope = new AsyncLocalStorage<true>();
 
-/** `withAudit` runs its callback through this, for `assertNoTransaction`. */
+/** `withTransaction` runs its callback through this, for `assertNoTransaction`. */
 export const runInTransactionScope = <T>(fn: () => Promise<T>): Promise<T> =>
   transactionScope.run(true, fn);
 
 /**
- * In test mode, throws when a call to tereo runs inside a `withAudit`
+ * In test mode, throws when a call to tereo runs inside a `withTransaction`
  * transaction: the round trip would hold the transaction's row locks and its
  * connection. Production skips the check.
  */
 export const assertNoTransaction = (call: string): void => {
   if (env.TEREO_TEST_MODE && transactionScope.getStore()) {
-    throw new Error(`${call} called inside a withAudit transaction`);
+    throw new Error(`${call} called inside a withTransaction transaction`);
   }
 };
+
+/** True while a `withTransaction` callback runs. */
+export const insideTransaction = (): boolean =>
+  transactionScope.getStore() === true;
 
 /** In test mode, `target` with every method call checked by `assertNoTransaction`. */
 const guardTereoCalls = <T extends object>(name: string, target: T): T =>
@@ -89,7 +93,7 @@ export const initializeTereo = async (): Promise<void> => {
     redis,
     eventTypes: Object.values(AUDIT_EVENTS),
     outbox: {
-      db: prisma,
+      db: outboxDb,
       table: "core.core_outbox",
       // In test mode tereo is a placeholder URL, so the reaper would only fail
       // to deliver; rows stay in the outbox for tests to inspect.

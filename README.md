@@ -1,53 +1,37 @@
 # Zeteo
 
-**ζητέω** (*zēteō*) — *to seek.*
+**ζητέω** (_zēteō_) — _to seek._
 
-zeteo (Greek zēteō, 'to seek') is a query service for apps built on tereo: admins register
-databases as sources and grant tables and columns to tereo users and groups; people query through a
-validated JSON query language over HTTP or through an AI connected over MCP.
+Zeteo (Greek _zēteō_, "to seek") is a query service for apps built on
+[Tereo](https://github.com/vivo-us/tereo): admins register databases as sources and grant tables
+and columns to Tereo users and groups; people query through a validated JSON query language over
+HTTP or through an AI connected over MCP. It is written in TypeScript and released under
+Apache-2.0.
 
-The repository has all of it, row rules on grants included: a service with sign-in through
-[tereo](https://github.com/vivo-us/tereo), the sources admin API (register a Postgres or Azure SQL
-database, see [docs/sources.md](packages/zeteo/docs/sources.md)), the catalogue of each source's
-tables, columns and relations ([docs/catalog.md](packages/zeteo/docs/catalog.md)), grants and
-per-user and per-group concurrency limits ([docs/grants.md](packages/zeteo/docs/grants.md)),
-querying: the catalogue of what a caller may query, the query language, `POST /v1/query` and the
-run log ([docs/querying.md](packages/zeteo/docs/querying.md)), the streaming export
-([docs/export.md](packages/zeteo/docs/export.md)), saved queries
-([docs/saved-queries.md](packages/zeteo/docs/saved-queries.md)), dashboards
-([docs/dashboards.md](packages/zeteo/docs/dashboards.md)), measures and the calendar
-([docs/measures.md](packages/zeteo/docs/measures.md), [docs/calendar.md](packages/zeteo/docs/calendar.md)), Uploads: uploaded CSV and Excel files
-that their owner queries and grants like a database, managed through the same `/v1/sources` API,
-staged with `/v1/uploads`, Google Sheets: tabs of spreadsheets shared with Zeteo's Google service account become tables
-that sync on the source's interval or on Sync now, beside file tables in the same source, and
-merged tables stacking several of them as a live view
-([docs/uploads.md](packages/zeteo/docs/uploads.md)),
-and the MCP endpoint
-([docs/mcp.md](packages/zeteo/docs/mcp.md)). The admin UI (`packages/zeteo-ui`) ships in the image
-and is served at `/` once `UI_CLIENT_ID` names its login client in tereo; how to turn it on, what
-each screen does, its local development and its server side (`/v1/me`, the people and groups
-search, the login client it needs) are in [docs/admin-ui.md](packages/zeteo/docs/admin-ui.md). Azure SQL's particulars are in
-[docs/azure-sql.md](packages/zeteo/docs/azure-sql.md). The HTTP API's reference is
-`packages/zeteo/openapi/openapi.yaml`. The design spec and its plans are under `docs/superpowers/`
-(kept out of version control).
-
-zeteo uses tereo only through its released artifacts: `@tereo-io/sdk` and `@tereo-io/mcp` from
-npm, and, for the end-to-end run, tereo's published Docker image.
-
-Conventions for contributors and for Claude Code are in [CONTRIBUTING.md](CONTRIBUTING.md) and
-[CLAUDE.md](CLAUDE.md).
+Zeteo uses Tereo only through its released artifacts: `@tereo-io/sdk` and `@tereo-io/mcp` from
+npm, and, for the end-to-end run, Tereo's published Docker image.
 
 ## Packages
 
-| Path | Contents |
-|------|----------|
-| `packages/zeteo` | The service: an Express app on port 4201 with Prisma + Postgres and Redis |
-| `packages/zeteo-sdk` | `@zeteo-io/sdk`: the TypeScript client for zeteo's API, published to npm ([README](packages/zeteo-sdk/README.md)) |
-| `packages/zeteo-ui` | The admin UI, a Vite + React app; its build ships in zeteo's image ([README](packages/zeteo-ui/README.md)) |
-| `e2e/` | Not a package: a local end-to-end run against a real tereo ([e2e/README.md](e2e/README.md)) |
-| `local-instance/` | Not a package: your own local Zeteo with a real Tereo, the admin UI and MCP ([local-instance/README.md](local-instance/README.md)) |
+| Path                 | Contents                                                                                                                 | Published                            |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------ |
+| `packages/zeteo`     | The service: an Express app on port 4201 with Prisma + Postgres and Redis                                                | As the image `ghcr.io/vivo-us/zeteo` |
+| `packages/zeteo-sdk` | `@zeteo-io/sdk`: the TypeScript client for Zeteo's API ([README](packages/zeteo-sdk/README.md))                          | To npm                               |
+| `packages/zeteo-ui`  | The admin UI, a Vite + React app; its build ships in Zeteo's image ([README](packages/zeteo-ui/README.md))               | In the image                         |
+| `packages/zeteo-e2e` | The end-to-end workspace: Playwright and Vitest against a real Tereo, run in CI ([README](packages/zeteo-e2e/README.md)) | Not published                        |
 
-## Try it
+Outside `packages/`:
+
+| Path              | Contents                                                                                                                                                                                                                           |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `plugins/zeteo/`  | A Claude Code plugin: the Zeteo MCP server and two skills (querying and dashboards) whose `reference.md` files are generated from the service's query reference ([docs/mcp.md](packages/zeteo/docs/mcp.md#the-claude-code-plugin)) |
+| `.claude-plugin/` | The plugin marketplace file that lists `plugins/zeteo/`                                                                                                                                                                            |
+| `local-instance/` | Your own local Zeteo with a real Tereo, the admin UI and MCP, started by one script ([local-instance/README.md](local-instance/README.md))                                                                                         |
+| `docker/`         | The image's Dockerfile, the migrate script and the test stacks                                                                                                                                                                     |
+
+## Getting started
+
+### Try it
 
 To run your own instance to sign in to and try, with Docker and [nvm](https://github.com/nvm-sh/nvm)
 installed, clone this repository and, from its root, run `nvm install` (it uses `.nvmrc`), then:
@@ -61,21 +45,20 @@ On Windows it runs in WSL2. It pulls Tereo's and Zeteo's released images and sta
 and creates the first admin. Adding a database or a file, inviting people and connecting Claude are
 in [local-instance/README.md](local-instance/README.md).
 
-## Develop
+### Develop
 
 `npm run dev` and `docker compose up` run Zeteo in test mode, for working on its code: requests
 sign in with the SDK's `test-token-…` tokens and there is no admin UI (that needs a Tereo, as in
-[Try it](#try-it)).
-
+_Try it_ above).
 
 ```sh
 npm install
 docker compose up -d postgres redis                      # host ports 5462 / 6409
 docker compose up -d mssql                               # only for the Azure SQL tests: host port 1463
-cp packages/zeteo/.env.example packages/zeteo/.env     # then set ZETEO_MASTER_KEY (generator in the file)
+cp packages/zeteo/.env.example packages/zeteo/.env     # then set ZETEO_MASTER_KEY and CURSOR_KEYS (generators in the file)
 cd packages/zeteo
 npx prisma generate && npx prisma migrate deploy
-npm run dev                                              # http://localhost:4201/health
+npm run dev                                              # http://localhost:4201/health/ready
 ```
 
 Run the checks CI runs before pushing:
@@ -86,15 +69,50 @@ npm run format && npm run sort-imports && npm run lint && npm run check
 
 The tests: `npm run test:unit` and `npm run test:int` in `packages/zeteo` (the int suite needs the
 three containers above), `docker/test/run.sh` for the whole suite in isolated stacks, as CI runs
-it, and `e2e/run.sh` for the end-to-end run against a released tereo image, which CI does not run
+it, and `npm run test:e2e` for the end-to-end run against a released tereo image, which CI runs in its `e2e` job
 (it ends with a Playwright test of the admin UI in Chromium; `npx playwright install chromium` once).
+
+Conventions for contributors and for Claude Code are in [CONTRIBUTING.md](CONTRIBUTING.md) and
+[CLAUDE.md](CLAUDE.md).
+
+## Deploy
+
+Zeteo ships as the image `ghcr.io/vivo-us/zeteo` (the admin UI and the MCP preview card are in it),
+which runs as a non-root user and needs Postgres and Redis. Apply the database migrations once per
+deploy by running the same image's `./migrate.sh` (compose's `migrate` service does), not on every
+replica's start. The required configuration is `DATABASE_URL`, `REDIS_URL`, `PUBLIC_URL`,
+`ZETEO_MASTER_KEY` and the Tereo connection (`TEREO_URL`, `TEREO_CLIENT_ID`, `TEREO_CLIENT_SECRET`,
+`REQUEST_HANDLER_KEY`); everything else, including how to turn on the admin UI, MCP and Uploads, is
+in [docs/configuration.md](packages/zeteo/docs/configuration.md). There is no Helm chart yet.
+
+## Documentation
+
+- [Configuration](packages/zeteo/docs/configuration.md): every environment variable.
+- [Errors](packages/zeteo/docs/errors.md): every error code the API returns.
+- HTTP API reference: `packages/zeteo/openapi/openapi.yaml`.
+- Sources and the catalogue: [sources](packages/zeteo/docs/sources.md),
+  [catalog](packages/zeteo/docs/catalog.md), [Azure SQL](packages/zeteo/docs/azure-sql.md),
+  [uploads and Google Sheets](packages/zeteo/docs/uploads.md).
+- Access: [grants](packages/zeteo/docs/grants.md), [row rules](packages/zeteo/docs/row-rules.md).
+- Querying: [querying](packages/zeteo/docs/querying.md), [export](packages/zeteo/docs/export.md),
+  [saved queries](packages/zeteo/docs/saved-queries.md),
+  [dashboards](packages/zeteo/docs/dashboards.md), [measures](packages/zeteo/docs/measures.md),
+  [calendar](packages/zeteo/docs/calendar.md), [MCP and the Claude Code plugin](packages/zeteo/docs/mcp.md).
+- [Admin UI](packages/zeteo/docs/admin-ui.md): turning it on, each screen, local development, and
+  its server side (`/v1/me`, the people and groups search, the login client it needs).
+- [Code style](docs/code-style.md), [CONTRIBUTING.md](CONTRIBUTING.md), [CLAUDE.md](CLAUDE.md) and
+  [SECURITY.md](SECURITY.md).
+
+The design spec and its plans are under `docs/superpowers/` (kept out of version control).
 
 ## Current state
 
-Works today: the service starts, connects to Postgres and Redis, and `GET /health` answers `200`
-with `{"status":"ok", ...}` when both respond (`503` otherwise). Requests sign in with a tereo token
+Works today: the service starts and connects to Postgres and Redis, `GET /health/live` answers `200` while the
+process is up, and `GET /health/ready` answers `200` until the process starts to shut down, then
+`503` with `{"status":"draining"}` (neither checks Postgres or Redis; requests that need them answer
+`503`). Requests sign in with a Tereo token
 (`authenticate`, `requirePermission`; `TEREO_TEST_MODE=true` accepts the SDK's test tokens locally),
-and changes write audit entries to tereo's outbox.
+and changes write audit entries to Tereo's outbox.
 
 - **Sources.** Administrators register, list, change, archive and test Postgres and Azure SQL
   sources under `/v1/sources` (settings encrypted at rest, hosts limited by
@@ -110,7 +128,7 @@ and changes write audit entries to tereo's outbox.
   `below`, those of the caller and everyone who reports to them in Tereo's reporting lines, so a
   director sees their whole team's; any "All
   rows" grant overrides other grants' limits, otherwise a caller's rules are OR'd, and results say
-  `rows_limited` ([docs/row-rules.md](packages/zeteo/docs/row-rules.md)).
+  `rowsLimited` ([docs/row-rules.md](packages/zeteo/docs/row-rules.md)).
   `/v1/principal-limits` gives a user or group its own limits on how many queries and exports it
   runs at once, in place of the environment's defaults; each source has its own limits too.
 - **Querying.** `GET /v1/catalog` lists what the caller may query, with the query language's JSON
@@ -150,16 +168,20 @@ and changes write audit entries to tereo's outbox.
   (`businessDaysInPeriod`). Not there: filters on non-date dimensions in metric queries, metrics
   using metrics, and business hours.
   ([docs/measures.md](packages/zeteo/docs/measures.md), [docs/calendar.md](packages/zeteo/docs/calendar.md))
-- **Run log.** Every query and export is recorded, with an audit entry in tereo; a job closes
+- **Run log.** Every query and export is recorded, with an audit entry in Tereo; a job closes
   exports whose process died and deletes runs older than `QUERY_RUNS_RETENTION_DAYS` (90).
 - **MCP.** With `MCP_ALLOWED_CLIENTS` set, `/mcp` serves these tools to an AI signed in through
-  tereo: `list_sources`, `list_tables` and `describe_table` to discover what it may
+  Tereo: `list_sources`, `list_tables` and `describe_table` to discover what it may
   query, and `query`, which runs the same engine as `POST /v1/query` (100 rows by default, at most
   5,000 or 1 MB), `query_guide` (the full query and dashboard reference), and tools for saved
-  queries, dashboards and saved panels, with short instructions that say what zeteo is for and list the
+  queries, dashboards and saved panels, with short instructions that say what Zeteo is for and list the
   caller's own sources, and, in clients that support MCP Apps, preview cards for panels and dashboards.
   A Claude Code plugin in `plugins/zeteo/` adds the MCP server and querying and dashboard skills
   ([docs/mcp.md](packages/zeteo/docs/mcp.md#the-claude-code-plugin)). A user sees them only with
-  `zeteo.mcp.use` (the role `zeteo_mcp_user`), and each needs `zeteo.data.read` too.
+  `zeteo.mcp.read` (the role `zeteo_mcp_user`), and each needs `zeteo.data.read` too.
 
 Not there yet: row rules that follow relations.
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

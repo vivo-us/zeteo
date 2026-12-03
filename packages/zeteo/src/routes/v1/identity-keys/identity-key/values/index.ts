@@ -1,4 +1,5 @@
 import { addIdentityValues, listIdentityValues } from "./controllers.js";
+import { idempotent } from "../../../../../middleware/idempotency.js";
 import { requirePermission } from "../../../../../middleware/auth.js";
 import identityValueRouter from "./value/index.js";
 import express, { Router } from "express";
@@ -23,6 +24,7 @@ identityValuesRouter.post(
   "/",
   requirePermission(GRANTS_WRITE),
   json1m,
+  idempotent,
   addIdentityValues
 );
 

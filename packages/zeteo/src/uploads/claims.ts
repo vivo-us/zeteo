@@ -1,5 +1,6 @@
-import { prisma, type Prisma } from "../utils/db/prisma.js";
 import { SheetInUseError } from "../utils/errors.js";
+import type { Prisma } from "../utils/db/prisma.js";
+import { db } from "../utils/db/index.js";
 
 /**
  * Claims: one spreadsheet backs tables in at most one unarchived upload
@@ -23,19 +24,15 @@ export const claimSpreadsheet = async (
   sourceId: string,
   spreadsheetId: string
 ): Promise<void> => {
-  const inserted = await tx.$queryRaw<{ source_id: string }[]>`
-    INSERT INTO "zeteo"."upload_claims" ("vendor", "file_id", "source_id")
-    VALUES (${SHEETS_VENDOR}, ${spreadsheetId}, ${sourceId}::uuid)
-    ON CONFLICT ("vendor", "file_id") DO NOTHING
-    RETURNING "source_id"::text AS "source_id"`;
-  if (inserted.length > 0) return;
-  const held = await tx.uploadClaim.findUnique({
-    where: {
-      vendor_fileId: { vendor: SHEETS_VENDOR, fileId: spreadsheetId },
-    },
-    select: { sourceId: true },
-  });
-  if (held?.sourceId !== sourceId) throw new SheetInUseError();
+  if (await db.uploadClaims.claim(SHEETS_VENDOR, spreadsheetId, sourceId, tx)) {
+    return;
+  }
+  const held = await db.uploadClaims.findHolder(
+    SHEETS_VENDOR,
+    spreadsheetId,
+    tx
+  );
+  if (held !== sourceId) throw new SheetInUseError();
 };
 
 /**
@@ -47,16 +44,7 @@ export const releaseUnusedClaims = async (
   tx: Prisma.TransactionClient,
   sourceId: string
 ): Promise<void> => {
-  await tx.$executeRaw`
-    DELETE FROM "zeteo"."upload_claims" c
-    WHERE c."source_id" = ${sourceId}::uuid
-      AND c."vendor" = ${SHEETS_VENDOR}
-      AND NOT EXISTS (
-        SELECT 1 FROM "zeteo"."source_tables" t
-        WHERE t."source_id" = c."source_id"
-          AND t."origin"->>'kind' = 'google-sheets'
-          AND t."origin"->>'spreadsheetId' = c."file_id"
-          AND (t."origin"->>'removed') IS DISTINCT FROM 'true')`;
+  await db.uploadClaims.releaseUnusedSheets(SHEETS_VENDOR, sourceId, tx);
 };
 
 /** Deletes every claim of the source: it is being deleted. */
@@ -64,7 +52,7 @@ export const releaseAllClaims = async (
   tx: Prisma.TransactionClient,
   sourceId: string
 ): Promise<void> => {
-  await tx.uploadClaim.deleteMany({ where: { sourceId } });
+  await db.uploadClaims.releaseAll(sourceId, tx);
 };
 
 /**
@@ -75,13 +63,12 @@ export const releaseAllClaims = async (
 export const assertSheetUnclaimed = async (
   spreadsheetId: string,
   sourceId?: string,
-  db: Prisma.TransactionClient = prisma
+  tx?: Prisma.TransactionClient
 ): Promise<void> => {
-  const held = await db.uploadClaim.findUnique({
-    where: {
-      vendor_fileId: { vendor: SHEETS_VENDOR, fileId: spreadsheetId },
-    },
-    select: { sourceId: true },
-  });
-  if (held && held.sourceId !== sourceId) throw new SheetInUseError();
+  const held = await db.uploadClaims.findHolder(
+    SHEETS_VENDOR,
+    spreadsheetId,
+    tx
+  );
+  if (held !== null && held !== sourceId) throw new SheetInUseError();
 };

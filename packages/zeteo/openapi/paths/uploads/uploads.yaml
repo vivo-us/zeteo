@@ -13,7 +13,7 @@
       closed.
 
       Uploads are bounded per user: one who already holds `UPLOAD_MAX_STAGINGS` (default 5)
-      unexpired stagings is refused with `429 too_many_stagings` (`retry_after` is when the oldest
+      unexpired stagings is refused with `429 too_many_stagings` (`retryAfter` is when the oldest
       expires), and one with `UPLOAD_MAX_IN_FLIGHT` (default 2) uploads in flight with `429
       too_many_uploads`; both before the body is read. An xlsx workbook, read whole into memory,
       waits for one of `UPLOAD_XLSX_CONCURRENCY` (default 2) reading slots of the process; one
@@ -21,6 +21,10 @@
 
       **Required permissions:** `zeteo.uploads.write` and `zeteo.data.read`. Without a permission, `403 forbidden`. `404 uploads_not_configured` when `UPLOADS_READER_URL` is unset.
     operationId: createUpload
+    security:
+      - BearerAuth:
+          - zeteo.data.read
+          - zeteo.uploads.write
     requestBody:
       required: true
       content:
@@ -31,44 +35,45 @@
             properties:
               file: { type: string, format: binary }
     responses:
-      '201':
+      "201":
         description: The staged upload and its preview
         content:
           application/json:
             schema:
-              $ref: '../../components/uploads/schemas.yaml#/UploadResponse'
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '404':
+              $ref: "../../components/uploads/schemas.yaml#/UploadResponse"
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404":
         description: Not found - `uploads_not_configured`
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '413':
-        description: Payload too large - `file_too_large`, over `UPLOAD_MAX_BYTES` (`max_bytes`), or an xlsx whose content inflates past twice that (`max_uncompressed_bytes` too); nothing is left behind
+              $ref: "../../components/responses.yaml#/Error"
+      "413":
+        description: Payload too large - `file_too_large`, over `UPLOAD_MAX_BYTES` (`maxBytes`), or an xlsx whose content inflates past twice that (`maxUncompressedBytes` too); nothing is left behind
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '415':
+              $ref: "../../components/responses.yaml#/Error"
+      "415":
         description: Unsupported - `unsupported_file_type` (only CSV and xlsx)
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '422':
+              $ref: "../../components/responses.yaml#/Error"
+      "422":
         description: Unprocessable - `unsupported_encoding`, `invalid_character` (a NUL in a CSV cell; `row` names it), `row_too_long`, `too_many_rows`, `too_many_columns`, `malformed_csv`, `malformed_xlsx` or `empty_file`
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '429':
-        description: Too many requests - `too_many_stagings` or `too_many_uploads`, with `retry_after` and the `Retry-After` header
+              $ref: "../../components/responses.yaml#/Error"
+      "429":
+        description: Too many requests - `too_many_stagings` or `too_many_uploads`, with `retryAfter` and the `Retry-After` header
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+              $ref: "../../components/responses.yaml#/Error"
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }

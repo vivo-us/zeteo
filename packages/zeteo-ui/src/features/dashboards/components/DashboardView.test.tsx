@@ -3,9 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "@/test/render";
 import userEvent from "@testing-library/user-event";
 import { pickOption } from "@/test/searchSelect";
-import { Route, Routes } from "react-router-dom";
 import { DashboardView } from "./DashboardView";
 import type { Dashboard } from "../api/types";
+import { Route, Routes } from "react-router";
 import {
   DASHBOARD_ID,
   PANEL_A,
@@ -65,7 +65,7 @@ beforeEach(() => {
   current = makeDashboard();
   get.mockReset().mockImplementation(async (url: string) => {
     if (url === `/v1/dashboards/${DASHBOARD_ID}`) return { data: current };
-    return { data: { data: [], next_cursor: null } };
+    return { data: { data: [], nextCursor: null } };
   });
   patch.mockReset();
   post.mockReset().mockImplementation(async (url: string) => {
@@ -91,7 +91,7 @@ describe("DashboardView", () => {
     let loads = 0;
     get.mockImplementation(async (url: string) => {
       if (url !== `/v1/dashboards/${DASHBOARD_ID}`) {
-        return { data: { data: [], next_cursor: null } };
+        return { data: { data: [], nextCursor: null } };
       }
       loads += 1;
       return { data: loads === 1 ? current : fixed };
@@ -123,13 +123,13 @@ describe("DashboardView", () => {
           makePanel({
             state: state as keyof typeof COPY,
             chart: undefined,
-            saved_query_id: undefined,
+            savedQueryId: undefined,
           }),
         ],
       });
       post.mockImplementation(async () => ({
         data: streamOf([
-          { panel_id: PANEL_A, state: state as keyof typeof COPY },
+          { panelId: PANEL_A, state: state as keyof typeof COPY },
         ]),
       }));
       renderView();
@@ -145,7 +145,7 @@ describe("DashboardView", () => {
     post.mockImplementation(async () => ({
       data: streamOf([
         okLine(PANEL_A, {
-          ...makeResult({ rows, truncated: true, truncated_by: "rows" }),
+          ...makeResult({ rows, truncated: true, truncatedBy: "rows" }),
           notice,
         }),
       ]),
@@ -160,7 +160,7 @@ describe("DashboardView", () => {
       data: streamOf([
         okLine(
           PANEL_A,
-          makeResult({ rows, truncated: true, truncated_by: "rows" })
+          makeResult({ rows, truncated: true, truncatedBy: "rows" })
         ),
       ]),
     }));
@@ -178,7 +178,7 @@ describe("DashboardView", () => {
     await waitFor(() =>
       expect(post).toHaveBeenLastCalledWith(
         runUrl,
-        { time_range: "last_7_days" },
+        { timeRange: "last_7_days" },
         expect.anything()
       )
     );
@@ -225,8 +225,8 @@ describe("DashboardView", () => {
         id: "d9999999-1c7a-4a53-9d0e-6a3b1f2c4d01",
         name: "Olive Owner",
       },
-      share_count: undefined,
-      shared_at: "2026-11-05T10:00:00.000Z",
+      shareCount: undefined,
+      sharedAt: "2026-11-05T10:00:00.000Z",
     });
     renderView();
     await screen.findByTestId("chart");

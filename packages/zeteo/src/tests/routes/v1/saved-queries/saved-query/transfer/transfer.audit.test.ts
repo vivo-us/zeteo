@@ -44,13 +44,13 @@ describe("saved query transfer audit entries", () => {
     await removeSources([source.id]);
   });
 
-  it("records from, to and keep_access, under the new owner", async () => {
+  it("records from, to and keepAccess, under the new owner", async () => {
     const owner = await user();
     const next = await user();
     const name = uniqueName("handed");
     const id = await savedQueryOf(owner.token, source, { name });
     const res = await savedQueriesCall("POST", `/${id}/transfer`, owner.token, {
-      user_id: next.id,
+      userId: next.id,
     });
     expect(res.status).toBe(200);
     const rows = await auditRows(id);
@@ -62,17 +62,17 @@ describe("saved query transfer audit entries", () => {
       metadata: {
         event: "zeteo.saved_query.transferred",
         name,
-        source_id: source.id,
-        owner_id: next.id,
+        sourceId: source.id,
+        ownerId: next.id,
         from: owner.id,
         to: next.id,
-        keep_access: true,
+        keepAccess: true,
       },
     });
     expect(JSON.stringify(rows)).not.toContain('"select"');
   });
 
-  it("records an admin's transfer with keep_access false, the admin as actor", async () => {
+  it("records an admin's transfer with keepAccess false, the admin as actor", async () => {
     const owner = await user();
     const next = await user();
     const id = await savedQueryOf(owner.token, source);
@@ -82,8 +82,8 @@ describe("saved query transfer audit entries", () => {
       permissions: [DATA_READ, SAVED_QUERIES_WRITE],
     });
     const res = await savedQueriesCall("POST", `/${id}/transfer`, admin, {
-      user_id: next.id,
-      keep_access: false,
+      userId: next.id,
+      keepAccess: false,
     });
     expect(res.status).toBe(200);
     const rows = await auditRows(id);
@@ -93,7 +93,7 @@ describe("saved query transfer audit entries", () => {
         event: "zeteo.saved_query.transferred",
         from: owner.id,
         to: next.id,
-        keep_access: false,
+        keepAccess: false,
       },
     });
   });
@@ -102,7 +102,7 @@ describe("saved query transfer audit entries", () => {
     const owner = await user();
     const id = await savedQueryOf(owner.token, source);
     const res = await savedQueriesCall("POST", `/${id}/transfer`, owner.token, {
-      user_id: owner.id,
+      userId: owner.id,
     });
     expect(res.status).toBe(400);
     expect(await auditRows(id)).toHaveLength(1);

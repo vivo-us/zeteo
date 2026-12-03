@@ -40,7 +40,7 @@ describe("readGoogleConnection", () => {
         },
         "connection:other"
       ),
-      service_account_email: "sa@proj.iam.gserviceaccount.com",
+      serviceAccountEmail: "sa@proj.iam.gserviceaccount.com",
     });
     await expect(readGoogleConnection()).rejects.toMatchObject({
       statusCode: 404,

@@ -1,11 +1,11 @@
-import { formatCount } from "@/features/sources/components/sourceLabels";
+import { PrincipalLabel } from "@/components/principals";
+import { OutcomeBadge } from "@/components/OutcomeBadge";
 import { Badge, Button, Modal } from "@kosmeo-ui/react";
 import { formatDuration } from "@/utils/formatDuration";
-import { PrincipalLabel } from "@/features/principals";
 import { useEffect, useRef, useState } from "react";
+import { formatCount } from "@/utils/sourceLabels";
 import { formatDate } from "@/utils/formatDate";
-import { OutcomeBadge } from "./OutcomeBadge";
-import type { Run } from "../api/types";
+import type { Run } from "@/types/runs";
 import "./styles.css";
 
 const ENTRY_LABEL = {
@@ -66,43 +66,43 @@ export const RunDetail = ({ run, sourceLabel, onClose }: RunDetailProps) => {
       <div className="z-run-detail">
         <dl>
           <dt>When</dt>
-          <dd>{formatDate(run.created_at)}</dd>
+          <dd>{formatDate(run.createdAt)}</dd>
           <dt>Person</dt>
           <dd>
-            <PrincipalLabel refValue={{ type: "user", id: run.user_id }} />
+            <PrincipalLabel refValue={{ type: "user", id: run.userId }} />
           </dd>
           <dt>Source</dt>
-          <dd>{run.source_id ? (sourceLabel ?? run.source_id) : "None"}</dd>
-          {run.saved_query && (
+          <dd>{run.sourceId ? (sourceLabel ?? run.sourceId) : "None"}</dd>
+          {run.savedQuery && (
             <>
               <dt>Saved query</dt>
-              <dd>{run.saved_query.name}</dd>
+              <dd>{run.savedQuery.name}</dd>
             </>
           )}
           <dt>Entry point</dt>
-          <dd>{ENTRY_LABEL[run.entry_point]}</dd>
+          <dd>{ENTRY_LABEL[run.entryPoint]}</dd>
           <dt>Outcome</dt>
           <dd>
             <OutcomeBadge outcome={run.outcome} />
           </dd>
           <dt>Duration</dt>
           <dd>
-            {run.outcome === "running" ? "—" : formatDuration(run.duration_ms)}
+            {run.outcome === "running" ? "—" : formatDuration(run.durationMs)}
           </dd>
           <dt>Rows</dt>
           <dd className="z-runs-rows">
-            {run.row_count === null ? "—" : formatCount(run.row_count)}
+            {run.rowCount === null ? "—" : formatCount(run.rowCount)}
             {run.truncated && (
               <Badge variant="warning" size="sm">
                 Truncated
               </Badge>
             )}
           </dd>
-          {run.error_code && (
+          {run.errorCode && (
             <>
               <dt>Error</dt>
               <dd>
-                <code>{run.error_code}</code>
+                <code>{run.errorCode}</code>
               </dd>
             </>
           )}

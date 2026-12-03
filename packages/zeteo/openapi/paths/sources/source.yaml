@@ -8,21 +8,32 @@
 
       **Required permissions:** `zeteo.sources.read`, which `zeteo.sources.write` includes (`403 forbidden` without). On an upload source its owner (holding `zeteo.uploads.write` and `zeteo.data.read`) may too; anyone else gets the same 403.
     operationId: getSource
+    security:
+      - BearerAuth:
+          - zeteo.sources.read
+      - BearerAuth:
+          - zeteo.data.read
+          - zeteo.uploads.write
     parameters:
-      - $ref: '../../components/parameters.yaml#/SourceIdParam'
+      - $ref: "../../components/parameters.yaml#/SourceIdParam"
     responses:
-      '200':
+      "200":
+        headers:
+          ETag: { $ref: "../../components/headers.yaml#/ETagHeader" }
         description: The source
         content:
           application/json:
             schema:
-              $ref: '../../components/sources/schemas.yaml#/Source'
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '404': { $ref: '../../components/responses.yaml#/NotFoundResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+              $ref: "../../components/sources/schemas.yaml#/Source"
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }
   patch:
     tags: [Sources]
     summary: Change a source
@@ -30,7 +41,7 @@
       Changes any of the create fields except `slug` and `type`. A request with neither
       `settings` nor `schemas` never contacts the source. With `settings`, the new object replaces
       the old one whole and goes through the same checks as a create (the login check included;
-      send `allow_writable_login: true` again to keep an override); the source's open connections
+      send `allowWritableLogin: true` again to keep an override); the source's open connections
       are closed so the next use connects with the new settings. After a change to `settings` or
       `schemas` is committed, the catalogue is refreshed; if that refresh fails, the change stands,
       `status` is `unreachable` and the answer is still `200`. An audit entry
@@ -43,58 +54,73 @@
       which writes `zeteo.source.updated` (as does an admin's change of those alone); its limits
       need `zeteo.sources.write`.
 
-      On an upload source `sync_interval_minutes` (15 to 1440) sets the minutes between syncs of
+      On an upload source `syncIntervalMinutes` (15 to 1440) sets the minutes between syncs of
       its Google Sheets tables; its owner may send it with `name` and `description`, and an admin
       also with the limit fields, recorded as one change. On a database source it is
       `422 not_synced`.
 
-      **Required permissions:** `zeteo.sources.write` (`403 forbidden` without). On an upload source its owner may send `name`, `description` and `sync_interval_minutes` alone; anyone else gets the same 403.
+      **Required permissions:** `zeteo.sources.write` (`403 forbidden` without). On an upload source its owner may send `name`, `description` and `syncIntervalMinutes` alone; anyone else gets the same 403.
 
       **Errors:** `404 not_found`, `409 source_archived`, `409 not_a_database_source`,
       `422 host_not_allowed`, `422 writable_login`, `422 not_synced`, `502 source_unreachable`.
     operationId: updateSource
+    security:
+      - BearerAuth:
+          - zeteo.sources.write
+      - BearerAuth:
+          - zeteo.data.read
+          - zeteo.uploads.write
     parameters:
-      - $ref: '../../components/parameters.yaml#/SourceIdParam'
+      - $ref: "../../components/parameters.yaml#/SourceIdParam"
+      - $ref: "../../components/parameters.yaml#/IfMatchParam"
     requestBody:
       required: true
       content:
         application/json:
           schema:
-            $ref: '../../components/sources/schemas.yaml#/UpdateSourceRequest'
+            $ref: "../../components/sources/schemas.yaml#/UpdateSourceRequest"
     responses:
-      '200':
+      "200":
+        headers:
+          ETag: { $ref: "../../components/headers.yaml#/ETagHeader" }
         description: The source
         content:
           application/json:
             schema:
-              $ref: '../../components/sources/schemas.yaml#/Source'
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '404': { $ref: '../../components/responses.yaml#/NotFoundResponse' }
-      '409': { $ref: '../../components/responses.yaml#/ConflictResponse' }
-      '413': { $ref: '../../components/responses.yaml#/PayloadTooLargeResponse' }
-      '422':
-        description: The destination or login was refused - `host_not_allowed` or `writable_login` (with `findings`), or `not_synced` (`sync_interval_minutes` on a source that does not sync)
+              $ref: "../../components/sources/schemas.yaml#/Source"
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "409": { $ref: "../../components/responses.yaml#/ConflictResponse" }
+      "412":
+        { $ref: "../../components/responses.yaml#/PreconditionFailedResponse" }
+      "413":
+        { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
+      "422":
+        description: The destination or login was refused - `host_not_allowed` or `writable_login` (with `findings`), or `not_synced` (`syncIntervalMinutes` on a source that does not sync)
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '502':
+              $ref: "../../components/responses.yaml#/Error"
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "502":
         description: Bad gateway - `source_unreachable`
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+              $ref: "../../components/responses.yaml#/Error"
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }
   delete:
     tags: [Sources]
     summary: Delete an upload source
     description: |
       Archives the upload source and drops its stored data (waiting for queries reading it, up to
       the swap's lock wait: `503 upload_source_busy` past it). Catalogue rows stay, marked missing.
-      Grants stay too, and the owner grants lose their `owner_grant` flag, so an admin with
+      Grants stay too, and the owner grants lose their `ownerGrant` flag, so an admin with
       `zeteo.grants.write` may remove them. A `zeteo.source.deleted` audit entry is written.
       A database source is archived instead (`POST /v1/sources/{sourceId}/archive`).
 
@@ -106,29 +132,40 @@
       source is `409 source_archived`; `404 uploads_not_configured` while
       `UPLOADS_READER_URL` is unset.
     operationId: deleteSource
+    security:
+      - BearerAuth:
+          - zeteo.sources.write
+      - BearerAuth:
+          - zeteo.data.read
+          - zeteo.uploads.write
     parameters:
-      - $ref: '../../components/parameters.yaml#/SourceIdParam'
+      - $ref: "../../components/parameters.yaml#/SourceIdParam"
+      - $ref: "../../components/parameters.yaml#/IfMatchParam"
     responses:
-      '204': { $ref: '../../components/responses.yaml#/NoContentResponse' }
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '404':
+      "204": { $ref: "../../components/responses.yaml#/NoContentResponse" }
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404":
         description: Not found - `not_found`, or `uploads_not_configured`
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '409':
+              $ref: "../../components/responses.yaml#/Error"
+      "409":
         description: Conflict - `not_an_upload_source`, or `source_archived` (already deleted)
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503':
+              $ref: "../../components/responses.yaml#/Error"
+      "412":
+        { $ref: "../../components/responses.yaml#/PreconditionFailedResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
         description: Service unavailable - `upload_source_busy` (an upload source's load could not finish in time; retry after `Retry-After`), or `service_unavailable`
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
+              $ref: "../../components/responses.yaml#/Error"

@@ -36,7 +36,7 @@ const isTimeZone = (zone: string): boolean => {
 export const MAX_HOLIDAYS = 5000;
 
 export const PutCalendarSchema = z.strictObject({
-  working_days: z
+  workingDays: z
     .array(z.number().int().min(1).max(7))
     .min(1)
     .max(7)
@@ -54,8 +54,8 @@ export const PutCalendarSchema = z.strictObject({
         new Set(holidays.map((h) => h.date)).size === holidays.length,
       "Repeats a date"
     ),
-  fiscal_year_start_month: z.number().int().min(1).max(12),
-  time_zone: z
+  fiscalYearStartMonth: z.number().int().min(1).max(12),
+  timeZone: z
     .string()
     .max(100)
     .refine(

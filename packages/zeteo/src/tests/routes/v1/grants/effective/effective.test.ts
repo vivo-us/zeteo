@@ -49,7 +49,7 @@ describe("GET /v1/grants/effective", () => {
   ) =>
     fetchJson(
       "GET",
-      `${app.url}/v1/grants/effective?user_id=${userId}&table_id=${tableId}`,
+      `${app.url}/v1/grants/effective?userId=${userId}&tableId=${tableId}`,
       token
     );
 
@@ -59,15 +59,15 @@ describe("GET /v1/grants/effective", () => {
       `${app.url}/v1/grants`,
       grantsWriteToken(),
       {
-        principal_type: "user",
-        principal_id: randomUUID(),
-        table_id: orders.id,
-        all_columns: true,
+        principalType: "user",
+        principalId: randomUUID(),
+        tableId: orders.id,
+        allColumns: true,
         ...body,
       }
     );
     expect(res.status).toBe(201);
-    return res.body as { id: string; principal_id: string };
+    return res.body as { id: string; principalId: string };
   };
 
   beforeAll(async () => {
@@ -95,24 +95,24 @@ describe("GET /v1/grants/effective", () => {
   it("gives the columns, the rows in words and the grant of a rule", async () => {
     const userId = randomUUID();
     const g = await grant({
-      principal_id: userId,
-      all_columns: false,
-      column_ids: [columnId("id"), columnId("status")],
-      row_access: "rule",
-      row_rule: { status: { in: ["paid", "shipped"] } },
+      principalId: userId,
+      allColumns: false,
+      columnIds: [columnId("id"), columnId("status")],
+      rowAccess: "rule",
+      rowRule: { status: { in: ["paid", "shipped"] } },
     });
     const res = await effective(userId);
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
       columns: ["id", "status"],
       rows: "limited",
-      rule_summary: "status is one of paid, shipped",
+      ruleSummary: "status is one of paid, shipped",
       grants: [
         {
-          grant_id: g.id,
-          principal_type: "user",
-          principal_id: userId,
-          row_access: "rule",
+          grantId: g.id,
+          principalType: "user",
+          principalId: userId,
+          rowAccess: "rule",
         },
       ],
       warnings: [],
@@ -123,17 +123,17 @@ describe("GET /v1/grants/effective", () => {
   it("describes a rule on a column the user is not granted, as the admin sees it", async () => {
     const userId = randomUUID();
     await grant({
-      principal_id: userId,
-      all_columns: false,
-      column_ids: [columnId("id")],
-      row_access: "rule",
-      row_rule: { status: { eq: "paid" } },
+      principalId: userId,
+      allColumns: false,
+      columnIds: [columnId("id")],
+      rowAccess: "rule",
+      rowRule: { status: { eq: "paid" } },
     });
     const res = await effective(userId);
     expect(res.body).toMatchObject({
       columns: ["id"],
       rows: "limited",
-      rule_summary: "status is paid",
+      ruleSummary: "status is paid",
     });
   });
 
@@ -143,25 +143,25 @@ describe("GET /v1/grants/effective", () => {
     await setTestGroups(userId, [{ id: groupId, organizationId: null }]);
     grouped.push(userId);
     const own = await grant({
-      principal_id: userId,
-      row_access: "rule",
-      row_rule: { status: { eq: "paid" } },
+      principalId: userId,
+      rowAccess: "rule",
+      rowRule: { status: { eq: "paid" } },
     });
     const group = await grant({
-      principal_type: "group",
-      principal_id: groupId,
-      row_access: "all",
+      principalType: "group",
+      principalId: groupId,
+      rowAccess: "all",
     });
     const res = await effective(userId);
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
       columns: "all",
       rows: "all",
-      rule_summary: null,
-      warnings: [{ code: "all_rows_overrides", grant_id: group.id }],
+      ruleSummary: null,
+      warnings: [{ code: "all_rows_overrides", grantId: group.id }],
     });
     expect(
-      (res.body.grants as { grant_id: string }[]).map((g) => g.grant_id).sort()
+      (res.body.grants as { grantId: string }[]).map((g) => g.grantId).sort()
     ).toEqual([own.id, group.id].sort());
   });
 
@@ -176,24 +176,24 @@ describe("GET /v1/grants/effective", () => {
     ]);
     grouped.push(userId);
     await grant({
-      principal_type: "group",
-      principal_id: reps,
-      row_access: "rule",
-      row_rule: { status: { eq: "paid" } },
+      principalType: "group",
+      principalId: reps,
+      rowAccess: "rule",
+      rowRule: { status: { eq: "paid" } },
     });
-    await grant({ principal_type: "group", principal_id: everyone });
+    await grant({ principalType: "group", principalId: everyone });
     const inactive = {
       code: "org_scoped_rule_inactive",
-      group_id: reps,
-      group_name: "Reps",
-      organization_id: org,
-      organization_name: "Acme",
+      groupId: reps,
+      groupName: "Reps",
+      organizationId: org,
+      organizationName: "Acme",
     };
     const as = (organizationId?: string) =>
       fetchJson(
         "GET",
-        `${app.url}/v1/grants/effective?user_id=${userId}&table_id=${orders.id}${
-          organizationId ? `&organization_id=${organizationId}` : ""
+        `${app.url}/v1/grants/effective?userId=${userId}&tableId=${orders.id}${
+          organizationId ? `&organizationId=${organizationId}` : ""
         }`,
         grantsReadToken()
       );
@@ -214,14 +214,14 @@ describe("GET /v1/grants/effective", () => {
   it("gives no rows and warns when the user has no value under a rule's key", async () => {
     const userId = randomUUID();
     await grant({
-      principal_id: userId,
-      row_access: "rule",
-      row_rule: { notes: { in: { identity: keyName } } },
+      principalId: userId,
+      rowAccess: "rule",
+      rowRule: { notes: { in: { identity: keyName } } },
     });
     const res = await effective(userId);
     expect(res.body).toMatchObject({
       rows: "none",
-      rule_summary: "notes is your Rep",
+      ruleSummary: "notes is your Rep",
       warnings: [{ code: "missing_identity_value", key: keyName }],
     });
   });
@@ -229,9 +229,9 @@ describe("GET /v1/grants/effective", () => {
   it("is limited, with no warning, once the user holds a value", async () => {
     const userId = randomUUID();
     await grant({
-      principal_id: userId,
-      row_access: "rule",
-      row_rule: { notes: { in: { identity: keyName } } },
+      principalId: userId,
+      rowAccess: "rule",
+      rowRule: { notes: { in: { identity: keyName } } },
     });
     await prisma.identityValue.create({
       data: { keyId, userId, value: "R-1", createdBy: userId },
@@ -239,7 +239,7 @@ describe("GET /v1/grants/effective", () => {
     const res = await effective(userId);
     expect(res.body).toMatchObject({
       rows: "limited",
-      rule_summary: "notes is your Rep",
+      ruleSummary: "notes is your Rep",
       warnings: [],
     });
     expect(JSON.stringify(res.body)).not.toContain("R-1");
@@ -251,9 +251,9 @@ describe("GET /v1/grants/effective", () => {
     reporting.push(userId);
     await setTestReports(userId, [reportId]);
     await grant({
-      principal_id: userId,
-      row_access: "rule",
-      row_rule: { notes: { in: { identity: keyName, below: true } } },
+      principalId: userId,
+      rowAccess: "rule",
+      rowRule: { notes: { in: { identity: keyName, below: true } } },
     });
     await prisma.identityValue.create({
       data: { keyId, userId: reportId, value: "R-below", createdBy: userId },
@@ -261,7 +261,7 @@ describe("GET /v1/grants/effective", () => {
     const res = await effective(userId);
     expect(res.body).toMatchObject({
       rows: "limited",
-      rule_summary: "notes is your Rep or that of anyone who reports to you",
+      ruleSummary: "notes is your Rep or that of anyone who reports to you",
       warnings: [],
     });
     const text = JSON.stringify(res.body);
@@ -274,9 +274,9 @@ describe("GET /v1/grants/effective", () => {
     reporting.push(userId);
     await setTestReports(userId, [randomUUID()]);
     await grant({
-      principal_id: userId,
-      row_access: "rule",
-      row_rule: { notes: { in: { identity: keyName, below: true } } },
+      principalId: userId,
+      rowAccess: "rule",
+      rowRule: { notes: { in: { identity: keyName, below: true } } },
     });
     const res = await effective(userId);
     expect(res.body).toMatchObject({
@@ -290,15 +290,15 @@ describe("GET /v1/grants/effective", () => {
     reporting.push(userId);
     await failTestReports(userId, "unavailable");
     await grant({
-      principal_id: userId,
-      row_access: "rule",
-      row_rule: { notes: { in: { identity: keyName, below: true } } },
+      principalId: userId,
+      rowAccess: "rule",
+      rowRule: { notes: { in: { identity: keyName, below: true } } },
     });
     const res = await effective(userId);
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
       rows: "none",
-      rule_summary: "notes is your Rep or that of anyone who reports to you",
+      ruleSummary: "notes is your Rep or that of anyone who reports to you",
       // Whether anyone below holds a value is unknown: no missing value.
       warnings: [
         { code: "row_rule_unavailable", reason: "hierarchy_unavailable" },
@@ -312,7 +312,7 @@ describe("GET /v1/grants/effective", () => {
     expect(res.body).toEqual({
       columns: [],
       rows: "none",
-      rule_summary: null,
+      ruleSummary: null,
       grants: [],
       warnings: [],
       organizations: [],
@@ -322,9 +322,9 @@ describe("GET /v1/grants/effective", () => {
   it("warns that a rule cannot be applied when its column has gone missing", async () => {
     const userId = randomUUID();
     await grant({
-      principal_id: userId,
-      row_access: "rule",
-      row_rule: { external_ref: { gt: 5 } },
+      principalId: userId,
+      rowAccess: "rule",
+      rowRule: { external_ref: { gt: 5 } },
     });
     await prisma.sourceColumn.update({
       where: { id: columnId("external_ref") },
@@ -367,12 +367,12 @@ describe("GET /v1/grants/effective", () => {
     const west = seeded.tables.west!;
     await saveMergedTable(owner, seeded.id, {
       name: "both",
-      label_column: "region",
+      labelColumn: "region",
       members: [
-        { table_id: east.id, label: "East" },
-        { table_id: west.id, label: "West" },
+        { tableId: east.id, label: "East" },
+        { tableId: west.id, label: "West" },
       ],
-      columns: [{ name: "sku", from_name: "sku", include: true }],
+      columns: [{ name: "sku", fromName: "sku", include: true }],
     });
     const merged = await prisma.sourceTable.findFirstOrThrow({
       where: { sourceId: seeded.id, name: "both" },
@@ -416,9 +416,7 @@ describe("GET /v1/grants/effective", () => {
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
       rows: "all",
-      warnings: [
-        { code: "merged_members_limited", member_table_ids: [east.id] },
-      ],
+      warnings: [{ code: "merged_members_limited", memberTableIds: [east.id] }],
     });
   });
 
@@ -461,9 +459,7 @@ describe("GET /v1/grants/effective", () => {
     // West's rule is the merged table's, by column name: no warning for it.
     expect(res.body).toMatchObject({
       rows: "limited",
-      warnings: [
-        { code: "merged_members_limited", member_table_ids: [east.id] },
-      ],
+      warnings: [{ code: "merged_members_limited", memberTableIds: [east.id] }],
     });
   });
 
@@ -500,7 +496,7 @@ describe("GET /v1/grants/effective", () => {
   it("is 400 without a user", async () => {
     const res = await fetchJson(
       "GET",
-      `${app.url}/v1/grants/effective?table_id=${orders.id}`,
+      `${app.url}/v1/grants/effective?tableId=${orders.id}`,
       grantsReadToken()
     );
     expect(res.status).toBe(400);

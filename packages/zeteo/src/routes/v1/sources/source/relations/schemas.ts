@@ -1,6 +1,12 @@
 import { IdSchema } from "../../../../../utils/idSchema.js";
+import { defineList } from "../../../../../utils/cursor.js";
 import { noNul } from "../../../../../utils/text.js";
 import { z } from "zod";
+import {
+  enumFilter,
+  idFilter,
+  textFilter,
+} from "../../../../../utils/listFilters.js";
 
 /** The database's own limit on a relation name, and the shape the query language will use. */
 export const RELATION_NAME_PATTERN = /^[a-z][a-z0-9_]{0,62}$/;
@@ -10,13 +16,21 @@ export const RelationParamsSchema = z.object({
   relationId: IdSchema,
 });
 
-export const ListRelationsQuerySchema = z.strictObject({
-  cursor: z.string().max(512).optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(50),
+export const relationsList = defineList({
+  // Ids are time-ordered, so `createdAt` sorts by id.
+  sortFields: { createdAt: "id", name: "name" },
+  defaultSort: "createdAt",
+  defaultDir: "asc",
+  total: true,
+  filters: {
+    name: textFilter(["equals", "contains", "startsWith"]),
+    fromTableId: idFilter(),
+    toTableId: idFilter(),
+    origin: enumFilter(["discovered", "declared"]),
+  },
 });
 
-/** A list cursor's values: the relation's id. */
-export const RelationCursorSchema = z.tuple([IdSchema]);
+export const ListRelationsQuerySchema = relationsList.schema();
 
 const Columns = z
   .array(noNul(z.string().min(1).max(128)))
@@ -32,9 +46,9 @@ export const RenameRelationSchema = z.strictObject({ name: RelationName });
 
 export const DeclareRelationSchema = z.strictObject({
   name: RelationName,
-  from_table_id: IdSchema,
-  from_columns: Columns,
-  to_table_id: IdSchema,
-  to_columns: Columns,
-  to_many: z.boolean(),
+  fromTableId: IdSchema,
+  fromColumns: Columns,
+  toTableId: IdSchema,
+  toColumns: Columns,
+  toMany: z.boolean(),
 });

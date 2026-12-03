@@ -1,7 +1,7 @@
 // @module-tag int
 // @module-tag platform
 // @module-tag security
-import { DATA_READ, MCP_USE } from "../../definitions/tereoDeclaration.js";
+import { DATA_READ, MCP_READ } from "../../definitions/tereoDeclaration.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { callTool, connectMcp, mcpToken } from "../support/mcp.js";
 import {
@@ -33,7 +33,7 @@ describe("MCP saved query tools: six causes of no access", () => {
     const bodies: unknown[] = [];
     for (const { cause, recipient, id } of cases) {
       const session = await connectMcp(
-        mcpToken([MCP_USE, DATA_READ], recipient.id)
+        mcpToken([MCP_READ, DATA_READ], recipient.id)
       );
       try {
         const call = await callTool(session.client, "run_saved_query", { id });
@@ -60,7 +60,7 @@ describe("MCP saved query tools: six causes of no access", () => {
   it("get_saved_query shows no query or source to a recipient without access", async () => {
     for (const { cause, recipient, id } of cases) {
       const session = await connectMcp(
-        mcpToken([MCP_USE, DATA_READ], recipient.id)
+        mcpToken([MCP_READ, DATA_READ], recipient.id)
       );
       try {
         const call = await callTool(session.client, "get_saved_query", { id });

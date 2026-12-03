@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toApiError, useZeteoApi, type ApiError } from "@/lib/api";
-import type { CreateSource, Source } from "./types";
+import type { CreateSource, Source } from "@/types/sources";
 
 export const useCreateSource = () => {
   const api = useZeteoApi();

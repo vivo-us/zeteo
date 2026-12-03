@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, within } from "@testing-library/react";
+import { SourceTestRoutes } from "@/test/sourceRoutes";
 import { renderWithProviders } from "@/test/render";
 import userEvent from "@testing-library/user-event";
-import { SourceTestRoutes } from "../testRoutes";
 import {
   FS_ID,
   makeSheetsSource,
@@ -12,7 +12,7 @@ import {
   sheetsOrders,
   uploadGet,
   type UploadTable,
-} from "../testFixtures";
+} from "@/test/fixtures/upload";
 
 const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());
@@ -92,7 +92,7 @@ describe("the Tables tab's Origin column", () => {
     serve(makeSheetsSource(), [
       file(1),
       file(2, {
-        origin: { kind: "file", filename: "book.xlsx", tab_title: "Costs" },
+        origin: { kind: "file", filename: "book.xlsx", tabTitle: "Costs" },
       }),
     ]);
     renderAt("/tables");
@@ -117,7 +117,7 @@ describe("the Tables tab's Origin column", () => {
 
   it("shows no second line for a Sheets table with no tab title", async () => {
     const old = sheet(1, "Budget 2027", "Orders", "S1");
-    if (old.origin?.kind === "google-sheets") delete old.origin.tab_title;
+    if (old.origin?.kind === "google-sheets") delete old.origin.tabTitle;
     serve(makeSheetsSource(), [old]);
     renderAt("/tables");
     const link = await screen.findByRole("link", { name: "Google Sheet" });
@@ -128,7 +128,7 @@ describe("the Tables tab's Origin column", () => {
   it("flags a Sheets table whose sync is failing, with the message", async () => {
     serve(makeSheetsSource(), [
       sheet(1, "Budget", "Orders", "S1", {
-        sync_error: { code: "sheet_not_accessible", message: "Share it again" },
+        syncError: { code: "sheet_not_accessible", message: "Share it again" },
       }),
       sheet(2, "Budget", "Notes", "S1"),
     ]);
@@ -139,7 +139,7 @@ describe("the Tables tab's Origin column", () => {
     expect(screen.getAllByText("Sync failing")).toHaveLength(1);
   });
 
-  it("shows no badge when the server sends no sync_error (a reader who is neither owner nor admin)", async () => {
+  it("shows no badge when the server sends no syncError (a reader who is neither owner nor admin)", async () => {
     serve(makeSheetsSource(), [sheet(1, "Budget", "Orders", "S1")]);
     renderAt("/tables");
     await screen.findByRole("link", { name: "Google Sheet" });
@@ -172,7 +172,7 @@ describe("Add merged table", () => {
   });
 
   it("is hidden on a deleted source", async () => {
-    serve(makeUploadSource({ archived_at: "2026-11-17T00:00:00.000Z" }), [
+    serve(makeUploadSource({ archivedAt: "2026-11-17T00:00:00.000Z" }), [
       file(1),
       file(2),
     ]);
@@ -191,12 +191,12 @@ describe("a source's Upload Sources and overview", () => {
     serve(makeSheetsSource(), [
       sheet(1, "Budget 2027", "Orders", "S1"),
       sheet(2, "Budget 2027", "Notes", "S1", {
-        sync_error: { code: "x", message: "Broke" },
+        syncError: { code: "x", message: "Broke" },
       }),
       sheet(3, "Forecast", "Q1", "S2"),
       file(4),
       file(5, {
-        origin: { kind: "file", filename: "plan.xlsx", tab_title: "Q2" },
+        origin: { kind: "file", filename: "plan.xlsx", tabTitle: "Q2" },
       }),
       merged(6),
     ]);

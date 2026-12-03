@@ -60,24 +60,101 @@ describe("/v1/principals", () => {
 
   describe("GET /", () => {
     it("answers with Cache-Control no-store", async () => {
-      const res = await fetch(`${app.url}/v1/principals?type=user&q=ada`, {
-        headers: { Authorization: `Bearer ${grantsReadToken()}` },
-      });
+      const res = await fetch(
+        `${app.url}/v1/principals?filter[type]=user&filter[name]=ada&filter[name_op]=contains`,
+        {
+          headers: { Authorization: `Bearer ${grantsReadToken()}` },
+        }
+      );
       expect(res.headers.get("cache-control")).toBe("no-store");
     });
 
     it("finds a seeded user by name and a group by name", async () => {
-      const users = await search(`?type=user&q=ada ${tag}`);
+      const users = await search(
+        `?filter[type]=user&filter[name]=ada ${tag}&filter[name_op]=contains`
+      );
       expect(users.status).toBe(200);
-      expect(users.body).toEqual({ data: [seeded[0]] });
-      const groups = await search(`?type=group&q=analysts ${tag}`);
-      expect(groups.body).toEqual({ data: [seeded[1]] });
+      expect(users.body).toEqual({
+        data: [seeded[0]],
+        hasMore: false,
+        limit: 50,
+        nextCursor: null,
+        prevCursor: null,
+      });
+      const groups = await search(
+        `?filter[type]=group&filter[name]=analysts ${tag}&filter[name_op]=contains`
+      );
+      expect(groups.body.data).toEqual([seeded[1]]);
       expect(groups.body.data[0]).not.toHaveProperty("email");
+    });
+
+    it("pages by name with signed cursors, forward and back", async () => {
+      const pagers = ["A", "B", "C"].map((letter) => ({
+        type: "group" as const,
+        id: randomUUID(),
+        name: `Pg-${tag}-${letter}`,
+        status: "active" as const,
+      }));
+      await seedDirectory([...seeded, ...pagers]);
+      const query = `filter[type]=group&filter[name]=pg-${tag}&filter[name_op]=contains`;
+      const first = await search(`?${query}&limit=2`);
+      expect(first.body.data.map((p: Principal) => p.id)).toEqual([
+        pagers[0].id,
+        pagers[1].id,
+      ]);
+      expect(first.body).toMatchObject({
+        hasMore: true,
+        limit: 2,
+        prevCursor: null,
+      });
+      const second = await search(
+        `?${query}&limit=2&cursor=${first.body.nextCursor}`
+      );
+      expect(second.body.data.map((p: Principal) => p.id)).toEqual([
+        pagers[2].id,
+      ]);
+      expect(second.body).toMatchObject({ hasMore: false, nextCursor: null });
+      const back = await search(
+        `?${query}&limit=2&cursor=${second.body.prevCursor}`
+      );
+      expect(back.body.data.map((p: Principal) => p.id)).toEqual([
+        pagers[0].id,
+        pagers[1].id,
+      ]);
+      const desc = await search(`?${query}&sortDir=desc&limit=1`);
+      expect(desc.body.data[0].id).toBe(pagers[2].id);
+      await seedDirectory(seeded);
+    });
+
+    it("refuses a cursor read with other filters, and a search without its terms", async () => {
+      await seedDirectory([
+        ...seeded,
+        ...["A", "B"].map((letter) => ({
+          type: "group" as const,
+          id: randomUUID(),
+          name: `Pg-${tag}-${letter}`,
+          status: "active" as const,
+        })),
+      ]);
+      const base = `filter[type]=group&filter[name_op]=contains`;
+      const first = await search(`?${base}&filter[name]=pg-${tag}&limit=1`);
+      expect(first.body.nextCursor).toBeTruthy();
+      const other = await search(
+        `?${base}&filter[name]=pg&limit=1&cursor=${first.body.nextCursor}`
+      );
+      expect(other.status).toBe(400);
+      expect(other.body.error).toBe("invalid_cursor");
+      expect((await search("?filter[type]=user")).status).toBe(400);
+      expect((await search("?type=user&q=ada")).status).toBe(400);
+      expect((await search(`?${base}&filter[name]=ada&limit=201`)).status).toBe(
+        400
+      );
+      await seedDirectory(seeded);
     });
 
     it("answers 403 to a holder of only zeteo.data.read", async () => {
       const res = await search(
-        `?type=user&q=ada`,
+        `?filter[type]=user&filter[name]=ada&filter[name_op]=contains`,
         tokenFor({ permissions: [DATA_READ] })
       );
       expect(res.status).toBe(403);
@@ -85,7 +162,7 @@ describe("/v1/principals", () => {
 
     it("answers 403 to a holder of only zeteo.runs.read", async () => {
       const res = await search(
-        `?type=user&q=ada`,
+        `?filter[type]=user&filter[name]=ada&filter[name_op]=contains`,
         tokenFor({ permissions: [RUNS_READ] })
       );
       expect(res.status).toBe(403);
@@ -93,19 +170,28 @@ describe("/v1/principals", () => {
 
     it("answers 200 to a service account holding zeteo.grants.read", async () => {
       const res = await search(
-        `?type=user&q=ada ${tag}`,
+        `?filter[type]=user&filter[name]=ada ${tag}&filter[name_op]=contains`,
         tokenFor({ permissions: [GRANTS_READ], client: "svc" })
       );
       expect(res.status).toBe(200);
     });
 
     it("answers 401 without a token", async () => {
-      expect((await search(`?type=user&q=ada`, null)).status).toBe(401);
+      expect(
+        (
+          await search(
+            `?filter[type]=user&filter[name]=ada&filter[name_op]=contains`,
+            null
+          )
+        ).status
+      ).toBe(401);
     });
 
     it("answers 502 tereo_unreachable when the directory fails", async () => {
       vi.spyOn(redis, "hgetall").mockRejectedValue(new Error("redis down"));
-      const res = await search(`?type=user&q=ada`);
+      const res = await search(
+        `?filter[type]=user&filter[name]=ada&filter[name_op]=contains`
+      );
       expect(res.status).toBe(502);
       expect(res.body.error).toBe("tereo_unreachable");
     });

@@ -1,10 +1,10 @@
+import { useGoogleConnection } from "@/hooks/connections/useGoogleConnection";
 import { BorderedSection, Button, Input, Spinner } from "@kosmeo-ui/react";
-import { useGoogleConnection } from "@/features/connections";
 import { ErrorNotice } from "@/components/ErrorNotice";
 import type { SheetStaging } from "../api/types";
 import { useStageSheet } from "../api/uploads";
 import { useAuth } from "@tereo-io/react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { useState } from "react";
 import "./styles.css";
 
@@ -58,11 +58,11 @@ export const SheetLinkStep = ({ sourceId, onStaged }: SheetLinkStepProps) => {
 
   const read = (link: string) =>
     stage.mutate(
-      { ...(sourceId && { source_id: sourceId }), url: link },
+      { ...(sourceId && { sourceId: sourceId }), url: link },
       { onSuccess: onStaged }
     );
 
-  const email = connection.data?.service_account_email;
+  const email = connection.data?.serviceAccountEmail;
   const error = stage.error;
   const linkError =
     error && LINK_ERRORS.includes(error.code) ? error.message : undefined;

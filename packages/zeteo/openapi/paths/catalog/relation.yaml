@@ -17,30 +17,40 @@
       **Errors:** `400 invalid_request`, `404 not_found` (also a relation of another source),
       `409 relation_name_taken`, `409 source_archived`.
     operationId: updateRelation
+    security:
+      - BearerAuth:
+          - zeteo.sources.write
+      - BearerAuth:
+          - zeteo.data.read
+          - zeteo.uploads.write
     parameters:
-      - $ref: '../../components/parameters.yaml#/SourceIdParam'
-      - $ref: '../../components/parameters.yaml#/RelationIdParam'
+      - $ref: "../../components/parameters.yaml#/SourceIdParam"
+      - $ref: "../../components/parameters.yaml#/RelationIdParam"
     requestBody:
       required: true
       content:
         application/json:
           schema:
-            $ref: '../../components/catalog/schemas.yaml#/RenameRelationRequest'
+            $ref: "../../components/catalog/schemas.yaml#/RenameRelationRequest"
     responses:
-      '200':
+      "200":
         description: The renamed relation
         content:
           application/json:
             schema:
-              $ref: '../../components/catalog/schemas.yaml#/Relation'
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '404': { $ref: '../../components/responses.yaml#/NotFoundResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
-      '409': { $ref: '../../components/responses.yaml#/ConflictResponse' }
-      '413': { $ref: '../../components/responses.yaml#/PayloadTooLargeResponse' }
+              $ref: "../../components/catalog/schemas.yaml#/Relation"
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }
+      "409": { $ref: "../../components/responses.yaml#/ConflictResponse" }
+      "413":
+        { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
   delete:
     tags: [Catalogue]
     summary: Remove a declared relation
@@ -53,15 +63,24 @@
       **Errors:** `404 not_found` (also a relation of another source), `409 relation_discovered`,
       `409 source_archived`.
     operationId: deleteRelation
+    security:
+      - BearerAuth:
+          - zeteo.sources.write
+      - BearerAuth:
+          - zeteo.data.read
+          - zeteo.uploads.write
     parameters:
-      - $ref: '../../components/parameters.yaml#/SourceIdParam'
-      - $ref: '../../components/parameters.yaml#/RelationIdParam'
+      - $ref: "../../components/parameters.yaml#/SourceIdParam"
+      - $ref: "../../components/parameters.yaml#/RelationIdParam"
     responses:
-      '204': { $ref: '../../components/responses.yaml#/NoContentResponse' }
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '404': { $ref: '../../components/responses.yaml#/NotFoundResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
-      '409': { $ref: '../../components/responses.yaml#/ConflictResponse' }
+      "204": { $ref: "../../components/responses.yaml#/NoContentResponse" }
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }
+      "409": { $ref: "../../components/responses.yaml#/ConflictResponse" }

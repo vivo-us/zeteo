@@ -10,32 +10,29 @@ DirectoryPrincipal:
   description: A user or group of tereo, by name. A group has no `email` key.
   required: [type, id, name, status]
   properties:
-    type: { $ref: '../grants/schemas.yaml#/PrincipalType' }
+    type: { $ref: "../grants/schemas.yaml#/PrincipalType" }
     id: { type: string, format: uuid }
-    name: { type: [string, 'null'], description: Null when the principal is orphaned }
+    name:
+      {
+        type: [string, "null"],
+        description: Null when the principal is orphaned,
+      }
     email:
-      type: [string, 'null']
+      type: [string, "null"]
       description: Users only; null when the user is orphaned. Absent on a group.
-    status: { $ref: '#/DirectoryPrincipalStatus' }
+    status: { $ref: "#/DirectoryPrincipalStatus" }
 
 ListDirectoryPrincipalsResponse:
   type: object
-  required: [data]
+  required: [data, hasMore, limit, nextCursor, prevCursor]
   properties:
     data:
       type: array
-      items: { $ref: '#/DirectoryPrincipal' }
-
-ListAllDirectoryPrincipalsResponse:
-  type: object
-  required: [data, truncated]
-  properties:
-    data:
-      type: array
-      items: { $ref: '#/DirectoryPrincipal' }
-    truncated:
-      type: boolean
-      description: True when tereo had more than 5000 users, or more than 5000 groups, and some are left out
+      items: { $ref: "#/DirectoryPrincipal" }
+    hasMore: { $ref: "../pagination.yaml#/HasMore" }
+    limit: { $ref: "../pagination.yaml#/PageLimit" }
+    nextCursor: { $ref: "../pagination.yaml#/NextCursor" }
+    prevCursor: { $ref: "../pagination.yaml#/PrevCursor" }
 
 LookupPrincipalsRequest:
   type: object
@@ -51,5 +48,5 @@ LookupPrincipalsRequest:
         required: [type, id]
         additionalProperties: false
         properties:
-          type: { $ref: '../grants/schemas.yaml#/PrincipalType' }
+          type: { $ref: "../grants/schemas.yaml#/PrincipalType" }
           id: { type: string, format: uuid }

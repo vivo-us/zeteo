@@ -59,7 +59,7 @@ describe("POST /v1/dashboards/:dashboardId/transfer", () => {
     const owner = await user();
     const next = await user();
     const id = await dashboardOf(owner.token);
-    const res = await transfer(id, owner.token, { user_id: next.id });
+    const res = await transfer(id, owner.token, { userId: next.id });
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ id, owner: { id: next.id } });
     expect(res.body).not.toHaveProperty("warning");
@@ -76,13 +76,13 @@ describe("POST /v1/dashboards/:dashboardId/transfer", () => {
     ).toBe(404);
   });
 
-  it("with keep_access false, leaves the old owner nothing", async () => {
+  it("with keepAccess false, leaves the old owner nothing", async () => {
     const owner = await user();
     const next = await user();
     const id = await dashboardOf(owner.token);
     const res = await transfer(id, owner.token, {
-      user_id: next.id,
-      keep_access: false,
+      userId: next.id,
+      keepAccess: false,
     });
     expect(res.status).toBe(200);
     expect((await dashboardsCall("GET", `/${id}`, owner.token)).status).toBe(
@@ -95,7 +95,7 @@ describe("POST /v1/dashboards/:dashboardId/transfer", () => {
     const next = await user();
     const id = await dashboardOf(owner.token);
     await shareDashboardDirectly(id, next.principal, owner.id);
-    await transfer(id, owner.token, { user_id: next.id, keep_access: false });
+    await transfer(id, owner.token, { userId: next.id, keepAccess: false });
     expect(
       (await dashboardsCall("GET", `/${id}/shares`, next.token)).body.data
     ).toEqual([]);
@@ -107,7 +107,7 @@ describe("POST /v1/dashboards/:dashboardId/transfer", () => {
     const name = uniqueName("clash");
     const id = await dashboardOf(owner.token, { name });
     await dashboardOf(next.token, { name: name.toUpperCase() });
-    const res = await transfer(id, owner.token, { user_id: next.id });
+    const res = await transfer(id, owner.token, { userId: next.id });
     expect(res.status).toBe(409);
     expect(
       (await dashboardsCall("GET", `/${id}`, owner.token)).body.owner.id
@@ -117,7 +117,7 @@ describe("POST /v1/dashboards/:dashboardId/transfer", () => {
   it("refuses the current owner, a service account, and a user the directory lacks", async () => {
     const owner = await user();
     const id = await dashboardOf(owner.token);
-    const self = await transfer(id, owner.token, { user_id: owner.id });
+    const self = await transfer(id, owner.token, { userId: owner.id });
     expect(self.status).toBe(400);
     expect(self.body.error).toBe("invalid_transfer");
     const service = randomUUID();
@@ -131,10 +131,10 @@ describe("POST /v1/dashboards/:dashboardId/transfer", () => {
         user_type: "service_account",
       },
     ]);
-    const svc = await transfer(id, owner.token, { user_id: service });
+    const svc = await transfer(id, owner.token, { userId: service });
     expect(svc.status).toBe(400);
     expect(svc.body.error).toBe("invalid_transfer");
-    const ghost = await transfer(id, owner.token, { user_id: randomUUID() });
+    const ghost = await transfer(id, owner.token, { userId: randomUUID() });
     expect(ghost.status).toBe(400);
     expect(ghost.body.error).toBe("invalid_transfer");
     expect(
@@ -149,12 +149,12 @@ describe("POST /v1/dashboards/:dashboardId/transfer", () => {
     const id = await dashboardOf(owner.token);
     await shareDashboardDirectly(id, recipient.principal, owner.id);
     expect(
-      (await transfer(id, recipient.token, { user_id: next.id })).status
+      (await transfer(id, recipient.token, { userId: next.id })).status
     ).toBe(404);
     const reader = tokenFor({ permissions: [DATA_READ, DASHBOARDS_READ] });
-    expect((await transfer(id, reader, { user_id: next.id })).status).toBe(403);
+    expect((await transfer(id, reader, { userId: next.id })).status).toBe(403);
     const writer = tokenFor({ permissions: [DATA_READ, DASHBOARDS_WRITE] });
-    const res = await transfer(id, writer, { user_id: next.id });
+    const res = await transfer(id, writer, { userId: next.id });
     expect(res.status).toBe(200);
     expect(res.body.owner.id).toBe(next.id);
   });

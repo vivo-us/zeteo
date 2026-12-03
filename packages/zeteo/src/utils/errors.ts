@@ -1,4 +1,4 @@
-import { Response, Request, NextFunction } from "express";
+import type { Response, Request, NextFunction } from "express";
 import { HttpError } from "@tereo-io/sdk";
 import { logger } from "./logger.js";
 import { ZodError } from "zod";
@@ -127,6 +127,14 @@ export class SavedQueryNotAccessibleError extends AppError {
   }
 }
 
+/** A URL longer than the service reads: its path or its query string. */
+export class UriTooLongError extends AppError {
+  constructor(message = "Request URL too long") {
+    super(414, "uri_too_long", message);
+    this.name = "UriTooLongError";
+  }
+}
+
 export class NotFoundError extends AppError {
   constructor(message = "Not found") {
     super(404, "not_found", message);
@@ -214,7 +222,7 @@ export class WritableLoginError extends AppError {
     super(
       422,
       "writable_login",
-      "The login can write or reach beyond the database; use a read-only login or set allow_writable_login",
+      "The login can write or reach beyond the database; use a read-only login or set allowWritableLogin",
       { details: findingsBody(findings) }
     );
     this.name = "WritableLoginError";
@@ -263,7 +271,7 @@ export class QuotaExceededError extends AppError {
       409,
       "quota_exceeded",
       `This would store more than the ${quotaBytes} bytes allowed for your upload sources`,
-      { details: { quota_bytes: quotaBytes } }
+      { details: { quotaBytes } }
     );
     this.name = "QuotaExceededError";
   }
@@ -317,8 +325,8 @@ export class UploadsMisconfiguredError extends AppError {
 }
 
 /**
- * An upload over `UPLOAD_MAX_BYTES` (`max_bytes`), or an xlsx workbook
- * whose content inflates past `max_uncompressed_bytes` (twice the limit).
+ * An upload over `UPLOAD_MAX_BYTES` (`maxBytes`), or an xlsx workbook
+ * whose content inflates past `maxUncompressedBytes` (twice the limit).
  */
 export class FileTooLargeError extends AppError {
   constructor(maxBytes: number, maxUncompressedBytes?: number) {
@@ -330,9 +338,9 @@ export class FileTooLargeError extends AppError {
         : `The workbook's content is larger than ${maxUncompressedBytes} bytes once uncompressed (uploads are limited to ${maxBytes} bytes, and a workbook's content to twice that)`,
       {
         details: {
-          max_bytes: maxBytes,
+          maxBytes,
           ...(maxUncompressedBytes !== undefined && {
-            max_uncompressed_bytes: maxUncompressedBytes,
+            maxUncompressedBytes,
           }),
         },
       }
@@ -425,7 +433,7 @@ export class TableInMergedTableError extends AppError {
       409,
       "table_in_merged_table",
       `The merged table ${mergedTable} uses this table; edit the merged table first.`,
-      { details: { merged_table: mergedTable } }
+      { details: { mergedTable } }
     );
     this.name = "TableInMergedTableError";
   }
@@ -477,7 +485,7 @@ export class InvalidGrantError extends AppError {
 
 /**
  * A grant's row rule that cannot be saved as written: `path` points into the
- * request body, starting at `"row_rule"`.
+ * request body, starting at `"rowRule"`.
  */
 export class InvalidRowRuleError extends AppError {
   constructor(message: string, path: (string | number)[]) {
@@ -553,10 +561,57 @@ export class ConflictError extends AppError {
   }
 }
 
+/** An `Idempotency-Key` sent again with a different request. */
+export class IdempotencyKeyReusedError extends AppError {
+  constructor(
+    message = "This idempotency key was already used with a different request"
+  ) {
+    super(409, "idempotency_key_reused", message);
+    this.name = "IdempotencyKeyReusedError";
+  }
+}
+
+/** A request with the same `Idempotency-Key` is still running. */
+export class IdempotencyInProgressError extends AppError {
+  constructor() {
+    super(
+      409,
+      "idempotency_key_in_progress",
+      "A request with this idempotency key is already being processed"
+    );
+    this.name = "IdempotencyInProgressError";
+  }
+}
+
+/**
+ * An `Idempotency-Key` sent again with the same request, whose response was
+ * too large to keep: it succeeded, and cannot be replayed.
+ */
+export class IdempotencyResponseNotStoredError extends AppError {
+  constructor() {
+    super(
+      409,
+      "idempotency_response_not_stored",
+      "The request with this Idempotency-Key succeeded, but its response was too large to store, so it cannot be replayed. Look the result up instead of retrying"
+    );
+    this.name = "IdempotencyResponseNotStoredError";
+  }
+}
+
+/** An update whose `If-Match` names a version the resource no longer has. */
+export class PreconditionFailedError extends AppError {
+  constructor(
+    message = "The resource has changed since it was read; fetch it again and retry"
+  ) {
+    super(412, "precondition_failed", message);
+    this.name = "PreconditionFailedError";
+  }
+}
+
 /**
  * Every rate-limit refusal, `too_many_requests` unless a narrower code says
  * which limit, with the seconds to wait in both the `Retry-After` header and
- * the body's `retry_after`.
+ * the body's `retryAfter`.
  */
 export class TooManyRequestsError extends AppError {
   constructor(
@@ -565,7 +620,7 @@ export class TooManyRequestsError extends AppError {
     code = "too_many_requests"
   ) {
     super(429, code, message, {
-      details: { retry_after: retryAfter },
+      details: { retryAfter },
       headers: { "Retry-After": retryAfter },
     });
     this.name = "TooManyRequestsError";
@@ -908,14 +963,14 @@ export class GoogleSignInFailedError extends AppError {
   }
 }
 
-/** A key a grant still lists cannot be removed; `grant_ids` says which. */
+/** A key a grant still lists cannot be removed; `grantIds` says which. */
 export class IdentityKeyInUseError extends AppError {
   constructor(grantIds: string[]) {
     super(
       409,
       "identity_key_in_use",
       "A grant still uses this identity key; remove it from those grants first",
-      { details: { grant_ids: grantIds } }
+      { details: { grantIds } }
     );
     this.name = "IdentityKeyInUseError";
   }

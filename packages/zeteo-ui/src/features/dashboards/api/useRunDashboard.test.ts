@@ -25,7 +25,7 @@ describe("useRunDashboard", () => {
     await act(() => result.current.run({ timeRange: "last_7_days" }));
     expect(post).toHaveBeenCalledWith(
       `/v1/dashboards/${DASHBOARD_ID}/run`,
-      { time_range: "last_7_days" },
+      { timeRange: "last_7_days" },
       expect.objectContaining({ adapter: "fetch", responseType: "stream" })
     );
     await act(() => result.current.run({ panels: [PANEL_A] }));
@@ -46,7 +46,7 @@ describe("useRunDashboard", () => {
     });
     const a = JSON.stringify(okLine(PANEL_A));
     const b = JSON.stringify({
-      panel_id: PANEL_B,
+      panelId: PANEL_B,
       state: "not_accessible",
       message: "No",
     });
@@ -77,7 +77,7 @@ describe("useRunDashboard", () => {
     post.mockResolvedValueOnce({
       data: streamOf([
         {
-          panel_id: PANEL_A,
+          panelId: PANEL_A,
           state: "ok",
           error: { error: "source_busy", error_description: "Busy" },
         },
@@ -127,7 +127,7 @@ describe("useRunDashboard", () => {
     const { result } = renderHook(() => useRunDashboard(DASHBOARD_ID));
     await act(() => result.current.run());
     const cut = controlledStream();
-    cut.push(`{"panel_id":"${PANEL_A}","sta`);
+    cut.push(`{"panelId":"${PANEL_A}","sta`);
     cut.close();
     post.mockResolvedValueOnce({ data: cut.stream });
     await act(() => result.current.run());

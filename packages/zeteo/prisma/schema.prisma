@@ -12,7 +12,7 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  schemas  = ["zeteo", "core"]
+  schemas  = ["sources", "grants", "principal_limits", "runs", "saved_queries", "dashboards", "uploads", "connections", "calendar", "core"]
 }
 
 // ===========================================================================
@@ -51,7 +51,7 @@ enum SourceType {
   upload
 
   @@map("source_type")
-  @@schema("zeteo")
+  @@schema("sources")
 }
 
 enum SourceStatus {
@@ -59,7 +59,7 @@ enum SourceStatus {
   unreachable
 
   @@map("source_status")
-  @@schema("zeteo")
+  @@schema("sources")
 }
 
 enum TableKind {
@@ -67,7 +67,7 @@ enum TableKind {
   view
 
   @@map("table_kind")
-  @@schema("zeteo")
+  @@schema("sources")
 }
 
 enum ColumnType {
@@ -80,7 +80,7 @@ enum ColumnType {
   other
 
   @@map("column_type")
-  @@schema("zeteo")
+  @@schema("sources")
 }
 
 enum RelationOrigin {
@@ -88,7 +88,7 @@ enum RelationOrigin {
   declared
 
   @@map("relation_origin")
-  @@schema("zeteo")
+  @@schema("sources")
 }
 
 // A registered database, or an upload source (type upload, owned by one user).
@@ -141,7 +141,7 @@ model Source {
 
   @@index([ownerId])
   @@map("sources")
-  @@schema("zeteo")
+  @@schema("sources")
 }
 
 model SourceTable {
@@ -173,7 +173,7 @@ model SourceTable {
 
   @@unique([sourceId, schemaName, name])
   @@map("source_tables")
-  @@schema("zeteo")
+  @@schema("sources")
 }
 
 model SourceColumn {
@@ -194,7 +194,7 @@ model SourceColumn {
 
   @@unique([tableId, name])
   @@map("source_columns")
-  @@schema("zeteo")
+  @@schema("sources")
 }
 
 // CHECK constraint in the migration: from_columns and to_columns are the same
@@ -223,7 +223,7 @@ model Relation {
   @@index([sourceId])
   @@index([toTableId])
   @@map("relations")
-  @@schema("zeteo")
+  @@schema("sources")
 }
 
 // ===========================================================================
@@ -235,7 +235,7 @@ enum PrincipalType {
   group
 
   @@map("principal_type")
-  @@schema("zeteo")
+  @@schema("grants")
 }
 
 enum EntryPoint {
@@ -246,7 +246,7 @@ enum EntryPoint {
   measure_preview
 
   @@map("entry_point")
-  @@schema("zeteo")
+  @@schema("runs")
 }
 
 enum RunOutcome {
@@ -258,7 +258,7 @@ enum RunOutcome {
   running
 
   @@map("run_outcome")
-  @@schema("zeteo")
+  @@schema("runs")
 }
 
 // What a user or group may query of one table. The principal is a tereo id, so
@@ -285,7 +285,7 @@ model Grant {
   @@unique([principalType, principalId, tableId])
   @@index([tableId])
   @@map("grants")
-  @@schema("zeteo")
+  @@schema("grants")
 }
 
 // Which rows a grant lets through: `unlimited_default` (nothing set; the
@@ -296,7 +296,7 @@ enum RowAccess {
   rule
 
   @@map("row_access")
-  @@schema("zeteo")
+  @@schema("grants")
 }
 
 // A named identity attribute (for example `region`) that users hold values for;
@@ -313,7 +313,7 @@ model IdentityKey {
   values IdentityValue[]
 
   @@map("identity_keys")
-  @@schema("zeteo")
+  @@schema("grants")
 }
 
 // One value of a key held by one user; a value belongs to at most one user per key.
@@ -330,7 +330,7 @@ model IdentityValue {
   @@unique([keyId, value])
   @@index([userId])
   @@map("identity_values")
-  @@schema("zeteo")
+  @@schema("grants")
 }
 
 // An upload waiting to become an upload source (or to replace one's tables): the
@@ -350,7 +350,7 @@ model UploadStaging {
   @@index([expiresAt])
   @@index([ownerId])
   @@map("upload_stagings")
-  @@schema("zeteo")
+  @@schema("uploads")
 }
 
 // A spreadsheet (or another vendor's file) backing tables of an upload source:
@@ -366,7 +366,7 @@ model UploadClaim {
   @@id([vendor, fileId])
   @@index([sourceId])
   @@map("upload_claims")
-  @@schema("zeteo")
+  @@schema("uploads")
 }
 
 // The service checks that the column belongs to the grant's table.
@@ -379,7 +379,7 @@ model GrantColumn {
 
   @@id([grantId, columnId])
   @@map("grant_columns")
-  @@schema("zeteo")
+  @@schema("grants")
 }
 
 // A user's or group's own concurrency limits, in place of the environment's
@@ -398,7 +398,7 @@ model PrincipalLimit {
 
   @@unique([principalType, principalId])
   @@map("principal_limits")
-  @@schema("zeteo")
+  @@schema("principal_limits")
 }
 
 // Every query that passed the shape check. source_id is null when the source
@@ -427,7 +427,7 @@ model QueryRun {
   @@index([savedQueryId])
   @@index([dashboardId])
   @@map("query_runs")
-  @@schema("zeteo")
+  @@schema("runs")
 }
 
 // ===========================================================================
@@ -459,7 +459,7 @@ model SavedQuery {
   @@index([sourceId])
   @@index([availableForDashboards, availableOrganizationId])
   @@map("saved_queries")
-  @@schema("zeteo")
+  @@schema("saved_queries")
 }
 
 model SavedQueryShare {
@@ -474,7 +474,7 @@ model SavedQueryShare {
   @@id([savedQueryId, principalType, principalId])
   @@index([principalType, principalId])
   @@map("saved_query_shares")
-  @@schema("zeteo")
+  @@schema("saved_queries")
 }
 
 model SavedQueryUserRun {
@@ -486,7 +486,7 @@ model SavedQueryUserRun {
 
   @@id([savedQueryId, userId])
   @@map("saved_query_user_runs")
-  @@schema("zeteo")
+  @@schema("saved_queries")
 }
 
 // ===========================================================================
@@ -499,7 +499,7 @@ enum DashboardTheme {
   auto
 
   @@map("dashboard_theme")
-  @@schema("zeteo")
+  @@schema("dashboards")
 }
 
 enum PanelKind {
@@ -507,7 +507,7 @@ enum PanelKind {
   linked
 
   @@map("panel_kind")
-  @@schema("zeteo")
+  @@schema("dashboards")
 }
 
 model Dashboard {
@@ -527,7 +527,7 @@ model Dashboard {
 
   @@index([ownerId])
   @@map("dashboards")
-  @@schema("zeteo")
+  @@schema("dashboards")
 }
 
 model DashboardPanel {
@@ -554,7 +554,7 @@ model DashboardPanel {
   @@index([savedQueryId])
   @@index([savedPanelId])
   @@map("dashboard_panels")
-  @@schema("zeteo")
+  @@schema("dashboards")
 }
 
 model DashboardShare {
@@ -569,7 +569,7 @@ model DashboardShare {
   @@id([dashboardId, principalType, principalId])
   @@index([principalType, principalId])
   @@map("dashboard_shares")
-  @@schema("zeteo")
+  @@schema("dashboards")
 }
 
 model SavedPanel {
@@ -590,7 +590,7 @@ model SavedPanel {
   @@index([ownerId])
   @@index([savedQueryId])
   @@map("saved_panels")
-  @@schema("zeteo")
+  @@schema("dashboards")
 }
 
 model SavedPanelShare {
@@ -605,7 +605,7 @@ model SavedPanelShare {
   @@id([savedPanelId, principalType, principalId])
   @@index([principalType, principalId])
   @@map("saved_panel_shares")
-  @@schema("zeteo")
+  @@schema("dashboards")
 }
 
 // A vendor connection Zeteo syncs from, one row per provider (`google`).
@@ -616,7 +616,7 @@ model Connection {
   updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamp(3)
 
   @@map("connections")
-  @@schema("zeteo")
+  @@schema("connections")
 }
 
 // The one calendar of the deployment (a single row, id = 1; no row means the
@@ -631,7 +631,7 @@ model Calendar {
   updatedAt            DateTime @default(now()) @map("updated_at") @db.Timestamp(3)
 
   @@map("calendar")
-  @@schema("zeteo")
+  @@schema("calendar")
 }
 
 model CalendarHoliday {
@@ -639,7 +639,7 @@ model CalendarHoliday {
   name String
 
   @@map("calendar_holidays")
-  @@schema("zeteo")
+  @@schema("calendar")
 }
 
 // A named group-level expression on one home table of a source. CHECK in the
@@ -667,7 +667,7 @@ model Measure {
   @@unique([sourceId, name])
   @@index([tableId])
   @@map("measures")
-  @@schema("zeteo")
+  @@schema("sources")
 }
 
 // A named formula over measures of any tables of one source. Its name is
@@ -688,7 +688,7 @@ model Metric {
 
   @@unique([sourceId, name])
   @@map("metrics")
-  @@schema("zeteo")
+  @@schema("sources")
 }
 
 // Who besides the admins may change a source's measures.
@@ -703,5 +703,5 @@ model MeasureEditor {
 
   @@id([sourceId, principalType, principalId])
   @@map("measure_editors")
-  @@schema("zeteo")
+  @@schema("sources")
 }

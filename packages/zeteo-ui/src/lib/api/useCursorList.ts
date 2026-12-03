@@ -12,17 +12,39 @@ const PAGE_SIZE = 50;
 
 interface Page<T> {
   data: T[];
-  next_cursor: string | null;
+  nextCursor: string | null;
 }
 
 export type ListParams = Record<string, string | boolean | undefined>;
+
+/**
+ * Filters as the API's `filter[<field>]` parameters: a value is equals, an
+ * `in` list is comma separated and an operator is named in `filter[<field>_op]`.
+ */
+export const filterParams = (
+  filters: Record<string, string | undefined>,
+  operators: Record<string, string> = {}
+): ListParams => {
+  const params: ListParams = {};
+  for (const [field, value] of Object.entries(filters)) {
+    if (value === undefined || value === "") continue;
+    params[`filter[${field}]`] = value;
+    const op = operators[field];
+    if (op) params[`filter[${field}_op]`] = op;
+  }
+  return params;
+};
+
+/** A name search: the rows whose name contains `text`, ignoring case. */
+export const nameContains = (text: string | undefined): ListParams =>
+  filterParams({ name: text?.trim() || undefined }, { name: "contains" });
 
 const definedOnly = (params: ListParams) =>
   Object.fromEntries(
     Object.entries(params).filter(([, value]) => value !== undefined)
   );
 
-/** A list endpoint answering `{ data, next_cursor }`, read a page at a time. */
+/** A list endpoint answering `{ data, nextCursor }`, read a page at a time. */
 export const useCursorList = <T>(
   key: unknown[],
   path: string,
@@ -48,7 +70,7 @@ export const useCursorList = <T>(
         });
       return res.data;
     },
-    getNextPageParam: (last) => last.next_cursor ?? undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
 
   // A list that changes between page loads can repeat a row on the next page.

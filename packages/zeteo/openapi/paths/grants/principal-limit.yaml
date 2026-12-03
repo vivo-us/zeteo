@@ -7,21 +7,29 @@
 
       **Errors:** `404 not_found`.
     operationId: getPrincipalLimit
+    security:
+      - BearerAuth:
+          - zeteo.grants.read
     parameters:
-      - $ref: '../../components/parameters.yaml#/PrincipalLimitIdParam'
+      - $ref: "../../components/parameters.yaml#/PrincipalLimitIdParam"
     responses:
-      '200':
+      "200":
+        headers:
+          ETag: { $ref: "../../components/headers.yaml#/ETagHeader" }
         description: The row
         content:
           application/json:
             schema:
-              $ref: '../../components/grants/schemas.yaml#/PrincipalLimit'
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '404': { $ref: '../../components/responses.yaml#/NotFoundResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+              $ref: "../../components/grants/schemas.yaml#/PrincipalLimit"
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }
   patch:
     tags: [Grants]
     summary: Change a user's or group's concurrency limits
@@ -35,28 +43,40 @@
 
       **Errors:** `400 invalid_request`, `404 not_found`.
     operationId: updatePrincipalLimit
+    security:
+      - BearerAuth:
+          - zeteo.grants.write
     parameters:
-      - $ref: '../../components/parameters.yaml#/PrincipalLimitIdParam'
+      - $ref: "../../components/parameters.yaml#/PrincipalLimitIdParam"
+      - $ref: "../../components/parameters.yaml#/IfMatchParam"
     requestBody:
       required: true
       content:
         application/json:
           schema:
-            $ref: '../../components/grants/schemas.yaml#/UpdatePrincipalLimitRequest'
+            $ref: "../../components/grants/schemas.yaml#/UpdatePrincipalLimitRequest"
     responses:
-      '200':
+      "200":
+        headers:
+          ETag: { $ref: "../../components/headers.yaml#/ETagHeader" }
         description: The row
         content:
           application/json:
             schema:
-              $ref: '../../components/grants/schemas.yaml#/PrincipalLimit'
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '404': { $ref: '../../components/responses.yaml#/NotFoundResponse' }
-      '413': { $ref: '../../components/responses.yaml#/PayloadTooLargeResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+              $ref: "../../components/grants/schemas.yaml#/PrincipalLimit"
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "412":
+        { $ref: "../../components/responses.yaml#/PreconditionFailedResponse" }
+      "413":
+        { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }
   delete:
     tags: [Grants]
     summary: Remove a user's or group's concurrency limits
@@ -69,13 +89,22 @@
 
       **Errors:** `404 not_found` (also for the losers of concurrent removals of one row).
     operationId: deletePrincipalLimit
+    security:
+      - BearerAuth:
+          - zeteo.grants.write
     parameters:
-      - $ref: '../../components/parameters.yaml#/PrincipalLimitIdParam'
+      - $ref: "../../components/parameters.yaml#/PrincipalLimitIdParam"
+      - $ref: "../../components/parameters.yaml#/IfMatchParam"
     responses:
-      '204': { $ref: '../../components/responses.yaml#/NoContentResponse' }
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '404': { $ref: '../../components/responses.yaml#/NotFoundResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+      "204": { $ref: "../../components/responses.yaml#/NoContentResponse" }
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "412":
+        { $ref: "../../components/responses.yaml#/PreconditionFailedResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }

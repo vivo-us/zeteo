@@ -1,10 +1,12 @@
 import { send, type CallContext } from "../send.js";
 import type { Page } from "../types/common.js";
+import { listQuery } from "../listQuery.js";
 import type {
   CreateIdentityKeyRequest,
   IdentityKey,
   IdentityKeyName,
   IdentityValue,
+  ListIdentityKeysOptions,
   ListIdentityValuesOptions,
   MissingIdentityValues,
   NewIdentityValue,
@@ -14,11 +16,13 @@ import type {
 
 export const identityKeysCalls = (ctx: CallContext) => ({
   /**
-   * Every key in one page (`next_cursor` is null). A caller with only
+   * Paged like every list (`paginate` follows it). A caller with only
    * `zeteo.uploads.write` gets `IdentityKeyName`s: no ids, counts or values.
    */
-  list: (): Promise<Page<IdentityKey | IdentityKeyName>> =>
-    send(ctx, { op: "listIdentityKeys" }),
+  list: (
+    options?: ListIdentityKeysOptions
+  ): Promise<Page<IdentityKey | IdentityKeyName>> =>
+    send(ctx, { op: "listIdentityKeys", query: listQuery(options) }),
   /** A name already in use is a 409 `conflict`. */
   create: (body: CreateIdentityKeyRequest): Promise<IdentityKey> =>
     send(ctx, { op: "createIdentityKey", body, once: true }),
@@ -32,7 +36,7 @@ export const identityKeysCalls = (ctx: CallContext) => ({
       body,
       once: true,
     }),
-  /** Refused with `identity_key_in_use` (409, `grant_ids`) while a grant's rule names the key. */
+  /** Refused with `identity_key_in_use` (409, `grantIds`) while a grant's rule names the key. */
   delete: async (keyId: string): Promise<void> => {
     await send(ctx, {
       op: "deleteIdentityKey",
@@ -48,7 +52,7 @@ export const identityKeysCalls = (ctx: CallContext) => ({
       send(ctx, {
         op: "listIdentityValues",
         params: { keyId },
-        query: { ...options },
+        query: listQuery(options),
       }),
     /**
      * Up to 1,000 pairs, all or none; a value another user holds is

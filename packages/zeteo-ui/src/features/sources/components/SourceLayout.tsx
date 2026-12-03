@@ -1,17 +1,17 @@
-import { isUploadType, sourceHref, sourceTypeName } from "./sourceLabels";
+import { isUploadType, sourceHref, sourceTypeName } from "@/utils/sourceLabels";
 import { useUploadActions } from "../upload/components/UploadActions";
 import { useSourceAccess, type SourceAccess } from "./access";
 import { SourceFrame, type SourceTab } from "./SourceFrame";
 import { ErrorNotice } from "@/components/ErrorNotice";
-import { Outlet, useParams } from "react-router-dom";
+import { useSource } from "@/hooks/sources/useSource";
 import { useSourceActions } from "./SourceActions";
 import { useUuidParam } from "@/lib/useUuidParam";
+import { Outlet, useParams } from "react-router";
 import { NotFound } from "@/components/NotFound";
 import type { SourceContext } from "./context";
 import { SourceStatus } from "./SourceStatus";
-import { useSource } from "../api/useSource";
+import type { Source } from "@/types/sources";
 import { Spinner } from "@kosmeo-ui/react";
-import type { Source } from "../api/types";
 import "./styles.css";
 
 export { useSourceContext, type SourceContext } from "./context";

@@ -76,6 +76,10 @@ const retryAfterSeconds = (value: unknown): number | undefined => {
     : Math.max(0, Math.ceil((date - Date.now()) / 1000));
 };
 
+/** An update refused because the resource changed since this page read it. */
+export const STALE_MESSAGE =
+  "Someone else changed this since you opened it. Their version is loaded now: check it and make your change again.";
+
 /** Maps what a failed request threw to the one shape the screens handle. */
 export const toApiError = (err: unknown): ApiError => {
   if (isApiError(err)) return err;
@@ -117,6 +121,9 @@ export const toApiError = (err: unknown): ApiError => {
         ? body.error_description
         : `The request failed (${res.status})`,
   };
+  if (out.code === "precondition_failed") {
+    out.message = STALE_MESSAGE;
+  }
   const issues = issuesOf(body.issues);
   if (issues) out.issues = issues;
   const findings = findingsOf(body.findings);

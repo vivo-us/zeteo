@@ -2,7 +2,9 @@
 // @module-tag platform
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { removeSources } from "../../support/sources.js";
-import { db, prisma } from "../../../utils/db/index.js";
+import { prisma } from "../../../utils/db/prisma.js";
+import { windowOf } from "../../support/windows.js";
+import { db } from "../../../utils/db/index.js";
 import { randomUUID } from "crypto";
 
 const suffix = randomUUID().slice(0, 8);
@@ -164,12 +166,10 @@ describe("dashboards repository", () => {
         owner
       );
     });
-    const { rows } = await db.dashboards.listVisibleTo({
-      userId,
-      groupIds: [groupId],
-      scope: "shared",
-      limit: 50,
-    });
+    const { rows } = await db.dashboards.listVisibleTo(
+      { userId, groupIds: [groupId], scope: "shared" },
+      windowOf({}, 50, [{ id: "desc" }])
+    );
     const ids = rows.map((r) => r.id);
     expect(ids).toEqual(expect.arrayContaining([byUser.id, byGroup.id]));
     expect(ids).not.toContain(unshared.id);
@@ -218,23 +218,24 @@ describe("dashboards repository", () => {
     });
     const ids = async (organizationId: string | null) =>
       (
-        await db.savedQueries.listAvailable({
-          organizationId,
-          excludeOwnerId: other,
-          q: suffix,
-          limit: 50,
-        })
+        await db.savedQueries.listAvailable(
+          { organizationId, excludeOwnerId: other },
+          windowOf(
+            { name: { contains: suffix, mode: "insensitive" as const } },
+            50,
+            [{ id: "desc" }]
+          )
+        )
       ).rows.map((r) => r.id);
     expect(await ids(org)).toEqual([inOrg.id]);
     expect(await ids(null)).toEqual([noOrg.id]);
     expect(await ids(org)).not.toContain(off.id);
     expect(
       (
-        await db.savedQueries.listAvailable({
-          organizationId: org,
-          excludeOwnerId: owner,
-          limit: 50,
-        })
+        await db.savedQueries.listAvailable(
+          { organizationId: org, excludeOwnerId: owner },
+          windowOf({}, 50, [{ id: "desc" }])
+        )
       ).rows.map((r) => r.id)
     ).not.toContain(inOrg.id);
   });

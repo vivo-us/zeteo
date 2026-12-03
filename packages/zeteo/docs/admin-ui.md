@@ -6,18 +6,18 @@ without `UI_CLIENT_ID` the image runs as an API only and `/` is a JSON `404`. Th
 turning it on, what each screen does, local development, and what zeteo provides for it:
 `GET /v1/me`, `GET /v1/principals` (and `/all`), `POST /v1/principals/lookup`, the public `GET /ui-config.json`,
 a content security policy on every response, and the serving of the build. The server side is
-exercised end to end by `e2e/tests/me.e2e.test.ts`, `directory.e2e.test.ts` and
-`uiSignIn.e2e.test.ts`, and the UI itself in Chromium by `e2e/browser/admin.spec.ts`.
+exercised end to end by `packages/zeteo-e2e/tests/me.e2e.test.ts`, `directory.e2e.test.ts` and
+`uiSignIn.e2e.test.ts`, and the UI itself in Chromium by `packages/zeteo-e2e/browser/admin.spec.ts`.
 
 ## Turning it on
 
-| Variable | Default | Meaning |
-|----------|---------|---------|
-| `UI_CLIENT_ID` | unset (off) | The OAuth client id of the UI's login client in Tereo, 1 to 64 characters. Unset, the UI is not served and `/ui-config.json` answers `404` |
-| `UI_TEREO_URL` | `TEREO_URL` | The Tereo URL the browser calls. It is published to browsers at `/ui-config.json`. It must be `https` when `PUBLIC_URL` is `https` (a page served over https cannot call an http origin: browsers block mixed content); under an `http` `PUBLIC_URL` an `http` URL is accepted, in production too. It may carry no credentials, query or fragment. Set it whenever `TEREO_URL` is an internal address |
-| `UI_DIST_PATH` | `packages/zeteo-ui/dist` | The UI build to serve; a relative path resolves from `packages/zeteo`. Without an `index.html` there the UI is not served, and the start log says why |
+| Variable       | Default                  | Meaning                                                                                                                                                                                                                                                                                                                                                                                               |
+| -------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `UI_CLIENT_ID` | unset (off)              | The OAuth client id of the UI's login client in Tereo, 1 to 64 characters. Unset, the UI is not served and `/ui-config.json` answers `404`                                                                                                                                                                                                                                                            |
+| `UI_TEREO_URL` | `TEREO_URL`              | The Tereo URL the browser calls. It is published to browsers at `/ui-config.json`. It must be `https` when `PUBLIC_URL` is `https` (a page served over https cannot call an http origin: browsers block mixed content); under an `http` `PUBLIC_URL` an `http` URL is accepted, in production too. It may carry no credentials, query or fragment. Set it whenever `TEREO_URL` is an internal address |
+| `UI_DIST_PATH` | `packages/zeteo-ui/dist` | The UI build to serve; a relative path resolves from `packages/zeteo`. Without an `index.html` there the UI is not served, and the start log says why                                                                                                                                                                                                                                                 |
 
-`GET /ui-config.json` returns `{ "tereo_url": "...", "client_id": "...", "uploads": true }`,
+`GET /ui-config.json` returns `{ "tereoUrl": "...", "clientId": "...", "uploads": true }`,
 needs no sign-in and answers whenever `UI_CLIENT_ID` is set, build or not. `uploads` is true
 when `UPLOADS_READER_URL` is set (its value is never sent); the UI shows Uploads only
 then.
@@ -182,7 +182,7 @@ page and no sections.
 
 - **Measures** tab on a source (`/sources/<id>/measures`): name, table, description, used-by counts and a
   Broken pill with the server's message; rows an editor may not use show "Not usable by you" and no
-  formula. `zeteo.measures.write`, for an editor of the source (the list's `can_edit`), adds New and
+  formula. `zeteo.measures.write`, for an editor of the source (the list's `canEdit`), adds New and
   Edit (a page of its own, `/sources/<id>/measures/new` and `/sources/<id>/measures/<measureId>/edit`:
   name, table, description, Fixed and date column on the left, JSON editors for `formula` and `where`
   on the right, the server's plan errors, the
@@ -266,7 +266,7 @@ service lists the two UI variables, commented out, for a stack that has one.
 
 ## Reserved paths and the content security policy
 
-The UI may not use these prefixes, which zeteo answers itself: `/v1`, `/health`, `/mcp`,
+The UI may not use these prefixes, which zeteo answers itself: `/v1`, `/health` (its probes), `/mcp`,
 `/.well-known`, `/assets` and `/ui-config.json`. The UI's routes include `/dashboards`, `/dashboards/<id>`,
 `/dashboards/<id>/display`, `/saved-panels` and `/admin/dashboards`, all clear of them. Any other path that is not a file of the build
 gets the UI's `index.html`. Page routes whose last path segment contains a dot (`/sources/a.b`)
@@ -286,15 +286,15 @@ is added when `PUBLIC_URL` is https.
 
 ## The API
 
-| Call | Permission | Returns |
-|------|------------|---------|
-| `GET /v1/me` | any signed-in caller | `{ id, type: "user" \| "service", name, email, permissions }`: the `zeteo.*` permissions held, sorted (plus a bare `admin`, which covers them all). `name` and `email` are `null` when Tereo does not answer within two seconds, so the permissions always come back |
-| `GET /v1/principals?type=user\|group&q=&limit=` | `zeteo.grants.read` | `{ data: Principal[] }`: principals whose name (a user's email too) contains `q` |
-| `GET /v1/principals/all` | `zeteo.grants.read` | `{ data: Principal[], truncated }`: every user (service accounts included) and every live group, by name, for the admin pages' "Who" filters |
-| `POST /v1/principals/lookup` | `zeteo.grants.read` or `zeteo.runs.read`, or `zeteo.uploads.write` with `zeteo.data.read` (then only for principals granted on the caller's own upload sources, other ids answered `orphaned`, and counted against the search limit) | `{ data: Principal[] }` for `{ principals: [{ type, id }] }` (1 to 100), in order; an id Tereo does not know comes back `status: "orphaned"` with `null` names |
-| `GET /v1/me/runs` | `zeteo.data.read` | the caller's own runs, as `GET /v1/runs` without `user_id` and `source_id` |
-| `GET /v1/me/principals?type=user\|group&q=&limit=` | `zeteo.data.read` | `{ data: Principal[] }` as `GET /v1/principals`, for the sharing dialog: users (people only) and groups that are global or of the caller's organization |
-| `GET /v1/me/principals/all` | `zeteo.data.read` | `{ data: Principal[], truncated }` as `GET /v1/principals/all`, over the people and groups `GET /v1/me/principals` searches; the "Who" filter of an upload source's owner |
+| Call                                                                                    | Permission                                                                                                                                                                                                                           | Returns                                                                                                                                                                                                                                                              |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/me`                                                                            | any signed-in caller                                                                                                                                                                                                                 | `{ id, type: "user" \| "service", name, email, permissions }`: the `zeteo.*` permissions held, sorted (plus a bare `admin`, which covers them all). `name` and `email` are `null` when Tereo does not answer within two seconds, so the permissions always come back |
+| `GET /v1/principals?filter[type]=user\|group&filter[name]=&filter[name_op]=contains`    | `zeteo.grants.read`                                                                                                                                                                                                                  | a page (`docs/lists.md`) of principals whose name (a user's email too) contains the text, 60 searches a minute                                                                                                                                                       |
+| `GET /v1/principals/all`                                                                | `zeteo.grants.read`                                                                                                                                                                                                                  | a page of every user (service accounts included) and every live group, by name, narrowed by the optional `filter[type]` and `filter[name]`, for the admin pages' "Who" filters                                                                                       |
+| `POST /v1/principals/lookup`                                                            | `zeteo.grants.read` or `zeteo.runs.read`, or `zeteo.uploads.write` with `zeteo.data.read` (then only for principals granted on the caller's own upload sources, other ids answered `orphaned`, and counted against the search limit) | `{ data: Principal[] }` for `{ principals: [{ type, id }] }` (1 to 100), in order; an id Tereo does not know comes back `status: "orphaned"` with `null` names                                                                                                       |
+| `GET /v1/me/runs`                                                                       | `zeteo.data.read`                                                                                                                                                                                                                    | the caller's own runs, as `GET /v1/runs` without `userId` and `sourceId`                                                                                                                                                                                             |
+| `GET /v1/me/principals?filter[type]=user\|group&filter[name]=&filter[name_op]=contains` | `zeteo.data.read`                                                                                                                                                                                                                    | a page as `GET /v1/principals`, for the sharing dialog: users (people only) and groups that are global or of the caller's organization                                                                                                                               |
+| `GET /v1/me/principals/all`                                                             | `zeteo.data.read`                                                                                                                                                                                                                    | a page as `GET /v1/principals/all`, over the people and groups `GET /v1/me/principals` searches; the "Who" filter of an upload source's owner                                                                                                                        |
 
 **Connections** (`/connections`, in the Admin menu, `zeteo.sources.read`) shows the Google service
 account's email (`GET /v1/connections/google`); **Set key**, which needs `zeteo.sources.write`, is

@@ -1,6 +1,6 @@
 import { Alert, Badge, BorderedSection, Button } from "@kosmeo-ui/react";
-import type { MergedDetail as Merged } from "@/features/tables";
-import { useNavigate } from "react-router-dom";
+import type { MergedDetail as Merged } from "@/types/tables";
+import { useNavigate } from "react-router";
 
 interface Props {
   sourceId: string;
@@ -16,7 +16,7 @@ const inOf = (have: number, all: number) => `${have} of ${all}`;
 export const MergedDetail = ({ sourceId, tableId, merged, canEdit }: Props) => {
   const navigate = useNavigate();
   const nameOfMember = (id: string) =>
-    merged.members.find((m) => m.table_id === id)?.name ?? id;
+    merged.members.find((m) => m.tableId === id)?.name ?? id;
   const nameOfColumn = (id: string) =>
     merged.columns.find((c) => c.id === id)?.name ?? id;
   const live = merged.members.filter((m) => !m.missing).length;
@@ -42,7 +42,7 @@ export const MergedDetail = ({ sourceId, tableId, merged, canEdit }: Props) => {
       >
         <p className="z-note">
           Each row carries its member&apos;s label in{" "}
-          <code>{merged.label_column}</code>.
+          <code>{merged.labelColumn}</code>.
         </p>
         <table className="z-merged-table">
           <thead>
@@ -53,7 +53,7 @@ export const MergedDetail = ({ sourceId, tableId, merged, canEdit }: Props) => {
           </thead>
           <tbody>
             {merged.members.map((m) => (
-              <tr key={m.table_id}>
+              <tr key={m.tableId}>
                 <td>
                   <span className="z-tables-name">
                     {m.name}
@@ -74,8 +74,8 @@ export const MergedDetail = ({ sourceId, tableId, merged, canEdit }: Props) => {
       {merged.warnings.length > 0 && (
         <Alert variant="warning">
           {merged.warnings.map((w) => (
-            <p key={`${w.column_id}:${w.table_id}`}>
-              {`Column ${nameOfColumn(w.column_id)}: no usable value from ${nameOfMember(w.table_id)}; its rows are empty there.`}
+            <p key={`${w.columnId}:${w.tableId}`}>
+              {`Column ${nameOfColumn(w.columnId)}: no usable value from ${nameOfMember(w.tableId)}; its rows are empty there.`}
             </p>
           ))}
         </Alert>

@@ -1,5 +1,6 @@
 import { SOURCES_WRITE } from "../../../../../definitions/tereoDeclaration.js";
 import { allowOwnerOr } from "../../../../../middleware/uploadOwner.js";
+import { idempotent } from "../../../../../middleware/idempotency.js";
 import { sourceOfParams } from "../middleware.js";
 import { transferSource } from "./controllers.js";
 import express, { Router } from "express";
@@ -12,6 +13,7 @@ transferRouter.post(
   "/",
   allowOwnerOr(SOURCES_WRITE, sourceOfParams),
   json64k,
+  idempotent,
   transferSource
 );
 

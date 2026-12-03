@@ -1,4 +1,6 @@
+import { withEtagOf, ifMatch } from "../../../../middleware/conditional.js";
 import { DATA_READ } from "../../../../definitions/tereoDeclaration.js";
+import { dashboardVersion } from "../../../../middleware/versions.js";
 import { requirePermission } from "../../../../middleware/auth.js";
 import transferRouter from "./transfer/index.js";
 import sharesRouter from "./shares/index.js";
@@ -22,13 +24,24 @@ dashboardRouter.use("/run", runRouter);
 dashboardRouter.use("/shares", sharesRouter);
 dashboardRouter.use("/transfer", transferRouter);
 
-dashboardRouter.get("/", requirePermission(DATA_READ), getDashboard);
+dashboardRouter.get(
+  "/",
+  requirePermission(DATA_READ),
+  withEtagOf(dashboardVersion),
+  getDashboard
+);
 dashboardRouter.patch(
   "/",
   requirePermission(DATA_READ),
   json256k,
+  ifMatch(getDashboard, dashboardVersion),
   updateDashboard
 );
-dashboardRouter.delete("/", requirePermission(DATA_READ), deleteDashboard);
+dashboardRouter.delete(
+  "/",
+  requirePermission(DATA_READ),
+  ifMatch(getDashboard, dashboardVersion),
+  deleteDashboard
+);
 
 export default dashboardRouter;

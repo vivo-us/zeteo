@@ -1,5 +1,5 @@
-import { GOOGLE_CONNECTION } from "../../sources/upload/testFixtures";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { GOOGLE_CONNECTION } from "@/test/fixtures/google";
 import { screen, waitFor } from "@testing-library/react";
 import { renderWithProviders } from "@/test/render";
 import { ConnectionsPage } from "./ConnectionsPage";
@@ -34,7 +34,7 @@ describe("ConnectionsPage", () => {
     get.mockResolvedValue({ data: GOOGLE_CONNECTION });
     renderWithProviders(<ConnectionsPage />);
     expect(
-      await screen.findByText(GOOGLE_CONNECTION.service_account_email)
+      await screen.findByText(GOOGLE_CONNECTION.serviceAccountEmail)
     ).toBeInTheDocument();
     expect(get.mock.calls[0]?.[0]).toBe("/v1/connections/google");
     expect(screen.getByRole("button", { name: "Set key" })).toBeInTheDocument();
@@ -62,7 +62,7 @@ describe("ConnectionsPage", () => {
     await user.click(screen.getByRole("button", { name: "Save key" }));
     await waitFor(() =>
       expect(put).toHaveBeenCalledWith("/v1/connections/google", {
-        service_account_key: text,
+        serviceAccountKey: text,
       })
     );
   });

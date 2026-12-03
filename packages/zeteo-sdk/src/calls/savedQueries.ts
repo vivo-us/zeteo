@@ -1,7 +1,10 @@
 import { exportMethods, type ExportRows, type ExportStream } from "./export.js";
+import { send, sendVersioned, sendVersionedOrNull } from "../send.js";
+import type { UpdateOptions, WithVersion } from "../etag.js";
 import type { QueryResult } from "../types/query.js";
-import { send, type CallContext } from "../send.js";
 import type { Page } from "../types/common.js";
+import type { CallContext } from "../send.js";
+import { listQuery } from "../listQuery.js";
 import type {
   CopySavedQueryRequest,
   CreateSavedQueryRequest,
@@ -16,6 +19,11 @@ import type {
   TransferSavedQueryResponse,
   UpdateSavedQueryRequest,
 } from "../types/savedQueries.js";
+import {
+  readModifyWrite,
+  type ChangeFn,
+  type ModifyOptions,
+} from "../modify.js";
 
 interface Subject {
   id: string;
@@ -28,29 +36,48 @@ export const savedQueriesCalls = (ctx: CallContext) => {
     params: { savedQueryId: id },
     body: paging,
   }));
+  const get = (id: string): Promise<WithVersion<SavedQuery> | null> =>
+    sendVersionedOrNull(ctx, {
+      op: "getSavedQuery",
+      params: { savedQueryId: id },
+    });
+  const update = (
+    id: string,
+    body: UpdateSavedQueryRequest,
+    options?: UpdateOptions
+  ): Promise<WithVersion<SavedQuery>> =>
+    sendVersioned(ctx, {
+      op: "updateSavedQuery",
+      params: { savedQueryId: id },
+      body,
+      once: true,
+      ifMatch: options?.ifMatch,
+    });
   return {
     list: (options?: ListSavedQueriesOptions): Promise<Page<SavedQuery>> =>
-      send(ctx, { op: "listSavedQueries", query: { ...options } }),
-    get: (id: string): Promise<SavedQuery | null> =>
-      send(ctx, {
-        op: "getSavedQuery",
-        params: { savedQueryId: id },
-        nullOn404: true,
-      }),
+      send(ctx, { op: "listSavedQueries", query: listQuery(options) }),
+    /** The saved query with its `version`, to send back as `ifMatch`. */
+    get,
     create: (body: CreateSavedQueryRequest): Promise<SavedQuery> =>
       send(ctx, { op: "createSavedQuery", body, once: true }),
-    update: (id: string, body: UpdateSavedQueryRequest): Promise<SavedQuery> =>
-      send(ctx, {
-        op: "updateSavedQuery",
-        params: { savedQueryId: id },
-        body,
-        once: true,
-      }),
-    delete: async (id: string): Promise<void> => {
+    update,
+    /** Reads, changes and writes under `If-Match`, again on a `412`. */
+    modify: (
+      id: string,
+      change: ChangeFn<SavedQuery, UpdateSavedQueryRequest>,
+      options?: ModifyOptions
+    ): Promise<WithVersion<SavedQuery>> =>
+      readModifyWrite(
+        { get: () => get(id), update: (b, o) => update(id, b, o) },
+        change,
+        options
+      ),
+    delete: async (id: string, options?: UpdateOptions): Promise<void> => {
       await send(ctx, {
         op: "deleteSavedQuery",
         params: { savedQueryId: id },
         once: false,
+        ifMatch: options?.ifMatch,
       });
     },
     copy: (id: string, body: CopySavedQueryRequest): Promise<SavedQuery> =>
@@ -99,18 +126,24 @@ export const savedQueriesCalls = (ctx: CallContext) => {
         op: "listSavedQueryDashboards",
         params: { savedQueryId: id },
       }),
-    listShares: (id: string): Promise<SavedQueryShares> =>
-      send(ctx, { op: "listSavedQueryShares", params: { savedQueryId: id } }),
+    /** The shares with their `version`, to send back as `ifMatch` to `replaceShares`. */
+    listShares: (id: string): Promise<WithVersion<SavedQueryShares>> =>
+      sendVersioned(ctx, {
+        op: "listSavedQueryShares",
+        params: { savedQueryId: id },
+      }),
     // Never repeated: a second PUT would find the users already added and lose the warnings.
     replaceShares: (
       id: string,
-      principals: SharePrincipal[]
+      principals: SharePrincipal[],
+      options?: UpdateOptions
     ): Promise<ReplaceSharesResponse> =>
       send(ctx, {
         op: "replaceSavedQueryShares",
         params: { savedQueryId: id },
         body: { principals },
         once: true,
+        ifMatch: options?.ifMatch,
       }),
     transfer: (
       id: string,

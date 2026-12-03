@@ -10,11 +10,11 @@ import type { Server } from "http";
 import {
   DASHBOARDS_READ,
   DASHBOARDS_WRITE,
-  DATA_EXPORT,
+  EXPORTS_READ,
   DATA_READ,
   GRANTS_READ,
   GRANTS_WRITE,
-  MCP_USE,
+  MCP_READ,
   RUNS_READ,
   SAVED_QUERIES_READ,
   SAVED_QUERIES_WRITE,
@@ -96,7 +96,7 @@ describe("MCP endpoint", () => {
 
   it("refuses a token issued to a client not in MCP_ALLOWED_CLIENTS", async () => {
     const token = tokenFor({
-      permissions: [MCP_USE, DATA_READ],
+      permissions: [MCP_READ, DATA_READ],
       client: "some-other-client",
     });
     const res = await rawRequest(
@@ -112,7 +112,7 @@ describe("MCP endpoint", () => {
     // A token whose subject is its client is a service account's.
     const token = tokenFor({
       userId: TEST_MCP_CLIENT,
-      permissions: [MCP_USE, DATA_READ],
+      permissions: [MCP_READ, DATA_READ],
       client: TEST_MCP_CLIENT,
     });
     const res = await rawRequest(
@@ -124,7 +124,7 @@ describe("MCP endpoint", () => {
     expect(res.status).toBe(401);
   });
 
-  it("lists no tools to a user without zeteo.mcp.use, even with zeteo.data.read", async () => {
+  it("lists no tools to a user without zeteo.mcp.read, even with zeteo.data.read", async () => {
     const session = await connectMcp(mcpToken([DATA_READ]));
     try {
       const { tools } = await session.client.listTools();
@@ -143,8 +143,8 @@ describe("MCP endpoint", () => {
     }
   });
 
-  it("lists the tools to a user with zeteo.mcp.use and refuses each call without zeteo.data.read", async () => {
-    const session = await connectMcp(mcpToken([MCP_USE]));
+  it("lists the tools to a user with zeteo.mcp.read and refuses each call without zeteo.data.read", async () => {
+    const session = await connectMcp(mcpToken([MCP_READ]));
     try {
       const { tools } = await session.client.listTools();
       expect(tools.map((t) => t.name).sort()).toEqual(TOOLS);
@@ -173,29 +173,29 @@ describe("MCP endpoint", () => {
         update_dashboard: { id: "anything", name: "x" },
         delete_dashboard: { id: "anything" },
         add_panel: {
-          dashboard_id: "anything",
-          saved_query_id: "anything",
+          dashboardId: "anything",
+          savedQueryId: "anything",
           chart: { type: "table", version: 1 },
         },
-        update_panel: { dashboard_id: "anything", panel_id: "anything" },
-        remove_panel: { dashboard_id: "anything", panel_id: "anything" },
-        link_saved_panel: { dashboard_id: "anything", saved_panel_id: "x" },
-        detach_panel: { dashboard_id: "anything", panel_id: "anything" },
+        update_panel: { dashboardId: "anything", panelId: "anything" },
+        remove_panel: { dashboardId: "anything", panelId: "anything" },
+        link_saved_panel: { dashboardId: "anything", savedPanelId: "x" },
+        detach_panel: { dashboardId: "anything", panelId: "anything" },
         list_saved_panels: {},
         get_saved_panel: { id: "anything" },
         create_saved_panel: {
           name: "x",
-          saved_query_id: "anything",
+          savedQueryId: "anything",
           chart: { type: "table", version: 1 },
         },
         update_saved_panel: { id: "anything", name: "x" },
         delete_saved_panel: { id: "anything" },
         preview_panel: {
-          saved_query_id: "anything",
+          savedQueryId: "anything",
           chart: { type: "table", version: 1 },
         },
-        card_panel_rows: { saved_panel_id: "anything" },
-        card_dashboard: { dashboard_id: "anything" },
+        card_panel_rows: { savedPanelId: "anything" },
+        card_dashboard: { dashboardId: "anything" },
         list_measures: { source: "anything" },
         create_measure: {
           source: "anything",
@@ -251,11 +251,11 @@ describe("MCP endpoint", () => {
       mcpToken([
         DASHBOARDS_READ,
         DASHBOARDS_WRITE,
-        DATA_EXPORT,
+        EXPORTS_READ,
         DATA_READ,
         GRANTS_READ,
         GRANTS_WRITE,
-        MCP_USE,
+        MCP_READ,
         RUNS_READ,
         SAVED_QUERIES_READ,
         SAVED_QUERIES_WRITE,
@@ -290,7 +290,7 @@ describe("MCP endpoint", () => {
   });
 
   it("refuses a Host other than PUBLIC_URL's on the endpoint and its metadata, but not on /health", async () => {
-    const token = mcpToken([MCP_USE, DATA_READ]);
+    const token = mcpToken([MCP_READ, DATA_READ]);
     const endpoint = await rawRequest(
       "POST",
       "/mcp",
@@ -304,7 +304,7 @@ describe("MCP endpoint", () => {
       { Host: "evil.example.com" }
     );
     expect(metadata.status).toBe(403);
-    const health = await rawRequest("GET", "/health", {
+    const health = await rawRequest("GET", "/health/live", {
       Host: "evil.example.com",
     });
     expect(health.status).toBe(200);
@@ -320,7 +320,7 @@ describe("MCP endpoint", () => {
   });
 
   it("refuses an Origin not in MCP_ALLOWED_ORIGINS, and accepts a listed one", async () => {
-    const token = mcpToken([MCP_USE, DATA_READ]);
+    const token = mcpToken([MCP_READ, DATA_READ]);
     const refused = await rawRequest(
       "POST",
       "/mcp",
@@ -338,7 +338,7 @@ describe("MCP endpoint", () => {
   });
 
   it("refuses a body over 64 kb with 413", async () => {
-    const token = mcpToken([MCP_USE, DATA_READ]);
+    const token = mcpToken([MCP_READ, DATA_READ]);
     const body = JSON.stringify({
       jsonrpc: "2.0",
       id: 1,
@@ -350,7 +350,7 @@ describe("MCP endpoint", () => {
   });
 
   it("answers a malformed body with zeteo's JSON error, not an HTML page", async () => {
-    const token = mcpToken([MCP_USE, DATA_READ]);
+    const token = mcpToken([MCP_READ, DATA_READ]);
     const res = await rawRequest(
       "POST",
       "/mcp",
@@ -401,7 +401,7 @@ describe("MCP off", () => {
   });
 
   it("serves no /mcp and no protected-resource metadata when MCP_ALLOWED_CLIENTS is empty", async () => {
-    const token = mcpToken([MCP_USE, DATA_READ], randomUUID());
+    const token = mcpToken([MCP_READ, DATA_READ], randomUUID());
     const endpoint = await fetchJson("POST", `${url}/mcp`, token, {});
     expect(endpoint.status).toBe(404);
     expect(endpoint.body.error).toBe("not_found");

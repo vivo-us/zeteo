@@ -272,7 +272,7 @@ export type MetricRange =
  * period; told apart from a table query by its `metrics` key. The result is
  * `period` (the bucket's first day, a date, when `bucket` is given) then one
  * column per name, in order.
- * `bucket` and `range` apply to each non-fixed measure's own `date_column`.
+ * `bucket` and `range` apply to each non-fixed measure's own `dateColumn`.
  * There is no `where`, `join`, `groupBy` or `having`.
  */
 export interface MetricQuery {
@@ -313,10 +313,10 @@ export interface QueryResult {
   /** Rows were left out. */
   truncated: boolean;
   /** Present when `truncated`. */
-  truncated_by?: "rows" | "bytes";
+  truncatedBy?: "rows" | "bytes";
   warnings: QueryWarning[];
   /** A row rule of the caller's limited the rows of a table the query read: the figures are theirs, not totals. */
-  rows_limited: boolean;
+  rowsLimited: boolean;
   /** The run's id in the run log. */
-  run_id: string;
+  runId: string;
 }

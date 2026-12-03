@@ -7,7 +7,7 @@
 # https://github.com/lorint/AdventureWorks-for-Postgres at commit b474991f0df1.
 # Both downloads are pinned by checksum: a changed file fails the build.
 
-FROM node:24-alpine AS convert
+FROM node:26-alpine AS convert
 RUN apk add --no-cache unzip
 ADD --checksum=sha256:58962e94ea386ef7cd3d8a08211bfd42a79d9b81bdd68fd4b6b0051de6c5bd42 \
   https://github.com/Microsoft/sql-server-samples/releases/download/adventureworks/AdventureWorks-oltp-install-script.zip \

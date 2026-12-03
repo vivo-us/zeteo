@@ -48,8 +48,7 @@ const MetricsPage = lazy(() =>
 const measurePage = (
   name:
     "MeasureNewPage" | "MeasureEditPage" | "MetricNewPage" | "MetricEditPage"
-) =>
-  lazy(() => import("@/features/measures").then((m) => ({ default: m[name] })));
+) => lazy(() => import("./measures").then((m) => ({ default: m[name] })));
 const MeasureNewPage = measurePage("MeasureNewPage");
 const MeasureEditPage = measurePage("MeasureEditPage");
 const MetricNewPage = measurePage("MetricNewPage");
@@ -57,11 +56,6 @@ const MetricEditPage = measurePage("MetricEditPage");
 const UploadsPage = lazy(() =>
   import("./components/SourceTabs").then((m) => ({
     default: m.SourceUploadsPage,
-  }))
-);
-const SharingPage = lazy(() =>
-  import("./components/SourceTabs").then((m) => ({
-    default: m.SourceSharingPage,
   }))
 );
 const AddDataPage = lazy(() =>
@@ -145,8 +139,12 @@ const UploadGuard = ({
 // Changing an upload's tables: its owner, or a sources admin (zeteo decides).
 const CHANGE_UPLOAD = [UPLOADS_WRITE, WRITE];
 
-/** A source's pages, of every type, beside the `/sources` list route; and Add data. */
-export const sourceRoutes = [
+/**
+ * A source's pages, of every type, beside the `/sources` list route; and Add
+ * data. Its Sharing tab lists grants, which another feature owns, so the app
+ * passes that page in.
+ */
+export const createSourceRoutes = (sharingPage: ReactNode) => [
   { path: "/sources/new", element: guarded(WRITE, <SourceNewPage />) },
   {
     path: "/sources/:sourceId",
@@ -163,7 +161,7 @@ export const sourceRoutes = [
       { path: "relations", element: loading(<RelationsPage />) },
       { path: "measures", element: loading(<MeasuresPage />) },
       { path: "metrics", element: loading(<MetricsPage />) },
-      { path: "sharing", element: loading(<SharingPage />) },
+      { path: "sharing", element: loading(sharingPage) },
     ],
   },
   // Creating and changing a measure or metric: pages of their own, without the source's tabs.

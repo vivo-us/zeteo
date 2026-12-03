@@ -55,7 +55,7 @@ describe("POST /v1/saved-queries/:savedQueryId/copy", () => {
       source: { id: source.id, slug: source.slug },
     });
     expect(res.body.id).not.toBe(id);
-    expect(res.body).not.toHaveProperty("shared_at");
+    expect(res.body).not.toHaveProperty("sharedAt");
     const original = await savedQueriesCall("GET", `/${id}`, sharer.token);
     expect(original.body.owner.id).toBe(sharer.id);
   });

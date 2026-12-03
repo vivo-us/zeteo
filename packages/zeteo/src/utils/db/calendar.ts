@@ -1,4 +1,4 @@
-import { prisma } from "./prisma.js";
+import { prisma, type Prisma } from "./prisma.js";
 import type {
   Calendar,
   CalendarHoliday,
@@ -21,3 +21,24 @@ export const load = (): Promise<{
     },
     { isolationLevel: "RepeatableRead" }
   );
+
+/** Replaces the one calendar row and every holiday. */
+export const replace = async (
+  data: {
+    workingDays: number[];
+    fiscalYearStartMonth: number;
+    timeZone: string;
+    updatedBy: string;
+    updatedAt: Date;
+  },
+  holidays: { date: Date; name: string }[],
+  tx: Prisma.TransactionClient
+): Promise<void> => {
+  await tx.calendar.upsert({
+    where: { id: 1 },
+    create: { id: 1, ...data },
+    update: data,
+  });
+  await tx.calendarHoliday.deleteMany();
+  await tx.calendarHoliday.createMany({ data: holidays });
+};

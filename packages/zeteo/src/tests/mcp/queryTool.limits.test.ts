@@ -1,7 +1,7 @@
 // @module-tag int
 // @module-tag platform
 // @module-tag slow
-import { DATA_READ, MCP_USE } from "../../definitions/tereoDeclaration.js";
+import { DATA_READ, MCP_READ } from "../../definitions/tereoDeclaration.js";
 import { describeEachEngine } from "../support/engines.js";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { removeSources } from "../support/sources.js";
@@ -40,12 +40,12 @@ describeEachEngine("MCP query tool: limits", (engine) => {
       { schemas: [...engine.schemas, "probe"] },
       "mcpwide"
     );
-    quick = await seedQuerySource(engine, { timeout_ms: 1000 }, "mcpquick");
+    quick = await seedQuerySource(engine, { timeoutMs: 1000 }, "mcpquick");
     roomy = await seedQuerySource(engine, {}, "mcproomy");
     const principal = { type: "user" as const, id: userId };
     await grantTo(principal, wide.tables.wide_rows!, "all");
     await grantTo(principal, quick.tables.slow_orders!, "all");
-    session = await connectMcp(mcpToken([MCP_USE, DATA_READ], userId));
+    session = await connectMcp(mcpToken([MCP_READ, DATA_READ], userId));
   });
   afterAll(async () => {
     await session?.close();
@@ -65,7 +65,7 @@ describeEachEngine("MCP query tool: limits", (engine) => {
     expect(call.isError).toBe(false);
     expect(call.json.rows).toEqual(ids(100));
     expect(call.json.truncated).toBe(true);
-    expect(call.json.truncated_by).toBe("rows");
+    expect(call.json.truncatedBy).toBe("rows");
   });
 
   it("returns at most 5,000 rows, whatever the limit asks", async () => {
@@ -77,10 +77,10 @@ describeEachEngine("MCP query tool: limits", (engine) => {
     });
     expect(call.isError).toBe(false);
     expect(call.json.rows).toEqual(ids(5000));
-    expect(call.json.truncated_by).toBe("rows");
+    expect(call.json.truncatedBy).toBe("rows");
   });
 
-  it("stops at 1 MB of rows with truncated_by bytes", async () => {
+  it("stops at 1 MB of rows with truncatedBy bytes", async () => {
     const call = await callTool(session.client, "query", {
       source: wide.slug,
       from: "wide_rows",
@@ -89,7 +89,7 @@ describeEachEngine("MCP query tool: limits", (engine) => {
     });
     expect(call.isError).toBe(false);
     expect(call.json.truncated).toBe(true);
-    expect(call.json.truncated_by).toBe("bytes");
+    expect(call.json.truncatedBy).toBe("bytes");
     const rows = call.json.rows as [number, string][];
     // 2 KB rows: about 500 fit 1 MB.
     expect(rows.length).toBeGreaterThan(400);
@@ -128,7 +128,7 @@ describeEachEngine("MCP query tool: limits", (engine) => {
     );
     await setPrincipalLimit(
       { type: "user", id: userId },
-      { query_concurrency: 1 }
+      { queryConcurrency: 1 }
     );
     const slow = () =>
       callTool(session.client, "query", {

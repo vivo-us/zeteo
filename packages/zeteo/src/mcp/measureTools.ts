@@ -4,8 +4,9 @@ import { PreviewMetricSchema } from "../routes/v1/sources/source/metrics/preview
 import { UpdateMetricSchema } from "../routes/v1/sources/source/metrics/metric/schemas.js";
 import { CreateMeasureSchema } from "../routes/v1/sources/source/measures/schemas.js";
 import { CreateMetricSchema } from "../routes/v1/sources/source/metrics/schemas.js";
-import { MCP_USE, MEASURES_WRITE } from "../definitions/tereoDeclaration.js";
+import { MCP_READ, MEASURES_WRITE } from "../definitions/tereoDeclaration.js";
 import { ForbiddenError, NotFoundError } from "../utils/errors.js";
+import { withTransaction } from "../utils/transaction.js";
 import { invalidRequest } from "../utils/validateReq.js";
 import { hasPermission } from "../utils/permissions.js";
 import { QUERY_TOOL_TIMEOUT_MS } from "./queryTool.js";
@@ -23,13 +24,17 @@ import {
   listMetrics,
   previewMetric,
   updateMetric,
+  writtenMetricView,
 } from "../measures/metrics.js";
 import {
   createMeasure,
   deleteMeasure,
   listMeasures,
+  prepareChange,
+  prepareCreate,
   previewMeasure,
   updateMeasure,
+  writtenView,
 } from "../measures/service.js";
 
 // Measures and metrics belong to a source and everyone who queries it uses
@@ -45,7 +50,7 @@ import {
 const NO_SOURCE = "00000000-0000-0000-0000-000000000000";
 
 const SHARED_NOTE =
-  "Measures and metrics are shared by everyone who queries the source, and saved queries and dashboards may use them: call this only when the user asks, and say what uses the measure or metric (list_measures, list_metrics: used_by) before changing or deleting it.";
+  "Measures and metrics are shared by everyone who queries the source, and saved queries and dashboards may use them: call this only when the user asks, and say what uses the measure or metric (list_measures, list_metrics: usedBy) before changing or deleting it.";
 
 const Source = z.string().min(1).max(64).describe("The source's slug");
 const Json = z.unknown();
@@ -112,7 +117,7 @@ const MeasureFields = {
     .describe(
       "One value over the whole table, ignoring the query's filters; usable from any table"
     ),
-  date_column: z
+  dateColumn: z
     .string()
     .nullable()
     .describe(
@@ -137,8 +142,8 @@ export const defineMeasureTools = (mcp: TereoMcp): void => {
     name: "list_measures",
     title: "List a source's measures",
     description:
-      "List a source's measures with their definitions: name, description, table, formula, where, fixed, date_column, usable and, for editors, used_by (saved queries and panels). can_edit says whether you may create, change and delete them. A measure you cannot fully see shows only its name, table and description.",
-    permission: MCP_USE,
+      "List a source's measures with their definitions: name, description, table, formula, where, fixed, dateColumn, usable and, for editors, usedBy (saved queries and panels). canEdit says whether you may create, change and delete them. A measure you cannot fully see shows only its name, table and description.",
+    permission: MCP_READ,
     readOnly: true,
     input: z.strictObject({ source: Source }),
     handler: (input, ctx) =>
@@ -147,7 +152,7 @@ export const defineMeasureTools = (mcp: TereoMcp): void => {
         const list = await listMeasures(caller, await sourceIdOf(input.source));
         return {
           measures: list.items.map(withoutId),
-          can_edit: list.canEdit,
+          canEdit: list.canEdit,
         };
       }),
   });
@@ -156,7 +161,7 @@ export const defineMeasureTools = (mcp: TereoMcp): void => {
     name: "create_measure",
     title: "Create a measure",
     description: `Create a named measure on a table of a source, for you and everyone who queries it to use as { "measure": name }. Needs zeteo.measures.write and being one of the source's measure editors. It is checked against your own grants. Try it with preview_measure first. ${SHARED_NOTE}`,
-    permission: MCP_USE,
+    permission: MCP_READ,
     readOnly: false,
     destructive: false,
     input: z.strictObject({
@@ -169,24 +174,26 @@ export const defineMeasureTools = (mcp: TereoMcp): void => {
       ...MeasureFields,
       where: MeasureFields.where.optional(),
       fixed: MeasureFields.fixed.optional(),
-      date_column: MeasureFields.date_column.optional(),
+      dateColumn: MeasureFields.dateColumn.optional(),
     }),
     handler: (input, ctx) =>
       inToolCall(ctx, async () => {
         const caller = requireWriter(ctx.auth);
         const { source, ...fields } = input;
         const body = parse(CreateMeasureSchema, fields);
-        return withoutId(
-          await createMeasure(caller, await sourceIdOf(source), body)
+        const prepared = await prepareCreate(caller, await sourceIdOf(source));
+        const written = await withTransaction((tx) =>
+          createMeasure(tx, caller, prepared, body)
         );
+        return withoutId(await writtenView(caller, prepared.source, written));
       }),
   });
 
   mcp.define({
     name: "update_measure",
     title: "Change a measure",
-    description: `Change a measure, found by its current name. Only what you give changes; where: null removes its filter and date_column: null its date column. Renaming breaks saved queries and panels that use the old name. ${SHARED_NOTE}`,
-    permission: MCP_USE,
+    description: `Change a measure, found by its current name. Only what you give changes; where: null removes its filter and dateColumn: null its date column. Renaming breaks saved queries and panels that use the old name. ${SHARED_NOTE}`,
+    permission: MCP_READ,
     readOnly: false,
     destructive: false,
     idempotent: true,
@@ -199,7 +206,7 @@ export const defineMeasureTools = (mcp: TereoMcp): void => {
       formula: MeasureFields.formula.optional(),
       where: MeasureFields.where.optional(),
       fixed: MeasureFields.fixed.optional(),
-      date_column: MeasureFields.date_column.optional(),
+      dateColumn: MeasureFields.dateColumn.optional(),
     }),
     handler: (input, ctx) =>
       inToolCall(ctx, async () => {
@@ -208,7 +215,11 @@ export const defineMeasureTools = (mcp: TereoMcp): void => {
         const patch = parse(UpdateMeasureSchema, fields);
         const sourceId = await sourceIdOf(source);
         const id = await measureIdOf(caller, sourceId, measure);
-        return withoutId(await updateMeasure(caller, sourceId, id, patch));
+        const prepared = await prepareChange(caller, sourceId);
+        const written = await withTransaction((tx) =>
+          updateMeasure(tx, caller, prepared, id, patch)
+        );
+        return withoutId(await writtenView(caller, prepared.source, written));
       }),
   });
 
@@ -216,7 +227,7 @@ export const defineMeasureTools = (mcp: TereoMcp): void => {
     name: "delete_measure",
     title: "Delete a measure",
     description: `Delete a measure for good. Refused while other measures or metrics use it; saved queries and panels that use it stop working. ${SHARED_NOTE}`,
-    permission: MCP_USE,
+    permission: MCP_READ,
     readOnly: false,
     destructive: true,
     idempotent: true,
@@ -229,7 +240,8 @@ export const defineMeasureTools = (mcp: TereoMcp): void => {
         const caller = requireWriter(ctx.auth);
         const sourceId = await sourceIdOf(input.source);
         const id = await measureIdOf(caller, sourceId, input.measure);
-        await deleteMeasure(caller, sourceId, id);
+        const prepared = await prepareChange(caller, sourceId);
+        await withTransaction((tx) => deleteMeasure(tx, caller, prepared, id));
         return { deleted: true };
       }),
   });
@@ -237,8 +249,8 @@ export const defineMeasureTools = (mcp: TereoMcp): void => {
   mcp.define({
     name: "preview_measure",
     title: "Preview a measure",
-    description: `Run a draft measure without saving it: checked as create_measure would check it, then computed over its table, alone or by a date bucket ({ unit: "month", column: "created_at" }). A draft with a stored measure's name stands in for it. Returns { columns, rows, truncated, warnings, run_id }, at most ${LIMIT_PROFILES.mcp.defaultRows} rows (truncated when there are more), as the query tool. Needs what create_measure needs.`,
-    permission: MCP_USE,
+    description: `Run a draft measure without saving it: checked as create_measure would check it, then computed over its table, alone or by a date bucket ({ unit: "month", column: "createdAt" }). A draft with a stored measure's name stands in for it. Returns { columns, rows, truncated, warnings, runId }, at most ${LIMIT_PROFILES.mcp.defaultRows} rows (truncated when there are more), as the query tool. Needs what create_measure needs.`,
+    permission: MCP_READ,
     readOnly: true,
     timeoutMs: QUERY_TOOL_TIMEOUT_MS,
     input: z.strictObject({
@@ -247,7 +259,7 @@ export const defineMeasureTools = (mcp: TereoMcp): void => {
       ...MeasureFields,
       where: MeasureFields.where.optional(),
       fixed: MeasureFields.fixed.optional(),
-      date_column: MeasureFields.date_column.optional(),
+      dateColumn: MeasureFields.dateColumn.optional(),
       bucket: z
         .record(z.string(), z.unknown())
         .optional()
@@ -273,15 +285,15 @@ export const defineMeasureTools = (mcp: TereoMcp): void => {
     name: "list_metrics",
     title: "List a source's metrics",
     description:
-      "List a source's metrics with their definitions: name, description, formula, usable and, for editors, used_by. can_edit says whether you may create, change and delete them. A metric using a measure you cannot fully see shows only its name and description.",
-    permission: MCP_USE,
+      "List a source's metrics with their definitions: name, description, formula, usable and, for editors, usedBy. canEdit says whether you may create, change and delete them. A metric using a measure you cannot fully see shows only its name and description.",
+    permission: MCP_READ,
     readOnly: true,
     input: z.strictObject({ source: Source }),
     handler: (input, ctx) =>
       inToolCall(ctx, async () => {
         const caller = requireDataRead(ctx.auth);
         const list = await listMetrics(caller, await sourceIdOf(input.source));
-        return { metrics: list.items.map(withoutId), can_edit: list.canEdit };
+        return { metrics: list.items.map(withoutId), canEdit: list.canEdit };
       }),
   });
 
@@ -289,7 +301,7 @@ export const defineMeasureTools = (mcp: TereoMcp): void => {
     name: "create_metric",
     title: "Create a metric",
     description: `Create a named metric: a formula over measures of any tables of the source, asked for with { "metrics": [name] } in a query. Needs zeteo.measures.write and being one of the source's measure editors. Try it with preview_metric first. ${SHARED_NOTE}`,
-    permission: MCP_USE,
+    permission: MCP_READ,
     readOnly: false,
     destructive: false,
     input: z.strictObject({
@@ -306,8 +318,12 @@ export const defineMeasureTools = (mcp: TereoMcp): void => {
         const caller = requireWriter(ctx.auth);
         const { source, ...fields } = input;
         const body = parse(CreateMetricSchema, fields);
+        const prepared = await prepareCreate(caller, await sourceIdOf(source));
+        const record = await withTransaction((tx) =>
+          createMetric(tx, caller, prepared, body)
+        );
         return withoutId(
-          await createMetric(caller, await sourceIdOf(source), body)
+          await writtenMetricView(caller, prepared.source, record)
         );
       }),
   });
@@ -316,7 +332,7 @@ export const defineMeasureTools = (mcp: TereoMcp): void => {
     name: "update_metric",
     title: "Change a metric",
     description: `Change a metric, found by its current name. Only what you give changes. Renaming breaks saved queries and panels that use the old name. ${SHARED_NOTE}`,
-    permission: MCP_USE,
+    permission: MCP_READ,
     readOnly: false,
     destructive: false,
     idempotent: true,
@@ -334,7 +350,13 @@ export const defineMeasureTools = (mcp: TereoMcp): void => {
         const patch = parse(UpdateMetricSchema, fields);
         const sourceId = await sourceIdOf(source);
         const id = await metricIdOf(caller, sourceId, metric);
-        return withoutId(await updateMetric(caller, sourceId, id, patch));
+        const prepared = await prepareChange(caller, sourceId);
+        const record = await withTransaction((tx) =>
+          updateMetric(tx, caller, prepared, id, patch)
+        );
+        return withoutId(
+          await writtenMetricView(caller, prepared.source, record)
+        );
       }),
   });
 
@@ -342,7 +364,7 @@ export const defineMeasureTools = (mcp: TereoMcp): void => {
     name: "delete_metric",
     title: "Delete a metric",
     description: `Delete a metric for good; saved queries and panels that use it stop working. ${SHARED_NOTE}`,
-    permission: MCP_USE,
+    permission: MCP_READ,
     readOnly: false,
     destructive: true,
     idempotent: true,
@@ -355,7 +377,8 @@ export const defineMeasureTools = (mcp: TereoMcp): void => {
         const caller = requireWriter(ctx.auth);
         const sourceId = await sourceIdOf(input.source);
         const id = await metricIdOf(caller, sourceId, input.metric);
-        await deleteMetric(caller, sourceId, id);
+        const prepared = await prepareChange(caller, sourceId);
+        await withTransaction((tx) => deleteMetric(tx, caller, prepared, id));
         return { deleted: true };
       }),
   });
@@ -363,8 +386,8 @@ export const defineMeasureTools = (mcp: TereoMcp): void => {
   mcp.define({
     name: "preview_metric",
     title: "Preview a metric",
-    description: `Run a draft metric without saving it, as a metric query: optionally by bucket ("month") and over a range ({ gte, lt } of dates or relative dates) on each measure's date column. Returns { columns, rows, truncated, warnings, run_id }, at most ${LIMIT_PROFILES.mcp.defaultRows} rows (truncated when there are more), as the query tool. Needs what create_metric needs.`,
-    permission: MCP_USE,
+    description: `Run a draft metric without saving it, as a metric query: optionally by bucket ("month") and over a range ({ gte, lt } of dates or relative dates) on each measure's date column. Returns { columns, rows, truncated, warnings, runId }, at most ${LIMIT_PROFILES.mcp.defaultRows} rows (truncated when there are more), as the query tool. Needs what create_metric needs.`,
+    permission: MCP_READ,
     readOnly: true,
     timeoutMs: QUERY_TOOL_TIMEOUT_MS,
     input: z.strictObject({

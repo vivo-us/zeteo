@@ -1,13 +1,13 @@
 import type { Source } from "../../prisma/generated/client/index.js";
 import { syncSource, type SyncSummary } from "../uploads/sync.js";
 import { AUDIT_EVENTS } from "../definitions/tereoDeclaration.js";
+import { audit, withTransaction } from "../utils/transaction.js";
 import { isUploadSource, typeOf } from "../sources/types.js";
 import { withSourceConnection } from "../sources/pools.js";
 import type { Prisma } from "../utils/db/prisma.js";
-import { withAudit } from "../utils/transaction.js";
-import { db, prisma } from "../utils/db/index.js";
 import { lockSourceCatalog } from "./lock.js";
 import { logger } from "../utils/logger.js";
+import { db } from "../utils/db/index.js";
 import type {
   SchemaSnapshot,
   SnapshotColumn,
@@ -99,7 +99,7 @@ const readSize = async (
     const bytes = await conn.readSize(row.schemas);
     return bytes === null ? null : { bytes, measuredAt: new Date() };
   } catch (err) {
-    logger.warn({ err, source_id: row.id }, "reading the source's size failed");
+    logger.warn({ err, sourceId: row.id }, "reading the source's size failed");
     return null;
   }
 };
@@ -113,7 +113,7 @@ const readRowCounts = async (
     return await conn.readRowCounts(row.schemas);
   } catch (err) {
     logger.warn(
-      { err, source_id: row.id },
+      { err, sourceId: row.id },
       "reading the source's row counts failed"
     );
     return null;
@@ -138,21 +138,12 @@ const readSource = async (row: Source): Promise<SourceRead> => {
       // Only the status changes; the catalogue keeps what it knew. Only while
       // no refresh has landed and the settings have not changed since the read
       // began: a newer success, or a failure of settings since replaced, stands.
-      await prisma.source
-        .updateMany({
-          where: {
-            id: row.id,
-            lastRefreshedAt: row.lastRefreshedAt,
-            updatedAt: row.updatedAt,
-          },
-          data: { status: "unreachable" },
-        })
-        .catch((cause: unknown) => {
-          logger.error(
-            { err: cause, source_id: row.id },
-            "marking the source unreachable failed"
-          );
-        });
+      await db.sources.markUnreachable(row).catch((cause: unknown) => {
+        logger.error(
+          { err: cause, sourceId: row.id },
+          "marking the source unreachable failed"
+        );
+      });
     }
     throw err;
   }
@@ -191,7 +182,7 @@ const applySnapshot = async (
   const summary = emptySummary();
 
   // --- tables ---
-  const existingTables = await tx.sourceTable.findMany({ where: { sourceId } });
+  const existingTables = await db.catalog.listTablesOfSource(sourceId, tx);
   const tableByKey = new Map(
     existingTables.map((t) => [tableKey(t.schemaName, t.name), t])
   );
@@ -216,10 +207,7 @@ const applySnapshot = async (
     seenIds.push(found.id);
     if (found.missingSince) summary.tables.restored++;
     if (found.kind !== table.kind) {
-      await tx.sourceTable.update({
-        where: { id: found.id },
-        data: { kind: table.kind },
-      });
+      await db.catalog.setTableKind(found.id, table.kind, tx);
     }
   }
   const newlyMissingTableIds = existingTables
@@ -230,22 +218,16 @@ const applySnapshot = async (
     .map((t) => t.id);
   summary.tables.missing = newlyMissingTableIds.length;
   for (const rows of chunks(newTables)) {
-    await tx.sourceTable.createMany({ data: rows });
+    await db.catalog.createTables(rows, tx);
   }
   for (const ids of chunks(seenIds)) {
-    await tx.sourceTable.updateMany({
-      where: { id: { in: ids } },
-      data: { lastSeenAt: now, missingSince: null },
-    });
+    await db.catalog.markTablesSeen(ids, now, tx);
   }
   for (const ids of chunks(newlyMissingTableIds)) {
-    await tx.sourceTable.updateMany({
-      where: { id: { in: ids } },
-      data: { missingSince: now },
-    });
+    await db.catalog.markTablesMissing(ids, now, tx);
   }
 
-  const tables = await tx.sourceTable.findMany({ where: { sourceId } });
+  const tables = await db.catalog.listTablesOfSource(sourceId, tx);
   const tableIdByKey = new Map(
     tables.map((t) => [tableKey(t.schemaName, t.name), t.id])
   );
@@ -263,21 +245,11 @@ const applySnapshot = async (
     };
   });
   for (const rows of chunks(counted)) {
-    await tx.$executeRaw`
-      UPDATE "zeteo"."source_tables" AS t
-         SET "row_count" = v."row_count"::int8
-        FROM unnest(
-               ${rows.map((r) => r.id)}::uuid[],
-               ${rows.map((r) => r.rows)}::text[]
-             ) AS v("id", "row_count")
-       WHERE t."id" = v."id"
-         AND t."row_count" IS DISTINCT FROM v."row_count"::int8`;
+    await db.catalog.setRowCounts(rows, tx);
   }
 
   // --- columns ---
-  const existingColumns = await tx.sourceColumn.findMany({
-    where: { table: { sourceId } },
-  });
+  const existingColumns = await db.catalog.listColumnsOfSource(sourceId, tx);
   const columnsByTable = new Map<
     string,
     Map<string, (typeof existingColumns)[number]>
@@ -326,36 +298,23 @@ const applySnapshot = async (
     .map((c) => c.id);
   summary.columns.missing = newlyMissingColumnIds.length;
   for (const rows of chunks(newColumns)) {
-    await tx.sourceColumn.createMany({ data: rows });
+    await db.catalog.createColumns(rows, tx);
   }
   for (const rows of chunks(updates)) {
-    await tx.$executeRaw`
-      UPDATE "zeteo"."source_columns" AS c
-         SET "type" = v."type"::"zeteo"."column_type",
-             "native_type" = v."native_type",
-             "nullable" = v."nullable",
-             "position" = v."position",
-             "is_primary_key" = v."is_primary_key",
-             "missing_since" = NULL
-        FROM unnest(
-               ${rows.map((r) => r.id)}::uuid[],
-               ${rows.map((r) => r.column.type)}::text[],
-               ${rows.map((r) => r.column.nativeType)}::text[],
-               ${rows.map((r) => r.column.nullable)}::boolean[],
-               ${rows.map((r) => r.column.position)}::int[],
-               ${rows.map((r) => r.column.isPrimaryKey)}::boolean[]
-             ) AS v("id", "type", "native_type", "nullable", "position", "is_primary_key")
-       WHERE c."id" = v."id"`;
+    await db.catalog.updateColumnsFromSnapshot(
+      rows.map((r) => ({ id: r.id, ...r.column })),
+      tx
+    );
   }
   for (const ids of chunks(newlyMissingColumnIds)) {
-    await tx.sourceColumn.updateMany({
-      where: { id: { in: ids } },
-      data: { missingSince: now },
-    });
+    await db.catalog.markColumnsMissing(ids, now, tx);
   }
 
   // --- discovered relations ---
-  const existingRelations = await tx.relation.findMany({ where: { sourceId } });
+  const existingRelations = await db.catalog.listRelationsOfSource(
+    sourceId,
+    tx
+  );
   // Only foreign keys whose tables and columns are all in this snapshot: a
   // table or column marked missing above must not keep a live relation.
   const columnsInSnapshot = new Map(
@@ -611,15 +570,15 @@ const applySnapshot = async (
   // names no relation can have (they hold a character the name rules refuse),
   // then give them their final ones.
   for (const rows of chunks(renames)) {
-    await tx.$executeRaw`
-      UPDATE "zeteo"."relations" AS r
-         SET "name" = '~' || r."id"::text
-       WHERE r."id" = ANY(${rows.map((r) => r.id)}::uuid[])`;
+    await db.catalog.parkRelationNames(
+      rows.map((r) => r.id),
+      tx
+    );
   }
   for (const { side, found, name } of changes) {
-    await tx.relation.update({
-      where: { id: found.id },
-      data: {
+    await db.catalog.updateRelation(
+      found.id,
+      {
         name,
         constraintName: side.constraintName,
         fromTableId: side.tableId,
@@ -628,20 +587,18 @@ const applySnapshot = async (
         toColumns: side.otherColumns,
         missingSince: null,
       },
-    });
+      tx
+    );
   }
   const newlyMissingRelationIds = existingDiscovered
     .filter((r) => !claimed.has(r.id) && r.missingSince === null)
     .map((r) => r.id);
   summary.relations.missing = newlyMissingRelationIds.length;
   for (const rows of chunks(newRelations)) {
-    await tx.relation.createMany({ data: rows });
+    await db.catalog.createRelations(rows, tx);
   }
   for (const ids of chunks(newlyMissingRelationIds)) {
-    await tx.relation.updateMany({
-      where: { id: { in: ids } },
-      data: { missingSince: now },
-    });
+    await db.catalog.markRelationsMissing(ids, now, tx);
   }
   return summary;
 };
@@ -671,7 +628,7 @@ export const refreshSource = async (
  * snapshot read before another refresh landed could be the older of the two,
  * and one read before the source's settings or schemas changed describes the
  * old target, so after taking the lock the write checks that
- * `last_refreshed_at` and `updated_at` still have the values seen before the
+ * `lastRefreshedAt` and `updatedAt` still have the values seen before the
  * read, and reads again when either does not. The catalogue therefore ends
  * matching the newest read of the current settings. The same read measures
  * the size of the source's tables, kept with the source, and each table's
@@ -690,10 +647,13 @@ export const refreshDatabaseSource = async (
     const { snapshot, size, rowCounts } = await readSource(row);
     const lastRound = round >= MAX_READ_ROUNDS;
 
-    const summary = await withAudit(
-      async (tx, audit) => {
+    // Exception to "the controller opens the transaction" (standards 5.8):
+    // the read above runs outside any transaction and may be retried, so the
+    // write that follows each read is opened here, once per round.
+    const summary = await withTransaction(
+      async (tx) => {
         await lockSourceCatalog(tx, sourceId);
-        const current = await tx.source.findUnique({ where: { id: sourceId } });
+        const current = await db.sources.findById(sourceId, tx);
         if (!current) throw new NotFoundError("Source not found");
         if (current.archivedAt) throw new SourceArchivedError();
         if (
@@ -709,20 +669,8 @@ export const refreshDatabaseSource = async (
         const next = new Date(
           Math.max(Date.now(), (current.lastRefreshedAt?.getTime() ?? 0) + 1)
         );
-        await tx.source.update({
-          where: { id: sourceId },
-          data: {
-            status: "active",
-            lastRefreshedAt: next,
-            // Kept as it was when the source would not tell: the last
-            // measurement stands, dated by when it was taken.
-            ...(size && {
-              sizeBytes: BigInt(size.bytes),
-              sizeMeasuredAt: size.measuredAt,
-            }),
-          },
-        });
-        audit({
+        await db.sources.markRefreshed(sourceId, next, size, tx);
+        audit(tx, {
           action: AUDIT_EVENTS.sourceRefreshed,
           resourceType: "source",
           resourceId: sourceId,
@@ -735,7 +683,7 @@ export const refreshDatabaseSource = async (
     );
     if (summary) return summary;
     logger.info(
-      { source_id: sourceId, round },
+      { sourceId, round },
       "the source changed or another refresh landed during the read; reading again"
     );
   }
@@ -757,7 +705,7 @@ export const refreshAfterChange = async (
       err instanceof SourceUnreachableError ||
       err instanceof HostNotAllowedError;
     logger[expected ? "warn" : "error"](
-      { err, source_id: sourceId },
+      { err, sourceId },
       "catalogue refresh after a change failed"
     );
   }

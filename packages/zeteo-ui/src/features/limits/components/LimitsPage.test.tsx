@@ -2,7 +2,7 @@ import { LIMIT_GROUP_ID, LIMIT_USER_ID, makeLimit } from "../testFixtures";
 import { filterOptionChecked, toggleFilterOption } from "@/test/whoFilter";
 import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router";
 import { renderWithProviders } from "@/test/render";
 import userEvent from "@testing-library/user-event";
 import { rowNamed } from "@/test/rowNamed";
@@ -22,11 +22,11 @@ vi.mock("@tereo-io/react", async () =>
 const userLimit = makeLimit();
 const groupLimit = makeLimit({
   id: "f2222222-1c7a-4a53-9d0e-6a3b1f2c4d02",
-  principal_type: "group",
-  principal_id: LIMIT_GROUP_ID,
-  principal_status: "orphaned",
-  query_concurrency: null,
-  export_concurrency: 2,
+  principalType: "group",
+  principalId: LIMIT_GROUP_ID,
+  principalStatus: "orphaned",
+  queryConcurrency: null,
+  exportConcurrency: 2,
 });
 
 const lookupAnswer = async (_url: string, body: { principals: unknown[] }) => ({
@@ -72,7 +72,7 @@ describe("LimitsPage", () => {
     post.mockReset().mockImplementation(lookupAnswer);
     get.mockReset().mockImplementation(async (url: string) => {
       if (url === "/v1/principal-limits") {
-        return { data: { data: [userLimit, groupLimit], next_cursor: null } };
+        return { data: { data: [userLimit, groupLimit], nextCursor: null } };
       }
       if (url === "/v1/principals/all") return { data: directory };
       throw new Error(`unexpected ${url}`);
@@ -105,11 +105,11 @@ describe("LimitsPage", () => {
     get.mockImplementation(async (url: string) =>
       url === "/v1/principals/all"
         ? { data: directory }
-        : { data: { data: [], next_cursor: null } }
+        : { data: { data: [], nextCursor: null } }
     );
     const user = userEvent.setup();
     renderWithProviders(<LimitsPage />, {
-      route: `/limits?principal_type=user&principal_id=${LIMIT_USER_ID}`,
+      route: `/limits?principalType=user&principalId=${LIMIT_USER_ID}`,
     });
     expect(
       await screen.findByText("This person or group has no limit of its own.")
@@ -121,26 +121,30 @@ describe("LimitsPage", () => {
 
   it("sends the filters of the address", async () => {
     renderWithProviders(<LimitsPage />, {
-      route: `/limits?principal_type=user&principal_id=${LIMIT_USER_ID}`,
+      route: `/limits?principalType=user&principalId=${LIMIT_USER_ID}`,
     });
     await screen.findAllByText("Ada Lovelace");
     expect(limitParams()[0]).toMatchObject({
-      principal_type: "user",
-      principal_id: LIMIT_USER_ID,
+      "filter[principalType]": "user",
+      "filter[principalId]": LIMIT_USER_ID,
     });
   });
 
-  it("drops a principal_id that is not a UUID, from the request and the address", async () => {
+  it("drops a principalId that is not a UUID, from the request and the address", async () => {
     renderWithProviders(
       <>
         <Probe />
         <LimitsPage />
       </>,
-      { route: "/limits?principal_type=user&principal_id=nope" }
+      { route: "/limits?principalType=user&principalId=nope" }
     );
     await screen.findByText("Ada Lovelace");
-    expect(limitParams().every((p) => !("principal_id" in p))).toBe(true);
-    expect(limitParams().every((p) => !("principal_type" in p))).toBe(true);
+    expect(limitParams().every((p) => !("filter[principalId]" in p))).toBe(
+      true
+    );
+    expect(limitParams().every((p) => !("filter[principalType]" in p))).toBe(
+      true
+    );
     await waitFor(() =>
       expect(screen.getByTestId("search")).toHaveTextContent(/^$/)
     );
@@ -150,8 +154,8 @@ describe("LimitsPage", () => {
   });
 
   it.each([
-    ["type alone", "principal_type=user"],
-    ["id alone", `principal_id=${LIMIT_USER_ID}`],
+    ["type alone", "principalType=user"],
+    ["id alone", `principalId=${LIMIT_USER_ID}`],
   ])("ignores half a pair (%s)", async (_name, query) => {
     renderWithProviders(
       <>
@@ -162,8 +166,8 @@ describe("LimitsPage", () => {
     );
     await screen.findByText("Ada Lovelace");
     for (const p of limitParams()) {
-      expect(p).not.toHaveProperty("principal_type");
-      expect(p).not.toHaveProperty("principal_id");
+      expect(p).not.toHaveProperty("principalType");
+      expect(p).not.toHaveProperty("principalId");
     }
     await waitFor(() =>
       expect(screen.getByTestId("search")).toHaveTextContent(/^$/)
@@ -173,7 +177,7 @@ describe("LimitsPage", () => {
   it("preselects the principal of the address in the Who filter, by name", async () => {
     const user = userEvent.setup();
     renderWithProviders(<LimitsPage />, {
-      route: `/limits?principal_type=user&principal_id=${LIMIT_USER_ID}`,
+      route: `/limits?principalType=user&principalId=${LIMIT_USER_ID}`,
     });
     expect(await filterOptionChecked(user, "Ada Lovelace")).toBe(true);
     expect(await filterOptionChecked(user, "Analysts (group)")).toBe(false);
@@ -183,10 +187,10 @@ describe("LimitsPage", () => {
   it("shows the principal of the address as a chip when the directory is unreachable", async () => {
     get.mockImplementation(async (url: string) => {
       if (url === "/v1/principals/all") throw new Error("down");
-      return { data: { data: [userLimit], next_cursor: null } };
+      return { data: { data: [userLimit], nextCursor: null } };
     });
     renderWithProviders(<LimitsPage />, {
-      route: `/limits?principal_type=user&principal_id=${LIMIT_USER_ID}`,
+      route: `/limits?principalType=user&principalId=${LIMIT_USER_ID}`,
     });
     const chip = (
       await screen.findByRole("button", { name: "Clear person or group" })
@@ -203,7 +207,7 @@ describe("LimitsPage", () => {
         <LimitsPage />
       </>,
       {
-        route: `/limits?principal_type=group&principal_id=${LIMIT_GROUP_ID}`,
+        route: `/limits?principalType=group&principalId=${LIMIT_GROUP_ID}`,
       }
     );
     await screen.findAllByText("Analysts");
@@ -220,12 +224,12 @@ describe("LimitsPage", () => {
   it("clears the principal filter", async () => {
     const user = userEvent.setup();
     renderWithProviders(<LimitsPage />, {
-      route: `/limits?principal_type=group&principal_id=${LIMIT_GROUP_ID}`,
+      route: `/limits?principalType=group&principalId=${LIMIT_GROUP_ID}`,
     });
     await screen.findAllByText("Analysts");
     await toggleFilterOption(user, "Analysts (group)");
     await waitFor(() =>
-      expect(limitParams().at(-1)).not.toHaveProperty("principal_id")
+      expect(limitParams().at(-1)).not.toHaveProperty("filter[principalId]")
     );
   });
 
@@ -241,12 +245,12 @@ describe("LimitsPage", () => {
     await toggleFilterOption(user, "Nina Nobody");
     await waitFor(() =>
       expect(screen.getByTestId("search")).toHaveTextContent(
-        `principal_type=user&principal_id=${NOBODY_ID}`
+        `principalType=user&principalId=${NOBODY_ID}`
       )
     );
     expect(limitParams().at(-1)).toMatchObject({
-      principal_type: "user",
-      principal_id: NOBODY_ID,
+      "filter[principalType]": "user",
+      "filter[principalId]": NOBODY_ID,
     });
     await user.click(screen.getByRole("button", { name: "Back" }));
     await waitFor(() =>

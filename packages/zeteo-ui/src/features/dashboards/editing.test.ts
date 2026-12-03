@@ -54,7 +54,7 @@ describe("timeColumnOptions", () => {
       {
         name: "orders",
         columns: [
-          col("created_at", "timestamp"),
+          col("createdAt", "timestamp"),
           col("total", "number"),
           { name: "old_at", type: "date", missing: true },
         ],
@@ -78,7 +78,7 @@ describe("timeColumnOptions", () => {
         },
         catalog
       )
-    ).toEqual(["created_at", "customers.signed_up"]);
+    ).toEqual(["createdAt", "customers.signed_up"]);
   });
 
   it("offers nothing without a catalogue", () => {
@@ -91,11 +91,11 @@ describe("bucketColumn", () => {
     expect(
       bucketColumn({
         select: [
-          { bucket: "month", column: "created_at", as: "month" },
+          { bucket: "month", column: "createdAt", as: "month" },
           { sum: "total", as: "revenue" },
         ],
       })
-    ).toBe("created_at");
+    ).toBe("createdAt");
   });
 });
 

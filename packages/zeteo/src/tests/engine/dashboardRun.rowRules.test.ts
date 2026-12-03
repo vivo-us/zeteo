@@ -5,7 +5,7 @@ import { initializeTereo, stopTereo } from "../../utils/tereo.js";
 import type { SourceConnection } from "../../adapters/types.js";
 import { closeAllSourcePools } from "../../sources/pools.js";
 import { removeSources } from "../support/sources.js";
-import { prisma } from "../../utils/db/index.js";
+import { prisma } from "../../utils/db/prisma.js";
 import { ENGINES } from "../support/engines.js";
 import { randomUUID } from "node:crypto";
 import {
@@ -121,7 +121,7 @@ describe("a dashboard panel under row rules", () => {
     const first = await runOnDashboard(paidA.id, seeded);
     const second = await runOnDashboard(shipped.id, seeded);
     expect(opened.count).toBe(2);
-    expect(second.cached_at).toBeUndefined();
+    expect(second.cachedAt).toBeUndefined();
     expect(first.rows.length).toBeGreaterThan(0);
     expect(second.rows.length).toBeGreaterThan(0);
     expect(first.rows.every((r) => r[1] === "paid")).toBe(true);
@@ -144,7 +144,7 @@ describe("a dashboard panel under row rules", () => {
     const all = await runOnDashboard(owner.id, seeded);
     const limited = await runOnDashboard(paidA.id, seeded);
     expect(opened.count).toBe(2);
-    expect(limited.cached_at).toBeUndefined();
+    expect(limited.cachedAt).toBeUndefined();
     expect(limited.rows.length).toBeLessThan(all.rows.length);
   });
 
@@ -167,7 +167,7 @@ describe("a dashboard panel under row rules", () => {
     await setTestReports(manager.id, [repB.id]);
     const after = await runOnDashboard(manager.id, seeded);
     expect(opened.count).toBe(2);
-    expect(after.cached_at).toBeUndefined();
+    expect(after.cachedAt).toBeUndefined();
     expect(after.rows.map((r) => Number(r[0]))).toEqual([4]);
   });
 });

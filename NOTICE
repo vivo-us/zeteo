@@ -1,10 +1,11 @@
 Zeteo
-Copyright 2026 Aaron Leman
+Copyright 2026 VIVO
 
 Licensed under the Apache License, Version 2.0 (see LICENSE).
 
 The container image also bundles third-party software under its own licenses, among them the
-Node.js runtime.
+Node.js runtime. The migrate image (ghcr.io/vivo-us/zeteo-migrate) also bundles the Prisma CLI
+(Apache-2.0) and its dependencies, elkjs (EPL-2.0, https://github.com/kieler/elkjs) among them.
 
 local-instance/demo/convert-csvs.ts is a TypeScript port of update_csvs.rb from
 AdventureWorks-for-Postgres (https://github.com/lorint/AdventureWorks-for-Postgres),
@@ -12,3 +13,13 @@ Copyright (c) 2020 Polangeles LTD., under the MIT License; the file carries its 
 `local-instance/start.sh --demo` downloads, at build time, that project's install.sql and
 Microsoft's AdventureWorks sample data (https://github.com/microsoft/sql-server-samples);
 neither is included in this repository.
+
+Production dependencies under licenses outside the allowlist, approved in license-exceptions.json:
+
+- buffers 0.1.1 (James Halliday): declares no license in its package.json and ships no LICENSE
+  file or copyright notice (its repository is MIT). Pulled in by exceljs through unzipper and binary.
+  https://github.com/substack/node-buffers
+- chainsaw 0.1.0 (James Halliday): "MIT/X11" in its package.json, with no LICENSE file; the same
+  chain as buffers. https://github.com/substack/node-chainsaw
+- pako 1.0.11 (Copyright (C) 2014-2017 Vitaly Puzrin and Andrei Tuputcyn): MIT AND Zlib, per its
+  LICENSE; pulled in by jszip. https://github.com/nodeca/pako

@@ -1,28 +1,29 @@
-import { Facts, LimitSections, When, type Row } from "../../components/Facts";
 import { Badge, BorderedSection, Button, Tooltip } from "@kosmeo-ui/react";
 import { FILE_COLUMN_TYPES, type UpdateColumn } from "../api/types";
 import { useRemoveTable, useUpdateColumn } from "../api/uploads";
+import { LimitSections } from "../../components/LimitSections";
 import { useSourceContext } from "../../components/context";
 import { faTrash } from "@fortawesome/free-solid-svg-icons";
-import { sourceHref } from "../../components/sourceLabels";
+import { Facts, When, type Row } from "@/components/Facts";
 import { ConfirmButton } from "@/components/ConfirmButton";
+import { useAllTables } from "@/hooks/tables/useAllTables";
 import { useLayoutEffect, useRef, useState } from "react";
 import { columnTypeName, RETYPE_WARNING } from "./labels";
-import { PrincipalLabel } from "@/features/principals";
+import { PrincipalLabel } from "@/components/principals";
+import { useTable } from "@/hooks/tables/useTable";
+import { sourceHref } from "@/utils/sourceLabels";
 import { LoadFailure } from "./CastFailedNotice";
 import { nameProblem } from "@/utils/queryName";
-import { useNavigate } from "react-router-dom";
 import { MergedDetail } from "./MergedDetail";
+import { type Table } from "@/types/tables";
+import { useNavigate } from "react-router";
 import { formatBytes } from "./labels";
 import "./styles.css";
 import {
   TableView,
   TablesList,
-  useAllTables,
-  useTable,
   type ColumnEditing,
-  type Table,
-} from "@/features/tables";
+} from "@/features/sources/tables";
 
 /** A sync interval in words: 60 → "Every hour", 90 → "Every 90 minutes". */
 export const intervalName = (minutes: number): string =>
@@ -67,31 +68,31 @@ const OriginCell = ({ table }: { table: Table }) => {
           >
             <span>File Upload</span>
           </Tooltip>
-          {origin.tab_title && <OriginTab name={origin.tab_title} />}
+          {origin.tabTitle && <OriginTab name={origin.tabTitle} />}
         </span>
       ) : origin?.kind === "google-sheets" ? (
         <span className="z-fs-origin-name">
           <Tooltip
             content={
-              <span className="z-wide-tip">{origin.spreadsheet_title}</span>
+              <span className="z-wide-tip">{origin.spreadsheetTitle}</span>
             }
           >
             <a href={origin.url} target="_blank" rel="noopener noreferrer">
               Google Sheet
             </a>
           </Tooltip>
-          {origin.tab_title && <OriginTab name={origin.tab_title} />}
+          {origin.tabTitle && <OriginTab name={origin.tabTitle} />}
         </span>
       ) : origin?.kind === "merged" ? (
         `Merged · ${origin.members} ${origin.members === 1 ? "table" : "tables"}`
       ) : (
         <span className="z-muted">—</span>
       )}
-      {table.sync_error && (
+      {table.syncError && (
         <Tooltip
           content={
             <span className="z-wide-tip">
-              {table.sync_error.message || table.sync_error.code}
+              {table.syncError.message || table.syncError.code}
             </span>
           }
         >
@@ -123,9 +124,9 @@ export const UploadOverview = () => {
                 "Owner",
                 access.isOwner ? (
                   "You"
-                ) : source.owner_id ? (
+                ) : source.ownerId ? (
                   <PrincipalLabel
-                    refValue={{ type: "user", id: source.owner_id }}
+                    refValue={{ type: "user", id: source.ownerId }}
                   />
                 ) : (
                   "—"
@@ -133,27 +134,25 @@ export const UploadOverview = () => {
               ],
               [
                 "Size",
-                source.size_bytes === null
-                  ? "—"
-                  : formatBytes(source.size_bytes),
+                source.sizeBytes === null ? "—" : formatBytes(source.sizeBytes),
               ],
               ["Tables", tables.length.toLocaleString()],
               ...(source.sync
                 ? [
-                    ["Sync", intervalName(source.sync.interval_minutes)] as Row,
+                    ["Sync", intervalName(source.sync.intervalMinutes)] as Row,
                     [
                       "Last synced",
-                      source.last_refreshed_at ? (
-                        <When iso={source.last_refreshed_at} />
+                      source.lastRefreshedAt ? (
+                        <When iso={source.lastRefreshedAt} />
                       ) : (
                         "Not yet"
                       ),
                     ] as Row,
                   ]
                 : []),
-              ["Added", <When iso={source.created_at} />],
-              ...(source.archived_at
-                ? [["Deleted", <When iso={source.archived_at} />] as Row]
+              ["Added", <When iso={source.createdAt} />],
+              ...(source.archivedAt
+                ? [["Deleted", <When iso={source.archivedAt} />] as Row]
                 : []),
             ]}
           />
@@ -182,14 +181,14 @@ export const UploadTables = () => {
           title: "Rows",
           minWidth: "5rem",
           align: "right",
-          cellElement: (t) => t.row_count?.toLocaleString() ?? "—",
+          cellElement: (t) => t.rowCount?.toLocaleString() ?? "—",
         },
         {
           title: "Last loaded",
           minWidth: "9rem",
           cellElement: (t) => (
             <span className="z-fs-nowrap">
-              <When iso={t.last_loaded_at} />
+              <When iso={t.lastLoadedAt} />
             </span>
           ),
         },
@@ -211,7 +210,7 @@ const TableActions = ({
   const { data: table } = useTable(sourceId, tableId);
   const { tables } = useAllTables(sourceId, { includeMissing: false });
   const base = sourceHref(sourceId);
-  if (!table || table.missing_since) return null;
+  if (!table || table.missingSince) return null;
   return (
     <>
       {table.origin?.kind !== "google-sheets" && !table.merged && (
@@ -283,10 +282,10 @@ export const UploadTablePage = ({ tableId }: { tableId: string }) => {
         )
       }
       columnNote={(c) =>
-        c.original_name &&
-        c.original_name !== c.name && (
+        c.originalName &&
+        c.originalName !== c.name && (
           <span className="z-muted" title="Header in the file">
-            {c.original_name}
+            {c.originalName}
           </span>
         )
       }

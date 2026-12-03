@@ -101,7 +101,7 @@ describe("inToolCall", () => {
     expect(seen).toBe("mcp-call-1");
     expect(info).toHaveBeenCalledTimes(1);
     expect(info.mock.calls[0]![0]).toEqual({
-      http_request_id: "http-req-1",
+      httpRequestId: "http-req-1",
       request_id: "mcp-call-1",
     });
   });

@@ -76,7 +76,7 @@ describe("source description", () => {
   };
   const upload = {
     type: "upload",
-    staging_id: "0198f7a2-0000-7000-8000-000000000001",
+    stagingId: "0198f7a2-0000-7000-8000-000000000001",
     name: "Orders",
     tables: [{ key: "csv" }],
   };
@@ -122,7 +122,7 @@ describe("source description", () => {
   });
 });
 
-describe("max_joins", () => {
+describe("maxJoins", () => {
   const body = {
     slug: "sales",
     type: "postgres",
@@ -131,25 +131,25 @@ describe("max_joins", () => {
     schemas: ["public"],
   };
 
-  it.each([1, 8])("accepts %s on a create and on an update", (max_joins) => {
-    expect(CreateSourceSchema.safeParse({ ...body, max_joins }).success).toBe(
+  it.each([1, 8])("accepts %s on a create and on an update", (maxJoins) => {
+    expect(CreateSourceSchema.safeParse({ ...body, maxJoins }).success).toBe(
       true
     );
-    expect(UpdateSourceSchema.safeParse({ max_joins }).success).toBe(true);
+    expect(UpdateSourceSchema.safeParse({ maxJoins }).success).toBe(true);
   });
 
-  it.each([0, 9, 2.5, "4"])("refuses %j", (max_joins) => {
-    expect(CreateSourceSchema.safeParse({ ...body, max_joins }).success).toBe(
+  it.each([0, 9, 2.5, "4"])("refuses %j", (maxJoins) => {
+    expect(CreateSourceSchema.safeParse({ ...body, maxJoins }).success).toBe(
       false
     );
-    expect(UpdateSourceSchema.safeParse({ max_joins }).success).toBe(false);
+    expect(UpdateSourceSchema.safeParse({ maxJoins }).success).toBe(false);
   });
 
-  it("leaves max_joins out when the body omits it", () => {
+  it("leaves maxJoins out when the body omits it", () => {
     const parsed = CreateSourceSchema.parse(body);
-    expect(parsed).not.toHaveProperty("max_joins");
+    expect(parsed).not.toHaveProperty("maxJoins");
     expect(UpdateSourceSchema.parse({ name: "x" })).not.toHaveProperty(
-      "max_joins"
+      "maxJoins"
     );
   });
 });
@@ -157,7 +157,7 @@ describe("max_joins", () => {
 describe("an upload source's create", () => {
   const body = {
     type: "upload",
-    staging_id: "0198f7a2-0000-7000-8000-000000000001",
+    stagingId: "0198f7a2-0000-7000-8000-000000000001",
     name: "Orders",
     tables: [{ key: "csv" }],
   };
@@ -174,7 +174,7 @@ describe("an upload source's create", () => {
     ["a database source's settings", { settings: {} }],
     ["schemas", { schemas: ["public"] }],
     ["a bad slug", { slug: "Orders!" }],
-    ["a staging id that is not one", { staging_id: "nope" }],
+    ["a staging id that is not one", { stagingId: "nope" }],
     [
       "a table name with __load_",
       { tables: [{ key: "csv", name: "a__load_x" }] },
@@ -195,20 +195,37 @@ describe("an upload source's create", () => {
 });
 
 describe("the list's filters", () => {
+  const ID = "0198f7a2-0000-7000-8000-000000000001";
   it.each([
     [{}],
-    [{ type: "upload" }],
-    [{ type: "azure-sql" }],
-    [{ owner_id: "me" }],
-    [{ owner_id: "0198f7a2-0000-7000-8000-000000000001", type: "postgres" }],
+    [{ "filter[type]": "upload" }],
+    [{ "filter[type]": "azure-sql" }],
+    [{ "filter[type]": "upload,postgres", "filter[type_op]": "in" }],
+    [{ mine: "true" }],
+    [{ "filter[ownerId]": ID, "filter[type]": "postgres" }],
+    [{ includeArchived: "true", sort: "name", sortDir: "asc", limit: "200" }],
   ])("accepts %j", (query) => {
     expect(ListSourcesQuerySchema.safeParse(query).success).toBe(true);
   });
 
-  it.each([[{ type: "azure_sql" }], [{ owner_id: "you" }], [{ scope: "all" }]])(
-    "refuses %j",
-    (query) => {
-      expect(ListSourcesQuerySchema.safeParse(query).success).toBe(false);
-    }
-  );
+  it.each([
+    [{ "filter[type]": "azure_sql" }],
+    [{ "filter[ownerId]": "me" }],
+    [{ "filter[scope]": "all" }],
+    [{ "filter[type]": "upload", "filter[type_op]": "contains" }],
+    [{ mine: "yes" }],
+    [{ sort: "type" }],
+    [{ limit: "201" }],
+  ])("refuses %j", (query) => {
+    expect(ListSourcesQuerySchema.safeParse(query).success).toBe(false);
+  });
+
+  it("turns a type filter into the stored enum", () => {
+    const parsed = ListSourcesQuerySchema.parse({
+      "filter[type]": "azure-sql",
+    });
+    expect(parsed.filterWhere).toEqual({
+      AND: [{ type: { equals: "azure_sql" } }],
+    });
+  });
 });

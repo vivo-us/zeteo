@@ -2,15 +2,19 @@
 // @module-tag platform
 import { createThrowawayDb, type ThrowawayDb } from "../support/throwawayDb.js";
 import { closeAllSourcePools, closeSourcePool } from "../../sources/pools.js";
-import { declareRelation, removeRelation } from "../../catalog/service.js";
+import { prepareUpdateSource, updateSource } from "../../sources/service.js";
 import { postgresAdapter } from "../../adapters/postgres/index.js";
 import { initializeTereo, stopTereo } from "../../utils/tereo.js";
 import { sealSettings } from "../../utils/crypto/envelope.js";
+import { withTransaction } from "../../utils/transaction.js";
 import { lockSourceCatalog } from "../../catalog/lock.js";
 import { refreshSource } from "../../catalog/refresh.js";
-import { updateSource } from "../../sources/service.js";
 import { prisma } from "../../utils/db/prisma.js";
 import { randomUUID } from "crypto";
+import {
+  declareRelation as declareIn,
+  removeRelation as removeIn,
+} from "../../catalog/service.js";
 import {
   removeSources,
   sourceSettings,
@@ -26,6 +30,16 @@ import {
   it,
   vi,
 } from "vitest";
+
+// What the controllers do: the write in a transaction they open.
+const declareRelation = (
+  ...args: Parameters<typeof declareIn> extends [unknown, ...infer R]
+    ? R
+    : never
+) => withTransaction((tx) => declareIn(tx, ...args));
+const removeRelation = (
+  ...args: Parameters<typeof removeIn> extends [unknown, ...infer R] ? R : never
+) => withTransaction((tx) => removeIn(tx, ...args));
 
 const ACTOR = randomUUID();
 
@@ -275,7 +289,11 @@ describe("refreshSource", () => {
       const slow = refreshSource(sourceId, ACTOR);
       await read;
       // The read above saw `sales`; the list no longer holds it.
-      await updateSource(sourceId, { schemas: ["hr"] }, ACTOR);
+      const change = { schemas: ["hr"] };
+      const prepared = await prepareUpdateSource(sourceId, change);
+      await withTransaction((tx) =>
+        updateSource(tx, prepared, sourceId, change, ACTOR)
+      );
       release();
       await slow;
 

@@ -49,7 +49,7 @@ describe("POST /v1/saved-queries/:savedQueryId/export", () => {
   beforeAll(async () => {
     source = await seedQuerySource(
       ENGINES[0]!,
-      { export_enabled: true, export_row_cap: 1_000_000 },
+      { exportEnabled: true, exportRowCap: 1_000_000 },
       "savedexport"
     );
   });
@@ -86,11 +86,9 @@ describe("POST /v1/saved-queries/:savedQueryId/export", () => {
     });
     const seen = await eventually(async () => {
       const got = await savedQueriesCall("GET", `/${id}`, owner.token);
-      return got.body.last_run_at && got.body.you_last_ran_at
-        ? got.body
-        : undefined;
+      return got.body.lastRunAt && got.body.youLastRanAt ? got.body : undefined;
     });
-    expect(seen.you_last_ran_at).toBe(seen.last_run_at);
+    expect(seen.youLastRanAt).toBe(seen.lastRunAt);
   });
 
   it("overrides the stored limit with the one given", async () => {
@@ -126,9 +124,9 @@ describe("POST /v1/saved-queries/:savedQueryId/export", () => {
     expect(res.status, res.text).toBe(200);
     await eventually(async () => {
       const got = await savedQueriesCall("GET", `/${id}`, recipient.token);
-      return got.body.you_last_ran_at ?? undefined;
+      return got.body.youLastRanAt ?? undefined;
     });
     const ownView = await savedQueriesCall("GET", `/${id}`, owner.token);
-    expect(ownView.body.you_last_ran_at).toBeNull();
+    expect(ownView.body.youLastRanAt).toBeNull();
   });
 });

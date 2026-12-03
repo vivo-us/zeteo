@@ -10,7 +10,7 @@
       that cannot be applied, a merged table whose members carry rules the table itself does
       not, and a rule on a group of another organization than the sign-in's
       (`org_scoped_rule_inactive`). Groups scoped to an organization count only when
-      `organization_id` is theirs, as they count for a token only when it is signed in to their
+      `organizationId` is theirs, as they count for a token only when it is signed in to their
       organization; `organizations` lists the organizations of the user's groups to ask again
       with. Asks tereo for the user's groups and is never cached.
 
@@ -18,36 +18,42 @@
 
       **Errors:** `400 invalid_request`, `404 not_found` (the table), `502 tereo_unreachable`.
     operationId: getEffectiveAccess
+    security:
+      - BearerAuth:
+          - zeteo.grants.read
     parameters:
-      - name: user_id
+      - name: userId
         in: query
         required: true
         schema: { type: string, format: uuid }
-      - name: table_id
+      - name: tableId
         in: query
         required: true
         schema: { type: string, format: uuid }
-      - name: organization_id
+      - name: organizationId
         in: query
         required: false
         description: Count this organization's groups as if the user were signed in to it; absent, global groups only
         schema: { type: string, format: uuid }
     responses:
-      '200':
+      "200":
         description: The access
         content:
           application/json:
             schema:
-              $ref: '../../components/grants/schemas.yaml#/EffectiveAccess'
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '404': { $ref: '../../components/responses.yaml#/NotFoundResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '502':
+              $ref: "../../components/grants/schemas.yaml#/EffectiveAccess"
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "502":
         description: Bad gateway - `tereo_unreachable`, tereo did not answer
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+              $ref: "../../components/responses.yaml#/Error"
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }

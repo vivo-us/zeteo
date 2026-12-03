@@ -29,5 +29,30 @@ export const fetchJson = async (
   };
 };
 
+/** `fetchJson` that also returns the response's headers. */
+export const fetchWithHeaders = async (
+  method: string,
+  url: string,
+  token: string | null,
+  body?: unknown,
+  headers: Record<string, string> = {}
+): Promise<JsonResponse & { headers: Headers }> => {
+  const response = await fetch(url, {
+    method,
+    headers: {
+      ...headers,
+      ...(token && { Authorization: `Bearer ${token}` }),
+      ...(body !== undefined && { "Content-Type": "application/json" }),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const text = await response.text();
+  return {
+    status: response.status,
+    body: text ? JSON.parse(text) : null,
+    headers: response.headers,
+  };
+};
+
 /** Where `globalSetup` serves the shared server. */
 export const BASE_URL = `http://localhost:${process.env.PORT ?? 4201}`;

@@ -4,33 +4,63 @@
     summary: List users' and groups' concurrency limits
     description: |
       Lists the rows in creation order, optionally only those of one principal type or id. Each
-      row's `principal_status` is looked up once per distinct principal.
+      row's `principalStatus` is looked up once per distinct principal.
 
       **Required permissions:** `zeteo.grants.read`, which `zeteo.grants.write` includes (`403 forbidden` without).
     operationId: listPrincipalLimits
+    security:
+      - BearerAuth:
+          - zeteo.grants.read
     parameters:
-      - name: principal_type
+      - $ref: "../../components/parameters.yaml#/LimitParam"
+      - $ref: "../../components/parameters.yaml#/CursorParam"
+      - name: sort
         in: query
         required: false
-        schema: { $ref: '../../components/grants/schemas.yaml#/PrincipalType' }
-      - name: principal_id
+        description: The field to order by, then by `id`. Default `createdAt`
+        schema:
+          { type: string, enum: [createdAt, updatedAt], default: createdAt }
+      - name: sortDir
         in: query
         required: false
+        description: Default `asc` for this list
+        schema: { type: string, enum: [asc, desc], default: asc }
+      - $ref: "../../components/parameters.yaml#/IncludeTotalParam"
+      - name: filter[principalType]
+        in: query
+        required: false
+        description: The principal's type. Repeat the filter to add clauses (all must hold); with `in`, comma separated values
+        schema: { type: string, enum: [user, group] }
+      - name: filter[principalType_op]
+        in: query
+        required: false
+        description: How `filter[principalType]` compares
+        schema: { type: string, enum: [equals, in], default: equals }
+      - name: filter[principalId]
+        in: query
+        required: false
+        description: The user or group. Repeat the filter to add clauses (all must hold); with `in`, comma separated values
         schema: { type: string, format: uuid }
-      - $ref: '../../components/parameters.yaml#/LimitParam'
-      - $ref: '../../components/parameters.yaml#/CursorParam'
+      - name: filter[principalId_op]
+        in: query
+        required: false
+        description: How `filter[principalId]` compares
+        schema: { type: string, enum: [equals, in], default: equals }
     responses:
-      '200':
+      "200":
         description: A page of limits rows
         content:
           application/json:
             schema:
-              $ref: '../../components/grants/schemas.yaml#/ListPrincipalLimitsResponse'
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+              $ref: "../../components/grants/schemas.yaml#/ListPrincipalLimitsResponse"
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }
   post:
     tags: [Grants]
     summary: Give a user or group its own concurrency limits
@@ -47,32 +77,41 @@
       **Errors:** `400 invalid_request` (neither limit, or one out of range), `409 conflict` (the
       principal already has a row).
     operationId: createPrincipalLimit
+    security:
+      - BearerAuth:
+          - zeteo.grants.write
+    parameters:
+      - $ref: "../../components/parameters.yaml#/IdempotencyKeyParam"
     requestBody:
       required: true
       content:
         application/json:
           schema:
-            $ref: '../../components/grants/schemas.yaml#/CreatePrincipalLimitRequest'
+            $ref: "../../components/grants/schemas.yaml#/CreatePrincipalLimitRequest"
           example:
-            principal_type: group
-            principal_id: 0193f1c2-7a4e-7c3d-9b1a-2f6e8d0c4b5a
-            query_concurrency: 10
+            principalType: group
+            principalId: 0193f1c2-7a4e-7c3d-9b1a-2f6e8d0c4b5a
+            queryConcurrency: 10
     responses:
-      '201':
+      "201":
         description: The row
         content:
           application/json:
             schema:
-              $ref: '../../components/grants/schemas.yaml#/PrincipalLimit'
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '409':
+              $ref: "../../components/grants/schemas.yaml#/PrincipalLimit"
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "409":
         description: Conflict - `conflict`, the principal already has limits; change them with `PATCH`
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '413': { $ref: '../../components/responses.yaml#/PayloadTooLargeResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+              $ref: "../../components/responses.yaml#/Error"
+      "413":
+        { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }

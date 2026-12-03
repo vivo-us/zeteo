@@ -14,7 +14,7 @@ import { BASE_URL, fetchJson } from "../support/http.js";
 import { uniqueName } from "../support/savedQueries.js";
 import type { Caller } from "../../middleware/auth.js";
 import { removeSources } from "../support/sources.js";
-import { prisma } from "../../utils/db/index.js";
+import { prisma } from "../../utils/db/prisma.js";
 import { runQuery } from "../../engine/index.js";
 import { randomUUID } from "node:crypto";
 import {
@@ -116,10 +116,10 @@ describeEachEngine("runQuery: grouping in the calendar's zone", (engine) => {
       `${BASE_URL}/v1/calendar`,
       calendarWriteToken(),
       {
-        working_days: [1, 2, 3, 4, 5],
+        workingDays: [1, 2, 3, 4, 5],
         holidays: [],
-        fiscal_year_start_month: ZONED_CALENDAR.fiscalYearStartMonth,
-        time_zone: ZONED_CALENDAR.timeZone,
+        fiscalYearStartMonth: ZONED_CALENDAR.fiscalYearStartMonth,
+        timeZone: ZONED_CALENDAR.timeZone,
       }
     );
     if (res.status !== 200) throw new Error(`calendar not set: ${res.status}`);

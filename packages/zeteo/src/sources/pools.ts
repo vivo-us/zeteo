@@ -26,7 +26,7 @@ interface Entry {
   connection: Promise<SourceConnection>;
   /** Which sealed settings, and what size, the pool was opened with. */
   fingerprint: string;
-  /** The newest `updated_at` of the source's row seen by a call on this pool. */
+  /** The newest `updatedAt` of the source's row seen by a call on this pool. */
   updatedAt: Date;
   /** Calls running on this pool. */
   active: number;
@@ -43,7 +43,7 @@ interface Entry {
 }
 
 const entries = new Map<string, Entry>();
-/** Per source, the newest `updated_at` this process has seen, pools or not. */
+/** Per source, the newest `updatedAt` this process has seen, pools or not. */
 const newestSeen = new Map<string, Date>();
 
 const noteSeen = (sourceId: string, updatedAt: Date): void => {
@@ -89,7 +89,7 @@ const closeEntry = (sourceId: string, entry: Entry): Promise<void> => {
     try {
       await (await entry.connection).close();
     } catch (err) {
-      logger.warn({ err, source_id: sourceId }, "closing a source pool failed");
+      logger.warn({ err, sourceId }, "closing a source pool failed");
     }
   })();
   return entry.closing;

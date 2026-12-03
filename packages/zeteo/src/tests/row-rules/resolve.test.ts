@@ -6,8 +6,8 @@ import { closeAllSourcePools } from "../../sources/pools.js";
 import { describeEachEngine } from "../support/engines.js";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { removeSources } from "../support/sources.js";
+import { prisma } from "../../utils/db/prisma.js";
 import { TABLE } from "../support/dashboards.js";
-import { prisma } from "../../utils/db/index.js";
 import { randomUUID } from "node:crypto";
 import {
   dashboardWith,
@@ -83,7 +83,7 @@ describeEachEngine("row rules with below", (engine) => {
   beforeAll(async () => {
     source = await seedQuerySource(
       engine,
-      { export_enabled: true, export_row_cap: 1_000_000 },
+      { exportEnabled: true, exportRowCap: 1_000_000 },
       "rowbelow"
     );
     const orders = source.tables.orders!;
@@ -217,12 +217,12 @@ describeEachEngine("row rules with below", (engine) => {
     });
     expect(panels.status).toBe(200);
     const [line] = ndjsonLines(panels.text) as Array<{
-      panel_id: string;
+      panelId: string;
       rows?: unknown;
       error?: { error: string };
     }>;
     expect(line).toMatchObject({
-      panel_id: panelId,
+      panelId: panelId,
       error: { error: "row_rule_unavailable" },
     });
     expect(line).not.toHaveProperty("rows");

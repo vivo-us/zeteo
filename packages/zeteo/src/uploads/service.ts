@@ -1,9 +1,8 @@
 import { alreadyOwnerError, checkTransferTarget } from "../sharing/shares.js";
-import { withAudit, type Audit } from "../utils/transaction.js";
+import { audit, withTransaction } from "../utils/transaction.js";
 import { toRow as toMeasureRow } from "../utils/db/measures.js";
 import { mapUniqueViolation } from "../utils/prismaErrors.js";
 import { isUploadSource, typeOf } from "../sources/types.js";
-import { prisma, type Prisma } from "../utils/db/prisma.js";
 import { discardStaging, getStaging } from "./staging.js";
 import { presentSourceById } from "../sources/present.js";
 import { lockSourceMeasures } from "../measures/lock.js";
@@ -12,18 +11,19 @@ import { hasPermission } from "../utils/permissions.js";
 import { closeSourcePool } from "../sources/pools.js";
 import { toMetricRow } from "../utils/db/metrics.js";
 import type { SourceView } from "../views/source.js";
+import type { Prisma } from "../utils/db/prisma.js";
 import type { Caller } from "../middleware/auth.js";
 import type { UploadColumnType } from "./types.js";
 import { normalizeName } from "./parse/names.js";
 import type { Touched } from "./mergedViews.js";
 import { logger } from "../utils/logger.js";
+import { db } from "../utils/db/index.js";
 import { lacking } from "./ownership.js";
 import { randomUUID } from "crypto";
 import env from "../env.js";
-import {
-  Prisma as PrismaRuntime,
-  type Source,
-  type SourceColumn,
+import type {
+  Source,
+  SourceColumn,
 } from "../../prisma/generated/client/index.js";
 import {
   AUDIT_EVENTS,
@@ -144,10 +144,7 @@ const checkChangeable = <
  * `zeteo.sources.write` for someone else's, 409 `source_archived` once deleted.
  */
 export const findChangeable = async (caller: Caller, id: string) => {
-  const row = checkChangeable(
-    caller,
-    await prisma.source.findUnique({ where: { id } })
-  );
+  const row = checkChangeable(caller, await db.sources.findById(id));
   assertUploadsOn();
   return row;
 };
@@ -162,10 +159,9 @@ export const lockChangeable = async (
   caller: Caller,
   id: string
 ) => {
-  await tx.$queryRaw`SELECT "id" FROM "zeteo"."sources" WHERE "id" = ${id}::uuid FOR UPDATE`;
   const row = checkChangeable(
     caller,
-    await tx.source.findUnique({ where: { id } })
+    await db.uploadSources.lockForUpdate(id, tx)
   );
   return { ...row, ownerId: row.ownerId! };
 };
@@ -190,13 +186,13 @@ const freeSlug = async (name: string): Promise<string> => {
   const base = slugFrom(name);
   for (let n = 1; n <= 20; n += 1) {
     const slug = n === 1 ? base : `${base}-${n}`;
-    if (!(await prisma.source.findUnique({ where: { slug } }))) return slug;
+    if (!(await db.sources.findBySlug(slug))) return slug;
   }
   return `${base}-${randomUUID().slice(0, 8)}`;
 };
 
 /**
- * An owner grant of `tableId` to `ownerId`: their row becomes `all_columns`,
+ * An owner grant of `tableId` to `ownerId`: their row becomes `allColumns`,
  * without row access of its own, and flagged, or is created so. Returns the
  * grant's id when it had row access of its own (`all` or a rule) that this
  * reset, else null; the row is locked first, so what it says is what was reset.
@@ -207,40 +203,7 @@ export const giveOwnerGrant = async (
   ownerId: string,
   actorId: string
 ): Promise<string | null> => {
-  const [before] = await tx.$queryRaw<
-    Array<{ id: string; row_access: string }>
-  >`
-    SELECT "id", "row_access"::text AS "row_access" FROM "zeteo"."grants"
-    WHERE "principal_type" = 'user' AND "principal_id" = ${ownerId}::uuid
-      AND "table_id" = ${tableId}::uuid
-    FOR UPDATE`;
-  const grant = await tx.grant.upsert({
-    where: {
-      principalType_principalId_tableId: {
-        principalType: "user",
-        principalId: ownerId,
-        tableId,
-      },
-    },
-    create: {
-      principalType: "user",
-      principalId: ownerId,
-      tableId,
-      allColumns: true,
-      ownerGrant: true,
-      createdBy: actorId,
-    },
-    update: {
-      allColumns: true,
-      ownerGrant: true,
-      rowAccess: "unlimited_default",
-      rowRule: PrismaRuntime.DbNull,
-      rowRuleDescription: null,
-      identityKeyIds: [],
-    },
-  });
-  await tx.grantColumn.deleteMany({ where: { grantId: grant.id } });
-  return before && before.row_access !== "unlimited_default" ? before.id : null;
+  return db.uploadSources.giveOwnerGrant(tableId, ownerId, actorId, tx);
 };
 
 type Staged = Awaited<ReturnType<typeof getStaging>>;
@@ -291,8 +254,8 @@ const recordNewTable = async (
 ) => {
   const table = await mapUniqueViolation(
     () =>
-      tx.sourceTable.create({
-        data: {
+      db.uploadSources.createTable(
+        {
           sourceId,
           schemaName: schemaFor(sourceId),
           name: planned.name,
@@ -314,7 +277,8 @@ const recordNewTable = async (
             })),
           },
         },
-      }),
+        tx
+      ),
     tableNameTaken().message,
     "name_taken"
   );
@@ -329,7 +293,7 @@ const tableMetadata = (
 ) => ({
   id: t.id,
   name: t.name,
-  row_count: t.rowCount === null ? null : Number(t.rowCount),
+  rowCount: t.rowCount === null ? null : Number(t.rowCount),
   columns,
 });
 
@@ -343,7 +307,7 @@ const checkDistinctNames = (planned: PlannedTable[]) => {
 
 export interface CreateUploadSourceInput {
   type: "upload";
-  staging_id: string;
+  stagingId: string;
   name: string;
   description?: string;
   slug?: string;
@@ -352,7 +316,7 @@ export interface CreateUploadSourceInput {
    * Minutes between syncs of its Sheets tables, kept from a file's staging too
    * (used once it has Sheets tables); 60 for a Sheets staging when not given.
    */
-  sync_interval_minutes?: number;
+  syncIntervalMinutes?: number;
 }
 
 /**
@@ -368,7 +332,7 @@ export const createUploadSource = async (
   input: CreateUploadSourceInput
 ): Promise<SourceView> => {
   assertUploadsOn();
-  const staging = await getStaging(input.staging_id, caller.userId);
+  const staging = await getStaging(input.stagingId, caller.userId);
   const vendorFileId = spreadsheetOf(staging);
   const sheets = vendorFileId !== null;
   if (vendorFileId) await assertSheetUnclaimed(vendorFileId);
@@ -384,7 +348,7 @@ export const createUploadSource = async (
   );
   let slug: string;
   if (input.slug !== undefined) {
-    if (await prisma.source.findUnique({ where: { slug: input.slug } })) {
+    if (await db.sources.findBySlug(input.slug)) {
       throw slugTaken();
     }
     slug = input.slug;
@@ -397,12 +361,12 @@ export const createUploadSource = async (
     try {
       const loaded = await loadTables(id, planned);
       // New tables only: no merged view reads them yet.
-      await inSwap(id, loaded, [], async (tx, audit) => {
+      await inSwap(id, loaded, [], async (tx) => {
         const now = new Date();
         await mapUniqueViolation(
           () =>
-            tx.source.create({
-              data: {
+            db.uploadSources.createSource(
+              {
                 id,
                 slug,
                 name: input.name,
@@ -416,15 +380,16 @@ export const createUploadSource = async (
                 createdBy: caller.userId,
                 ...(sheets
                   ? {
-                      syncIntervalMinutes: input.sync_interval_minutes ?? 60,
+                      syncIntervalMinutes: input.syncIntervalMinutes ?? 60,
                       lastRefreshedAt: now,
                       lastSyncAttemptAt: now,
                     }
-                  : input.sync_interval_minutes !== undefined && {
-                      syncIntervalMinutes: input.sync_interval_minutes,
+                  : input.syncIntervalMinutes !== undefined && {
+                      syncIntervalMinutes: input.syncIntervalMinutes,
                     }),
               },
-            }),
+              tx
+            ),
           slugTaken().message,
           "name_taken"
         );
@@ -445,7 +410,7 @@ export const createUploadSource = async (
           tables.push(tableMetadata(table, t.columns.length));
         }
         await checkQuota(tx, caller.userId);
-        audit({
+        audit(tx, {
           action: AUDIT_EVENTS.sourceCreated,
           resourceType: "source",
           resourceId: id,
@@ -454,12 +419,12 @@ export const createUploadSource = async (
             slug,
             type: input.type,
             name: input.name,
-            ...(vendorFileId && { vendor_file_id: vendorFileId }),
-            owner_id: caller.userId,
+            ...(vendorFileId && { vendorFileId }),
+            ownerId: caller.userId,
             tables,
-            owner_grant: {
-              user_id: caller.userId,
-              table_ids: tables.map((t) => t.id),
+            ownerGrant: {
+              userId: caller.userId,
+              tableIds: tables.map((t) => t.id),
             },
           },
         });
@@ -467,7 +432,7 @@ export const createUploadSource = async (
     } catch (err) {
       await dropSourceSchema(id).catch((dropErr: unknown) => {
         logger.error(
-          { err: dropErr, source_id: id },
+          { err: dropErr, sourceId: id },
           "dropping the schema of a source not created failed"
         );
       });
@@ -485,7 +450,7 @@ export const createUploadSource = async (
 
 const discardQuietly = async (stagingId: string) => {
   await discardStaging(stagingId).catch((err: unknown) => {
-    logger.warn({ err, staging_id: stagingId }, "discarding a staging failed");
+    logger.warn({ err, stagingId }, "discarding a staging failed");
   });
 };
 
@@ -494,44 +459,46 @@ export interface UploadSourceDetails {
   name?: string;
   description?: string;
   /** Minutes between syncs, used while it has Google Sheets tables. */
-  sync_interval_minutes?: number;
+  syncIntervalMinutes?: number;
 }
 
-/** Renames an upload source or changes its description, for its owner or an admin. */
+/**
+ * Renames an upload source or changes its description, for its owner or an
+ * admin, in the caller's transaction (the controller runs `findChangeable`
+ * first, then this).
+ */
 export const changeUploadSource = async (
+  tx: Prisma.TransactionClient,
   caller: Caller,
   id: string,
   change: UploadSourceDetails
-): Promise<SourceView> => {
-  await findChangeable(caller, id);
-  await withAudit(async (tx, audit) => {
-    const row = await lockChangeable(tx, caller, id);
-    await tx.source.update({
-      where: { id },
-      data: {
-        ...(change.sync_interval_minutes !== undefined && {
-          syncIntervalMinutes: change.sync_interval_minutes,
-        }),
-        ...(change.name !== undefined && { name: change.name }),
-        ...(change.description !== undefined && {
-          description: change.description,
-        }),
-      },
-    });
-    audit({
-      action: AUDIT_EVENTS.sourceUpdated,
-      resourceType: "source",
-      resourceId: id,
-      actorId: caller.userId,
-      metadata: {
-        slug: row.slug,
-        type: typeOf(row),
-        changed: Object.keys(change),
-        ...(change.name !== undefined && { name: change.name }),
-      },
-    });
+): Promise<void> => {
+  const row = await lockChangeable(tx, caller, id);
+  await db.uploadSources.updateSource(
+    id,
+    {
+      ...(change.syncIntervalMinutes !== undefined && {
+        syncIntervalMinutes: change.syncIntervalMinutes,
+      }),
+      ...(change.name !== undefined && { name: change.name }),
+      ...(change.description !== undefined && {
+        description: change.description,
+      }),
+    },
+    tx
+  );
+  audit(tx, {
+    action: AUDIT_EVENTS.sourceUpdated,
+    resourceType: "source",
+    resourceId: id,
+    actorId: caller.userId,
+    metadata: {
+      slug: row.slug,
+      type: typeOf(row),
+      changed: Object.keys(change),
+      ...(change.name !== undefined && { name: change.name }),
+    },
   });
-  return viewOf(id);
 };
 
 /**
@@ -541,14 +508,14 @@ export const changeUploadSource = async (
 export const inDrop = <T>(
   sourceId: string,
   touched: Touched,
-  fn: (tx: Prisma.TransactionClient, audit: Audit) => Promise<T>
+  fn: (tx: Prisma.TransactionClient) => Promise<T>
 ) => inSwap(sourceId, [], touched, fn);
 
 /**
  * Deletes an upload source: archives it, drops its schema (waiting for queries
  * reading it, up to the swap's lock timeout) and marks its tables and columns
  * missing. Grants and saved queries keep their references; the owner grants
- * lose their `owner_grant` flag, so an admin may remove them. Its claims are
+ * lose their `ownerGrant` flag, so an admin may remove them. Its claims are
  * released (archiving never fires their foreign key's cascade).
  */
 export const deleteUploadSource = async (
@@ -557,32 +524,20 @@ export const deleteUploadSource = async (
 ): Promise<void> => {
   await findChangeable(caller, id);
   await withLoadLock(id, () =>
-    inDrop(id, "all", async (tx, audit) => {
+    inDrop(id, "all", async (tx) => {
       const row = await lockChangeable(tx, caller, id);
       const now = new Date();
-      await tx.source.update({ where: { id }, data: { archivedAt: now } });
-      await tx.sourceTable.updateMany({
-        where: { sourceId: id, missingSince: null },
-        data: { missingSince: now },
-      });
-      await tx.sourceColumn.updateMany({
-        where: { table: { sourceId: id }, missingSince: null },
-        data: { missingSince: now },
-      });
+      await db.uploadSources.updateSource(id, { archivedAt: now }, tx);
+      await db.uploadSources.markTablesMissing(id, now, tx);
       // Owner grants are locked only while the source lives: once it is
       // deleted they are ordinary grants, which an admin may remove.
-      await tx.grant.updateMany({
-        where: { table: { sourceId: id }, ownerGrant: true },
-        data: { ownerGrant: false },
-      });
+      await db.uploadSources.clearOwnerGrantFlags({ sourceId: id }, tx);
       await releaseAllClaims(tx, id);
       // Its measures, metrics and their editors go with the source.
       await lockSourceMeasures(tx, id);
-      const measures = await tx.measure.deleteMany({ where: { sourceId: id } });
-      const metrics = await tx.metric.deleteMany({ where: { sourceId: id } });
-      await tx.measureEditor.deleteMany({ where: { sourceId: id } });
+      const removed = await db.uploadSources.deleteMeasuresOfSource(id, tx);
       await dropSourceSchema(id, tx);
-      audit({
+      audit(tx, {
         action: AUDIT_EVENTS.sourceDeleted,
         resourceType: "source",
         resourceId: id,
@@ -591,9 +546,9 @@ export const deleteUploadSource = async (
           slug: row.slug,
           type: typeOf(row),
           name: row.name,
-          owner_id: row.ownerId,
-          measures_removed: measures.count,
-          metrics_removed: metrics.count,
+          ownerId: row.ownerId,
+          measuresRemoved: removed.measures,
+          metricsRemoved: removed.metrics,
         },
       });
     })
@@ -609,43 +564,37 @@ const tabKey = (origin: TableOrigin | null): string | null =>
 
 /**
  * Marks the previews of a spreadsheet's tabs (`sheet:<sheetId>` keys) that are
- * already live tables of the source with `already_added`; a missing table's tab
+ * already live tables of the source with `alreadyAdded`; a missing table's tab
  * is not marked.
  */
 export const markTabsAlreadyAdded = async <T extends { key: string }>(
   sourceId: string,
   spreadsheetId: string,
   previews: T[]
-): Promise<(T & { already_added?: { table_id: string; name: string } })[]> => {
-  const tables = await prisma.sourceTable.findMany({
-    where: { sourceId, missingSince: null },
-    select: { id: true, name: true, origin: true },
-  });
-  const byTab = new Map<string, { table_id: string; name: string }>();
+): Promise<(T & { alreadyAdded?: { tableId: string; name: string } })[]> => {
+  const tables = await db.uploadSources.listLiveTableOrigins(sourceId);
+  const byTab = new Map<string, { tableId: string; name: string }>();
   for (const t of tables) {
     const key = tabKey(originOf(t));
-    if (key !== null) byTab.set(key, { table_id: t.id, name: t.name });
+    if (key !== null) byTab.set(key, { tableId: t.id, name: t.name });
   }
   return previews.map((p) => {
     const existing = byTab.get(
       `${spreadsheetId}:${p.key.replace("sheet:", "")}`
     );
-    return existing ? { ...p, already_added: existing } : p;
+    return existing ? { ...p, alreadyAdded: existing } : p;
   });
 };
 
 /** 409 `tab_already_added` when a tab of `origins` already backs a table of the source that is not missing. */
 const assertTabsFree = async (
-  client: Prisma.TransactionClient,
+  tx: Prisma.TransactionClient | undefined,
   sourceId: string,
   origins: TableOrigin[]
 ) => {
   const wanted = origins.map(tabKey).filter((k) => k !== null);
   if (wanted.length === 0) return;
-  const tables = await client.sourceTable.findMany({
-    where: { sourceId, missingSince: null },
-    select: { origin: true },
-  });
+  const tables = await db.uploadSources.listLiveTableOrigins(sourceId, tx);
   const taken = new Set(tables.map((t) => tabKey(originOf(t))));
   if (wanted.some((k) => taken.has(k))) throw new TabAlreadyAddedError();
 };
@@ -658,10 +607,10 @@ const assertTabsFree = async (
 export const addTables = async (
   caller: Caller,
   id: string,
-  input: { staging_id: string; tables: TableCorrection[] }
+  input: { stagingId: string; tables: TableCorrection[] }
 ): Promise<SourceView> => {
   await findChangeable(caller, id);
-  const staging = await getStaging(input.staging_id, caller.userId);
+  const staging = await getStaging(input.stagingId, caller.userId);
   const vendorFileId = spreadsheetOf(staging);
   if (vendorFileId) await assertSheetUnclaimed(vendorFileId, id);
   const planned: PlannedTable[] = [];
@@ -674,16 +623,17 @@ export const addTables = async (
     input.tables.map((t) => t.key),
     planned
   );
-  await assertTabsFree(prisma, id, origins);
-  const existing = await prisma.sourceTable.findMany({
-    where: { sourceId: id, name: { in: planned.map((t) => t.name) } },
-  });
+  await assertTabsFree(undefined, id, origins);
+  const existing = await db.uploadSources.listTablesNamed(
+    id,
+    planned.map((t) => t.name)
+  );
   if (existing.length > 0) throw tableNameTaken();
 
   await withLoadLock(id, async () => {
     const loaded = await loadTables(id, planned);
     // New tables only: no merged view reads them yet.
-    await inSwap(id, loaded, [], async (tx, audit) => {
+    await inSwap(id, loaded, [], async (tx) => {
       const row = await lockChangeable(tx, caller, id);
       if (vendorFileId) await claimSpreadsheet(tx, id, vendorFileId);
       await assertTabsFree(tx, id, origins);
@@ -691,11 +641,7 @@ export const addTables = async (
       const tables = [];
       for (const [i, t] of planned.entries()) {
         // The name may have been taken since it was checked.
-        if (
-          await tx.sourceTable.findFirst({
-            where: { sourceId: id, name: t.name },
-          })
-        ) {
+        if (await db.uploadSources.findTableNamed(id, t.name, undefined, tx)) {
           throw tableNameTaken();
         }
         await swapIn(tx, id, t.name, loaded[i]!.physicalName);
@@ -714,13 +660,14 @@ export const addTables = async (
       // The source's first Sheets tables: they sync every 60 minutes until
       // the owner says otherwise.
       if (vendorFileId && row.syncIntervalMinutes === null) {
-        await tx.source.update({
-          where: { id },
-          data: { syncIntervalMinutes: 60 },
-        });
+        await db.uploadSources.updateSource(
+          id,
+          { syncIntervalMinutes: 60 },
+          tx
+        );
       }
       await checkQuota(tx, row.ownerId);
-      audit({
+      audit(tx, {
         action: AUDIT_EVENTS.sourceTablesAdded,
         resourceType: "source",
         resourceId: id,
@@ -729,10 +676,10 @@ export const addTables = async (
           slug: row.slug,
           type: typeOf(row),
           changed: ["tables"],
-          tables_added: tables,
-          owner_grant: {
-            user_id: row.ownerId,
-            table_ids: tables.map((t) => t.id),
+          tablesAdded: tables,
+          ownerGrant: {
+            userId: row.ownerId,
+            tableIds: tables.map((t) => t.id),
           },
         },
       });
@@ -744,10 +691,10 @@ export const addTables = async (
 
 /** A table of the source that is not missing, with its columns; 404 otherwise. */
 const findTable = async (sourceId: string, tableId: string) => {
-  const table = await prisma.sourceTable.findFirst({
-    where: { id: tableId, sourceId, missingSince: null },
-    include: { columns: { orderBy: { position: "asc" } } },
-  });
+  const table = await db.uploadSources.findLiveTableWithColumns(
+    sourceId,
+    tableId
+  );
   if (!table) throw new NotFoundError("Table not found");
   return table;
 };
@@ -767,7 +714,7 @@ export interface ColumnMatches<C extends CatalogColumn = CatalogColumn> {
 /**
  * Matches a load's planned columns to a table's catalogue columns (live ones
  * first, then missing ones, so a column back again is restored): by `name`, or, for a
- * sync, by the header it was read from (`original_name`), falling back to the
+ * sync, by the header it was read from (`originalName`), falling back to the
  * name, so a column renamed in Zeteo still matches its sheet header. A
  * matched planned column takes the column's name and, unless the caller set
  * a type, its type (`typeGiven` then holds). A new column whose name a
@@ -777,7 +724,7 @@ export interface ColumnMatches<C extends CatalogColumn = CatalogColumn> {
 export const matchColumns = <C extends CatalogColumn>(
   existing: C[],
   planned: PlannedColumn[],
-  by: "name" | "original_name"
+  by: "name" | "originalName"
 ): ColumnMatches<C> => {
   // Every pass over the live columns runs before any over the missing ones,
   // so a missing column never takes a header a live one still answers to.
@@ -785,7 +732,7 @@ export const matchColumns = <C extends CatalogColumn>(
   const missing = existing.filter((c) => c.missingSince !== null);
   const matched: (C | undefined)[] = planned.map(() => undefined);
   const tests: ((c: C, p: PlannedColumn) => boolean)[] = [
-    ...(by === "original_name"
+    ...(by === "originalName"
       ? [
           (c: C, p: PlannedColumn) =>
             c.originalName === p.originalName && c.name === p.name,
@@ -847,10 +794,10 @@ export const writeColumns = async (
     };
     const match = matched[i];
     if (match) {
-      await tx.sourceColumn.update({ where: { id: match.id }, data });
+      await db.uploadSources.updateColumn(match.id, data, tx);
     } else {
-      await tx.sourceColumn.create({
-        data: {
+      await db.uploadSources.createColumn(
+        {
           ...data,
           tableId,
           name: c.name,
@@ -858,14 +805,16 @@ export const writeColumns = async (
           isPrimaryKey: false,
           description: c.originalName || null,
         },
-      });
+        tx
+      );
       added += 1;
     }
   }
-  await tx.sourceColumn.updateMany({
-    where: { id: { in: gone.map((c) => c.id) } },
-    data: { missingSince: now },
-  });
+  await db.uploadSources.markColumnsMissing(
+    gone.map((c) => c.id),
+    now,
+    tx
+  );
   return { added, missing: gone.length };
 };
 
@@ -879,13 +828,13 @@ export const reuploadTable = async (
   caller: Caller,
   id: string,
   tableId: string,
-  input: { staging_id: string } & Omit<TableCorrection, "name">
+  input: { stagingId: string } & Omit<TableCorrection, "name">
 ): Promise<SourceView> => {
   await findChangeable(caller, id);
   const table = await findTable(id, tableId);
   // Only a file's table is re-uploaded; a Sheets table follows its tab.
   if (!isFileTable(table)) throw new NotAFileUploadError();
-  const staging = await getStaging(input.staging_id, caller.userId);
+  const staging = await getStaging(input.stagingId, caller.userId);
   if (staging.kind === "google-sheets") {
     throw new NotAFileUploadError(
       "A file's table is re-uploaded from a file, not a Google Sheet."
@@ -894,7 +843,7 @@ export const reuploadTable = async (
   const filename = staging.tables.find((t) => t.key === input.key)?.filename;
   const planned = await planTable(
     staging,
-    { key: input.key, header_row: input.header_row, columns: input.columns },
+    { key: input.key, headerRow: input.headerRow, columns: input.columns },
     "",
     table.name
   );
@@ -902,19 +851,14 @@ export const reuploadTable = async (
   await withLoadLock(id, async () => {
     // Under the lock no other change of the table's columns runs: these are
     // its columns until the swap.
-    const columns = await prisma.sourceColumn.findMany({
-      where: { tableId },
-      orderBy: { position: "asc" },
-    });
+    const columns = await db.uploadSources.listColumns(tableId);
     const matches = matchColumns(columns, planned.columns, "name");
     const [loaded] = await loadTables(id, [planned]);
-    await inSwap(id, [loaded!], [tableId], async (tx, audit) => {
+    await inSwap(id, [loaded!], [tableId], async (tx) => {
       const row = await lockChangeable(tx, caller, id);
       const now = new Date();
       // Read again under the lock: a rename may have landed since.
-      const fresh = await tx.sourceTable.findFirst({
-        where: { id: tableId, sourceId: id, missingSince: null },
-      });
+      const fresh = await db.uploadSources.findLiveTable(id, tableId, tx);
       if (!fresh || fresh.name !== planned.name) {
         throw new NotFoundError("Table not found");
       }
@@ -926,9 +870,9 @@ export const reuploadTable = async (
         matches,
         now
       );
-      await tx.sourceTable.update({
-        where: { id: tableId },
-        data: {
+      await db.uploadSources.updateTable(
+        tableId,
+        {
           rowCount: loaded!.rowCount,
           lastSyncedAt: now,
           lastSeenAt: now,
@@ -936,9 +880,10 @@ export const reuploadTable = async (
             origin: fileOrigin(filename, input.key),
           }),
         },
-      });
+        tx
+      );
       await checkQuota(tx, row.ownerId);
-      audit({
+      audit(tx, {
         action: AUDIT_EVENTS.sourceTableReuploaded,
         resourceType: "source",
         resourceId: id,
@@ -949,10 +894,10 @@ export const reuploadTable = async (
           table: {
             id: tableId,
             name: planned.name,
-            row_count: loaded!.rowCount,
+            rowCount: loaded!.rowCount,
           },
-          columns_added: added,
-          columns_missing: missing,
+          columnsAdded: added,
+          columnsMissing: missing,
         },
       });
     });
@@ -988,17 +933,13 @@ export const removeTable = async (
   tableId: string
 ): Promise<void> => {
   await findChangeable(caller, id);
-  const found = await prisma.sourceTable.findFirst({
-    where: { id: tableId, sourceId: id },
-  });
+  const found = await db.uploadSources.findTable(id, tableId);
   if (!found || !removable(found)) throw new NotFoundError("Table not found");
-  await assertNotMerged(prisma, id, tableId);
+  await assertNotMerged(undefined, id, tableId);
   await withLoadLock(id, () =>
-    inDrop(id, [tableId], async (tx, audit) => {
+    inDrop(id, [tableId], async (tx) => {
       const row = await lockChangeable(tx, caller, id);
-      const table = await tx.sourceTable.findFirst({
-        where: { id: tableId, sourceId: id },
-      });
+      const table = await db.uploadSources.findTable(id, tableId, tx);
       if (!table || !removable(table)) {
         throw new NotFoundError("Table not found");
       }
@@ -1010,10 +951,8 @@ export const removeTable = async (
       await lockSourceMeasures(tx, id);
       const removal = tableRemoval(
         tableId,
-        (await tx.measure.findMany({ where: { sourceId: id } })).map(
-          toMeasureRow
-        ),
-        (await tx.metric.findMany({ where: { sourceId: id } })).map(toMetricRow)
+        (await db.uploadSources.listMeasures(id, tx)).map(toMeasureRow),
+        (await db.uploadSources.listMetrics(id, tx)).map(toMetricRow)
       );
       if (removal.blocking.length > 0) {
         throw new MeasureInUseError(removal.blocking, "this table's measures");
@@ -1027,19 +966,17 @@ export const removeTable = async (
       }
       // A Sheets table's origin is marked removed so a sync never brings
       // it back as it does a table whose tab was deleted in Sheets.
-      await tx.sourceTable.update({
-        where: { id: tableId },
-        data: {
+      await db.uploadSources.updateTable(
+        tableId,
+        {
           missingSince: table.missingSince ?? now,
           ...(origin?.kind === "google-sheets" && {
             origin: { ...origin, removed: true },
           }),
         },
-      });
-      await tx.sourceColumn.updateMany({
-        where: { tableId, missingSince: null },
-        data: { missingSince: now },
-      });
+        tx
+      );
+      await db.uploadSources.markTableColumnsMissing(tableId, now, tx);
       if (origin?.kind === "google-sheets") {
         await releaseUnusedClaims(tx, id);
       }
@@ -1052,23 +989,25 @@ export const removeTable = async (
         name: m.name,
       }));
       if (measuresRemoved.length > 0) {
-        await tx.measure.deleteMany({
-          where: { id: { in: measuresRemoved.map((m) => m.id) } },
-        });
+        await db.uploadSources.deleteMeasures(
+          measuresRemoved.map((m) => m.id),
+          tx
+        );
       }
       if (metricsRemoved.length > 0) {
-        await tx.metric.deleteMany({
-          where: { id: { in: metricsRemoved.map((m) => m.id) } },
-        });
+        await db.uploadSources.deleteMetrics(
+          metricsRemoved.map((m) => m.id),
+          tx
+        );
       }
       // Each one gone is recorded as its own delete would be, saying why.
       const withTable = {
-        source_id: id,
+        sourceId: id,
         slug: row.slug,
-        removed_with_table: { id: tableId, name: table.name },
+        removedWithTable: { id: tableId, name: table.name },
       };
       for (const m of measuresRemoved) {
-        audit({
+        audit(tx, {
           action: AUDIT_EVENTS.measureDeleted,
           resourceType: "measure",
           resourceId: m.id,
@@ -1077,7 +1016,7 @@ export const removeTable = async (
         });
       }
       for (const m of metricsRemoved) {
-        audit({
+        audit(tx, {
           action: AUDIT_EVENTS.metricDeleted,
           resourceType: "metric",
           resourceId: m.id,
@@ -1085,7 +1024,7 @@ export const removeTable = async (
           metadata: { ...withTable, name: m.name },
         });
       }
-      audit({
+      audit(tx, {
         action: AUDIT_EVENTS.sourceTableRemoved,
         resourceType: "source",
         resourceId: id,
@@ -1094,9 +1033,9 @@ export const removeTable = async (
           slug: row.slug,
           type: typeOf(row),
           changed: ["tables"],
-          tables_removed: [{ id: tableId, name: table.name }],
-          measures_removed: measuresRemoved,
-          metrics_removed: metricsRemoved,
+          tablesRemoved: [{ id: tableId, name: table.name }],
+          measuresRemoved,
+          metricsRemoved,
         },
       });
     })
@@ -1105,19 +1044,11 @@ export const removeTable = async (
 
 /** 409 `table_in_merged_table` when a live merged table of the source lists the table as a member. */
 const assertNotMerged = async (
-  client: Prisma.TransactionClient,
+  tx: Prisma.TransactionClient | undefined,
   sourceId: string,
   tableId: string
 ) => {
-  const tables = await client.sourceTable.findMany({
-    where: {
-      sourceId,
-      missingSince: null,
-      origin: { path: ["kind"], equals: "merged" },
-    },
-    select: { name: true, origin: true },
-    orderBy: { name: "asc" },
-  });
+  const tables = await db.uploadSources.listLiveMergedOrigins(sourceId, tx);
   for (const t of tables) {
     const origin = originOf(t);
     if (
@@ -1173,11 +1104,9 @@ export const changeColumn = async (
     );
   }
 
-  const record = async (tx: Prisma.TransactionClient, audit: Audit) => {
+  const record = async (tx: Prisma.TransactionClient) => {
     const row = await lockChangeable(tx, caller, id);
-    const fresh = await tx.sourceColumn.findFirst({
-      where: { id: columnId, tableId, missingSince: null },
-    });
+    const fresh = await db.uploadSources.findLiveColumn(tableId, columnId, tx);
     if (!fresh) throw new NotFoundError("Column not found");
     const changed = [
       ...(retype ? ["type"] : []),
@@ -1186,9 +1115,9 @@ export const changeColumn = async (
     ];
     await mapUniqueViolation(
       () =>
-        tx.sourceColumn.update({
-          where: { id: columnId },
-          data: {
+        db.uploadSources.updateColumn(
+          columnId,
+          {
             ...(retype && {
               type: change.type,
               nativeType: NATIVE_TYPE[change.type!],
@@ -1198,11 +1127,12 @@ export const changeColumn = async (
               description: change.description,
             }),
           },
-        }),
+          tx
+        ),
       columnNameTaken().message,
       "name_taken"
     );
-    audit({
+    audit(tx, {
       action: AUDIT_EVENTS.sourceUpdated,
       resourceType: "source",
       resourceId: id,
@@ -1213,7 +1143,7 @@ export const changeColumn = async (
         changed: ["columns"],
         column: {
           id: columnId,
-          table_id: tableId,
+          tableId,
           changed,
           ...(retype && { type: { from: fresh.type, to: change.type } }),
           ...(rename && { name: { from: fresh.name, to: change.name } }),
@@ -1224,7 +1154,10 @@ export const changeColumn = async (
   };
 
   if (!retype && !rename) {
-    await withAudit(record);
+    // A catalogue-only change: one transaction, though this function's other
+    // paths run in a swap (an exception to opening it in the controller, as
+    // which path applies is decided here, from the column as it is stored).
+    await withTransaction(record);
     return viewOf(id);
   }
 
@@ -1237,10 +1170,7 @@ export const changeColumn = async (
 
   await withLoadLock(id, async () => {
     // Under the lock, no other load of the source runs: these are its columns.
-    const columns = await prisma.sourceColumn.findMany({
-      where: { tableId, missingSince: null },
-      orderBy: { position: "asc" },
-    });
+    const columns = await db.uploadSources.listLiveColumns(tableId);
     const target = columns.find((c) => c.id === columnId);
     if (!target) throw new NotFoundError("Column not found");
     const staging = await stageStoredTable(
@@ -1269,14 +1199,15 @@ export const changeColumn = async (
         }),
       };
       const [loaded] = await loadTables(id, [planned]);
-      await inSwap(id, [loaded!], [tableId], async (tx, audit) => {
-        const row = await record(tx, audit);
+      await inSwap(id, [loaded!], [tableId], async (tx) => {
+        const row = await record(tx);
         await swapIn(tx, id, table.name, loaded!.physicalName);
         const now = new Date();
-        await tx.sourceTable.update({
-          where: { id: tableId },
-          data: { rowCount: loaded!.rowCount, lastSyncedAt: now },
-        });
+        await db.uploadSources.updateTable(
+          tableId,
+          { rowCount: loaded!.rowCount, lastSyncedAt: now },
+          tx
+        );
         await checkQuota(tx, row.ownerId);
       });
     } finally {
@@ -1289,74 +1220,69 @@ export const changeColumn = async (
 };
 
 /**
- * Hands the source to another user (not a service account): the owner grants
- * move to them (a grant they had becomes the owner grant), and the previous
- * owner keeps an ordinary `all_columns` grant unless `keepAccess` is false.
+ * The checks of a transfer that need no transaction: the caller may change
+ * the source, the user is not its owner already, and Tereo knows the user
+ * (asked here, before the transaction).
+ */
+export const prepareTransfer = async (
+  caller: Caller,
+  id: string,
+  userId: string
+): Promise<void> => {
+  const found = await findChangeable(caller, id);
+  if (found.ownerId === userId) throw alreadyOwnerError(NOUN);
+  await checkTransferTarget(userId, NOUN);
+};
+
+/**
+ * Hands the source to another user (not a service account), in the caller's
+ * transaction: the owner grants move to them (a grant they had becomes the
+ * owner grant), and the previous owner keeps an ordinary `allColumns` grant
+ * unless `keepAccess` is false. A lock wait that runs out is
+ * `upload_source_busy`.
  */
 export const transferUploadSource = async (
+  tx: Prisma.TransactionClient,
   caller: Caller,
   id: string,
   { userId, keepAccess }: { userId: string; keepAccess: boolean }
-): Promise<SourceView> => {
-  const found = await findChangeable(caller, id);
-  if (found.ownerId === userId) throw alreadyOwnerError(NOUN);
-  // Tereo is asked here, before the transaction.
-  await checkTransferTarget(userId, NOUN);
+): Promise<void> => {
   try {
-    await withAudit(async (tx, audit) => {
-      const row = await lockChangeable(tx, caller, id);
-      if (row.ownerId === userId) throw alreadyOwnerError(NOUN);
-      const tables = await tx.sourceTable.findMany({
-        where: { sourceId: id },
-        select: { id: true },
-      });
-      const tableIds = tables.map((t) => t.id);
-      await tx.grant.updateMany({
-        where: { tableId: { in: tableIds }, ownerGrant: true },
-        data: { ownerGrant: false },
-      });
-      const removed = keepAccess
-        ? []
-        : await tx.grant.findMany({
-            where: {
-              tableId: { in: tableIds },
-              principalType: "user",
-              principalId: row.ownerId,
-            },
-            select: { id: true },
-          });
-      await tx.grant.deleteMany({
-        where: { id: { in: removed.map((g) => g.id) } },
-      });
-      const rowAccessReset: string[] = [];
-      for (const tableId of tableIds) {
-        const reset = await giveOwnerGrant(tx, tableId, userId, caller.userId);
-        if (reset) rowAccessReset.push(reset);
-      }
-      await tx.source.update({ where: { id }, data: { ownerId: userId } });
-      // The source now counts against the new owner's quota.
-      await checkQuota(tx, userId);
-      audit({
-        action: AUDIT_EVENTS.sourceTransferred,
-        resourceType: "source",
-        resourceId: id,
-        actorId: caller.userId,
-        metadata: {
-          slug: row.slug,
-          type: typeOf(row),
-          from: row.ownerId,
-          to: userId,
-          keep_access: keepAccess,
-          owner_grant: { user_id: userId, table_ids: tableIds },
-          grants_removed: removed.map((g) => g.id),
-          // The recipient's own grants whose row access (all or a rule) became the owner grant's default.
-          row_access_reset: rowAccessReset,
-        },
-      });
+    const row = await lockChangeable(tx, caller, id);
+    if (row.ownerId === userId) throw alreadyOwnerError(NOUN);
+    const tableIds = await db.uploadSources.listTableIds(id, tx);
+    await db.uploadSources.clearOwnerGrantFlags({ tableIds }, tx);
+    const removed = keepAccess
+      ? []
+      : await db.uploadSources.listUserGrantIds(tableIds, row.ownerId, tx);
+    await db.uploadSources.deleteGrants(removed, tx);
+    const rowAccessReset: string[] = [];
+    for (const tableId of tableIds) {
+      const reset = await giveOwnerGrant(tx, tableId, userId, caller.userId);
+      if (reset) rowAccessReset.push(reset);
+    }
+    await db.uploadSources.updateSource(id, { ownerId: userId }, tx);
+    // The source now counts against the new owner's quota.
+    await checkQuota(tx, userId);
+    audit(tx, {
+      action: AUDIT_EVENTS.sourceTransferred,
+      resourceType: "source",
+      resourceId: id,
+      actorId: caller.userId,
+      metadata: {
+        slug: row.slug,
+        type: typeOf(row),
+        from: row.ownerId,
+        to: userId,
+        keepAccess,
+        ownerGrant: { userId, tableIds },
+        grantsRemoved: removed,
+        // The recipient's own grants whose row access (all or a rule) became the owner grant's default.
+        rowAccessReset,
+      },
     });
   } catch (err) {
     if (isDatabaseBusy(err)) throw new UploadSourceBusyError();
     throw err;
   }
-  return viewOf(id);
 };

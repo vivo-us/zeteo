@@ -48,7 +48,7 @@ export const serveExport = async (
     // Cutting the connection, with no final chunk, tells the client the
     // export did not end.
     res.destroy();
-    const context = { err, run_id: runId };
+    const context = { err, runId };
     if (abandoned.signal.aborted && err === abandoned.signal.reason) {
       logger.info(context, "export abandoned by its client");
     } else if (

@@ -1,4 +1,5 @@
-import { createMetric, listMetrics } from "../../../../../measures/metrics.js";
+import { withTransaction } from "../../../../../utils/transaction.js";
+import { prepareCreate } from "../../../../../measures/service.js";
 import { callerOf } from "../../../../../middleware/auth.js";
 import { SourceParamsSchema } from "../schemas.js";
 import { CreateMetricSchema } from "./schemas.js";
@@ -7,19 +8,31 @@ import {
   validateBody,
   validateParams,
 } from "../../../../../utils/validateReq.js";
+import {
+  createMetric,
+  listMetrics,
+  writtenMetricView,
+} from "../../../../../measures/metrics.js";
 
 export const getMetrics = async (req: Request, res: Response) => {
   const { sourceId } = validateParams(SourceParamsSchema, req);
   const list = await listMetrics(callerOf(req), sourceId);
   res.status(200).json({
     data: list.items,
-    can_edit: list.canEdit,
-    can_manage_editors: list.canManageEditors,
+    canEdit: list.canEdit,
+    canManageEditors: list.canManageEditors,
   });
 };
 
 export const postMetric = async (req: Request, res: Response) => {
   const { sourceId } = validateParams(SourceParamsSchema, req);
   const body = validateBody(CreateMetricSchema, req);
-  res.status(201).json(await createMetric(callerOf(req), sourceId, body));
+  const caller = callerOf(req);
+  const prepared = await prepareCreate(caller, sourceId);
+  const record = await withTransaction((tx) =>
+    createMetric(tx, caller, prepared, body)
+  );
+  res
+    .status(201)
+    .json(await writtenMetricView(caller, prepared.source, record));
 };

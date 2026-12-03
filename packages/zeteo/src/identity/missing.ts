@@ -1,14 +1,14 @@
 import { groupMemberIds } from "../principals/directory.js";
 import { mapConcurrently } from "../utils/concurrency.js";
 import { NotFoundError } from "../utils/errors.js";
-import { prisma } from "../utils/db/prisma.js";
+import { db } from "../utils/db/index.js";
 
 /** How many groups' members are read from tereo at once. */
 const GROUPS_IN_FLIGHT = 4;
 
 export interface MissingUser {
-  user_id: string;
-  via_grant_ids: string[];
+  userId: string;
+  viaGrantIds: string[];
 }
 
 /**
@@ -18,22 +18,10 @@ export interface MissingUser {
  * inside a transaction. An unknown key is a 404.
  */
 export const missingValues = async (keyId: string): Promise<MissingUser[]> => {
-  const key = await prisma.identityKey.findUnique({
-    where: { id: keyId },
-    select: { id: true },
-  });
-  if (!key) throw new NotFoundError("Identity key not found");
+  if (!(await db.identity.keyExists(keyId)))
+    throw new NotFoundError("Identity key not found");
 
-  const grants = await prisma.grant.findMany({
-    // The grants loadAccess counts: on a live source, with at least one column.
-    where: {
-      identityKeyIds: { has: keyId },
-      table: { source: { archivedAt: null } },
-      OR: [{ allColumns: true }, { columns: { some: {} } }],
-    },
-    select: { id: true, principalType: true, principalId: true },
-    orderBy: { id: "asc" },
-  });
+  const grants = await db.grants.listCountedUsingKey(keyId);
 
   const via = new Map<string, string[]>();
   const reach = (userId: string, grantId: string) => {
@@ -63,17 +51,14 @@ export const missingValues = async (keyId: string): Promise<MissingUser[]> => {
   );
   if (via.size === 0) return [];
 
-  const holding = await prisma.identityValue.findMany({
-    where: { keyId, userId: { in: [...via.keys()] } },
-    select: { userId: true },
-    distinct: ["userId"],
-  });
-  const held = new Set(holding.map((v) => v.userId));
+  const held = new Set(
+    await db.identity.listHoldingUserIds(keyId, [...via.keys()])
+  );
   return [...via]
     .filter(([userId]) => !held.has(userId))
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([userId, grantIds]) => ({
-      user_id: userId,
-      via_grant_ids: [...grantIds].sort(),
+      userId,
+      viaGrantIds: [...grantIds].sort(),
     }));
 };

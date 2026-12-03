@@ -3,6 +3,7 @@
 // @module-tag slow
 import { afterAll, afterEach, beforeAll, expect, it } from "vitest";
 import { drainRequests, type ShutdownStep } from "../index.js";
+import { readiness, setDraining } from "../utils/health.js";
 import { resetExportShutdown } from "../engine/export.js";
 import { closeAllSourcePools } from "../sources/pools.js";
 import { describeEachEngine } from "./support/engines.js";
@@ -34,15 +35,18 @@ describeEachEngine("drainRequests", (engine) => {
     source = await seedQuerySource(
       engine,
       {
-        export_enabled: true,
-        export_row_cap: 1_000_000,
+        exportEnabled: true,
+        exportRowCap: 1_000_000,
         schemas: ["sales", "probe"],
       },
       "export"
     );
   });
   // abortExports refuses every later export in the process.
-  afterEach(() => resetExportShutdown());
+  afterEach(() => {
+    resetExportShutdown();
+    setDraining(false);
+  });
   afterAll(async () => {
     await closeAllSourcePools();
     await removeRunsOf(users);
@@ -85,6 +89,8 @@ describeEachEngine("drainRequests", (engine) => {
       expect(Date.now() - began).toBeLessThan(5000);
       expect(steps).toEqual(["exports", "http"]);
       expect(app.server.listening).toBe(false);
+      // Readiness dropped as the shutdown began.
+      expect(readiness().status).toBe("draining");
       // Cut without its final chunk.
       expect(await read).toBeInstanceOf(Error);
       const run = await eventually(async () => {

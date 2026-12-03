@@ -8,35 +8,157 @@
 
       **Required permissions:** `zeteo.runs.read` (`403 forbidden` without).
     operationId: listRuns
+    security:
+      - BearerAuth:
+          - zeteo.runs.read
     parameters:
-      - name: user_id
+      - $ref: "../../components/parameters.yaml#/LimitParam"
+      - $ref: "../../components/parameters.yaml#/CursorParam"
+      - name: sort
         in: query
         required: false
+        description: The field to order by, then by `id`. Default `createdAt`
+        schema:
+          { type: string, enum: [createdAt, durationMs], default: createdAt }
+      - name: sortDir
+        in: query
+        required: false
+        description: Default `desc` for this list
+        schema: { type: string, enum: [asc, desc], default: desc }
+      - name: filter[userId]
+        in: query
+        required: false
+        description: Who ran it. Repeat the filter to add clauses (all must hold); with `in`, comma separated values
         schema: { type: string, format: uuid }
-      - name: source_id
+      - name: filter[userId_op]
         in: query
         required: false
+        description: How `filter[userId]` compares
+        schema: { type: string, enum: [equals, in], default: equals }
+      - name: filter[sourceId]
+        in: query
+        required: false
+        description: The source it read. Repeat the filter to add clauses (all must hold); with `in`, comma separated values
         schema: { type: string, format: uuid }
-      - name: saved_query_id
+      - name: filter[sourceId_op]
         in: query
         required: false
-        description: Only the runs of this saved query.
+        description: How `filter[sourceId]` compares
+        schema: { type: string, enum: [equals, in], default: equals }
+      - name: filter[savedQueryId]
+        in: query
+        required: false
+        description: The saved query it ran. Repeat the filter to add clauses (all must hold); with `in`, comma separated values
         schema: { type: string, format: uuid }
-      - name: outcome
+      - name: filter[savedQueryId_op]
         in: query
         required: false
-        schema: { $ref: '../../components/queries/schemas.yaml#/RunOutcome' }
-      - $ref: '../../components/parameters.yaml#/LimitParam'
-      - $ref: '../../components/parameters.yaml#/CursorParam'
+        description: How `filter[savedQueryId]` compares
+        schema: { type: string, enum: [equals, in], default: equals }
+      - name: filter[dashboardId]
+        in: query
+        required: false
+        description: The dashboard it ran for. Repeat the filter to add clauses (all must hold); with `in`, comma separated values
+        schema: { type: string, format: uuid }
+      - name: filter[dashboardId_op]
+        in: query
+        required: false
+        description: How `filter[dashboardId]` compares
+        schema: { type: string, enum: [equals, in], default: equals }
+      - name: filter[outcome]
+        in: query
+        required: false
+        description: How it ended. Repeat the filter to add clauses (all must hold); with `in`, comma separated values
+        schema: { type: string, enum: [ok, refused, failed, timeout, running] }
+      - name: filter[outcome_op]
+        in: query
+        required: false
+        description: How `filter[outcome]` compares
+        schema: { type: string, enum: [equals, in], default: equals }
+      - name: filter[entryPoint]
+        in: query
+        required: false
+        description: Where it came in. Repeat the filter to add clauses (all must hold); with `in`, comma separated values
+        schema:
+          { type: string, enum: [api, mcp, export, dashboard, measure_preview] }
+      - name: filter[entryPoint_op]
+        in: query
+        required: false
+        description: How `filter[entryPoint]` compares
+        schema: { type: string, enum: [equals, in], default: equals }
+      - name: filter[createdAt]
+        in: query
+        required: false
+        description: When it started. Repeat the filter to add clauses (all must hold)
+        schema: { type: string, format: date-time }
+      - name: filter[createdAt_op]
+        in: query
+        required: false
+        description: How `filter[createdAt]` compares
+        schema: { type: string, enum: [gt, gte, lt, lte], default: gt }
+      - name: filter[createdAt_gt]
+        in: query
+        required: false
+        description: "`filter[createdAt]` with the operator `gt`"
+        schema: { type: string, format: date-time }
+      - name: filter[createdAt_gte]
+        in: query
+        required: false
+        description: "`filter[createdAt]` with the operator `gte`"
+        schema: { type: string, format: date-time }
+      - name: filter[createdAt_lt]
+        in: query
+        required: false
+        description: "`filter[createdAt]` with the operator `lt`"
+        schema: { type: string, format: date-time }
+      - name: filter[createdAt_lte]
+        in: query
+        required: false
+        description: "`filter[createdAt]` with the operator `lte`"
+        schema: { type: string, format: date-time }
+      - name: filter[durationMs]
+        in: query
+        required: false
+        description: How long it took. Repeat the filter to add clauses (all must hold)
+        schema: { type: integer }
+      - name: filter[durationMs_op]
+        in: query
+        required: false
+        description: How `filter[durationMs]` compares
+        schema:
+          { type: string, enum: [equals, gt, gte, lt, lte], default: equals }
+      - name: filter[durationMs_gt]
+        in: query
+        required: false
+        description: "`filter[durationMs]` with the operator `gt`"
+        schema: { type: integer }
+      - name: filter[durationMs_gte]
+        in: query
+        required: false
+        description: "`filter[durationMs]` with the operator `gte`"
+        schema: { type: integer }
+      - name: filter[durationMs_lt]
+        in: query
+        required: false
+        description: "`filter[durationMs]` with the operator `lt`"
+        schema: { type: integer }
+      - name: filter[durationMs_lte]
+        in: query
+        required: false
+        description: "`filter[durationMs]` with the operator `lte`"
+        schema: { type: integer }
     responses:
-      '200':
+      "200":
         description: A page of runs
         content:
           application/json:
             schema:
-              $ref: '../../components/queries/schemas.yaml#/ListRunsResponse'
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+              $ref: "../../components/queries/schemas.yaml#/ListRunsResponse"
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }

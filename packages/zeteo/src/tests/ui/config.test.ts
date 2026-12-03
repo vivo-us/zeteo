@@ -46,8 +46,8 @@ describe("GET /ui-config.json", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("no-cache");
     expect(await res.json()).toEqual({
-      tereo_url: "https://core.example.com",
-      client_id: "zeteo-ui",
+      tereoUrl: "https://core.example.com",
+      clientId: "zeteo-ui",
       uploads: false,
     });
   });
@@ -74,8 +74,8 @@ describe("GET /ui-config.json", () => {
     });
     const res = await fetch(`${url}/ui-config.json`);
     expect(await res.json()).toEqual({
-      tereo_url: "https://tereo.example.com",
-      client_id: "zeteo-ui",
+      tereoUrl: "https://tereo.example.com",
+      clientId: "zeteo-ui",
       uploads: false,
     });
   });
@@ -103,7 +103,7 @@ describe("GET /ui-config.json", () => {
 });
 
 describe("content security policy on the running service", () => {
-  it.each(["/health", "/v1/catalog", "/nowhere", "/mcp"])(
+  it.each(["/health/live", "/v1/catalog", "/nowhere", "/mcp"])(
     "is set on %s",
     async (path) => {
       const res = await fetch(`${BASE_URL}${path}`);

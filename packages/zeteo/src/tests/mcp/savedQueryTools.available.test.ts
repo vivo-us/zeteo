@@ -1,6 +1,6 @@
 // @module-tag int
 // @module-tag platform
-import { DATA_READ, MCP_USE } from "../../definitions/tereoDeclaration.js";
+import { DATA_READ, MCP_READ } from "../../definitions/tereoDeclaration.js";
 import { callTool, connectMcp, type McpSession } from "../support/mcp.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { removeSources } from "../support/sources.js";
@@ -45,12 +45,12 @@ describe("MCP list_saved_queries scope available", () => {
     });
     const id = await savedQueryOf(ownerToken, source);
     await savedQueriesCall("PATCH", `/${id}`, ownerToken, {
-      available_for_dashboards: true,
+      availableForDashboards: true,
     });
     session = await connectMcp(
       tokenFor({
         userId: viewer.id,
-        permissions: [MCP_USE, DATA_READ],
+        permissions: [MCP_READ, DATA_READ],
         org,
         client: TEST_MCP_CLIENT,
       })
@@ -59,7 +59,7 @@ describe("MCP list_saved_queries scope available", () => {
       scope: "available",
     });
     expect(res.isError, res.text).toBe(false);
-    const listed = JSON.parse(res.text).saved_queries as Array<{ id: string }>;
+    const listed = JSON.parse(res.text).savedQueries as Array<{ id: string }>;
     expect(listed.some((s) => s.id === id)).toBe(true);
   });
 });

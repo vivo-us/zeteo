@@ -12,9 +12,9 @@ export const PanelParamsSchema = z.object({
 export const UpdatePanelSchema = z
   .strictObject({
     title: PanelTitleSchema.nullable().optional(),
-    saved_query_id: IdSchema.optional(),
+    savedQueryId: IdSchema.optional(),
     chart: chartSchema.optional(),
-    time_column: TimeColumnSchema.nullable().optional(),
+    timeColumn: TimeColumnSchema.nullable().optional(),
     ...PlaceFields,
   })
   .refine((body) => Object.keys(body).length > 0, {

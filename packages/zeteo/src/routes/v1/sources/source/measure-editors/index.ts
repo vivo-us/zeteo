@@ -1,3 +1,4 @@
+import { withEtag, ifMatch } from "../../../../../middleware/conditional.js";
 import { requireAnyPermission } from "../../../../../middleware/auth.js";
 import { allowOwnerOr } from "../../../../../middleware/uploadOwner.js";
 import { getEditors, putEditors } from "./controllers.js";
@@ -15,6 +16,7 @@ const measureEditorsRouter = Router({ mergeParams: true });
 measureEditorsRouter.get(
   "/",
   requireAnyPermission([SOURCES_WRITE, MEASURES_WRITE, UPLOADS_WRITE]),
+  withEtag,
   getEditors
 );
 // Replaced by `zeteo.sources.write` holders and an upload source's owner.
@@ -22,6 +24,7 @@ measureEditorsRouter.put(
   "/",
   allowOwnerOr(SOURCES_WRITE, sourceOfParams),
   express.json({ limit: "64kb" }),
+  ifMatch(getEditors),
   putEditors
 );
 

@@ -7,8 +7,8 @@ info:
     sources and grants tables and columns to users and groups, who query them through a
     validated JSON query language. This spec covers the HTTP API: sources and their catalogue,
     grants and concurrency limits, querying, exporting and the run log. Every path in this spec
-    is the full path on the service: the API is versioned under `/v1`, and `GET /health` stays at
-    the root.
+    is the full path on the service: the API is versioned under `/v1`, and `GET /health/live` and
+    `GET /health/ready` stay at the root.
 
     ## MCP
 
@@ -40,7 +40,7 @@ info:
     (the table's `origin`); one source may hold all three. Zeteo reads Google as one service
     account, set with `PUT /v1/connections/google`; a spreadsheet is shared with that account as a
     Viewer. The source's owner (holding `zeteo.uploads.write` and `zeteo.data.read`) stages a
-    spreadsheet with `POST /v1/uploads/links` (naming `source_id` to add its tabs to a source
+    spreadsheet with `POST /v1/uploads/links` (naming `sourceId` to add its tabs to a source
     that exists), creates the source or adds tables, changes its sync interval, runs Sync now
     (`POST /v1/sources/{sourceId}/refresh`) and merges tables
     (`POST /v1/sources/{sourceId}/merged-tables`) through the same routes as any upload source.
@@ -57,7 +57,7 @@ info:
     A refresh reads a source's tables, columns and foreign keys into the catalogue. Ids of tables,
     columns and relations are stable across refreshes, which never delete a row, change a
     description or touch a declared relation: what disappears from the source is marked with
-    `missing_since`. See `docs/catalog.md`.
+    `missingSince`. See `docs/catalog.md`.
 
     ## Measures
 
@@ -78,7 +78,7 @@ info:
 
     A measure may be `fixed`: one value that ignores a query's filters and grouping, usable as a
     comparison value (`{ "measure": name }`) and anywhere in an expression. A non-fixed measure may
-    name a `date_column` (a date or timestamp column of its home table or reached through to-one
+    name a `dateColumn` (a date or timestamp column of its home table or reached through to-one
     relations), which a metric query's `bucket` and `range` apply to.
 
     ## Metrics
@@ -109,13 +109,13 @@ info:
     `GET /v1/principals/all` lists them all (counted as a search), and `POST /v1/principals/lookup` names ones by id, for choosing and showing who a grant is for;
     both need `zeteo.grants.read`, and the lookup also takes `zeteo.runs.read`. See `docs/grants.md`.
 
-    **Row rules.** A grant also says which rows it reaches: `row_access` is `unlimited_default`,
-    `all` or `rule`, and a `rule` carries a `row_rule` in the query language's `where` syntax over
+    **Row rules.** A grant also says which rows it reaches: `rowAccess` is `unlimited_default`,
+    `all` or `rule`, and a `rule` carries a `rowRule` in the query language's `where` syntax over
     the grant's own table, which may compare a column with the caller's own values under a named
     identity key (`/v1/identity-keys`: keys, the values users hold under them, and who holds none).
     Over all the grants that reach a caller on a table, any `all` grant gives every row, else the
     rules OR together, else every row. A rule is applied to every way of reading the table, and
-    callers are told their rows are limited (`rows_limited`, `rows_limited_reason`).
+    callers are told their rows are limited (`rowsLimited`, `rowsLimitedReason`).
     `GET /v1/grants/effective` shows an admin one user's combined access to one table. See
     `docs/row-rules.md`.
 
@@ -127,7 +127,7 @@ info:
     Every query is recorded in the run log, which `GET /v1/runs` lists (`zeteo.runs.read`). See
     `docs/querying.md`.
 
-    `POST /v1/export` (`zeteo.data.export`) runs the same query and streams its rows as NDJSON or
+    `POST /v1/export` (`zeteo.exports.read`) runs the same query and streams its rows as NDJSON or
     CSV, up to the source's export cap, from sources whose exports are on. See `docs/export.md`.
 
     ## Saved queries
@@ -150,7 +150,7 @@ info:
     owner as a saved query is. A panel is `own` (a saved query, a chart and an optional time column)
     or `linked` to a saved panel (`/v1/saved-panels`: a chart on a saved query, owned and shared on
     its own, so one change reaches every dashboard that links it). A saved query is offered to
-    dashboards by its owner (`available_for_dashboards`); `GET /v1/saved-queries?scope=available`
+    dashboards by its owner (`availableForDashboards`); `GET /v1/saved-queries?scope=available`
     lists what a caller may build on. Sharing a dashboard never widens anyone's access: every panel
     is decided for its viewer against their own grants, and one they cannot run says only that
     (`state: not_accessible`), never why and never what it reads. `POST
@@ -160,10 +160,42 @@ info:
     panel, their shares and what uses a saved query, and `zeteo.dashboards.write` change shares,
     transfer and delete them.
 
+    ## Retries and concurrent edits
+
+    A `POST` that changes something takes an optional `Idempotency-Key` header: the first request
+    with a key runs and its response is kept for 24 hours; a repeat gets it again with
+    `Idempotent-Replayed: true`. A resource's `GET` returns a strong `ETag`, and an update takes
+    an optional `If-Match` with it: another version is `412 precondition_failed` and nothing is
+    written. An update answers with the resource's new `ETag`. Each operation says whether it takes
+    them. See `docs/concurrency.md`.
+
     ## Pagination
 
-    Lists take `limit` (default 50, at most 100) and an opaque `cursor`, and answer
-    `{ data, next_cursor }`, where `next_cursor` is `null` on the last page.
+    Lists are paged by cursor, never by page number or offset. They take `limit` (default 50, at
+    most 200), `cursor`, `sort` (one of the fields the list allows) and `sortDir`, and filters as
+    `filter[<field>]` with `filter[<field>_op]` (`equals`, `in`, `contains`, `startsWith`,
+    `endsWith`, `gt`, `gte`, `lt`, `lte`; each list names its fields and, per field, its
+    operators). Rows are ordered by the sort field, then by `id` ascending, and read by keyset. A
+    list answers `{ data, hasMore, limit, nextCursor, prevCursor }` (`nextCursor` is `null` on the
+    last page, `prevCursor` on the first), and `total` as well with `includeTotal=true` on the
+    lists that offer it. A cursor is signed and bound to its list, `sort`, `sortDir` and filters;
+    a changed or foreign one is `400 invalid_cursor`. A parameter the list does not know is
+    `400 invalid_request`.
+
+    ## Rate limits
+
+    Every `/v1` request counts against a per-second limit kept in Redis, so every replica enforces
+    the same one: per user after sign-in, per client address before it. Each answer carries
+    `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`. One over the limit is
+    `429 too_many_requests` with `Retry-After`. If Redis cannot be reached, requests are let
+    through. `/health` and the admin UI are not counted. See `docs/configuration.md`.
+
+    ## Field names
+
+    Every field of a request or a response, and every query parameter, is camelCase
+    (`principalType`, `rowCap`). The error body is the exception: `error`, `error_description` and
+    `request_id`. Error codes (`not_found_or_not_accessible`) and enum values
+    (`unlimited_default`, `fiscal_quarter`) are snake_case strings.
 
     ## Errors
 
@@ -206,7 +238,8 @@ tags:
     description: Health and the signed-in caller
 x-tagGroups:
   - name: Sources
-    tags: [Sources, Uploads, Connections, Catalogue, Measures, Metrics, Calendar]
+    tags:
+      [Sources, Uploads, Connections, Catalogue, Measures, Metrics, Calendar]
   - name: Access
     tags: [Grants]
   - name: Querying
@@ -214,462 +247,473 @@ x-tagGroups:
   - name: Platform
     tags: [Platform]
 paths:
-  /health:
-    $ref: './paths/platform/health.yaml#/~1health'
+  /health/live:
+    $ref: "./paths/platform/health.yaml#/~1health~1live"
+  /health/ready:
+    $ref: "./paths/platform/health.yaml#/~1health~1ready"
   /v1/me:
-    $ref: './paths/platform/me.yaml#/~1v1~1me'
+    $ref: "./paths/platform/me.yaml#/~1v1~1me"
   /v1/sources:
-    $ref: './paths/sources/sources.yaml#/~1v1~1sources'
+    $ref: "./paths/sources/sources.yaml#/~1v1~1sources"
   /v1/sources/{sourceId}:
-    $ref: './paths/sources/source.yaml#/~1v1~1sources~1{sourceId}'
+    $ref: "./paths/sources/source.yaml#/~1v1~1sources~1{sourceId}"
   /v1/sources/{sourceId}/archive:
-    $ref: './paths/sources/archive.yaml#/~1v1~1sources~1{sourceId}~1archive'
+    $ref: "./paths/sources/archive.yaml#/~1v1~1sources~1{sourceId}~1archive"
   /v1/sources/{sourceId}/test:
-    $ref: './paths/sources/test.yaml#/~1v1~1sources~1{sourceId}~1test'
+    $ref: "./paths/sources/test.yaml#/~1v1~1sources~1{sourceId}~1test"
   /v1/sources/{sourceId}/transfer:
-    $ref: './paths/sources/transfer.yaml#/~1v1~1sources~1{sourceId}~1transfer'
+    $ref: "./paths/sources/transfer.yaml#/~1v1~1sources~1{sourceId}~1transfer"
   /v1/sources/{sourceId}/refresh:
-    $ref: './paths/catalog/refresh.yaml#/~1v1~1sources~1{sourceId}~1refresh'
+    $ref: "./paths/catalog/refresh.yaml#/~1v1~1sources~1{sourceId}~1refresh"
   /v1/sources/{sourceId}/tables:
-    $ref: './paths/catalog/tables.yaml#/~1v1~1sources~1{sourceId}~1tables'
+    $ref: "./paths/catalog/tables.yaml#/~1v1~1sources~1{sourceId}~1tables"
   /v1/sources/{sourceId}/tables/{tableId}:
-    $ref: './paths/catalog/table.yaml#/~1v1~1sources~1{sourceId}~1tables~1{tableId}'
+    $ref: "./paths/catalog/table.yaml#/~1v1~1sources~1{sourceId}~1tables~1{tableId}"
   /v1/sources/{sourceId}/merged-tables:
-    $ref: './paths/catalog/merged-tables.yaml#/~1v1~1sources~1{sourceId}~1merged-tables'
+    $ref: "./paths/catalog/merged-tables.yaml#/~1v1~1sources~1{sourceId}~1merged-tables"
   /v1/sources/{sourceId}/merged-tables/columns:
-    $ref: './paths/catalog/merged-columns.yaml#/~1v1~1sources~1{sourceId}~1merged-tables~1columns'
+    $ref: "./paths/catalog/merged-columns.yaml#/~1v1~1sources~1{sourceId}~1merged-tables~1columns"
   /v1/sources/{sourceId}/tables/{tableId}/merged:
-    $ref: './paths/catalog/merged-table.yaml#/~1v1~1sources~1{sourceId}~1tables~1{tableId}~1merged'
+    $ref: "./paths/catalog/merged-table.yaml#/~1v1~1sources~1{sourceId}~1tables~1{tableId}~1merged"
   /v1/sources/{sourceId}/tables/{tableId}/columns/{columnId}:
-    $ref: './paths/catalog/column.yaml#/~1v1~1sources~1{sourceId}~1tables~1{tableId}~1columns~1{columnId}'
+    $ref: "./paths/catalog/column.yaml#/~1v1~1sources~1{sourceId}~1tables~1{tableId}~1columns~1{columnId}"
   /v1/sources/{sourceId}/relations:
-    $ref: './paths/catalog/relations.yaml#/~1v1~1sources~1{sourceId}~1relations'
+    $ref: "./paths/catalog/relations.yaml#/~1v1~1sources~1{sourceId}~1relations"
   /v1/sources/{sourceId}/relations/{relationId}:
-    $ref: './paths/catalog/relation.yaml#/~1v1~1sources~1{sourceId}~1relations~1{relationId}'
+    $ref: "./paths/catalog/relation.yaml#/~1v1~1sources~1{sourceId}~1relations~1{relationId}"
   /v1/sources/{sourceId}/measures:
-    $ref: './paths/sources/measures.yaml#/~1v1~1sources~1{sourceId}~1measures'
+    $ref: "./paths/sources/measures.yaml#/~1v1~1sources~1{sourceId}~1measures"
   /v1/sources/{sourceId}/measures/preview:
-    $ref: './paths/sources/measure-preview.yaml#/~1v1~1sources~1{sourceId}~1measures~1preview'
+    $ref: "./paths/sources/measure-preview.yaml#/~1v1~1sources~1{sourceId}~1measures~1preview"
   /v1/sources/{sourceId}/measures/{measureId}:
-    $ref: './paths/sources/measure.yaml#/~1v1~1sources~1{sourceId}~1measures~1{measureId}'
+    $ref: "./paths/sources/measure.yaml#/~1v1~1sources~1{sourceId}~1measures~1{measureId}"
   /v1/sources/{sourceId}/metrics:
-    $ref: './paths/sources/metrics.yaml#/~1v1~1sources~1{sourceId}~1metrics'
+    $ref: "./paths/sources/metrics.yaml#/~1v1~1sources~1{sourceId}~1metrics"
   /v1/sources/{sourceId}/metrics/preview:
-    $ref: './paths/sources/metric-preview.yaml#/~1v1~1sources~1{sourceId}~1metrics~1preview'
+    $ref: "./paths/sources/metric-preview.yaml#/~1v1~1sources~1{sourceId}~1metrics~1preview"
   /v1/sources/{sourceId}/metrics/{metricId}:
-    $ref: './paths/sources/metric.yaml#/~1v1~1sources~1{sourceId}~1metrics~1{metricId}'
+    $ref: "./paths/sources/metric.yaml#/~1v1~1sources~1{sourceId}~1metrics~1{metricId}"
   /v1/sources/{sourceId}/measure-editors:
-    $ref: './paths/sources/measure-editors.yaml#/~1v1~1sources~1{sourceId}~1measure-editors'
+    $ref: "./paths/sources/measure-editors.yaml#/~1v1~1sources~1{sourceId}~1measure-editors"
   /v1/calendar:
-    $ref: './paths/calendar/calendar.yaml#/~1v1~1calendar'
+    $ref: "./paths/calendar/calendar.yaml#/~1v1~1calendar"
   /v1/grants:
-    $ref: './paths/grants/grants.yaml#/~1v1~1grants'
+    $ref: "./paths/grants/grants.yaml#/~1v1~1grants"
   /v1/grants/{grantId}:
-    $ref: './paths/grants/grant.yaml#/~1v1~1grants~1{grantId}'
+    $ref: "./paths/grants/grant.yaml#/~1v1~1grants~1{grantId}"
   /v1/grants/effective:
-    $ref: './paths/grants/effective.yaml#/~1v1~1grants~1effective'
+    $ref: "./paths/grants/effective.yaml#/~1v1~1grants~1effective"
   /v1/identity-keys:
-    $ref: './paths/grants/identity-keys.yaml#/~1v1~1identity-keys'
+    $ref: "./paths/grants/identity-keys.yaml#/~1v1~1identity-keys"
   /v1/identity-keys/{keyId}:
-    $ref: './paths/grants/identity-key.yaml#/~1v1~1identity-keys~1{keyId}'
+    $ref: "./paths/grants/identity-key.yaml#/~1v1~1identity-keys~1{keyId}"
   /v1/identity-keys/{keyId}/values:
-    $ref: './paths/grants/identity-values.yaml#/~1v1~1identity-keys~1{keyId}~1values'
+    $ref: "./paths/grants/identity-values.yaml#/~1v1~1identity-keys~1{keyId}~1values"
   /v1/identity-keys/{keyId}/values/{valueId}:
-    $ref: './paths/grants/identity-values.yaml#/~1v1~1identity-keys~1{keyId}~1values~1{valueId}'
+    $ref: "./paths/grants/identity-values.yaml#/~1v1~1identity-keys~1{keyId}~1values~1{valueId}"
   /v1/identity-keys/{keyId}/missing:
-    $ref: './paths/grants/identity-values.yaml#/~1v1~1identity-keys~1{keyId}~1missing'
+    $ref: "./paths/grants/identity-values.yaml#/~1v1~1identity-keys~1{keyId}~1missing"
   /v1/principal-limits:
-    $ref: './paths/grants/principal-limits.yaml#/~1v1~1principal-limits'
+    $ref: "./paths/grants/principal-limits.yaml#/~1v1~1principal-limits"
   /v1/principal-limits/{principalLimitId}:
-    $ref: './paths/grants/principal-limit.yaml#/~1v1~1principal-limits~1{principalLimitId}'
+    $ref: "./paths/grants/principal-limit.yaml#/~1v1~1principal-limits~1{principalLimitId}"
   /v1/principals:
-    $ref: './paths/principals/principals.yaml#/~1v1~1principals'
+    $ref: "./paths/principals/principals.yaml#/~1v1~1principals"
   /v1/principals/lookup:
-    $ref: './paths/principals/lookup.yaml#/~1v1~1principals~1lookup'
+    $ref: "./paths/principals/lookup.yaml#/~1v1~1principals~1lookup"
   /v1/principals/all:
-    $ref: './paths/principals/all.yaml#/~1v1~1principals~1all'
+    $ref: "./paths/principals/all.yaml#/~1v1~1principals~1all"
   /v1/catalog:
-    $ref: './paths/queries/catalog.yaml#/~1v1~1catalog'
+    $ref: "./paths/queries/catalog.yaml#/~1v1~1catalog"
   /v1/query:
-    $ref: './paths/queries/query.yaml#/~1v1~1query'
+    $ref: "./paths/queries/query.yaml#/~1v1~1query"
   /v1/export:
-    $ref: './paths/queries/export.yaml#/~1v1~1export'
+    $ref: "./paths/queries/export.yaml#/~1v1~1export"
   /v1/runs:
-    $ref: './paths/queries/runs.yaml#/~1v1~1runs'
+    $ref: "./paths/queries/runs.yaml#/~1v1~1runs"
   /v1/me/runs:
-    $ref: './paths/queries/my-runs.yaml#/~1v1~1me~1runs'
+    $ref: "./paths/queries/my-runs.yaml#/~1v1~1me~1runs"
   /v1/me/principals:
-    $ref: './paths/principals/my-principals.yaml#/~1v1~1me~1principals'
+    $ref: "./paths/principals/my-principals.yaml#/~1v1~1me~1principals"
   /v1/me/principals/all:
-    $ref: './paths/principals/my-all-principals.yaml#/~1v1~1me~1principals~1all'
+    $ref: "./paths/principals/my-all-principals.yaml#/~1v1~1me~1principals~1all"
   /v1/uploads:
-    $ref: './paths/uploads/uploads.yaml#/~1v1~1uploads'
+    $ref: "./paths/uploads/uploads.yaml#/~1v1~1uploads"
   /v1/uploads/links:
-    $ref: './paths/uploads/links.yaml#/~1v1~1uploads~1links'
+    $ref: "./paths/uploads/links.yaml#/~1v1~1uploads~1links"
   /v1/connections/google:
-    $ref: './paths/connections/google.yaml#/~1v1~1connections~1google'
+    $ref: "./paths/connections/google.yaml#/~1v1~1connections~1google"
   /v1/uploads/{uploadId}:
-    $ref: './paths/uploads/upload.yaml#/~1v1~1uploads~1{uploadId}'
+    $ref: "./paths/uploads/upload.yaml#/~1v1~1uploads~1{uploadId}"
   /v1/saved-queries:
-    $ref: './paths/saved-queries/saved-queries.yaml#/~1v1~1saved-queries'
+    $ref: "./paths/saved-queries/saved-queries.yaml#/~1v1~1saved-queries"
   /v1/saved-queries/{savedQueryId}:
-    $ref: './paths/saved-queries/saved-query.yaml#/~1v1~1saved-queries~1{savedQueryId}'
+    $ref: "./paths/saved-queries/saved-query.yaml#/~1v1~1saved-queries~1{savedQueryId}"
   /v1/saved-queries/{savedQueryId}/copy:
-    $ref: './paths/saved-queries/copy.yaml#/~1v1~1saved-queries~1{savedQueryId}~1copy'
+    $ref: "./paths/saved-queries/copy.yaml#/~1v1~1saved-queries~1{savedQueryId}~1copy"
   /v1/saved-queries/{savedQueryId}/run:
-    $ref: './paths/saved-queries/run.yaml#/~1v1~1saved-queries~1{savedQueryId}~1run'
+    $ref: "./paths/saved-queries/run.yaml#/~1v1~1saved-queries~1{savedQueryId}~1run"
   /v1/saved-queries/{savedQueryId}/export:
-    $ref: './paths/saved-queries/export.yaml#/~1v1~1saved-queries~1{savedQueryId}~1export'
+    $ref: "./paths/saved-queries/export.yaml#/~1v1~1saved-queries~1{savedQueryId}~1export"
   /v1/saved-queries/{savedQueryId}/shares:
-    $ref: './paths/saved-queries/shares.yaml#/~1v1~1saved-queries~1{savedQueryId}~1shares'
+    $ref: "./paths/saved-queries/shares.yaml#/~1v1~1saved-queries~1{savedQueryId}~1shares"
   /v1/saved-queries/{savedQueryId}/transfer:
-    $ref: './paths/saved-queries/transfer.yaml#/~1v1~1saved-queries~1{savedQueryId}~1transfer'
+    $ref: "./paths/saved-queries/transfer.yaml#/~1v1~1saved-queries~1{savedQueryId}~1transfer"
   /v1/saved-queries/{savedQueryId}/dashboards:
-    $ref: './paths/saved-queries/dashboards.yaml#/~1v1~1saved-queries~1{savedQueryId}~1dashboards'
+    $ref: "./paths/saved-queries/dashboards.yaml#/~1v1~1saved-queries~1{savedQueryId}~1dashboards"
   /v1/dashboards:
-    $ref: './paths/dashboards/dashboards.yaml#/~1v1~1dashboards'
+    $ref: "./paths/dashboards/dashboards.yaml#/~1v1~1dashboards"
   /v1/dashboards/{dashboardId}:
-    $ref: './paths/dashboards/dashboard.yaml#/~1v1~1dashboards~1{dashboardId}'
+    $ref: "./paths/dashboards/dashboard.yaml#/~1v1~1dashboards~1{dashboardId}"
   /v1/dashboards/{dashboardId}/copy:
-    $ref: './paths/dashboards/copy.yaml#/~1v1~1dashboards~1{dashboardId}~1copy'
+    $ref: "./paths/dashboards/copy.yaml#/~1v1~1dashboards~1{dashboardId}~1copy"
   /v1/dashboards/{dashboardId}/run:
-    $ref: './paths/dashboards/run.yaml#/~1v1~1dashboards~1{dashboardId}~1run'
+    $ref: "./paths/dashboards/run.yaml#/~1v1~1dashboards~1{dashboardId}~1run"
   /v1/dashboards/{dashboardId}/shares:
-    $ref: './paths/dashboards/shares.yaml#/~1v1~1dashboards~1{dashboardId}~1shares'
+    $ref: "./paths/dashboards/shares.yaml#/~1v1~1dashboards~1{dashboardId}~1shares"
   /v1/dashboards/{dashboardId}/transfer:
-    $ref: './paths/dashboards/transfer.yaml#/~1v1~1dashboards~1{dashboardId}~1transfer'
+    $ref: "./paths/dashboards/transfer.yaml#/~1v1~1dashboards~1{dashboardId}~1transfer"
   /v1/dashboards/{dashboardId}/panels:
-    $ref: './paths/dashboards/panels.yaml#/~1v1~1dashboards~1{dashboardId}~1panels'
+    $ref: "./paths/dashboards/panels.yaml#/~1v1~1dashboards~1{dashboardId}~1panels"
   /v1/dashboards/{dashboardId}/panels/{panelId}:
-    $ref: './paths/dashboards/panel.yaml#/~1v1~1dashboards~1{dashboardId}~1panels~1{panelId}'
+    $ref: "./paths/dashboards/panel.yaml#/~1v1~1dashboards~1{dashboardId}~1panels~1{panelId}"
   /v1/dashboards/{dashboardId}/panels/{panelId}/detach:
-    $ref: './paths/dashboards/detach.yaml#/~1v1~1dashboards~1{dashboardId}~1panels~1{panelId}~1detach'
+    $ref: "./paths/dashboards/detach.yaml#/~1v1~1dashboards~1{dashboardId}~1panels~1{panelId}~1detach"
   /v1/dashboards/{dashboardId}/panels/{panelId}/save:
-    $ref: './paths/dashboards/save.yaml#/~1v1~1dashboards~1{dashboardId}~1panels~1{panelId}~1save'
+    $ref: "./paths/dashboards/save.yaml#/~1v1~1dashboards~1{dashboardId}~1panels~1{panelId}~1save"
   /v1/saved-panels:
-    $ref: './paths/saved-panels/saved-panels.yaml#/~1v1~1saved-panels'
+    $ref: "./paths/saved-panels/saved-panels.yaml#/~1v1~1saved-panels"
   /v1/saved-panels/{savedPanelId}:
-    $ref: './paths/saved-panels/saved-panel.yaml#/~1v1~1saved-panels~1{savedPanelId}'
+    $ref: "./paths/saved-panels/saved-panel.yaml#/~1v1~1saved-panels~1{savedPanelId}"
   /v1/saved-panels/{savedPanelId}/copy:
-    $ref: './paths/saved-panels/copy.yaml#/~1v1~1saved-panels~1{savedPanelId}~1copy'
+    $ref: "./paths/saved-panels/copy.yaml#/~1v1~1saved-panels~1{savedPanelId}~1copy"
   /v1/saved-panels/{savedPanelId}/preview:
-    $ref: './paths/saved-panels/preview.yaml#/~1v1~1saved-panels~1{savedPanelId}~1preview'
+    $ref: "./paths/saved-panels/preview.yaml#/~1v1~1saved-panels~1{savedPanelId}~1preview"
   /v1/saved-panels/{savedPanelId}/shares:
-    $ref: './paths/saved-panels/shares.yaml#/~1v1~1saved-panels~1{savedPanelId}~1shares'
+    $ref: "./paths/saved-panels/shares.yaml#/~1v1~1saved-panels~1{savedPanelId}~1shares"
   /v1/saved-panels/{savedPanelId}/transfer:
-    $ref: './paths/saved-panels/transfer.yaml#/~1v1~1saved-panels~1{savedPanelId}~1transfer'
+    $ref: "./paths/saved-panels/transfer.yaml#/~1v1~1saved-panels~1{savedPanelId}~1transfer"
 components:
   securitySchemes:
     BearerAuth:
-      $ref: './components/security.yaml#/BearerAuth'
+      $ref: "./components/security.yaml#/BearerAuth"
   parameters:
     CursorParam:
-      $ref: './components/parameters.yaml#/CursorParam'
+      $ref: "./components/parameters.yaml#/CursorParam"
+    IncludeTotalParam:
+      $ref: "./components/parameters.yaml#/IncludeTotalParam"
     LimitParam:
-      $ref: './components/parameters.yaml#/LimitParam'
+      $ref: "./components/parameters.yaml#/LimitParam"
     TableIdParam:
-      $ref: './components/parameters.yaml#/TableIdParam'
+      $ref: "./components/parameters.yaml#/TableIdParam"
     RelationIdParam:
-      $ref: './components/parameters.yaml#/RelationIdParam'
+      $ref: "./components/parameters.yaml#/RelationIdParam"
     GrantIdParam:
-      $ref: './components/parameters.yaml#/GrantIdParam'
+      $ref: "./components/parameters.yaml#/GrantIdParam"
     PrincipalLimitIdParam:
-      $ref: './components/parameters.yaml#/PrincipalLimitIdParam'
+      $ref: "./components/parameters.yaml#/PrincipalLimitIdParam"
     SavedQueryIdParam:
-      $ref: './components/parameters.yaml#/SavedQueryIdParam'
+      $ref: "./components/parameters.yaml#/SavedQueryIdParam"
     DashboardIdParam:
-      $ref: './components/parameters.yaml#/DashboardIdParam'
+      $ref: "./components/parameters.yaml#/DashboardIdParam"
     PanelIdParam:
-      $ref: './components/parameters.yaml#/PanelIdParam'
+      $ref: "./components/parameters.yaml#/PanelIdParam"
     SavedPanelIdParam:
-      $ref: './components/parameters.yaml#/SavedPanelIdParam'
+      $ref: "./components/parameters.yaml#/SavedPanelIdParam"
+    IdempotencyKeyParam:
+      $ref: "./components/parameters.yaml#/IdempotencyKeyParam"
+    IfMatchParam:
+      $ref: "./components/parameters.yaml#/IfMatchParam"
+  headers:
+    ETagHeader:
+      $ref: "./components/headers.yaml#/ETagHeader"
   responses:
     BadRequestResponse:
-      $ref: './components/responses.yaml#/BadRequestResponse'
+      $ref: "./components/responses.yaml#/BadRequestResponse"
     UnauthorizedResponse:
-      $ref: './components/responses.yaml#/UnauthorizedResponse'
+      $ref: "./components/responses.yaml#/UnauthorizedResponse"
     ForbiddenResponse:
-      $ref: './components/responses.yaml#/ForbiddenResponse'
+      $ref: "./components/responses.yaml#/ForbiddenResponse"
     NotFoundResponse:
-      $ref: './components/responses.yaml#/NotFoundResponse'
+      $ref: "./components/responses.yaml#/NotFoundResponse"
     ConflictResponse:
-      $ref: './components/responses.yaml#/ConflictResponse'
+      $ref: "./components/responses.yaml#/ConflictResponse"
+    PreconditionFailedResponse:
+      $ref: "./components/responses.yaml#/PreconditionFailedResponse"
     PayloadTooLargeResponse:
-      $ref: './components/responses.yaml#/PayloadTooLargeResponse'
+      $ref: "./components/responses.yaml#/PayloadTooLargeResponse"
     ServerErrorResponse:
-      $ref: './components/responses.yaml#/ServerErrorResponse'
+      $ref: "./components/responses.yaml#/ServerErrorResponse"
     ServiceUnavailableResponse:
-      $ref: './components/responses.yaml#/ServiceUnavailableResponse'
+      $ref: "./components/responses.yaml#/ServiceUnavailableResponse"
     NoContentResponse:
-      $ref: './components/responses.yaml#/NoContentResponse'
+      $ref: "./components/responses.yaml#/NoContentResponse"
     SavedQueryNotAccessibleResponse:
-      $ref: './components/responses.yaml#/SavedQueryNotAccessibleResponse'
+      $ref: "./components/responses.yaml#/SavedQueryNotAccessibleResponse"
     InvalidPanelResponse:
-      $ref: './components/responses.yaml#/InvalidPanelResponse'
+      $ref: "./components/responses.yaml#/InvalidPanelResponse"
   schemas:
     Error:
-      $ref: './components/responses.yaml#/Error'
+      $ref: "./components/responses.yaml#/Error"
     HealthStatus:
-      $ref: './components/platform/schemas.yaml#/HealthStatus'
+      $ref: "./components/platform/schemas.yaml#/HealthStatus"
     Me:
-      $ref: './components/platform/schemas.yaml#/Me'
+      $ref: "./components/platform/schemas.yaml#/Me"
     SourceType:
-      $ref: './components/sources/schemas.yaml#/SourceType'
+      $ref: "./components/sources/schemas.yaml#/SourceType"
     PostgresSettings:
-      $ref: './components/sources/schemas.yaml#/PostgresSettings'
+      $ref: "./components/sources/schemas.yaml#/PostgresSettings"
     AzureSqlSettings:
-      $ref: './components/sources/schemas.yaml#/AzureSqlSettings'
+      $ref: "./components/sources/schemas.yaml#/AzureSqlSettings"
     LoginFinding:
-      $ref: './components/sources/schemas.yaml#/LoginFinding'
+      $ref: "./components/sources/schemas.yaml#/LoginFinding"
     Source:
-      $ref: './components/sources/schemas.yaml#/Source'
+      $ref: "./components/sources/schemas.yaml#/Source"
     ListSourcesResponse:
-      $ref: './components/sources/schemas.yaml#/ListSourcesResponse'
+      $ref: "./components/sources/schemas.yaml#/ListSourcesResponse"
     CreateSourceRequest:
-      $ref: './components/sources/schemas.yaml#/CreateSourceRequest'
+      $ref: "./components/sources/schemas.yaml#/CreateSourceRequest"
     UpdateSourceRequest:
-      $ref: './components/sources/schemas.yaml#/UpdateSourceRequest'
+      $ref: "./components/sources/schemas.yaml#/UpdateSourceRequest"
     TestSourceResponse:
-      $ref: './components/sources/schemas.yaml#/TestSourceResponse'
+      $ref: "./components/sources/schemas.yaml#/TestSourceResponse"
     ColumnType:
-      $ref: './components/catalog/schemas.yaml#/ColumnType'
+      $ref: "./components/catalog/schemas.yaml#/ColumnType"
     Table:
-      $ref: './components/catalog/schemas.yaml#/Table'
+      $ref: "./components/catalog/schemas.yaml#/Table"
     Column:
-      $ref: './components/catalog/schemas.yaml#/Column'
+      $ref: "./components/catalog/schemas.yaml#/Column"
     Relation:
-      $ref: './components/catalog/schemas.yaml#/Relation'
+      $ref: "./components/catalog/schemas.yaml#/Relation"
     TableDetail:
-      $ref: './components/catalog/schemas.yaml#/TableDetail'
+      $ref: "./components/catalog/schemas.yaml#/TableDetail"
     ListTablesResponse:
-      $ref: './components/catalog/schemas.yaml#/ListTablesResponse'
+      $ref: "./components/catalog/schemas.yaml#/ListTablesResponse"
     ListRelationsResponse:
-      $ref: './components/catalog/schemas.yaml#/ListRelationsResponse'
+      $ref: "./components/catalog/schemas.yaml#/ListRelationsResponse"
     PatchTableRequest:
-      $ref: './components/catalog/schemas.yaml#/PatchTableRequest'
+      $ref: "./components/catalog/schemas.yaml#/PatchTableRequest"
     DeclareRelationRequest:
-      $ref: './components/catalog/schemas.yaml#/DeclareRelationRequest'
+      $ref: "./components/catalog/schemas.yaml#/DeclareRelationRequest"
     RefreshSummary:
-      $ref: './components/catalog/schemas.yaml#/RefreshSummary'
+      $ref: "./components/catalog/schemas.yaml#/RefreshSummary"
     PrincipalType:
-      $ref: './components/grants/schemas.yaml#/PrincipalType'
+      $ref: "./components/grants/schemas.yaml#/PrincipalType"
     PrincipalStatus:
-      $ref: './components/grants/schemas.yaml#/PrincipalStatus'
+      $ref: "./components/grants/schemas.yaml#/PrincipalStatus"
     Grant:
-      $ref: './components/grants/schemas.yaml#/Grant'
+      $ref: "./components/grants/schemas.yaml#/Grant"
     ListGrantsResponse:
-      $ref: './components/grants/schemas.yaml#/ListGrantsResponse'
+      $ref: "./components/grants/schemas.yaml#/ListGrantsResponse"
     CreateGrantRequest:
-      $ref: './components/grants/schemas.yaml#/CreateGrantRequest'
+      $ref: "./components/grants/schemas.yaml#/CreateGrantRequest"
     ReplaceGrantRequest:
-      $ref: './components/grants/schemas.yaml#/ReplaceGrantRequest'
+      $ref: "./components/grants/schemas.yaml#/ReplaceGrantRequest"
     RowAccess:
-      $ref: './components/grants/schemas.yaml#/RowAccess'
+      $ref: "./components/grants/schemas.yaml#/RowAccess"
     RowRule:
-      $ref: './components/grants/schemas.yaml#/RowRule'
+      $ref: "./components/grants/schemas.yaml#/RowRule"
     IdentityKey:
-      $ref: './components/grants/schemas.yaml#/IdentityKey'
+      $ref: "./components/grants/schemas.yaml#/IdentityKey"
     IdentityValue:
-      $ref: './components/grants/schemas.yaml#/IdentityValue'
+      $ref: "./components/grants/schemas.yaml#/IdentityValue"
     EffectiveAccess:
-      $ref: './components/grants/schemas.yaml#/EffectiveAccess'
+      $ref: "./components/grants/schemas.yaml#/EffectiveAccess"
     PrincipalLimit:
-      $ref: './components/grants/schemas.yaml#/PrincipalLimit'
+      $ref: "./components/grants/schemas.yaml#/PrincipalLimit"
     ListPrincipalLimitsResponse:
-      $ref: './components/grants/schemas.yaml#/ListPrincipalLimitsResponse'
+      $ref: "./components/grants/schemas.yaml#/ListPrincipalLimitsResponse"
     CreatePrincipalLimitRequest:
-      $ref: './components/grants/schemas.yaml#/CreatePrincipalLimitRequest'
+      $ref: "./components/grants/schemas.yaml#/CreatePrincipalLimitRequest"
     UpdatePrincipalLimitRequest:
-      $ref: './components/grants/schemas.yaml#/UpdatePrincipalLimitRequest'
+      $ref: "./components/grants/schemas.yaml#/UpdatePrincipalLimitRequest"
     DirectoryPrincipalStatus:
-      $ref: './components/principals/schemas.yaml#/DirectoryPrincipalStatus'
+      $ref: "./components/principals/schemas.yaml#/DirectoryPrincipalStatus"
     DirectoryPrincipal:
-      $ref: './components/principals/schemas.yaml#/DirectoryPrincipal'
+      $ref: "./components/principals/schemas.yaml#/DirectoryPrincipal"
     ListDirectoryPrincipalsResponse:
-      $ref: './components/principals/schemas.yaml#/ListDirectoryPrincipalsResponse'
-    ListAllDirectoryPrincipalsResponse:
-      $ref: './components/principals/schemas.yaml#/ListAllDirectoryPrincipalsResponse'
+      $ref: "./components/principals/schemas.yaml#/ListDirectoryPrincipalsResponse"
     LookupPrincipalsRequest:
-      $ref: './components/principals/schemas.yaml#/LookupPrincipalsRequest'
+      $ref: "./components/principals/schemas.yaml#/LookupPrincipalsRequest"
     Query:
-      $ref: './components/queries/schemas.yaml#/Query'
+      $ref: "./components/queries/schemas.yaml#/Query"
     TableQuery:
-      $ref: './components/queries/schemas.yaml#/TableQuery'
+      $ref: "./components/queries/schemas.yaml#/TableQuery"
     MetricQuery:
-      $ref: './components/queries/schemas.yaml#/MetricQuery'
+      $ref: "./components/queries/schemas.yaml#/MetricQuery"
     RangeBound:
-      $ref: './components/queries/schemas.yaml#/RangeBound'
+      $ref: "./components/queries/schemas.yaml#/RangeBound"
     QueryResult:
-      $ref: './components/queries/schemas.yaml#/QueryResult'
+      $ref: "./components/queries/schemas.yaml#/QueryResult"
     QueryError:
-      $ref: './components/queries/schemas.yaml#/QueryError'
+      $ref: "./components/queries/schemas.yaml#/QueryError"
     QueryWarning:
-      $ref: './components/queries/schemas.yaml#/QueryWarning'
+      $ref: "./components/queries/schemas.yaml#/QueryWarning"
     RunOutcome:
-      $ref: './components/queries/schemas.yaml#/RunOutcome'
+      $ref: "./components/queries/schemas.yaml#/RunOutcome"
     Run:
-      $ref: './components/queries/schemas.yaml#/Run'
+      $ref: "./components/queries/schemas.yaml#/Run"
     ListRunsResponse:
-      $ref: './components/queries/schemas.yaml#/ListRunsResponse'
+      $ref: "./components/queries/schemas.yaml#/ListRunsResponse"
     DiscoveredColumn:
-      $ref: './components/queries/schemas.yaml#/DiscoveredColumn'
+      $ref: "./components/queries/schemas.yaml#/DiscoveredColumn"
     DiscoveredRelation:
-      $ref: './components/queries/schemas.yaml#/DiscoveredRelation'
+      $ref: "./components/queries/schemas.yaml#/DiscoveredRelation"
     DiscoveredTable:
-      $ref: './components/queries/schemas.yaml#/DiscoveredTable'
+      $ref: "./components/queries/schemas.yaml#/DiscoveredTable"
     DiscoveredSource:
-      $ref: './components/queries/schemas.yaml#/DiscoveredSource'
+      $ref: "./components/queries/schemas.yaml#/DiscoveredSource"
     CatalogResponse:
-      $ref: './components/queries/schemas.yaml#/CatalogResponse'
+      $ref: "./components/queries/schemas.yaml#/CatalogResponse"
     UploadColumnType:
-      $ref: './components/uploads/schemas.yaml#/UploadColumnType'
+      $ref: "./components/uploads/schemas.yaml#/UploadColumnType"
     UploadColumnName:
-      $ref: './components/uploads/schemas.yaml#/UploadColumnName'
+      $ref: "./components/uploads/schemas.yaml#/UploadColumnName"
     StagedColumn:
-      $ref: './components/uploads/schemas.yaml#/StagedColumn'
+      $ref: "./components/uploads/schemas.yaml#/StagedColumn"
     StagedTable:
-      $ref: './components/uploads/schemas.yaml#/StagedTable'
+      $ref: "./components/uploads/schemas.yaml#/StagedTable"
     UploadResponse:
-      $ref: './components/uploads/schemas.yaml#/UploadResponse'
+      $ref: "./components/uploads/schemas.yaml#/UploadResponse"
     SheetsUploadResponse:
-      $ref: './components/uploads/schemas.yaml#/SheetsUploadResponse'
+      $ref: "./components/uploads/schemas.yaml#/SheetsUploadResponse"
     LinkRequest:
-      $ref: './components/uploads/schemas.yaml#/LinkRequest'
+      $ref: "./components/uploads/schemas.yaml#/LinkRequest"
     GoogleConnection:
-      $ref: './components/connections/schemas.yaml#/GoogleConnection'
+      $ref: "./components/connections/schemas.yaml#/GoogleConnection"
     PutGoogleConnectionRequest:
-      $ref: './components/connections/schemas.yaml#/PutGoogleConnectionRequest'
+      $ref: "./components/connections/schemas.yaml#/PutGoogleConnectionRequest"
     TableOrigin:
-      $ref: './components/catalog/schemas.yaml#/TableOrigin'
+      $ref: "./components/catalog/schemas.yaml#/TableOrigin"
     TableSyncError:
-      $ref: './components/catalog/schemas.yaml#/TableSyncError'
+      $ref: "./components/catalog/schemas.yaml#/TableSyncError"
     MergedTableRequest:
-      $ref: './components/catalog/schemas.yaml#/MergedTableRequest'
+      $ref: "./components/catalog/schemas.yaml#/MergedTableRequest"
     MergedDetail:
-      $ref: './components/catalog/schemas.yaml#/MergedDetail'
+      $ref: "./components/catalog/schemas.yaml#/MergedDetail"
     MergedColumnsResponse:
-      $ref: './components/catalog/schemas.yaml#/MergedColumnsResponse'
+      $ref: "./components/catalog/schemas.yaml#/MergedColumnsResponse"
     SyncSummary:
-      $ref: './components/catalog/schemas.yaml#/SyncSummary'
+      $ref: "./components/catalog/schemas.yaml#/SyncSummary"
     ColumnCorrection:
-      $ref: './components/uploads/schemas.yaml#/ColumnCorrection'
+      $ref: "./components/uploads/schemas.yaml#/ColumnCorrection"
     TableCorrection:
-      $ref: './components/uploads/schemas.yaml#/TableCorrection'
+      $ref: "./components/uploads/schemas.yaml#/TableCorrection"
     CreateUploadSourceRequest:
-      $ref: './components/uploads/schemas.yaml#/CreateUploadSourceRequest'
+      $ref: "./components/uploads/schemas.yaml#/CreateUploadSourceRequest"
     AddTablesRequest:
-      $ref: './components/uploads/schemas.yaml#/AddTablesRequest'
+      $ref: "./components/uploads/schemas.yaml#/AddTablesRequest"
     ReuploadTableRequest:
-      $ref: './components/uploads/schemas.yaml#/ReuploadTableRequest'
+      $ref: "./components/uploads/schemas.yaml#/ReuploadTableRequest"
     UpdateUploadColumnRequest:
-      $ref: './components/uploads/schemas.yaml#/UpdateUploadColumnRequest'
+      $ref: "./components/uploads/schemas.yaml#/UpdateUploadColumnRequest"
     TransferSourceRequest:
-      $ref: './components/uploads/schemas.yaml#/TransferSourceRequest'
+      $ref: "./components/uploads/schemas.yaml#/TransferSourceRequest"
     SavedQuery:
-      $ref: './components/saved-queries/schemas.yaml#/SavedQuery'
+      $ref: "./components/saved-queries/schemas.yaml#/SavedQuery"
     ListSavedQueriesResponse:
-      $ref: './components/saved-queries/schemas.yaml#/ListSavedQueriesResponse'
+      $ref: "./components/saved-queries/schemas.yaml#/ListSavedQueriesResponse"
     CreateSavedQueryRequest:
-      $ref: './components/saved-queries/schemas.yaml#/CreateSavedQueryRequest'
+      $ref: "./components/saved-queries/schemas.yaml#/CreateSavedQueryRequest"
     UpdateSavedQueryRequest:
-      $ref: './components/saved-queries/schemas.yaml#/UpdateSavedQueryRequest'
+      $ref: "./components/saved-queries/schemas.yaml#/UpdateSavedQueryRequest"
     CopySavedQueryRequest:
-      $ref: './components/saved-queries/schemas.yaml#/CopySavedQueryRequest'
+      $ref: "./components/saved-queries/schemas.yaml#/CopySavedQueryRequest"
     SavedQueryPaging:
-      $ref: './components/saved-queries/schemas.yaml#/SavedQueryPaging'
+      $ref: "./components/saved-queries/schemas.yaml#/SavedQueryPaging"
     SharePrincipal:
-      $ref: './components/saved-queries/schemas.yaml#/SharePrincipal'
+      $ref: "./components/saved-queries/schemas.yaml#/SharePrincipal"
     Share:
-      $ref: './components/saved-queries/schemas.yaml#/Share'
+      $ref: "./components/saved-queries/schemas.yaml#/Share"
     ListSharesResponse:
-      $ref: './components/saved-queries/schemas.yaml#/ListSharesResponse'
+      $ref: "./components/saved-queries/schemas.yaml#/ListSharesResponse"
     ReplaceSharesRequest:
-      $ref: './components/saved-queries/schemas.yaml#/ReplaceSharesRequest'
+      $ref: "./components/saved-queries/schemas.yaml#/ReplaceSharesRequest"
     ShareWarning:
-      $ref: './components/saved-queries/schemas.yaml#/ShareWarning'
+      $ref: "./components/saved-queries/schemas.yaml#/ShareWarning"
     ReplaceSharesResponse:
-      $ref: './components/saved-queries/schemas.yaml#/ReplaceSharesResponse'
+      $ref: "./components/saved-queries/schemas.yaml#/ReplaceSharesResponse"
     TransferSavedQueryRequest:
-      $ref: './components/saved-queries/schemas.yaml#/TransferSavedQueryRequest'
+      $ref: "./components/saved-queries/schemas.yaml#/TransferSavedQueryRequest"
     TransferSavedQueryResponse:
-      $ref: './components/saved-queries/schemas.yaml#/TransferSavedQueryResponse'
+      $ref: "./components/saved-queries/schemas.yaml#/TransferSavedQueryResponse"
     InvalidPanelError:
-      $ref: './components/responses.yaml#/InvalidPanelError'
+      $ref: "./components/responses.yaml#/InvalidPanelError"
     TimeRangeKey:
-      $ref: './components/dashboards/schemas.yaml#/TimeRangeKey'
+      $ref: "./components/dashboards/schemas.yaml#/TimeRangeKey"
     DashboardTheme:
-      $ref: './components/dashboards/schemas.yaml#/DashboardTheme'
+      $ref: "./components/dashboards/schemas.yaml#/DashboardTheme"
     PanelKind:
-      $ref: './components/dashboards/schemas.yaml#/PanelKind'
+      $ref: "./components/dashboards/schemas.yaml#/PanelKind"
     PanelState:
-      $ref: './components/dashboards/schemas.yaml#/PanelState'
+      $ref: "./components/dashboards/schemas.yaml#/PanelState"
     ChartProblem:
-      $ref: './components/dashboards/schemas.yaml#/ChartProblem'
+      $ref: "./components/dashboards/schemas.yaml#/ChartProblem"
     StatChart:
-      $ref: './components/dashboards/schemas.yaml#/StatChart'
+      $ref: "./components/dashboards/schemas.yaml#/StatChart"
     LineChart:
-      $ref: './components/dashboards/schemas.yaml#/LineChart'
+      $ref: "./components/dashboards/schemas.yaml#/LineChart"
     AreaChart:
-      $ref: './components/dashboards/schemas.yaml#/AreaChart'
+      $ref: "./components/dashboards/schemas.yaml#/AreaChart"
     BarChart:
-      $ref: './components/dashboards/schemas.yaml#/BarChart'
+      $ref: "./components/dashboards/schemas.yaml#/BarChart"
     PieChart:
-      $ref: './components/dashboards/schemas.yaml#/PieChart'
+      $ref: "./components/dashboards/schemas.yaml#/PieChart"
     TableChart:
-      $ref: './components/dashboards/schemas.yaml#/TableChart'
+      $ref: "./components/dashboards/schemas.yaml#/TableChart"
     ChartSettings:
-      $ref: './components/dashboards/schemas.yaml#/ChartSettings'
+      $ref: "./components/dashboards/schemas.yaml#/ChartSettings"
     Panel:
-      $ref: './components/dashboards/schemas.yaml#/Panel'
+      $ref: "./components/dashboards/schemas.yaml#/Panel"
     DashboardSummary:
-      $ref: './components/dashboards/schemas.yaml#/DashboardSummary'
+      $ref: "./components/dashboards/schemas.yaml#/DashboardSummary"
     Dashboard:
-      $ref: './components/dashboards/schemas.yaml#/Dashboard'
+      $ref: "./components/dashboards/schemas.yaml#/Dashboard"
     ListDashboardsResponse:
-      $ref: './components/dashboards/schemas.yaml#/ListDashboardsResponse'
+      $ref: "./components/dashboards/schemas.yaml#/ListDashboardsResponse"
     OwnPanelInput:
-      $ref: './components/dashboards/schemas.yaml#/OwnPanelInput'
+      $ref: "./components/dashboards/schemas.yaml#/OwnPanelInput"
     LinkedPanelInput:
-      $ref: './components/dashboards/schemas.yaml#/LinkedPanelInput'
+      $ref: "./components/dashboards/schemas.yaml#/LinkedPanelInput"
     PanelInput:
-      $ref: './components/dashboards/schemas.yaml#/PanelInput'
+      $ref: "./components/dashboards/schemas.yaml#/PanelInput"
     ExistingPanelInput:
-      $ref: './components/dashboards/schemas.yaml#/ExistingPanelInput'
+      $ref: "./components/dashboards/schemas.yaml#/ExistingPanelInput"
     ReplacementPanel:
-      $ref: './components/dashboards/schemas.yaml#/ReplacementPanel'
+      $ref: "./components/dashboards/schemas.yaml#/ReplacementPanel"
     CreateDashboardRequest:
-      $ref: './components/dashboards/schemas.yaml#/CreateDashboardRequest'
+      $ref: "./components/dashboards/schemas.yaml#/CreateDashboardRequest"
     UpdateDashboardRequest:
-      $ref: './components/dashboards/schemas.yaml#/UpdateDashboardRequest'
+      $ref: "./components/dashboards/schemas.yaml#/UpdateDashboardRequest"
     UpdatePanelRequest:
-      $ref: './components/dashboards/schemas.yaml#/UpdatePanelRequest'
+      $ref: "./components/dashboards/schemas.yaml#/UpdatePanelRequest"
     CopyDashboardRequest:
-      $ref: './components/dashboards/schemas.yaml#/CopyDashboardRequest'
+      $ref: "./components/dashboards/schemas.yaml#/CopyDashboardRequest"
     TransferOwnerRequest:
-      $ref: './components/dashboards/schemas.yaml#/TransferOwnerRequest'
+      $ref: "./components/dashboards/schemas.yaml#/TransferOwnerRequest"
     RunDashboardRequest:
-      $ref: './components/dashboards/schemas.yaml#/RunDashboardRequest'
+      $ref: "./components/dashboards/schemas.yaml#/RunDashboardRequest"
     PanelLine:
-      $ref: './components/dashboards/schemas.yaml#/PanelLine'
+      $ref: "./components/dashboards/schemas.yaml#/PanelLine"
     DoneLine:
-      $ref: './components/dashboards/schemas.yaml#/DoneLine'
+      $ref: "./components/dashboards/schemas.yaml#/DoneLine"
     SavedPanel:
-      $ref: './components/saved-panels/schemas.yaml#/SavedPanel'
+      $ref: "./components/saved-panels/schemas.yaml#/SavedPanel"
     ListSavedPanelsResponse:
-      $ref: './components/saved-panels/schemas.yaml#/ListSavedPanelsResponse'
+      $ref: "./components/saved-panels/schemas.yaml#/ListSavedPanelsResponse"
     CreateSavedPanelRequest:
-      $ref: './components/saved-panels/schemas.yaml#/CreateSavedPanelRequest'
+      $ref: "./components/saved-panels/schemas.yaml#/CreateSavedPanelRequest"
     UpdateSavedPanelRequest:
-      $ref: './components/saved-panels/schemas.yaml#/UpdateSavedPanelRequest'
+      $ref: "./components/saved-panels/schemas.yaml#/UpdateSavedPanelRequest"
     CopySavedPanelRequest:
-      $ref: './components/saved-panels/schemas.yaml#/CopySavedPanelRequest'
+      $ref: "./components/saved-panels/schemas.yaml#/CopySavedPanelRequest"
     SaveAsSavedPanelRequest:
-      $ref: './components/saved-panels/schemas.yaml#/SaveAsSavedPanelRequest'
+      $ref: "./components/saved-panels/schemas.yaml#/SaveAsSavedPanelRequest"
     PreviewSavedPanelRequest:
-      $ref: './components/saved-panels/schemas.yaml#/PreviewSavedPanelRequest'
+      $ref: "./components/saved-panels/schemas.yaml#/PreviewSavedPanelRequest"
     SavedQueryUse:
-      $ref: './components/saved-queries/schemas.yaml#/SavedQueryUse'
+      $ref: "./components/saved-queries/schemas.yaml#/SavedQueryUse"
     ListSavedQueryUsesResponse:
-      $ref: './components/saved-queries/schemas.yaml#/ListSavedQueryUsesResponse'
+      $ref: "./components/saved-queries/schemas.yaml#/ListSavedQueryUsesResponse"
     RelativeDate:
-      $ref: './components/queries/schemas.yaml#/RelativeDate'
+      $ref: "./components/queries/schemas.yaml#/RelativeDate"

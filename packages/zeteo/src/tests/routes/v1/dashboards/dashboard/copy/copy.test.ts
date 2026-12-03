@@ -51,8 +51,8 @@ describe("POST /v1/dashboards/:dashboardId/copy", () => {
     });
     const id = await dashboardOf(owner.token, {
       description: "d",
-      time_range: "last_7_days",
-      refresh_seconds: 120,
+      timeRange: "last_7_days",
+      refreshSeconds: 120,
       theme: "dark",
       panels: [ownPanel(sq, { title: "Revenue" })],
     });
@@ -64,8 +64,8 @@ describe("POST /v1/dashboards/:dashboardId/copy", () => {
       name,
       description: "d",
       owner: { id: viewer.id },
-      time_range: "last_7_days",
-      refresh_seconds: 120,
+      timeRange: "last_7_days",
+      refreshSeconds: 120,
       theme: "dark",
     });
     expect(res.body.id).not.toBe(id);

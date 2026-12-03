@@ -1,7 +1,7 @@
 import { AUDIT_EVENTS } from "../definitions/tereoDeclaration.js";
-import { withAudit } from "../utils/transaction.js";
-import type { Prisma } from "../utils/db/prisma.js";
-import { prisma } from "../utils/db/prisma.js";
+import { db, type Prisma } from "../utils/db/index.js";
+import type { ListWindow } from "../utils/cursor.js";
+import { audit } from "../utils/transaction.js";
 import type {
   IdentityKey,
   IdentityValue,
@@ -26,19 +26,27 @@ export interface NewIdentityValue {
 export const keysByName = async (
   names: string[]
 ): Promise<Map<string, IdentityKey>> => {
-  const rows = await prisma.identityKey.findMany({
-    where: { name: { in: names } },
-  });
+  const rows = await db.identity.listKeysByName(names);
   return new Map(rows.map((row) => [row.name, row]));
 };
 
 export const keysById = async (
   ids: string[]
 ): Promise<Map<string, IdentityKey>> => {
-  const rows = await prisma.identityKey.findMany({
-    where: { id: { in: ids } },
-  });
+  const rows = await db.identity.listKeysById(ids);
   return new Map(rows.map((row) => [row.id, row]));
+};
+
+const groupByKey = (
+  rows: Array<{ keyId: string; value: string }>
+): Map<string, string[]> => {
+  const out = new Map<string, string[]>();
+  for (const row of rows) {
+    const list = out.get(row.keyId);
+    if (list) list.push(row.value);
+    else out.set(row.keyId, [row.value]);
+  }
+  return out;
 };
 
 /** What a user holds for each of the keys: key id to values (a key with none maps to nothing). */
@@ -46,19 +54,8 @@ export const valuesOfUser = async (
   userId: string,
   keyIds: string[]
 ): Promise<Map<string, string[]>> => {
-  const out = new Map<string, string[]>();
-  if (keyIds.length === 0) return out;
-  const rows = await prisma.identityValue.findMany({
-    where: { userId, keyId: { in: keyIds } },
-    orderBy: { id: "asc" },
-    select: { keyId: true, value: true },
-  });
-  for (const row of rows) {
-    const list = out.get(row.keyId);
-    if (list) list.push(row.value);
-    else out.set(row.keyId, [row.value]);
-  }
-  return out;
+  if (keyIds.length === 0) return new Map();
+  return groupByKey(await db.identity.listValuesOfUsers([userId], keyIds));
 };
 
 /**
@@ -70,153 +67,117 @@ export const valuesOfUsers = async (
   userIds: string[],
   keyIds: string[]
 ): Promise<Map<string, string[]>> => {
-  const out = new Map<string, string[]>();
-  if (keyIds.length === 0 || userIds.length === 0) return out;
-  const rows = await prisma.identityValue.findMany({
-    where: { userId: { in: userIds }, keyId: { in: keyIds } },
-    orderBy: { id: "asc" },
-    select: { keyId: true, value: true },
-  });
-  for (const row of rows) {
-    const list = out.get(row.keyId);
-    if (list) list.push(row.value);
-    else out.set(row.keyId, [row.value]);
-  }
-  return out;
+  if (keyIds.length === 0 || userIds.length === 0) return new Map();
+  return groupByKey(await db.identity.listValuesOfUsers(userIds, keyIds));
 };
 
-export const listKeys = async (): Promise<
-  Array<IdentityKey & { valueCount: number }>
-> => {
-  const [keys, counts] = await Promise.all([
-    prisma.identityKey.findMany({ orderBy: { name: "asc" } }),
-    prisma.identityValue.groupBy({ by: ["keyId"], _count: { _all: true } }),
-  ]);
-  const byKey = new Map(counts.map((c) => [c.keyId, c._count._all]));
-  return keys.map((key) => ({ ...key, valueCount: byKey.get(key.id) ?? 0 }));
+/** The keys a list window reads (one past the page), and the count of those the filters match. */
+export const listKeys = (
+  window: ListWindow,
+  count = false
+): Promise<{ rows: IdentityKey[]; total?: number }> =>
+  db.identity.listKeysPage(window, count);
+
+/** How many values each of the keys holds. */
+export const valueCounts = async (
+  keyIds: string[]
+): Promise<Map<string, number>> => {
+  if (keyIds.length === 0) return new Map();
+  return db.identity.countValuesByKey(keyIds);
 };
 
 export const createKey = async (
+  tx: Prisma.TransactionClient,
   input: { name: string; label: string; description?: string },
   actorId: string
-): Promise<IdentityKey> =>
-  withAudit(async (tx, audit) => {
-    const taken = await tx.identityKey.findUnique({
-      where: { name: input.name },
-      select: { id: true },
-    });
-    if (taken) {
-      throw new ConflictError("An identity key with this name exists");
-    }
-    const created = await tx.identityKey.create({
-      data: {
-        name: input.name,
-        label: input.label,
-        description: input.description ?? null,
-        createdBy: actorId,
-      },
-    });
-    audit({
-      action: AUDIT_EVENTS.identityKeyCreated,
-      resourceType: KEY_TYPE,
-      resourceId: created.id,
-      actorId,
-      metadata: { name: created.name, label: created.label },
-    });
-    return created;
+): Promise<IdentityKey> => {
+  if (await db.identity.keyNameTaken(input.name, tx)) {
+    throw new ConflictError("An identity key with this name exists");
+  }
+  const created = await db.identity.createKey(
+    {
+      name: input.name,
+      label: input.label,
+      description: input.description ?? null,
+      createdBy: actorId,
+    },
+    tx
+  );
+  audit(tx, {
+    action: AUDIT_EVENTS.identityKeyCreated,
+    resourceType: KEY_TYPE,
+    resourceId: created.id,
+    actorId,
+    metadata: { name: created.name, label: created.label },
   });
+  return created;
+};
 
 export const updateKey = async (
+  tx: Prisma.TransactionClient,
   id: string,
   input: { label?: string; description?: string | null },
   actorId: string
-): Promise<IdentityKey> =>
-  withAudit(async (tx, audit) => {
-    const before = await tx.identityKey.findUnique({ where: { id } });
-    if (!before) throw keyNotFound();
-    const updated = await tx.identityKey.update({
-      where: { id },
-      data: {
-        ...(input.label !== undefined ? { label: input.label } : {}),
-        ...(input.description !== undefined
-          ? { description: input.description }
-          : {}),
-      },
-    });
-    audit({
-      action: AUDIT_EVENTS.identityKeyUpdated,
-      resourceType: KEY_TYPE,
-      resourceId: id,
-      actorId,
-      metadata: {
-        name: updated.name,
-        label: updated.label,
-        previous_label: before.label,
-      },
-    });
-    return updated;
+): Promise<IdentityKey> => {
+  const before = await db.identity.findKeyById(id, tx);
+  if (!before) throw keyNotFound();
+  const updated = await db.identity.updateKey(
+    id,
+    {
+      ...(input.label !== undefined ? { label: input.label } : {}),
+      ...(input.description !== undefined
+        ? { description: input.description }
+        : {}),
+    },
+    tx
+  );
+  audit(tx, {
+    action: AUDIT_EVENTS.identityKeyUpdated,
+    resourceType: KEY_TYPE,
+    resourceId: id,
+    actorId,
+    metadata: {
+      name: updated.name,
+      label: updated.label,
+      previousLabel: before.label,
+    },
   });
+  return updated;
+};
 
 /** Locks the key's row so changes to its values and its removal take turns. */
-const lockKey = async (
-  tx: Parameters<Parameters<typeof withAudit>[0]>[0],
-  id: string
-) => {
-  const rows = await tx.$queryRaw<Array<{ id: string }>>`
-    SELECT "id" FROM "zeteo"."identity_keys" WHERE "id" = ${id}::uuid FOR UPDATE`;
-  if (rows.length === 0) throw keyNotFound();
+const lockKey = async (tx: Prisma.TransactionClient, id: string) => {
+  if (!(await db.identity.lockKey(id, tx))) throw keyNotFound();
 };
 
 /** Removes the key and its values; refused while a grant lists it. */
-export const removeKey = async (id: string, actorId: string): Promise<void> => {
-  await withAudit(async (tx, audit) => {
-    await lockKey(tx, id);
-    const key = await tx.identityKey.findUniqueOrThrow({ where: { id } });
-    const grants = await tx.$queryRaw<Array<{ id: string }>>`
-      SELECT "id" FROM "zeteo"."grants"
-      WHERE ${id}::uuid = ANY(COALESCE("identity_key_ids", '{}'::uuid[]))
-      ORDER BY "id"`;
-    if (grants.length > 0) {
-      throw new IdentityKeyInUseError(grants.map((g) => g.id));
-    }
-    const { count } = await tx.identityValue.deleteMany({
-      where: { keyId: id },
-    });
-    await tx.identityKey.delete({ where: { id } });
-    audit({
-      action: AUDIT_EVENTS.identityKeyRemoved,
-      resourceType: KEY_TYPE,
-      resourceId: id,
-      actorId,
-      metadata: { name: key.name, label: key.label, values_removed: count },
-    });
+export const removeKey = async (
+  tx: Prisma.TransactionClient,
+  id: string,
+  actorId: string
+): Promise<void> => {
+  await lockKey(tx, id);
+  const key = await db.identity.findKeyByIdOrThrow(id, tx);
+  const grantIds = await db.identity.listGrantIdsUsingKey(id, tx);
+  if (grantIds.length > 0) throw new IdentityKeyInUseError(grantIds);
+  const count = await db.identity.deleteValuesOfKey(id, tx);
+  await db.identity.deleteKey(id, tx);
+  audit(tx, {
+    action: AUDIT_EVENTS.identityKeyRemoved,
+    resourceType: KEY_TYPE,
+    resourceId: id,
+    actorId,
+    metadata: { name: key.name, label: key.label, valuesRemoved: count },
   });
 };
 
-export const listValues = async (input: {
-  keyId: string;
-  userId?: string;
-  cursor?: string;
-  limit: number;
-}): Promise<{ rows: IdentityValue[]; hasMore: boolean }> => {
-  const key = await prisma.identityKey.findUnique({
-    where: { id: input.keyId },
-    select: { id: true },
-  });
-  if (!key) throw keyNotFound();
-  const rows = await prisma.identityValue.findMany({
-    where: {
-      keyId: input.keyId,
-      ...(input.userId ? { userId: input.userId } : {}),
-      ...(input.cursor ? { id: { gt: input.cursor } } : {}),
-    },
-    orderBy: { id: "asc" },
-    take: input.limit + 1,
-  });
-  return {
-    rows: rows.slice(0, input.limit),
-    hasMore: rows.length > input.limit,
-  };
+export const listValues = async (
+  keyId: string,
+  window: ListWindow,
+  count = false
+): Promise<{ rows: IdentityValue[]; total?: number }> => {
+  if (!(await db.identity.keyExists(keyId))) throw keyNotFound();
+  return db.identity.listValuesPage(keyId, window, count);
 };
 
 /** A new value close to another user's under the key (see `nearDuplicates`). */
@@ -246,26 +207,7 @@ const nearDuplicates = async (
   const numbers = [
     ...new Set(created.flatMap((row) => numberOf(row.value) ?? [])),
   ];
-  // The CASE keeps the cast off values that are not numbers.
-  const close = await tx.$queryRaw<
-    Array<{
-      user_id: string;
-      value: string;
-      folded: string;
-      number: string | null;
-    }>
-  >`
-    SELECT "user_id", "value",
-      lower(btrim("value", E' \t\r\n')) AS "folded",
-      CASE WHEN btrim("value", E' \t\r\n') ~ '^-?[0-9]+(\.[0-9]+)?$'
-        THEN btrim("value", E' \t\r\n')::numeric::text END AS "number"
-    FROM "zeteo"."identity_values"
-    WHERE "key_id" = ${keyId}::uuid
-      AND (
-        lower(btrim("value", E' \t\r\n')) = ANY(${texts}::text[])
-        OR (CASE WHEN btrim("value", E' \t\r\n') ~ '^-?[0-9]+(\.[0-9]+)?$'
-          THEN btrim("value", E' \t\r\n')::numeric END) = ANY(${numbers}::numeric[])
-      )`;
+  const close = await db.identity.listCloseValues(keyId, texts, numbers, tx);
   const found: NearDuplicate[] = [];
   const seen = new Set<string>();
   for (const row of created) {
@@ -303,84 +245,81 @@ const canonicalNumber = (text: string): string => {
  * the call as `identity_value_taken`.
  */
 export const addValues = async (
+  tx: Prisma.TransactionClient,
   keyId: string,
   values: NewIdentityValue[],
   actorId: string
-): Promise<{ rows: IdentityValue[]; nearDuplicates: NearDuplicate[] }> =>
-  withAudit(async (tx, audit) => {
-    await lockKey(tx, keyId);
-    const wanted = new Map<string, string>();
-    for (const { userId, value } of values) {
-      const holder = wanted.get(value);
-      if (holder !== undefined && holder !== userId) {
-        throw new IdentityValueTakenError(value);
-      }
-      wanted.set(value, userId);
+): Promise<{ rows: IdentityValue[]; nearDuplicates: NearDuplicate[] }> => {
+  await lockKey(tx, keyId);
+  const wanted = new Map<string, string>();
+  for (const { userId, value } of values) {
+    const holder = wanted.get(value);
+    if (holder !== undefined && holder !== userId) {
+      throw new IdentityValueTakenError(value);
     }
-    const existing = await tx.identityValue.findMany({
-      where: { keyId, value: { in: [...wanted.keys()] } },
+    wanted.set(value, userId);
+  }
+  const existing = await db.identity.listValuesByText(
+    keyId,
+    [...wanted.keys()],
+    tx
+  );
+  const held = new Map(existing.map((row) => [row.value, row]));
+  for (const [value, userId] of wanted) {
+    const row = held.get(value);
+    if (row && row.userId !== userId) throw new IdentityValueTakenError(value);
+  }
+  const fresh = [...wanted].filter(([value]) => !held.has(value));
+  const created =
+    fresh.length === 0
+      ? []
+      : await db.identity.createValues(
+          fresh.map(([value, userId]) => ({
+            keyId,
+            userId,
+            value,
+            createdBy: actorId,
+          })),
+          tx
+        );
+  if (created.length > 0) {
+    const key = await db.identity.findKeyByIdOrThrow(keyId, tx);
+    audit(tx, {
+      action: AUDIT_EVENTS.identityValuesAdded,
+      resourceType: KEY_TYPE,
+      resourceId: keyId,
+      actorId,
+      // Counts and users only: the values themselves stay out of the log.
+      metadata: {
+        name: key.name,
+        userIds: [...new Set(created.map((row) => row.userId))],
+        count: created.length,
+      },
     });
-    const held = new Map(existing.map((row) => [row.value, row]));
-    for (const [value, userId] of wanted) {
-      const row = held.get(value);
-      if (row && row.userId !== userId)
-        throw new IdentityValueTakenError(value);
-    }
-    const fresh = [...wanted].filter(([value]) => !held.has(value));
-    const created =
-      fresh.length === 0
-        ? []
-        : await tx.identityValue.createManyAndReturn({
-            data: fresh.map(([value, userId]) => ({
-              keyId,
-              userId,
-              value,
-              createdBy: actorId,
-            })),
-          });
-    if (created.length > 0) {
-      const key = await tx.identityKey.findUniqueOrThrow({
-        where: { id: keyId },
-      });
-      audit({
-        action: AUDIT_EVENTS.identityValuesAdded,
-        resourceType: KEY_TYPE,
-        resourceId: keyId,
-        actorId,
-        // Counts and users only: the values themselves stay out of the log.
-        metadata: {
-          name: key.name,
-          user_ids: [...new Set(created.map((row) => row.userId))],
-          count: created.length,
-        },
-      });
-    }
-    return {
-      rows: [...held.values()]
-        .filter((row) => wanted.get(row.value) === row.userId)
-        .concat(created),
-      nearDuplicates: await nearDuplicates(tx, keyId, created),
-    };
-  });
+  }
+  return {
+    rows: [...held.values()]
+      .filter((row) => wanted.get(row.value) === row.userId)
+      .concat(created),
+    nearDuplicates: await nearDuplicates(tx, keyId, created),
+  };
+};
 
 export const removeValue = async (
+  tx: Prisma.TransactionClient,
   keyId: string,
   valueId: string,
   actorId: string
 ): Promise<void> => {
-  await withAudit(async (tx, audit) => {
-    await lockKey(tx, keyId);
-    const row = await tx.identityValue.findFirst({
-      where: { id: valueId, keyId },
-    });
-    if (!row) throw valueNotFound();
-    await tx.identityValue.delete({ where: { id: valueId } });
-    audit({
-      action: AUDIT_EVENTS.identityValueRemoved,
-      resourceType: KEY_TYPE,
-      resourceId: keyId,
-      actorId,
-      metadata: { value_id: valueId, user_id: row.userId },
-    });
+  await lockKey(tx, keyId);
+  const row = await db.identity.findValue(keyId, valueId, tx);
+  if (!row) throw valueNotFound();
+  await db.identity.deleteValue(valueId, tx);
+  audit(tx, {
+    action: AUDIT_EVENTS.identityValueRemoved,
+    resourceType: KEY_TYPE,
+    resourceId: keyId,
+    actorId,
+    metadata: { valueId, userId: row.userId },
   });
 };

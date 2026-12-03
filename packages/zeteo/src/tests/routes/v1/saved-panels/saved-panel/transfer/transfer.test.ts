@@ -52,7 +52,7 @@ describe("POST /v1/saved-panels/:savedPanelId/transfer", () => {
     });
     const id = await savedPanelOf(owner.token, sq);
     const res = await savedPanelsCall("POST", `/${id}/transfer`, owner.token, {
-      user_id: next.id,
+      userId: next.id,
     });
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expect(res.body).toMatchObject({ id, owner: { id: next.id } });
@@ -73,7 +73,7 @@ describe("POST /v1/saved-panels/:savedPanelId/transfer", () => {
     const id = await savedPanelOf(owner.token, sq, { name });
     await savedPanelOf(next.token, nextSq, { name });
     const self = await savedPanelsCall("POST", `/${id}/transfer`, owner.token, {
-      user_id: owner.id,
+      userId: owner.id,
     });
     expect(self.status).toBe(400);
     expect(self.body.error).toBe("invalid_transfer");
@@ -82,7 +82,7 @@ describe("POST /v1/saved-panels/:savedPanelId/transfer", () => {
       `/${id}/transfer`,
       owner.token,
       {
-        user_id: next.id,
+        userId: next.id,
       }
     );
     expect(taken.status).toBe(409);

@@ -1,0 +1,7 @@
+ETagHeader:
+  description: |
+    The resource's version, to send back as `If-Match` on an update (strong, quoted). It is
+    computed over the representation in the body, leaving out what changes without anyone
+    editing the resource (a refresh's counters, a run's time, a share count).
+  schema:
+    type: string

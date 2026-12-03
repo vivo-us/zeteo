@@ -5,12 +5,12 @@ Users query sources through one JSON language, over only the tables and columns 
 same query can be exported whole as NDJSON or CSV ([export.md](export.md)). The reference for the
 routes is `openapi/openapi.yaml`.
 
-| Route | Permission | Result |
-|-------|------------|--------|
-| `GET /v1/catalog` (`source`) | `zeteo.data.read` | `{ sources }`: what the caller may query, and the language schema |
-| `POST /v1/query` | `zeteo.data.read` | `{ columns, rows, truncated, truncated_by?, warnings, rows_limited, run_id }` |
-| `POST /v1/export` (`format`) | `zeteo.data.export` | a stream of NDJSON or CSV ([export.md](export.md)) |
-| `GET /v1/runs` (`user_id`, `source_id`, `outcome`, `limit`, `cursor`) | `zeteo.runs.read` | `{ data, next_cursor }`, newest first |
+| Route                                                                                                                  | Permission           | Result                                                                     |
+| ---------------------------------------------------------------------------------------------------------------------- | -------------------- | -------------------------------------------------------------------------- |
+| `GET /v1/catalog` (`source`)                                                                                           | `zeteo.data.read`    | `{ sources }`: what the caller may query, and the language schema          |
+| `POST /v1/query`                                                                                                       | `zeteo.data.read`    | `{ columns, rows, truncated, truncatedBy?, warnings, rowsLimited, runId }` |
+| `POST /v1/export` (`format`)                                                                                           | `zeteo.exports.read` | a stream of NDJSON or CSV ([export.md](export.md))                         |
+| `GET /v1/runs` ([paging, sorting and filters](lists.md): `filter[userId]`, `filter[sourceId]`, `filter[outcome]`, ...) | `zeteo.runs.read`    | a page of runs, newest first                                               |
 
 ## The SQL query language
 
@@ -54,17 +54,17 @@ results for the same data:
   of a joined table, and `order_lines.products.category` one reached through two relations.
 - **`join`** lists relations by name (see `docs/catalog.md`), `inner` by default or
   `{ "relation": "...", "type": "left" }`. A relation reached through another is joined after it:
-  `["order_lines", "order_lines.products"]`. At most the source's `max_joins` joins (4 unless the source sets more, up to 8; a query over the source's limit is `422 too_many_joins`). A relation can be used only when every key
+  `["order_lines", "order_lines.products"]`. At most the source's `maxJoins` joins (4 unless the source sets more, up to 8; a query over the source's limit is `422 too_many_joins`). A relation can be used only when every key
   column on both sides is granted.
 - **`select`** holds 1 to 50 items: column paths; aggregates `{ "count": path | "*" }`,
   `{ "countDistinct": path }`, `{ "sum": path }`, `{ "avg": path }`, `{ "min": path }`,
   `{ "max": path }`; date buckets `{ "bucket": "day" | "week" | "month" | "quarter" | "year" | "fiscal_quarter" | "fiscal_year",
-  "column": path }`, each the first day of its period as a date (weeks start on Monday); a timestamp
+"column": path }`, each the first day of its period as a date (weeks start on Monday); a timestamp
   is bucketed by its date in the calendar's time zone (UTC by default). Each takes an optional `"as"`
   (a lowercase letter, then up to 62 of `a-z`, `0-9`, `_`). Without one an item is named by its
   path, or `count`, `sum_total`, `bucket` items `month_created_at`, and so on. A calculation
   (`{ "calc": expression, "as": name }`) and an aggregate over an expression always need one
-  (see *Calculations*).
+  (see _Calculations_).
 - **`distinct: true`** returns each row once.
 - **`where`** is a filter (below) over columns.
 - **`groupBy`** names select items, by output name or by column path. A query with an aggregate
@@ -80,7 +80,7 @@ results for the same data:
 - **`limit`** (default 1,000) and **`offset`** (at most 1,000,000) page the result.
 
 Every object is strict: an unknown key is refused. Expressions are the closed set of operations
-under *Calculations*; there are no other function calls, subqueries or raw fragments.
+under _Calculations_; there are no other function calls, subqueries or raw fragments.
 
 ### Filters
 
@@ -90,13 +90,13 @@ A filter is one of:
 - `{ "<path>": { "<operator>": value }, ... }`: each path takes exactly one operator, and several
   paths in one object must all hold.
 
-| Operator | Value | Applies to |
-|----------|-------|------------|
-| `eq`, `ne`, `gt`, `gte`, `lt`, `lte` | a value | text, number, date, timestamp; `eq`/`ne` also boolean |
-| `between` | `[low, high]`, inclusive | text, number, date, timestamp |
-| `in`, `notIn` | 1 to 1,000 values | text, number, date, timestamp, boolean |
-| `contains`, `startsWith` | a string | text: case-insensitive whatever the collation, `%`, `_` and `[` match themselves |
-| `isNull` | `true` or `false` | every type, json included |
+| Operator                             | Value                    | Applies to                                                                       |
+| ------------------------------------ | ------------------------ | -------------------------------------------------------------------------------- |
+| `eq`, `ne`, `gt`, `gte`, `lt`, `lte` | a value                  | text, number, date, timestamp; `eq`/`ne` also boolean                            |
+| `between`                            | `[low, high]`, inclusive | text, number, date, timestamp                                                    |
+| `in`, `notIn`                        | 1 to 1,000 values        | text, number, date, timestamp, boolean                                           |
+| `contains`, `startsWith`             | a string                 | text: case-insensitive whatever the collation, `%`, `_` and `[` match themselves |
+| `isNull`                             | `true` or `false`        | every type, json included                                                        |
 
 Values are checked against the column: text takes a string; numbers a number or a decimal string
 (`"9007199254740993"`, so 64-bit integers and decimals lose nothing); booleans `true` or `false`;
@@ -146,14 +146,14 @@ same order, in the same wire forms, except:
   (which `min` and `max` follow too; on Postgres they compare the text);
 - json is the JSON value on Postgres and text on Azure SQL;
 - a timestamp's fraction past 100 ns is cut on Azure SQL, and its `datetime` holds 1/300 s ticks
-  (see *Results*);
-- a value one engine cannot convert fails there as `422 invalid_value` (see *Filters*): a timestamp
+  (see _Results_);
+- a value one engine cannot convert fails there as `422 invalid_value` (see _Filters_): a timestamp
   offset beyond ±14:00 on Azure SQL but only beyond ±15:59 on Postgres, and a bound outside
   1753-01-01 to 9999-12-31 compared with a `datetime` column on Azure SQL, which Postgres has no
   counterpart of.
 
 Types only one engine has behave as that engine's section says: on Postgres, an enum sorts as its
-text and a money column computes as numeric (see *Postgres's own types*); float `NaN` and
+text and a money column computes as numeric (see _Postgres's own types_); float `NaN` and
 `Infinity` are Postgres's alone.
 
 ### Relative dates
@@ -170,8 +170,14 @@ its panels), a date column takes the date of the moment, and a relative moment a
 type is `invalid_value`. Orders in the last 30 days:
 
 ```json
-{ "source": "sales-db", "from": "orders", "select": [{ "count": "*", "as": "orders" }],
-  "where": { "created_at": { "gte": { "relative": { "unit": "day", "offset": -30 } } } } }
+{
+  "source": "sales-db",
+  "from": "orders",
+  "select": [{ "count": "*", "as": "orders" }],
+  "where": {
+    "created_at": { "gte": { "relative": { "unit": "day", "offset": -30 } } }
+  }
+}
 ```
 
 A saved query keeps the relative date as written, so each run answers for its own now.
@@ -190,15 +196,15 @@ An **expression** is a column path (`"unit_price"`, `"products.name"`), a number
 `{ "value": "text" }` (a bare string is a path), an aggregate, or an object with exactly one
 operation key:
 
-| Operation | Operands | Result |
-|---|---|---|
-| `add`, `mul` | array of 2 to 10 numbers | number |
-| `sub`, `div` | array of exactly 2 numbers | number; `div` by zero gives null and never truncates |
-| `abs` | one number | number |
-| `round` | `[number, places]` (places an integer literal, 0 to 10), or one number (0 places) | number; half away from zero on both databases |
-| `concat` | array of 2 to 10 text or number expressions | text; null counts as empty text |
-| `lower`, `upper` | one text | text |
-| `coalesce` | array of 2 to 10 expressions of one type | that type; the first non-null |
+| Operation        | Operands                                                                          | Result                                               |
+| ---------------- | --------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `add`, `mul`     | array of 2 to 10 numbers                                                          | number                                               |
+| `sub`, `div`     | array of exactly 2 numbers                                                        | number; `div` by zero gives null and never truncates |
+| `abs`            | one number                                                                        | number                                               |
+| `round`          | `[number, places]` (places an integer literal, 0 to 10), or one number (0 places) | number; half away from zero on both databases        |
+| `concat`         | array of 2 to 10 text or number expressions                                       | text; null counts as empty text                      |
+| `lower`, `upper` | one text                                                                          | text                                                 |
+| `coalesce`       | array of 2 to 10 expressions of one type                                          | that type; the first non-null                        |
 
 Aggregates (`sum`, `avg`, `min`, `max` over an expression; `count`, `countDistinct` over a path)
 may sit inside operations, and an aggregate may not contain another aggregate. `bucket` still
@@ -225,7 +231,7 @@ takes a column path only.
 - A calculation in which **every column sits inside an aggregate** is **group-level**
   (`{ "div": [{ "sum": "unit_cost" }, { "sum": "unit_price" }] }`): it behaves like an aggregate, needs
   no `groupBy` entry, and can be named in `having` and `orderBy`, never in `where` (`422
-  invalid_grouping`). Literals may appear outside the aggregates.
+invalid_grouping`). Literals may appear outside the aggregates.
 - A calculation that mixes the two (a bare column beside an aggregate) is refused with
   `422 invalid_grouping`, at the bare column.
 
@@ -354,13 +360,13 @@ rule against mixing bare columns with aggregates applies. Booleans stay refused 
 
 Dates and timestamps are allowed in expressions:
 
-| Operation | Operands | Result |
-|---|---|---|
-| `{ "date": "2026-01-01" }`, `{ "timestamp": "...Z" }` | a literal | date, timestamp |
-| `{ "relative": {...} }` | the relative date shape, also with units `fiscal_quarter` and `fiscal_year` | date |
-| `dateAdd` | `[expression, amount, unit]`, `amount` an integer from -10,000 to 10,000, unit `day` to `year` | the operand's type |
-| `dateDiff` | `[unit, start, end]`, unit `second`, `minute`, `hour`, `day`, `week`, `month`, `quarter` or `year` | number: whole units completed from start to end, truncated toward zero, the same on both engines (seconds, minutes and hours as a big integer, so in text on the wire; a date counts from midnight) |
-| `datePart` | `[part, expression]`, part `year`, `quarter`, `month`, `day`, `weekday` (1 = Monday), `fiscal_year`, `fiscal_quarter` or `business_day` (which business day of its month, in the calendar's zone) | number |
+| Operation                                             | Operands                                                                                                                                                                                          | Result                                                                                                                                                                                              |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `{ "date": "2026-01-01" }`, `{ "timestamp": "...Z" }` | a literal                                                                                                                                                                                         | date, timestamp                                                                                                                                                                                     |
+| `{ "relative": {...} }`                               | the relative date shape, also with units `fiscal_quarter` and `fiscal_year`                                                                                                                       | date                                                                                                                                                                                                |
+| `dateAdd`                                             | `[expression, amount, unit]`, `amount` an integer from -10,000 to 10,000, unit `day` to `year`                                                                                                    | the operand's type                                                                                                                                                                                  |
+| `dateDiff`                                            | `[unit, start, end]`, unit `second`, `minute`, `hour`, `day`, `week`, `month`, `quarter` or `year`                                                                                                | number: whole units completed from start to end, truncated toward zero, the same on both engines (seconds, minutes and hours as a big integer, so in text on the wire; a date counts from midnight) |
+| `datePart`                                            | `[part, expression]`, part `year`, `quarter`, `month`, `day`, `weekday` (1 = Monday), `fiscal_year`, `fiscal_quarter` or `business_day` (which business day of its month, in the calendar's zone) | number                                                                                                                                                                                              |
 
 `min`, `max`, `case` and `coalesce` also take dates. **Business-day functions** count with the
 admin's [calendar](calendar.md), over columns or any date or timestamp expression:
@@ -412,23 +418,41 @@ trace of a table, column, relation or source they are not granted.
       "slug": "sales-db",
       "name": "Sales",
       "type": "postgres",
-      "language": { "id": "sql", "schema": { "type": "object", "properties": { "select": {} } } },
+      "language": {
+        "id": "sql",
+        "schema": { "type": "object", "properties": { "select": {} } }
+      },
       "limits": {
-        "default_rows": 1000,
-        "max_rows": 50000,
-        "timeout_ms": 30000,
-        "max_joins": 4,
-        "export": { "enabled": true, "max_rows": 200000 }
+        "defaultRows": 1000,
+        "maxRows": 50000,
+        "timeoutMs": 30000,
+        "maxJoins": 4,
+        "export": { "enabled": true, "maxRows": 200000 }
       },
       "tables": [
         {
           "name": "orders",
-          "schema_name": "sales",
+          "schemaName": "sales",
           "kind": "table",
           "description": null,
           "missing": false,
-          "columns": [{ "name": "id", "type": "number", "nullable": false, "description": null, "missing": false }],
-          "relations": [{ "name": "customers", "to": "customers", "to_many": false, "missing": false }]
+          "columns": [
+            {
+              "name": "id",
+              "type": "number",
+              "nullable": false,
+              "description": null,
+              "missing": false
+            }
+          ],
+          "relations": [
+            {
+              "name": "customers",
+              "to": "customers",
+              "toMany": false,
+              "missing": false
+            }
+          ]
         }
       ]
     }
@@ -445,11 +469,11 @@ trace of a table, column, relation or source they are not granted.
 - A relation is listed under the table it starts from. Its `name` is what a query's `join`
   names (through a joined relation, `order_lines.products`); `to` is the target table as `from` would
   write it. A relation appears only when every key column on both sides is granted.
-- `limits` are those of `POST /v1/query`: `default_rows` and `max_rows` are lowered to the
-  source's `row_cap`, `timeout_ms` is the source's time limit, `max_joins` the most joins one
+- `limits` are those of `POST /v1/query`: `defaultRows` and `maxRows` are lowered to the
+  source's `rowCap`, `timeoutMs` is the source's time limit, `maxJoins` the most joins one
   query may name. `export` says whether the source
-  takes exports (`enabled`: `export_enabled` and an `export_row_cap` above 0) and up to how many
-  rows (`max_rows`, 0 when it does not); exporting also needs `zeteo.data.export`.
+  takes exports (`enabled`: `exportEnabled` and an `exportRowCap` above 0) and up to how many
+  rows (`maxRows`, 0 when it does not); exporting also needs `zeteo.exports.read`.
 - `language.schema` is the JSON Schema of the query body.
 - `missing` marks a table, column or relation the last refresh did not find; a query that uses
   one fails with `missing_in_source`.
@@ -489,7 +513,7 @@ Revenue per region and quarter, paid orders only:
   ],
   "truncated": false,
   "warnings": [],
-  "run_id": "0193f1c2-7a4e-7c3d-9b1a-2f6e8d0c4b5a"
+  "runId": "0193f1c2-7a4e-7c3d-9b1a-2f6e8d0c4b5a"
 }
 ```
 
@@ -501,7 +525,10 @@ Customers whose name mentions "organic", with no email on file:
   "from": "customers",
   "select": ["id", "name"],
   "where": {
-    "and": [{ "name": { "contains": "organic" } }, { "email": { "isNull": true } }]
+    "and": [
+      { "name": { "contains": "organic" } },
+      { "email": { "isNull": true } }
+    ]
   }
 }
 ```
@@ -527,48 +554,48 @@ with `"offset": 10` for the second page. Order by something unique last so pages
 `columns` lists each result column's `name` and `type` in select order; `rows` holds arrays of
 values in that order. Values arrive in these wire forms on every engine:
 
-| Value | Form |
-|-------|------|
-| 8-, 16- and 32-bit integers, floats | JSON number; a 32-bit float (`real`) as its shortest decimal (`0.1`); Postgres's float `NaN`, `Infinity` and `-Infinity` as the strings `"NaN"`, `"Infinity"`, `"-Infinity"` |
-| 64-bit integers, decimals | string (`"9007199254740993"`, `"250.50"`, with the column's scale) |
-| money | string: on Azure SQL with four decimal places (`"640.1000"`); on Postgres as a decimal with the currency's two places and no symbol (`"640.10"`) |
-| `count`, `countDistinct` | string |
-| `sum` | string over integer and decimal columns, number over float columns |
-| `avg` | number: over integer and decimal columns the exact sum divided once in floating point |
-| boolean | `true` / `false` |
-| date | `"YYYY-MM-DD"` |
-| timestamp | ISO 8601 in UTC with milliseconds (`"2026-03-31T21:59:59.987Z"`), with or without a time zone in the database; one without (`timestamp`, `datetime2`, `datetime`, `smalldatetime`) is taken as UTC; digits past the millisecond are cut, never rounded, except for SQL Server's `datetime`, whose 1/300 s ticks (`.003`, `.007`) are rounded to the nearest millisecond, and which a filter with the returned value still matches |
-| json | the JSON value itself (Postgres); text on Azure SQL; an integer inside a document past 2^53 loses precision |
-| anything else (uuid, uniqueidentifier, enums…) | string, as the database prints it: a uuid in lower case on Postgres, a uniqueidentifier in upper case on Azure SQL |
-| null | `null` |
+| Value                                          | Form                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 8-, 16- and 32-bit integers, floats            | JSON number; a 32-bit float (`real`) as its shortest decimal (`0.1`); Postgres's float `NaN`, `Infinity` and `-Infinity` as the strings `"NaN"`, `"Infinity"`, `"-Infinity"`                                                                                                                                                                                                                                                      |
+| 64-bit integers, decimals                      | string (`"9007199254740993"`, `"250.50"`, with the column's scale)                                                                                                                                                                                                                                                                                                                                                                |
+| money                                          | string: on Azure SQL with four decimal places (`"640.1000"`); on Postgres as a decimal with the currency's two places and no symbol (`"640.10"`)                                                                                                                                                                                                                                                                                  |
+| `count`, `countDistinct`                       | string                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `sum`                                          | string over integer and decimal columns, number over float columns                                                                                                                                                                                                                                                                                                                                                                |
+| `avg`                                          | number: over integer and decimal columns the exact sum divided once in floating point                                                                                                                                                                                                                                                                                                                                             |
+| boolean                                        | `true` / `false`                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| date                                           | `"YYYY-MM-DD"`                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| timestamp                                      | ISO 8601 in UTC with milliseconds (`"2026-03-31T21:59:59.987Z"`), with or without a time zone in the database; one without (`timestamp`, `datetime2`, `datetime`, `smalldatetime`) is taken as UTC; digits past the millisecond are cut, never rounded, except for SQL Server's `datetime`, whose 1/300 s ticks (`.003`, `.007`) are rounded to the nearest millisecond, and which a filter with the returned value still matches |
+| json                                           | the JSON value itself (Postgres); text on Azure SQL; an integer inside a document past 2^53 loses precision                                                                                                                                                                                                                                                                                                                       |
+| anything else (uuid, uniqueidentifier, enums…) | string, as the database prints it: a uuid in lower case on Postgres, a uniqueidentifier in upper case on Azure SQL                                                                                                                                                                                                                                                                                                                |
+| null                                           | `null`                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
 `warnings` holds `join_multiplies_rows` (with the join's `path`) when a relation that can match
 several rows per row sits under an aggregate: the query runs, but a row may be counted more than
 once.
 
-`run_id` is the run's id in the run log.
+`runId` is the run's id in the run log.
 
 ## Limits
 
-| Limit | `POST /v1/query` | MCP `query` tool ([mcp.md](mcp.md)) |
-|-------|------------------|--------------|
-| Rows, default / maximum | 1,000 / 50,000 | 100 / 5,000 |
-| Result size (rows as JSON) | 10 MB | 1 MB |
-| Time | the source's `timeout_ms` (default 30 s) | same |
-| Queries at once | the user's limit (`USER_QUERY_CONCURRENCY` unless set for them, default 5), the source's `query_concurrency` (default 5) | the same slots, shared with `POST /v1/query` |
+| Limit                      | `POST /v1/query`                                                                                                        | MCP `query` tool ([mcp.md](mcp.md))          |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| Rows, default / maximum    | 1,000 / 50,000                                                                                                          | 100 / 5,000                                  |
+| Result size (rows as JSON) | 10 MB                                                                                                                   | 1 MB                                         |
+| Time                       | the source's `timeoutMs` (default 30 s)                                                                                 | same                                         |
+| Queries at once            | the user's limit (`USER_QUERY_CONCURRENCY` unless set for them, default 5), the source's `queryConcurrency` (default 5) | the same slots, shared with `POST /v1/query` |
 
-- The row limit is `limit`, or the default, lowered to the maximum and to the source's `row_cap`.
+- The row limit is `limit`, or the default, lowered to the maximum and to the source's `rowCap`.
   A `limit` above the maximum is lowered, not refused.
-- When rows were left out the response has `truncated: true` and `truncated_by`: `rows` when
+- When rows were left out the response has `truncated: true` and `truncatedBy`: `rows` when
   more rows existed than the limit, `bytes` when the next row would have passed the size limit.
   A result that ends exactly at the limit is not truncated.
-- `rows_limited` is true when a row rule of the caller's limited the rows of any table the query
+- `rowsLimited` is true when a row rule of the caller's limited the rows of any table the query
   read (fixed measures' and metric parts' tables included): the figures are theirs, not totals.
-  A saved query's run, a saved panel's preview and a dashboard panel's line (`rows_limited` beside
+  A saved query's run, a saved panel's preview and a dashboard panel's line (`rowsLimited` beside
   `result`) say the same; an export says it in `X-Zeteo-Rows-Limited`. In `GET /v1/catalog` each
-  table has `rows_limited` and, when true, `rows_limited_reason`: the caller's rows in words,
+  table has `rowsLimited` and, when true, `rowsLimitedReason`: the caller's rows in words,
   naming only columns they are granted ("some rows only" for a condition on another) and identity
-  keys by label, never their values; a grant's `row_rule_description` replaces its sentence, and
+  keys by label, never their values; a grant's `rowRuleDescription` replaces its sentence, and
   "no rows" means no rule of theirs keeps any; "no rows right now; ask an admin" means their rule
   cannot be applied as written (a column it reads is gone, or it resolves to too many values), and
   a query reading the table is refused with `409 row_rule_unavailable`; "no rows right now; try
@@ -584,19 +611,20 @@ once.
   `USER_QUERY_CONCURRENCY` queries at once (1 to 100, default 5, set in the environment) unless an
   administrator gave them or one of their groups its own limit
   ([grants.md](grants.md#concurrency-limits): the user's own, else the highest of their groups');
-  one more is `429 too_many_queries`. A source runs its `query_concurrency` at once (1 to 50,
+  one more is `429 too_many_queries`. A source runs its `queryConcurrency` at once (1 to 50,
   default 5, set per source, [sources.md](sources.md#the-source)); one more is `429 source_busy`.
-  Both answers carry `Retry-After` and `retry_after` (seconds), and their message states the limit
+  Both answers carry `Retry-After` and `retryAfter` (seconds), and their message states the limit
   that applied. The limits are read as each query starts: a change applies to the queries that start
   after it, and queries already running go on. Exports are counted apart, against
   `USER_EXPORT_CONCURRENCY` per user (1 to 10, default 1, or the user's own limit as for queries;
-  `429 too_many_exports`) and the source's `export_concurrency` (1 to 10, default 2;
+  `429 too_many_exports`) and the source's `exportConcurrency` (1 to 10, default 2;
   `429 source_busy`); see [export.md](export.md#limits). A query's slot is held at most the time limit
   plus 5 s, and is released as soon as the query ends, however it ends; the response does not wait
   for the release, and a release Redis does not take lapses at that expiry. When Redis fails or does
   not answer within a second, no slot can be taken and the query is `503 temporarily_unavailable`,
   recorded as `failed`.
-- The body is at most 64 KB (`413 payload_too_large`).
+- The body is at most 64 KB (`413 payload_too_large`). A URL whose path is over 4 KiB or whose query
+  string is over 8 KiB is refused with `414 uri_too_long`, in the same error body.
 - A client that disconnects stops its query on the source; the run is recorded as `failed` with
   `client_closed`.
 
@@ -624,8 +652,8 @@ root of the query) and `suggestions` (up to three close names, closest first).
 - Other `422` codes: `missing_in_source` (the last refresh no longer found a table, column or
   relation the caller is granted), `column_not_queryable` (a column of type `other`),
   `invalid_operator`, `invalid_value`, `invalid_grouping`, `invalid_order`, `invalid_having`,
-  `duplicate_output_name`, `join_parent_missing`, `too_many_joins` (at path `["join"]`: more joins than the source's `max_joins`), `too_many_parameters` (the query binds more
-  values than the source's engine takes; see *Filters*).
+  `duplicate_output_name`, `join_parent_missing`, `too_many_joins` (at path `["join"]`: more joins than the source's `maxJoins`), `too_many_parameters` (the query binds more
+  values than the source's engine takes; see _Filters_).
 - From running: `502 query_failed` (the source refused or failed to run the query),
   `502 source_unreachable`, `504 query_timeout`, `429 too_many_queries` / `source_busy`,
   `503 temporarily_unavailable` (group membership, Redis or the source pool briefly unavailable;
@@ -647,15 +675,15 @@ recorded in the same table, with their own audit entries ([export.md](export.md#
 - The row holds the query as sent, who ran it, the source (null when the caller could not see the
   one named), the entry point (`api`, `mcp`, `export`, `dashboard`, `measure_preview`), the duration, the rows returned, the
   outcome, the error code and whether rows were left out. It never holds result data.
-- The audit entry's metadata is `{ source_id, entry_point, outcome, error_code, row_count,
-  duration_ms }`; the query itself is only in the row.
+- The audit entry's metadata is `{ sourceId, entryPoint, outcome, errorCode, rowCount,
+durationMs }`; the query itself is only in the row.
 - Outcomes: `ok`; `refused` for a 4xx answer; `timeout` for `query_timeout`; `failed` for any other
   error, and for a client that went away (`client_closed`); `running` for an export that has
   started and not yet ended.
 - A run of a saved query ([saved-queries.md](saved-queries.md)) is the same row with the saved
   query's id, and its query is the stored JSON as run. When the caller was refused it as
   `saved_query_not_accessible`, the row holds `{ "withheld": true }` as the query and a null
-  `source_id`, so the caller's own runs never show what the refusal withholds.
+  `sourceId`, so the caller's own runs never show what the refusal withholds.
 - When a run cannot be stored, it is stored again with `{ "unrecordable": true }` in place of the
   query (same outcome, code and other fields), and the failure is logged.
 - Rows are sent only once their run is recorded: when neither attempt can be written, a successful
@@ -669,9 +697,9 @@ make it a new one; its row keeps whether
 the result was served from the dashboard cache; every other entry point records every run
 ([dashboards.md](dashboards.md#the-recording-window)).
 
-`GET /v1/runs` lists runs newest first, filtered by `user_id`, `source_id` and `outcome`, as
-`{ id, user_id, source_id, entry_point, query, duration_ms, row_count, outcome, error_code,
-truncated, created_at }`, and `saved_query: { id, name }` for a run of a saved query that still
+`GET /v1/runs` lists runs newest first, filtered by `userId`, `sourceId` and `outcome`, as
+`{ id, userId, sourceId, entryPoint, query, durationMs, rowCount, outcome, errorCode,
+truncated, createdAt }`, and `savedQuery: { id, name }` for a run of a saved query that still
 exists. `GET /v1/me/runs` is the same list for the caller alone.
 
 ## Retention and housekeeping

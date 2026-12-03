@@ -1,3 +1,4 @@
+import { recordStagingForTest } from "./recordStaging.js";
 import { readSpreadsheet } from "../../google/sheets.js";
 import { stageSheets } from "../../uploads/staging.js";
 import env from "../../env.js";
@@ -113,5 +114,9 @@ export const stageFakeSheet = async (
     maxRows: env.UPLOAD_MAX_ROWS,
     maxColumns: env.UPLOAD_MAX_COLUMNS,
   });
-  return stageSheets({ ownerId, spreadsheet: { id: sheet.id, ...read } });
+  return stageSheets({
+    record: recordStagingForTest,
+    ownerId,
+    spreadsheet: { id: sheet.id, ...read },
+  });
 };

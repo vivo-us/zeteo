@@ -6,6 +6,7 @@ import type { UploadColumnType } from "./types.js";
 import { readerRoleName } from "./readerRole.js";
 import { quote, schemaFor } from "./storage.js";
 import { logger } from "../utils/logger.js";
+import { db } from "../utils/db/index.js";
 import type {
   SourceColumn,
   SourceTable,
@@ -95,15 +96,7 @@ const dependents = async (
   touched: Touched
 ): Promise<CatalogTable[]> => {
   if (touched !== "all" && touched.length === 0) return [];
-  const merged = await tx.sourceTable.findMany({
-    where: {
-      sourceId,
-      missingSince: null,
-      origin: { path: ["kind"], equals: "merged" },
-    },
-    include: { columns: true },
-    orderBy: { name: "asc" },
-  });
+  const merged = await db.uploadSources.listLiveMergedTables(sourceId, tx);
   if (touched === "all") return merged;
   const ids = new Set(touched);
   return merged.filter((t) => {
@@ -126,23 +119,17 @@ const dropViews = async (
   const schema = schemaFor(sourceId);
   const names =
     touched === "all"
-      ? (
-          await tx.$queryRaw<{ viewname: string }[]>`
-            SELECT viewname FROM pg_views WHERE schemaname = ${schema}
-            ORDER BY viewname`
-        ).map((v) => v.viewname)
+      ? await db.uploadStorage.listViewNames(schema, tx)
       : tables.map((t) => t.name);
   for (const name of names) {
-    await tx.$executeRawUnsafe(
-      `DROP VIEW IF EXISTS ${quote(schema)}.${quote(name)}`
-    );
+    await db.uploadStorage.dropView(`${quote(schema)}.${quote(name)}`, tx);
   }
 };
 
 /**
  * Creates one merged table's view from the catalogue, and records what it
  * found: member columns gone or no longer fitting (`warnings`), selected
- * columns no live member has (`missing_since`, cleared when one has it
+ * columns no live member has (`missingSince`, cleared when one has it
  * again), a column back under a new id (`from`), and the row count (the sum
  * of its live members').
  */
@@ -160,7 +147,7 @@ const rebuildOne = async (
   const label = own.get(def.labelColumnId);
   if (!label) {
     logger.error(
-      { source_id: sourceId, table_id: table.id },
+      { sourceId, tableId: table.id },
       "a merged table has no label column; its view is not created"
     );
     return;
@@ -207,15 +194,17 @@ const rebuildOne = async (
     columns.push({ ...c, from });
     shown.push({ name: catalog.name, type: c.type as UploadColumnType });
     if (provided && catalog.missingSince !== null) {
-      await tx.sourceColumn.update({
-        where: { id: catalog.id },
-        data: { missingSince: null },
-      });
+      await db.uploadSources.updateColumn(
+        catalog.id,
+        { missingSince: null },
+        tx
+      );
     } else if (!provided && catalog.missingSince === null) {
-      await tx.sourceColumn.update({
-        where: { id: catalog.id },
-        data: { missingSince: now },
-      });
+      await db.uploadSources.updateColumn(
+        catalog.id,
+        { missingSince: now },
+        tx
+      );
     }
   }
 
@@ -235,24 +224,27 @@ const rebuildOne = async (
             columnNames: names[i]!,
           })),
         });
-  await tx.$executeRawUnsafe(sql);
-  await tx.$executeRawUnsafe(
-    `GRANT SELECT ON ${quote(schema)}.${quote(table.name)} TO ${quote(readerRoleName())}`
+  await db.uploadStorage.createView(
+    sql,
+    `${quote(schema)}.${quote(table.name)}`,
+    quote(readerRoleName()),
+    tx
   );
   const rowCount = live.reduce(
     (sum, m) => sum + (m.table.rowCount ?? BigInt(0)),
     BigInt(0)
   );
-  await tx.sourceTable.update({
-    where: { id: table.id },
-    data: {
+  await db.uploadSources.updateTable(
+    table.id,
+    {
       rowCount,
       origin: {
         kind: "merged",
         definition: { ...def, columns, warnings },
       },
     },
-  });
+    tx
+  );
 };
 
 /** Creates the views of `merged` (live merged tables of the source) from the catalogue. */
@@ -268,10 +260,11 @@ const rebuild = async (
     if (origin?.kind !== "merged") continue;
     for (const m of origin.definition.members) memberIds.add(m.tableId);
   }
-  const members = await tx.sourceTable.findMany({
-    where: { sourceId, id: { in: [...memberIds] } },
-    include: { columns: true },
-  });
+  const members = await db.uploadSources.listTablesWithColumns(
+    sourceId,
+    [...memberIds],
+    tx
+  );
   const byId = new Map(members.map((t) => [t.id, t]));
   const now = new Date();
   for (const t of merged) await rebuildOne(tx, sourceId, t, byId, now);

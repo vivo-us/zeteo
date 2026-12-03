@@ -55,7 +55,7 @@ describe("POST /v1/dashboards/:dashboardId/panels/:panelId/detach", () => {
     const dash = await dashboardOf(owner.token);
     const added = await dashboardsCall("POST", `/${dash}/panels`, owner.token, {
       kind: "linked",
-      saved_panel_id: sp,
+      savedPanelId: sp,
       title: "Mine",
       x: 3,
       y: 2,
@@ -76,9 +76,9 @@ describe("POST /v1/dashboards/:dashboardId/panels/:panelId/detach", () => {
       y: 2,
       state: "ok",
       chart: BAR,
-      saved_query_id: sq,
+      savedQueryId: sq,
     });
-    expect(res.body).not.toHaveProperty("saved_panel_id");
+    expect(res.body).not.toHaveProperty("savedPanelId");
     await savedPanelsCall("PATCH", `/${sp}`, owner.token, { chart: TABLE });
     const read = await dashboardsCall("GET", `/${dash}`, owner.token);
     expect(read.body.panels[0]).toMatchObject({ kind: "own", chart: BAR });
@@ -96,7 +96,7 @@ describe("POST /v1/dashboards/:dashboardId/panels/:panelId/detach", () => {
     const dash = await dashboardOf(owner.token);
     const added = await dashboardsCall("POST", `/${dash}/panels`, owner.token, {
       kind: "linked",
-      saved_panel_id: sp,
+      savedPanelId: sp,
     });
     const res = await detachPanel(owner.token, dash, added.body.id);
     expect(res.body.title).toBe("Library name");
@@ -131,7 +131,7 @@ describe("POST /v1/dashboards/:dashboardId/panels/:panelId/detach", () => {
       "POST",
       `/${dash}/panels`,
       dashOwner.token,
-      { kind: "linked", saved_panel_id: sp }
+      { kind: "linked", savedPanelId: sp }
     );
     expect(added.status, JSON.stringify(added.body)).toBe(201);
     await savedPanelsCall("PUT", `/${sp}/shares`, owner.token, {

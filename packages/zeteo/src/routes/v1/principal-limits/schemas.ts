@@ -1,5 +1,7 @@
+import { enumFilter, idFilter } from "../../../utils/listFilters.js";
 import { PrincipalTypeSchema } from "../grants/schemas.js";
 import { IdSchema } from "../../../utils/idSchema.js";
+import { defineList } from "../../../utils/cursor.js";
 import { z } from "zod";
 
 /** How many queries one principal may run at once. */
@@ -10,24 +12,28 @@ export const ExportConcurrencySchema = z.number().int().min(1).max(10);
 
 export const CreatePrincipalLimitSchema = z
   .strictObject({
-    principal_type: PrincipalTypeSchema,
-    principal_id: IdSchema,
-    query_concurrency: QueryConcurrencySchema.optional(),
-    export_concurrency: ExportConcurrencySchema.optional(),
+    principalType: PrincipalTypeSchema,
+    principalId: IdSchema,
+    queryConcurrency: QueryConcurrencySchema.optional(),
+    exportConcurrency: ExportConcurrencySchema.optional(),
   })
   .refine(
     (body) =>
-      body.query_concurrency !== undefined ||
-      body.export_concurrency !== undefined,
-    { message: "Give query_concurrency, export_concurrency or both" }
+      body.queryConcurrency !== undefined ||
+      body.exportConcurrency !== undefined,
+    { message: "Give queryConcurrency, exportConcurrency or both" }
   );
 
-export const ListPrincipalLimitsQuerySchema = z.strictObject({
-  principal_type: PrincipalTypeSchema.optional(),
-  principal_id: IdSchema.optional(),
-  cursor: z.string().max(512).optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(50),
+export const principalLimitsList = defineList({
+  // Ids are time-ordered, so `createdAt` sorts by id.
+  sortFields: { createdAt: "id", updatedAt: "updatedAt" },
+  defaultSort: "createdAt",
+  defaultDir: "asc",
+  total: true,
+  filters: {
+    principalType: enumFilter(["user", "group"]),
+    principalId: idFilter(),
+  },
 });
 
-/** A list cursor's values: the row's id (ids are time-ordered). */
-export const PrincipalLimitCursorSchema = z.tuple([IdSchema]);
+export const ListPrincipalLimitsQuerySchema = principalLimitsList.schema();

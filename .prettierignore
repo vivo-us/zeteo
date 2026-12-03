@@ -1,8 +1,30 @@
 dist/
+dist-mcp/
 build/
 coverage/
 node_modules/
 CHANGELOG.md
+LICENSE
+package-lock.json
 *.tsbuildinfo
+.nx/
 packages/*/prisma/generated/
+packages/*/prisma/migrations/
+# Written by generators (openapi:build, plugin:reference, tereo:provisioning); CI diffs them against their output.
+packages/zeteo/openapi/bundled-openapi.yaml
+packages/zeteo/tereo-provisioning.json
 plugins/**/reference.md
+# Test and run output.
+.readme-examples/
+packages/zeteo-e2e/.run/
+packages/zeteo-e2e/certs/
+packages/zeteo-e2e/browser-results/
+**/playwright-report/
+**/test-results/
+local-instance/.run/
+# Local planning notes, never committed.
+docs/superpowers/
+.superpowers/
+.claude/worktrees/
+# Helm templates are Go templates, not YAML.
+charts/**/templates/

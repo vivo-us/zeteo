@@ -1,5 +1,5 @@
 import { isTab, TABS, dashboardsHref, type DashboardsTab } from "./tabs";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { useCreateDashboard } from "../api/useSaveDashboard";
 import { Button, Card, Spinner } from "@kosmeo-ui/react";
 import { formatRelative } from "@/utils/formatRelative";
@@ -33,8 +33,8 @@ const DashboardCard = ({
       <p className="z-note z-db-bottom">
         {shared && <>From {d.owner.name ?? "someone"} · </>}
         Updated{" "}
-        <time dateTime={d.updated_at} title={formatDate(d.updated_at)}>
-          {formatRelative(d.updated_at)}
+        <time dateTime={d.updatedAt} title={formatDate(d.updatedAt)}>
+          {formatRelative(d.updatedAt)}
         </time>
       </p>
     </div>

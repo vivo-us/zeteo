@@ -1,14 +1,18 @@
-import { PeoplePicker } from "@/features/saved-queries/components/PeoplePicker";
 import type { Grant, ReplaceGrant, ReplaceRows, RowAccess } from "../api/types";
 import { faUser, faUserGroup } from "@fortawesome/free-solid-svg-icons";
+import { tableLabel, useAllTables } from "@/hooks/tables/useAllTables";
+import { useIdentityKeys } from "@/hooks/identity/useIdentityKeys";
+import { PeoplePicker } from "@/components/sharing/PeoplePicker";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useAllSources, type Source } from "@/features/sources";
+import { useAllSources } from "@/hooks/sources/useAllSources";
 import { ExistingGrantNotice } from "./ExistingGrantNotice";
 import { useReplaceGrant } from "../api/useReplaceGrant";
 import { useCreateGrant } from "../api/useCreateGrant";
 import { ErrorNotice } from "@/components/ErrorNotice";
-import { useIdentityKeys } from "@/features/identity";
+import { useTable } from "@/hooks/tables/useTable";
 import { RowRuleBuilder } from "./RowRuleBuilder";
+import { type Source } from "@/types/sources";
+import { type Table } from "@/types/tables";
 import { useAuth } from "@tereo-io/react";
 import { useState } from "react";
 import "./styles.css";
@@ -16,13 +20,7 @@ import {
   PrincipalCell,
   PrincipalPicker,
   type PrincipalRef,
-} from "@/features/principals";
-import {
-  tableLabel,
-  useAllTables,
-  useTable,
-  type Table,
-} from "@/features/tables";
+} from "@/components/principals";
 import {
   Alert,
   BorderedSection,
@@ -76,8 +74,8 @@ const toRequest = (
   rows: ReplaceRows
 ): ReplaceGrant =>
   allColumns
-    ? { all_columns: true, ...rows }
-    : { all_columns: false, column_ids: selected, ...rows };
+    ? { allColumns: true, ...rows }
+    : { allColumns: false, columnIds: selected, ...rows };
 
 const MAX_RULE_DESCRIPTION = 200;
 const ROW_OPTIONS: { value: RowAccess; label: string }[] = [
@@ -138,23 +136,23 @@ const GrantDialogBody = ({
     fixedTables.length === 1 ? fixedTables[0]!.id : ""
   );
   const [choice, setChoice] = useState<ColumnChoice>({
-    allColumns: grant?.all_columns ?? true,
+    allColumns: grant?.allColumns ?? true,
     selected: grant?.columns.map((c) => c.id) ?? [],
   });
 
-  const rowGrant = grant?.row_access === "rule" ? grant : undefined;
+  const rowGrant = grant?.rowAccess === "rule" ? grant : undefined;
   // A rule the builder cannot show is kept as it is, and shown as JSON.
   const [initialRule] = useState(() =>
-    rowGrant ? parseRule(rowGrant.row_rule) : null
+    rowGrant ? parseRule(rowGrant.rowRule) : null
   );
-  const lockedRule = rowGrant && !initialRule ? rowGrant.row_rule : undefined;
-  const ownerLocked = !!grant?.owner_grant;
+  const lockedRule = rowGrant && !initialRule ? rowGrant.rowRule : undefined;
+  const ownerLocked = !!grant?.ownerGrant;
   const [access, setAccess] = useState<RowAccess>(
-    grant?.row_access ?? "unlimited_default"
+    grant?.rowAccess ?? "unlimited_default"
   );
   const [draft, setDraft] = useState<Group>(initialRule ?? emptyRule());
   const [ruleDescription, setRuleDescription] = useState(
-    grant?.row_rule_description ?? ""
+    grant?.rowRuleDescription ?? ""
   );
   // A rule an upload source's owner writes may not use identity values
   // (the server refuses them), so only an admin is offered them.
@@ -176,7 +174,7 @@ const GrantDialogBody = ({
   );
 
   const liveColumns: ChooserColumn[] = (table.data?.columns ?? [])
-    .filter((c) => !c.missing_since)
+    .filter((c) => !c.missingSince)
     .map((c) => ({ id: c.id, name: c.name, missing: false }));
   // What the grant still holds of columns the table lost stays listed.
   const columns: ChooserColumn[] = [
@@ -187,7 +185,7 @@ const GrantDialogBody = ({
   ];
 
   const ruleColumns: RuleColumn[] = (table.data?.columns ?? [])
-    .filter((c) => !c.missing_since)
+    .filter((c) => !c.missingSince)
     .map((c) => ({
       name: c.name,
       type: c.type,
@@ -202,13 +200,13 @@ const GrantDialogBody = ({
     (canListColumns && isComplete(draft));
   const rows: ReplaceRows = showsRule
     ? {
-        row_access: "rule",
-        row_rule: rule,
+        rowAccess: "rule",
+        rowRule: rule,
         ...(ruleDescription.trim()
-          ? { row_rule_description: ruleDescription.trim() }
+          ? { rowRuleDescription: ruleDescription.trim() }
           : {}),
       }
-    : { row_access: access };
+    : { rowAccess: access };
   const invalidRule =
     mutation.error?.code === "invalid_row_rule" && lockedRule === undefined
       ? locate(draft, mutation.error.path)
@@ -244,9 +242,9 @@ const GrantDialogBody = ({
       ? replace.mutateAsync(toRequest(choice, rows))
       : principal &&
         create.mutateAsync({
-          principal_type: principal.type,
-          principal_id: principal.id,
-          table_id: tableId,
+          principalType: principal.type,
+          principalId: principal.id,
+          tableId: tableId,
           ...toRequest(choice, rows),
         });
     if (!saved) return;
@@ -275,9 +273,9 @@ const GrantDialogBody = ({
 
   const who = grant ? (
     <PrincipalCell
-      principal_type={grant.principal_type}
-      principal_id={grant.principal_id}
-      status={grant.principal_status}
+      principalType={grant.principalType}
+      principalId={grant.principalId}
+      status={grant.principalStatus}
     />
   ) : asAdmin ? (
     <PrincipalPicker value={principal} onChange={choosePrincipal} />
@@ -314,7 +312,7 @@ const GrantDialogBody = ({
           <>
             {sourceName(grant.source.id, grant.source.slug)}
             <span className="z-muted"> · </span>
-            <span className="z-muted">{grant.table.schema_name}.</span>
+            <span className="z-muted">{grant.table.schemaName}.</span>
             {grant.table.name}
           </>
         )}
@@ -346,7 +344,7 @@ const GrantDialogBody = ({
           label="Source"
           placeholder="Search sources"
           value={sources.sources.find((x) => x.id === sourceId) ?? null}
-          options={sources.sources.filter((x) => !x.archived_at)}
+          options={sources.sources.filter((x) => !x.archivedAt)}
           getOptionLabel={(x) => x.name}
           getOptionKey={(x) => x.id}
           disabled={sources.isLoading}
@@ -356,7 +354,7 @@ const GrantDialogBody = ({
           label="Table"
           placeholder={sourceId ? "Search tables" : "Choose a source first"}
           value={tables.tables.find((t) => t.id === tableId) ?? null}
-          options={tables.tables.filter((t) => !t.missing_since)}
+          options={tables.tables.filter((t) => !t.missingSince)}
           getOptionLabel={(t) => tableLabel(t)}
           getOptionKey={(t) => t.id}
           disabled={!sourceId || tables.isLoading}
@@ -470,7 +468,7 @@ const GrantDialogBody = ({
                 {showsRule &&
                   (lockedRule !== undefined || ownerLocked ? (
                     <pre className="z-rule-readonly" aria-label="Row rule">
-                      {JSON.stringify(grant?.row_rule, null, 2)}
+                      {JSON.stringify(grant?.rowRule, null, 2)}
                     </pre>
                   ) : !canListColumns ? (
                     <Alert variant="warning">{NO_COLUMN_LIST}</Alert>
@@ -505,9 +503,9 @@ const GrantDialogBody = ({
                     onChange={(e) => setRuleDescription(e.target.value)}
                   />
                 )}
-                {showsRule && grant && grant.row_rule_problems.length > 0 && (
+                {showsRule && grant && grant.rowRuleProblems.length > 0 && (
                   <Alert variant="warning">
-                    {grant.row_rule_problems.join(" ")}
+                    {grant.rowRuleProblems.join(" ")}
                   </Alert>
                 )}
               </div>

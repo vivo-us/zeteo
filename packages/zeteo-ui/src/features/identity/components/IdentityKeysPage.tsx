@@ -1,11 +1,11 @@
 import { useCreateIdentityKey } from "../api/useCreateIdentityKey";
-import { useIdentityKeys } from "../api/useIdentityKeys";
+import { useIdentityKeys } from "@/hooks/identity/useIdentityKeys";
 import { ErrorNotice } from "@/components/ErrorNotice";
 import { PageHeader } from "@/components/PageHeader";
-import type { IdentityKey } from "../api/types";
+import type { IdentityKey } from "@/types/identity";
 import { useAuth } from "@tereo-io/react";
 import type { ApiError } from "@/lib/api";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { useState } from "react";
 import "./styles.css";
 import {
@@ -158,7 +158,7 @@ export const IdentityKeysPage = () => {
             },
             {
               title: "People with a value",
-              cellElement: (key) => key.value_count ?? 0,
+              cellElement: (key) => key.valueCount ?? 0,
             },
           ]}
           rows={keys}

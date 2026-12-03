@@ -11,8 +11,8 @@ vi.mock("@tereo-io/react", async () =>
   (await import("@/test/authMock")).mockTereo({ api: { post, patch } })
 );
 // Searching is not under test: a picker that chooses the user on one click.
-vi.mock("@/features/principals", async () => {
-  const actual = await vi.importActual<object>("@/features/principals");
+vi.mock("@/components/principals", async () => {
+  const actual = await vi.importActual<object>("@/components/principals");
   return {
     ...actual,
     PrincipalPicker: ({
@@ -111,9 +111,9 @@ describe("LimitForm", () => {
       await user.click(screen.getByRole("button", { name: "Create limit" }));
       await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
       expect(post).toHaveBeenCalledWith("/v1/principal-limits", {
-        principal_type: "user",
-        principal_id: LIMIT_USER_ID,
-        export_concurrency: 4,
+        principalType: "user",
+        principalId: LIMIT_USER_ID,
+        exportConcurrency: 4,
       });
     });
 
@@ -162,7 +162,7 @@ describe("LimitForm", () => {
       await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
       expect(patch).toHaveBeenCalledWith(
         `/v1/principal-limits/${makeLimit().id}`,
-        { export_concurrency: null }
+        { exportConcurrency: null }
       );
     });
 
@@ -173,7 +173,7 @@ describe("LimitForm", () => {
       await user.type(screen.getByLabelText("Queries at once"), "20");
       await user.click(screen.getByRole("button", { name: "Save" }));
       await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
-      expect(patch.mock.calls[0][1]).toEqual({ query_concurrency: 20 });
+      expect(patch.mock.calls[0][1]).toEqual({ queryConcurrency: 20 });
     });
 
     it("blocks clearing both and says to delete the limit", async () => {

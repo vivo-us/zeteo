@@ -1,6 +1,6 @@
 // @module-tag int
 // @module-tag platform
-import { DATA_EXPORT, DATA_READ } from "../../definitions/tereoDeclaration.js";
+import { EXPORTS_READ, DATA_READ } from "../../definitions/tereoDeclaration.js";
 import { calendarWriteToken, resetCalendar } from "../support/calendar.js";
 import { initializeTereo, stopTereo } from "../../utils/tereo.js";
 import { clearDashboardKeys } from "../support/dashboardRuns.js";
@@ -16,7 +16,7 @@ import { uniqueName } from "../support/savedQueries.js";
 import type { Caller } from "../../middleware/auth.js";
 import { removeSources } from "../support/sources.js";
 import { runExport } from "../../engine/export.js";
-import { prisma } from "../../utils/db/index.js";
+import { prisma } from "../../utils/db/prisma.js";
 import { runQuery } from "../../engine/index.js";
 import { randomUUID } from "node:crypto";
 import {
@@ -57,7 +57,7 @@ describeEachEngine("runQuery: metric queries", (engine) => {
   const caller: Caller = {
     userId: user.id,
     organizationId: null,
-    permissions: [DATA_READ, DATA_EXPORT],
+    permissions: [DATA_READ, EXPORTS_READ],
     isServiceAccount: false,
   };
   const author = randomUUID();
@@ -163,7 +163,7 @@ describeEachEngine("runQuery: metric queries", (engine) => {
     await initializeTereo();
     source = await seedQuerySource(
       engine,
-      { export_enabled: true, export_row_cap: 1000 },
+      { exportEnabled: true, exportRowCap: 1000 },
       "metrics"
     );
     for (const table of ["orders", "order_lines"]) {
@@ -503,10 +503,10 @@ describeEachEngine("runQuery: metric queries", (engine) => {
         `${BASE_URL}/v1/calendar`,
         calendarWriteToken(),
         {
-          working_days: [1, 2, 3, 4, 5],
+          workingDays: [1, 2, 3, 4, 5],
           holidays: [],
-          fiscal_year_start_month: 1,
-          time_zone: "Asia/Tokyo",
+          fiscalYearStartMonth: 1,
+          timeZone: "Asia/Tokyo",
         }
       );
       expect(res.status).toBe(200);

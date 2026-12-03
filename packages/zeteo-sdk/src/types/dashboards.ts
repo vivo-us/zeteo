@@ -1,9 +1,15 @@
-import type { ColumnType, ListOptions } from "./common.js";
 import type {
   SavedQueryShare,
   SavedQueryShares,
   SharePrincipal,
 } from "./savedQueries.js";
+import type {
+  ColumnType,
+  IdFilter,
+  ListOptions,
+  RangeFilter,
+  TextFilter,
+} from "./common.js";
 
 /**
  * A named time range for a dashboard, applied to each panel's time column as
@@ -154,8 +160,8 @@ export interface ChartProblem {
 }
 
 /**
- * A panel as the viewer sees it. `chart`, `time_column`, `saved_query_id` and
- * `saved_panel_id` are present only when `state` is `ok` (never null).
+ * A panel as the viewer sees it. `chart`, `timeColumn`, `savedQueryId` and
+ * `savedPanelId` are present only when `state` is `ok` (never null).
  */
 export interface Panel {
   id: string;
@@ -171,9 +177,9 @@ export interface Panel {
   /** What the viewer is told when the state is not `ok`. */
   message?: string;
   chart?: ChartSettings;
-  time_column?: string;
-  saved_query_id?: string;
-  saved_panel_id?: string;
+  timeColumn?: string;
+  savedQueryId?: string;
+  savedPanelId?: string;
   /** For `needs_update`, and only for the panel's editor. */
   problems?: ChartProblem[];
 }
@@ -193,10 +199,10 @@ export interface PanelPlace {
 /** A new panel with its own saved query, chart and time column. */
 export interface OwnPanelInput extends PanelPlace {
   kind: "own";
-  saved_query_id: string;
+  savedQueryId: string;
   chart: ChartSettings;
   /** A date or timestamp column of the saved query's result; `"range"` for a metric query, whose range the dashboard's then replaces. */
-  time_column?: string;
+  timeColumn?: string;
   /** 1 to 100 characters. */
   title?: string;
 }
@@ -204,7 +210,7 @@ export interface OwnPanelInput extends PanelPlace {
 /** A new panel linked to a saved panel. */
 export interface LinkedPanelInput extends PanelPlace {
   kind: "linked";
-  saved_panel_id: string;
+  savedPanelId: string;
   title?: string;
 }
 
@@ -215,10 +221,10 @@ export interface ExistingPanelInput extends PanelPlace {
   id: string;
   /** Null removes the panel's own title. */
   title?: string | null;
-  saved_query_id?: string;
+  savedQueryId?: string;
   chart?: ChartSettings;
   /** Null removes the time column. */
-  time_column?: string | null;
+  timeColumn?: string | null;
 }
 
 export interface DashboardSummary {
@@ -226,15 +232,15 @@ export interface DashboardSummary {
   name: string;
   description: string;
   owner: { id: string; name: string | null };
-  time_range: TimeRangeKey | null;
-  refresh_seconds: number | null;
+  timeRange: TimeRangeKey | null;
+  refreshSeconds: number | null;
   theme: DashboardTheme;
-  created_at: string;
-  updated_at: string;
+  createdAt: string;
+  updatedAt: string;
   /** When it was first shared with the viewer; present only when it was. */
-  shared_at?: string;
+  sharedAt?: string;
   /** Present only when the viewer may see the share list. */
-  share_count?: number;
+  shareCount?: number;
   /** Where the admin UI shows it; present only when the admin UI is served. */
   url?: string;
 }
@@ -243,13 +249,19 @@ export interface Dashboard extends DashboardSummary {
   panels: Panel[];
 }
 
-export interface ListDashboardsOptions extends ListOptions {
+export interface ListDashboardsOptions extends ListOptions<
+  "createdAt" | "updatedAt" | "name",
+  {
+    name?: TextFilter;
+    /** `scope: "all"` only. */
+    ownerId?: IdFilter;
+    theme?: IdFilter;
+    createdAt?: RangeFilter;
+    updatedAt?: RangeFilter;
+  }
+> {
   /** `mine` (the default), `shared` with the caller, or `all` (`zeteo.dashboards.read`). */
   scope?: "mine" | "shared" | "all";
-  /** 1 to 100 characters of the name, case-insensitively. */
-  q?: string;
-  /** `scope: "all"` only. */
-  owner_id?: string;
 }
 
 export interface CreateDashboardRequest {
@@ -257,9 +269,9 @@ export interface CreateDashboardRequest {
   name: string;
   /** At most 2000 characters; the API's default is `""`. */
   description?: string;
-  time_range?: TimeRangeKey | null;
+  timeRange?: TimeRangeKey | null;
   /** At least the deploy's `DASHBOARD_MIN_REFRESH_SECONDS` (default 60), at most 86400. */
-  refresh_seconds?: number | null;
+  refreshSeconds?: number | null;
   theme?: DashboardTheme;
   /** At most 50. */
   panels?: PanelInput[];
@@ -269,8 +281,8 @@ export interface CreateDashboardRequest {
 export interface UpdateDashboardRequest {
   name?: string;
   description?: string;
-  time_range?: TimeRangeKey | null;
-  refresh_seconds?: number | null;
+  timeRange?: TimeRangeKey | null;
+  refreshSeconds?: number | null;
   theme?: DashboardTheme;
   /**
    * The whole list: a panel with an `id` is kept (and changed as given), one
@@ -283,10 +295,10 @@ export interface UpdateDashboardRequest {
 export interface UpdatePanelRequest extends PanelPlace {
   /** Null removes the panel's own title. */
   title?: string | null;
-  saved_query_id?: string;
+  savedQueryId?: string;
   chart?: ChartSettings;
   /** Null removes the time column. */
-  time_column?: string | null;
+  timeColumn?: string | null;
 }
 
 export interface CopyDashboardRequest {
@@ -294,9 +306,9 @@ export interface CopyDashboardRequest {
 }
 
 export interface TransferOwnerRequest {
-  user_id: string;
+  userId: string;
   /** The previous owner keeps a direct share; the API's default is true. */
-  keep_access?: boolean;
+  keepAccess?: boolean;
 }
 
 export type DashboardShare = SavedQueryShare;
@@ -307,7 +319,7 @@ export interface RunDashboardOptions {
   /** Run only these panels (1 to 100 ids, each once); an id not on the dashboard is ignored. */
   panels?: string[];
   /** The range for this run; null for none; left out for the dashboard's own. */
-  time_range?: TimeRangeKey | null;
+  timeRange?: TimeRangeKey | null;
   signal?: AbortSignal;
 }
 
@@ -317,7 +329,7 @@ export interface RunDashboardOptions {
  * for an `ok` panel whose run failed.
  */
 export interface PanelLine {
-  panel_id: string;
+  panelId: string;
   state: PanelState;
   message?: string;
   result?: {
@@ -325,13 +337,13 @@ export interface PanelLine {
     /** In the wire forms of `query.run`. */
     rows: unknown[][];
     truncated: boolean;
-    truncated_by?: "rows" | "bytes";
+    truncatedBy?: "rows" | "bytes";
     /** When rows were left out for the row cap: what the viewer is told. */
     notice?: string;
   };
   /** With `result`: a row rule of the viewer's limited the rows it read. */
-  rows_limited?: boolean;
+  rowsLimited?: boolean;
   /** When the result came from the cache: when it was read from the source. */
-  cached_at?: string;
+  cachedAt?: string;
   error?: { error: string; error_description: string };
 }

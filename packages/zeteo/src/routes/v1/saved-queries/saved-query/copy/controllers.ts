@@ -1,4 +1,5 @@
-import { copySavedQuery as copy } from "../../../../../saved-queries/service.js";
+import { prepareCopySavedQuery } from "../../../../../saved-queries/service.js";
+import { withTransaction } from "../../../../../utils/transaction.js";
 import { callerOf } from "../../../../../middleware/auth.js";
 import { SavedQueryParamsSchema } from "../schemas.js";
 import { CopySavedQuerySchema } from "./schemas.js";
@@ -11,5 +12,6 @@ import {
 export const copySavedQuery = async (req: Request, res: Response) => {
   const { savedQueryId } = validateParams(SavedQueryParamsSchema, req);
   const { name } = validateBody(CopySavedQuerySchema, req);
-  res.status(201).json(await copy(callerOf(req), savedQueryId, name));
+  const op = await prepareCopySavedQuery(callerOf(req), savedQueryId, name);
+  res.status(201).json(await op.finish(await withTransaction(op.write)));
 };

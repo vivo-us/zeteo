@@ -35,8 +35,7 @@ jobs:
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 22
-          # The runner's cached 22.x can lag; dependencies need >= 22.22.2.
+          node-version-file: .nvmrc
           check-latest: true
 
       - run: npm ci
@@ -60,18 +59,39 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Lint OpenAPI
-        run: npx nx $NX_SCOPE -t openapi:lint --parallel=4
+      # Lints, then bundles; the committed bundle must match the source.
+      - name: Lint and bundle OpenAPI spec
+        run: |
+          npm run openapi:build -w zeteo
+          git diff --exit-code packages/zeteo/openapi/bundled-openapi.yaml
 
       - name: Type check
         run: npx nx $NX_SCOPE -t check --parallel=4
 
+      - name: Type check scripts
+        run: npx tsc -p tsconfig.scripts.json
+
+      - name: License check
+        run: npm run license:check
+
       - name: Build
         run: npx nx $NX_SCOPE -t build --parallel=4
+
+      # Reads the published package's dist, affected or not.
+      - name: Check package contents, exports and dependencies
+        run: |
+          npx nx run-many -t build -p @zeteo-io/sdk
+          npm run pack:check
+
+      - name: Check README examples
+        run: npm run readme:check
 
       # The unit tests of zeteo and @zeteo-io/sdk need no database, Redis or server.
       - name: Unit tests
         run: npx nx $NX_SCOPE -t test:unit --parallel=4
+
+      - name: Type tests
+        run: npx nx $NX_SCOPE -t test:types --parallel=4
 
       # local-instance/ is not an Nx project: its demo's CSV converter has its
       # own node:test suite.
@@ -93,7 +113,7 @@ jobs:
       - name: Smoke-test Docker image
         run: |
           docker compose -p smoke up -d --build --wait --wait-timeout 300 zeteo
-          curl -sf http://localhost:4201/health
+          curl -sf http://localhost:4201/health/ready
 
       - name: Show smoke-test logs
         if: failure()
@@ -104,3 +124,107 @@ jobs:
         run: |
           docker/test/run.sh down -v --remove-orphans || true
           docker compose -p smoke down -v --remove-orphans || true
+
+  # zeteo's API and admin UI against a real Tereo, database and Redis
+  # (packages/zeteo-e2e): Vitest files over HTTP, then Playwright in Chromium.
+  # run.sh builds zeteo's image from this checkout, pulls the released Tereo
+  # image and starts the whole stack with Docker Compose, so this job needs no
+  # service containers. It runs when zeteo, zeteo-ui, @zeteo-io/sdk or
+  # zeteo-e2e is affected; zeteo-e2e lists the others as implicit dependencies.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      actions: read
+      # Tereo's image comes from ghcr.io.
+      packages: read
+    env:
+      NX_SCOPE: ${{ github.event_name == 'workflow_dispatch' && 'run-many' || 'affected' }}
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          check-latest: true
+
+      - run: npm ci
+
+      - uses: nrwl/nx-set-shas@afb73a62d26e41464e9254689e1fd6122ee683c1 # v5.0.1
+        with:
+          main-branch-name: master
+
+      - name: Check whether the suite is affected
+        id: affected
+        run: |
+          if [ "$NX_SCOPE" = run-many ] ||
+            npx nx show projects --affected -p zeteo-e2e | grep -q zeteo-e2e; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "zeteo, zeteo-ui, @zeteo-io/sdk and zeteo-e2e are unaffected; skipping the e2e suite."
+          fi
+
+      - name: Read Playwright version
+        if: steps.affected.outputs.run == 'true'
+        id: playwright
+        run: echo "version=$(npx playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.affected.outputs.run == 'true'
+        id: browsers
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      # The browser comes from the cache; its system libraries never do.
+      - name: Install Chromium
+        if: steps.affected.outputs.run == 'true'
+        env:
+          CACHE_HIT: ${{ steps.browsers.outputs.cache-hit }}
+        run: |
+          if [ "$CACHE_HIT" = true ]; then
+            npx playwright install-deps chromium
+          else
+            npx playwright install --with-deps chromium
+          fi
+
+      - name: Log in to ghcr.io
+        if: steps.affected.outputs.run == 'true'
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+        run: echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+
+      - name: Run e2e suite
+        if: steps.affected.outputs.run == 'true'
+        run: npm run test:e2e
+
+      - name: Upload e2e report
+        if: failure() && steps.affected.outputs.run == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-report
+          path: packages/zeteo-e2e/browser-results/
+          retention-days: 14
+
+  # The chart in charts/zeteo: linted, and rendered with each of its CI values
+  # (which also runs its validation).
+  helm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Lint the chart
+        run: |
+          for values in charts/zeteo/ci/*-values.yaml; do
+            helm lint charts/zeteo --strict -f "$values"
+            helm template zeteo charts/zeteo -f "$values" > /dev/null
+          done

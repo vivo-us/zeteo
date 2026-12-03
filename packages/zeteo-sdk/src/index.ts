@@ -6,9 +6,23 @@ export {
   ExportInterruptedError,
 } from "./errors.js";
 export { paginate } from "./paginate.js";
+export { isStale } from "./etag.js";
+export { readModifyWrite } from "./modify.js";
+export type { WithVersion, UpdateOptions } from "./etag.js";
+export type {
+  ChangeFn,
+  Changes,
+  ModifyOptions,
+  ModifiableResource,
+} from "./modify.js";
 export type {
   Page,
   ListOptions,
+  FilterOperator,
+  IdFilter,
+  TextFilter,
+  RangeFilter,
+  SortDirection,
   ColumnType,
   PrincipalType,
   SourceType,
@@ -97,6 +111,7 @@ export type {
   RenameRelationRequest,
   ListSourcesOptions,
   ListTablesOptions,
+  ListRelationsOptions,
 } from "./types/sources.js";
 export type {
   UploadColumnType,
@@ -132,6 +147,7 @@ export type {
   UpdateIdentityKeyRequest,
   IdentityValue,
   ListIdentityValuesOptions,
+  ListIdentityKeysOptions,
   NewIdentityValue,
   AddIdentityValuesResult,
   IdentityValueWarning,
@@ -148,7 +164,7 @@ export type {
 } from "./types/principalLimits.js";
 export type {
   Me,
-  AllPrincipals,
+  ListPrincipalsOptions,
   Principal,
   PrincipalRef,
   DirectoryPrincipalStatus,

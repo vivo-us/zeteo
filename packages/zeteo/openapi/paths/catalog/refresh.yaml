@@ -4,10 +4,10 @@
     summary: Refresh a source's catalogue
     description: |
       Reads the source's tables, views, columns and foreign keys and brings the catalogue up to
-      date. New things are added; things no longer in the source get `missing_since` (and lose it
+      date. New things are added; things no longer in the source get `missingSince` (and lose it
       if they return); a column whose type changed is updated in place. A refresh never deletes a
       row, changes an id or a description, or touches a declared relation. It sets the source's
-      `status` to `active` and `last_refreshed_at`. If the source cannot be read the status
+      `status` to `active` and `lastRefreshedAt`. If the source cannot be read the status
       becomes `unreachable`, the catalogue is left as it was and the answer is
       `502 source_unreachable`. An audit entry `zeteo.source.refreshed` carries the summary.
       See `docs/catalog.md`.
@@ -20,7 +20,7 @@
       `google_sign_in_failed`, `cast_failed`, `empty_file`, `quota_exceeded` or `sync_failed`.
       When **every** table failed, the request fails with the **first** table's error instead
       (its status and code as listed under Errors), and no summary is returned. A table's failure
-      is also recorded as its `sync_error`, and the source's `sync.failing` lists it. The request
+      is also recorded as its `syncError`, and the source's `sync.failing` lists it. The request
       also fails when no sync can start: `409 nothing_to_sync` (the source has no Google Sheets
       table, live or missing), `429 sync_too_soon` (a second Sync now within a minute, with
       `Retry-After`; `nothing_to_sync` is answered before that window is taken) or
@@ -37,44 +37,52 @@
       `404 google_not_configured`; on a database source `422 host_not_allowed` and
       `502 source_unreachable`.
     operationId: refreshSource
+    security:
+      - BearerAuth:
+          - zeteo.sources.write
+      - BearerAuth:
+          - zeteo.data.read
+          - zeteo.uploads.write
     parameters:
-      - $ref: '../../components/parameters.yaml#/SourceIdParam'
+      - $ref: "../../components/parameters.yaml#/SourceIdParam"
+      - $ref: "../../components/parameters.yaml#/IdempotencyKeyParam"
     responses:
-      '200':
+      "200":
         description: What the refresh changed (`RefreshSummary`), or for an upload source what the sync did (`SyncSummary`)
         content:
           application/json:
             schema:
               oneOf:
-                - $ref: '../../components/catalog/schemas.yaml#/RefreshSummary'
-                - $ref: '../../components/catalog/schemas.yaml#/SyncSummary'
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '404': { $ref: '../../components/responses.yaml#/NotFoundResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
-      '409':
+                - $ref: "../../components/catalog/schemas.yaml#/RefreshSummary"
+                - $ref: "../../components/catalog/schemas.yaml#/SyncSummary"
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }
+      "409":
         description: Conflict - `source_archived`; on an upload source `nothing_to_sync` (no Google Sheets table to sync) or `quota_exceeded` (every table failed, the first one's error)
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '429':
-        description: Too many requests - `sync_too_soon` (an upload source synced less than a minute ago), with `retry_after` and the `Retry-After` header
+              $ref: "../../components/responses.yaml#/Error"
+      "429":
+        description: Too many requests - `sync_too_soon` (an upload source synced less than a minute ago), with `retryAfter` and the `Retry-After` header
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '422':
+              $ref: "../../components/responses.yaml#/Error"
+      "422":
         description: The host is not permitted - `host_not_allowed` (a database source); on an upload source, when every table failed, the first table's error (`sheet_not_accessible`, `cast_failed`, `empty_file`, `too_many_rows`, `too_many_columns`)
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '502':
+              $ref: "../../components/responses.yaml#/Error"
+      "502":
         description: Bad gateway - `source_unreachable` (a database source); on an upload source, when every table failed, `google_unavailable` or `google_sign_in_failed`
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
+              $ref: "../../components/responses.yaml#/Error"

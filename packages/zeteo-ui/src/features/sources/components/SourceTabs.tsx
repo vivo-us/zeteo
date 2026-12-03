@@ -1,11 +1,9 @@
-import { TableView, TablesList, useAllTables } from "@/features/tables";
 import { UploadOriginsPage } from "../upload/components/UploadOrigins";
-import { NoAccessSection } from "@/components/NoAccessSection";
-import { MeasuresTab, MetricsTab } from "@/features/measures";
-import { isUploadType, sourceHref } from "./sourceLabels";
-import { RelationsList } from "@/features/relations";
+import { MeasuresTab, MetricsTab } from "@/features/sources/measures";
+import { TableView, TablesList } from "@/features/sources/tables";
+import { isUploadType, sourceHref } from "@/utils/sourceLabels";
+import { RelationsList } from "@/features/sources/relations";
 import { useUuidParam } from "@/lib/useUuidParam";
-import { SourceGrants } from "@/features/grants";
 import { NotFound } from "@/components/NotFound";
 import { useSourceContext } from "./context";
 import {
@@ -29,10 +27,10 @@ export const SourceTablesPage = () => {
           minWidth: "9.5rem",
           align: "right",
           cellElement: (t) =>
-            t.row_count === null ? (
+            t.rowCount === null ? (
               <span className="z-muted">—</span>
             ) : (
-              t.row_count.toLocaleString()
+              t.rowCount.toLocaleString()
             ),
         },
       ]}
@@ -66,41 +64,6 @@ export const SourceRelationsPage = () => {
       sourceId={source.id}
       canEdit={access.canManage}
       catalogue={isUploadType(source.type) ? "upload" : "database"}
-    />
-  );
-};
-
-/** Shared with: every grant on the source's tables, an upload owner's own included. */
-export const SourceSharingPage = () => {
-  const { source, access } = useSourceContext();
-  const upload = isUploadType(source.type);
-  const { tables } = useAllTables(
-    access.canSeeSharing ? source.id : undefined,
-    {
-      includeMissing: false,
-    }
-  );
-  if (!access.canSeeSharing) {
-    // An upload's sharing is its owner's business: not found to anyone else.
-    return upload ? (
-      <NotFound />
-    ) : (
-      <NoAccessSection permission="zeteo.grants.read" />
-    );
-  }
-  // The schema names a table only where it tells tables apart.
-  const showSchema =
-    !upload && new Set(tables.map((t) => t.schema_name)).size > 1;
-  return (
-    <SourceGrants
-      sourceId={source.id}
-      tables={tables.map((t) => ({
-        id: t.id,
-        name: showSchema ? `${t.schema_name}.${t.name}` : t.name,
-        missing: t.missing_since !== null,
-      }))}
-      canShare={access.canShare}
-      canRemove={access.canRemoveGrants}
     />
   );
 };

@@ -52,11 +52,11 @@ describe("/v1/sources/:sourceId/relations", () => {
     id = sourceId
   ) => ({
     name: "by_region",
-    from_table_id: await tableId(id, "orders"),
-    from_columns: ["status"],
-    to_table_id: await tableId(id, "customers"),
-    to_columns: ["region"],
-    to_many: false,
+    fromTableId: await tableId(id, "orders"),
+    fromColumns: ["status"],
+    toTableId: await tableId(id, "customers"),
+    toColumns: ["region"],
+    toMany: false,
     ...overrides,
   });
   const post = async (
@@ -95,13 +95,13 @@ describe("/v1/sources/:sourceId/relations", () => {
       expect(res.body.data[0]).toEqual({
         id: expect.any(String),
         name: expect.any(String),
-        from_table_id: expect.any(String),
-        from_columns: expect.any(Array),
-        to_table_id: expect.any(String),
-        to_columns: expect.any(Array),
-        to_many: expect.any(Boolean),
+        fromTableId: expect.any(String),
+        fromColumns: expect.any(Array),
+        toTableId: expect.any(String),
+        toColumns: expect.any(Array),
+        toMany: expect.any(Boolean),
         origin: expect.any(String),
-        missing_since: null,
+        missingSince: null,
       });
     });
 
@@ -115,8 +115,8 @@ describe("/v1/sources/:sourceId/relations", () => {
         );
         expect(res.status).toBe(200);
         seen.push(...res.body.data.map((r: { id: string }) => r.id));
-        if (!res.body.next_cursor) break;
-        cursor = res.body.next_cursor;
+        if (!res.body.nextCursor) break;
+        cursor = res.body.nextCursor;
       }
       const stored = await prisma.relation.findMany({
         where: { sourceId: otherId },
@@ -134,23 +134,23 @@ describe("/v1/sources/:sourceId/relations", () => {
       expect(res.status).toBe(201);
       expect(res.body).toMatchObject({
         name: "by_region",
-        from_columns: ["status"],
-        to_columns: ["region"],
-        to_many: false,
+        fromColumns: ["status"],
+        toColumns: ["region"],
+        toMany: false,
         origin: "declared",
-        missing_since: null,
+        missingSince: null,
       });
 
       const view = await call(
         "GET",
-        `/${sourceId}/tables/${res.body.from_table_id}`
+        `/${sourceId}/tables/${res.body.fromTableId}`
       );
       expect(
         view.body.relations.find((r: { id: string }) => r.id === res.body.id)
       ).toMatchObject({ name: "by_region", origin: "declared" });
       expect(
         (
-          await call("GET", `/${sourceId}/tables/${res.body.to_table_id}`)
+          await call("GET", `/${sourceId}/tables/${res.body.toTableId}`)
         ).body.relations.some((r: { id: string }) => r.id === res.body.id)
       ).toBe(false);
 
@@ -161,7 +161,7 @@ describe("/v1/sources/:sourceId/relations", () => {
         entityType: "relation",
         metadata: {
           event: "zeteo.relation.declared",
-          source_id: sourceId,
+          sourceId: sourceId,
           name: "by_region",
         },
       });
@@ -177,10 +177,10 @@ describe("/v1/sources/:sourceId/relations", () => {
         { name: "Bad Name" },
         { name: "1abc" },
         { name: "a".repeat(64) },
-        { from_columns: [] },
-        { to_columns: [] },
-        { from_table_id: "nope" },
-        { to_many: "yes" },
+        { fromColumns: [] },
+        { toColumns: [] },
+        { fromTableId: "nope" },
+        { toMany: "yes" },
         { extra: 1 },
       ]) {
         const res = await post(overrides);
@@ -195,43 +195,43 @@ describe("/v1/sources/:sourceId/relations", () => {
     it.each([
       [
         "a from table in another source",
-        async () => ({ from_table_id: await tableId(otherId, "orders") }),
+        async () => ({ fromTableId: await tableId(otherId, "orders") }),
       ],
       [
         "a to table in another source",
-        async () => ({ to_table_id: await tableId(otherId, "customers") }),
+        async () => ({ toTableId: await tableId(otherId, "customers") }),
       ],
-      ["an unknown table", async () => ({ to_table_id: randomUUID() })],
+      ["an unknown table", async () => ({ toTableId: randomUUID() })],
       [
         "a from column that does not exist",
-        async () => ({ from_columns: ["nope"] }),
+        async () => ({ fromColumns: ["nope"] }),
       ],
       [
         "a to column that does not exist",
-        async () => ({ to_columns: ["nope"] }),
+        async () => ({ toColumns: ["nope"] }),
       ],
       [
         "different column counts",
-        async () => ({ from_columns: ["status", "total"] }),
+        async () => ({ fromColumns: ["status", "total"] }),
       ],
       [
         "paired columns of different types",
-        async () => ({ from_columns: ["total"] }),
+        async () => ({ fromColumns: ["total"] }),
       ],
       [
         "a column of type other",
         async () => ({
-          from_table_id: await tableId(sourceId, "blobs"),
-          from_columns: ["data"],
-          to_columns: ["data"],
-          to_table_id: await tableId(sourceId, "blobs"),
+          fromTableId: await tableId(sourceId, "blobs"),
+          fromColumns: ["data"],
+          toColumns: ["data"],
+          toTableId: await tableId(sourceId, "blobs"),
         }),
       ],
       [
         "a repeated column",
         async () => ({
-          from_columns: ["status", "status"],
-          to_columns: ["region", "name"],
+          fromColumns: ["status", "status"],
+          toColumns: ["region", "name"],
         }),
       ],
     ])("answers 422 invalid_relation for %s", async (_, overrides) => {
@@ -259,11 +259,11 @@ describe("/v1/sources/:sourceId/relations", () => {
       });
       const body = {
         name: "r",
-        from_table_id: orders,
-        from_columns: ["status"],
-        to_table_id: customers,
-        to_columns: ["region"],
-        to_many: false,
+        fromTableId: orders,
+        fromColumns: ["status"],
+        toTableId: customers,
+        toColumns: ["region"],
+        toMany: false,
       };
       const missing = await call(
         "POST",
@@ -275,8 +275,8 @@ describe("/v1/sources/:sourceId/relations", () => {
       expect(missing.body.error).toBe("invalid_relation");
       const json = await call("POST", `/${id}/relations`, writeToken(), {
         ...body,
-        from_columns: ["notes"],
-        to_columns: ["name"],
+        fromColumns: ["notes"],
+        toColumns: ["name"],
       });
       expect(json.status).toBe(422);
       expect(json.body.error).toBe("invalid_relation");
@@ -294,10 +294,10 @@ describe("/v1/sources/:sourceId/relations", () => {
       // Another table may reuse the name.
       const elsewhere = await post({
         name: "dup",
-        from_table_id: await tableId(sourceId, "customers"),
-        from_columns: ["region"],
-        to_table_id: await tableId(sourceId, "orders"),
-        to_columns: ["status"],
+        fromTableId: await tableId(sourceId, "customers"),
+        fromColumns: ["region"],
+        toTableId: await tableId(sourceId, "orders"),
+        toColumns: ["status"],
       });
       expect(elsewhere.status).toBe(201);
     });
@@ -324,11 +324,11 @@ describe("/v1/sources/:sourceId/relations", () => {
       await call("POST", `/${id}/archive`);
       const res = await call("POST", `/${id}/relations`, writeToken(), {
         name: "late",
-        from_table_id: await tableId(id, "orders"),
-        from_columns: ["status"],
-        to_table_id: await tableId(id, "customers"),
-        to_columns: ["region"],
-        to_many: false,
+        fromTableId: await tableId(id, "orders"),
+        fromColumns: ["status"],
+        toTableId: await tableId(id, "customers"),
+        toColumns: ["region"],
+        toMany: false,
       });
       expect(res.status).toBe(409);
       expect(res.body.error).toBe("source_archived");
@@ -350,7 +350,7 @@ describe("/v1/sources/:sourceId/relations", () => {
       expect(entries.at(-1)?.payload).toMatchObject({
         action: "DELETE",
         entityType: "relation",
-        metadata: { event: "zeteo.relation.removed", source_id: sourceId },
+        metadata: { event: "zeteo.relation.removed", sourceId: sourceId },
       });
       expect(
         (await call("DELETE", `/${sourceId}/relations/${made.body.id}`)).status

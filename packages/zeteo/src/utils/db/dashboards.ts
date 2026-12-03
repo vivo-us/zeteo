@@ -1,6 +1,7 @@
 import { Prisma as PrismaRuntime } from "../../../prisma/generated/client/index.js";
 import { diffPrincipals } from "../../sharing/principals.js";
 import { prisma, type Prisma } from "./prisma.js";
+import type { ListWindow } from "../cursor.js";
 import type { Principal } from "./grants.js";
 import type {
   DashboardTheme,
@@ -57,31 +58,27 @@ const panelData = ({ chart, ...rest }: PanelInput) => ({
   ...chartData(chart),
 });
 
-const nameFilter = (q: string | undefined) =>
-  q ? { name: { contains: q, mode: "insensitive" as const } } : {};
-
 export const findById = (
   id: string,
   tx: Db = prisma
 ): Promise<Dashboard | null> => tx.dashboard.findUnique({ where: { id } });
 
 /**
- * One page, newest first (ids are time-ordered), starting after the `cursor` id.
- * `"mine"` is what `userId` owns; `"shared"` is what is shared with the user or
- * with any of their groups, never what they own.
+ * The rows a list window reads (one past the page), and the count of those the
+ * filters match. `"mine"` is what `userId` owns; `"shared"` is what is shared
+ * with the user or with any of their groups, never what they own.
  */
 export const listVisibleTo = async (
   options: {
     userId: string;
     groupIds: string[];
     scope: "mine" | "shared";
-    q?: string;
-    cursor?: string;
-    limit: number;
   },
+  window: ListWindow,
+  count = false,
   tx: Db = prisma
-): Promise<{ rows: Dashboard[]; hasMore: boolean }> => {
-  const { userId, groupIds, scope, q, cursor, limit } = options;
+): Promise<{ rows: Dashboard[]; total?: number }> => {
+  const { userId, groupIds, scope } = options;
   const reaching: Prisma.DashboardShareWhereInput = {
     OR: [
       { principalType: "user", principalId: userId },
@@ -90,36 +87,38 @@ export const listVisibleTo = async (
         : []),
     ],
   };
-  const rows = await tx.dashboard.findMany({
-    where: {
-      ...(scope === "mine"
-        ? { ownerId: userId }
-        : { ownerId: { not: userId }, shares: { some: reaching } }),
-      ...nameFilter(q),
-      ...(cursor && { id: { lt: cursor } }),
-    },
-    orderBy: { id: "desc" },
-    take: limit + 1,
-  });
-  return { rows: rows.slice(0, limit), hasMore: rows.length > limit };
+  const scoped: Prisma.DashboardWhereInput =
+    scope === "mine"
+      ? { ownerId: userId }
+      : { ownerId: { not: userId }, shares: { some: reaching } };
+  const [rows, total] = await Promise.all([
+    tx.dashboard.findMany({
+      where: { AND: [scoped, window.where] },
+      orderBy: window.orderBy as Prisma.DashboardOrderByWithRelationInput[],
+      take: window.take,
+    }),
+    count
+      ? tx.dashboard.count({ where: { AND: [scoped, window.countWhere] } })
+      : undefined,
+  ]);
+  return { rows, total };
 };
 
-/** Every one, optionally narrowed to an owner or a name, newest first, after the `cursor` id. */
+/** Every one the list window reads (one past the page), and the count of those the filters match. */
 export const listAll = async (
-  options: { ownerId?: string; q?: string; cursor?: string; limit: number },
+  window: ListWindow,
+  count = false,
   tx: Db = prisma
-): Promise<{ rows: Dashboard[]; hasMore: boolean }> => {
-  const { ownerId, q, cursor, limit } = options;
-  const rows = await tx.dashboard.findMany({
-    where: {
-      ...(ownerId && { ownerId }),
-      ...nameFilter(q),
-      ...(cursor && { id: { lt: cursor } }),
-    },
-    orderBy: { id: "desc" },
-    take: limit + 1,
-  });
-  return { rows: rows.slice(0, limit), hasMore: rows.length > limit };
+): Promise<{ rows: Dashboard[]; total?: number }> => {
+  const [rows, total] = await Promise.all([
+    tx.dashboard.findMany({
+      where: window.where,
+      orderBy: window.orderBy as Prisma.DashboardOrderByWithRelationInput[],
+      take: window.take,
+    }),
+    count ? tx.dashboard.count({ where: window.countWhere }) : undefined,
+  ]);
+  return { rows, total };
 };
 
 const PANEL_ORDER = [
@@ -184,6 +183,21 @@ export const updatePanel = (
   tx: Db = prisma
 ): Promise<DashboardPanel> =>
   tx.dashboardPanel.update({ where: { id }, data: panelChanges(changes) });
+
+/** Updates a panel with Prisma update data as given (a panel replacement's kept panels). */
+export const updatePanelData = (
+  id: string,
+  data: Prisma.DashboardPanelUpdateInput,
+  tx: Db = prisma
+): Promise<DashboardPanel> => tx.dashboardPanel.update({ where: { id }, data });
+
+/** Locks the dashboard's row until the transaction ends. */
+export const lockRow = async (
+  tx: Prisma.TransactionClient,
+  id: string
+): Promise<void> => {
+  await tx.$queryRaw`SELECT "id" FROM "dashboards"."dashboards" WHERE "id" = ${id}::uuid FOR UPDATE`;
+};
 
 export const removePanel = (
   id: string,

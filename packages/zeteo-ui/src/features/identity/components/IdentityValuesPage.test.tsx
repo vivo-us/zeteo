@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { IdentityValuesPage } from "./IdentityValuesPage";
 import { renderWithProviders } from "@/test/render";
 import userEvent from "@testing-library/user-event";
-import { Route, Routes } from "react-router-dom";
 import { pickOption } from "@/test/searchSelect";
+import { Route, Routes } from "react-router";
 import { parsePasted } from "../bulkPaste";
 
 const get = vi.hoisted(() => vi.fn());
@@ -58,7 +58,7 @@ const answer = async (url: string) => {
             description: null,
           },
         ],
-        next_cursor: null,
+        nextCursor: null,
       },
     };
   if (url === `/v1/identity-keys/${KEY_ID}/values`)
@@ -67,18 +67,18 @@ const answer = async (url: string) => {
         data: [
           {
             id: "v1",
-            key_id: KEY_ID,
-            user_id: ADA,
+            keyId: KEY_ID,
+            userId: ADA,
             value: "Northwest",
-            created_by: ADA,
-            created_at: "2026-11-01T00:00:00Z",
+            createdBy: ADA,
+            createdAt: "2026-11-01T00:00:00Z",
           },
         ],
-        next_cursor: null,
+        nextCursor: null,
       },
     };
   if (url === `/v1/identity-keys/${KEY_ID}/missing`)
-    return { data: { users: [{ user_id: NINA, via_grant_ids: ["g1"] }] } };
+    return { data: { users: [{ userId: NINA, viaGrantIds: ["g1"] }] } };
   if (url === "/v1/principals/all")
     return { data: { data: users, truncated: false } };
   throw new Error(`unexpected ${url}`);
@@ -152,8 +152,8 @@ describe("IdentityValuesPage", () => {
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(`/v1/identity-keys/${KEY_ID}/values`, {
         values: [
-          { user_id: ADA, value: "Northwest" },
-          { user_id: ALAN, value: "Southeast" },
+          { userId: ADA, value: "Northwest" },
+          { userId: ALAN, value: "Southeast" },
         ],
       })
     );
@@ -212,8 +212,8 @@ describe("IdentityValuesPage", () => {
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(`/v1/identity-keys/${KEY_ID}/values`, {
         values: [
-          { user_id: ALAN, value: "Southeast" },
-          { user_id: NINA, value: "East" },
+          { userId: ALAN, value: "Southeast" },
+          { userId: NINA, value: "East" },
         ],
       })
     );
@@ -226,7 +226,7 @@ describe("IdentityValuesPage", () => {
             data: {
               data: [],
               warnings: [
-                { code: "near_duplicate", value: "northwest ", user_id: ADA },
+                { code: "near_duplicate", value: "northwest ", userId: ADA },
               ],
             },
           }
@@ -314,7 +314,7 @@ describe("IdentityValuesPage", () => {
     ).toBeInTheDocument();
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(`/v1/identity-keys/${KEY_ID}/values`, {
-        values: [{ user_id: NINA, value: "East" }],
+        values: [{ userId: NINA, value: "East" }],
       })
     );
   });
@@ -322,7 +322,7 @@ describe("IdentityValuesPage", () => {
   it("says some people could not be looked up when the directory is truncated", async () => {
     get.mockImplementation(async (url: string) =>
       url === "/v1/principals/all"
-        ? { data: { data: users, truncated: true } }
+        ? { data: { data: users, nextCursor: "more" } }
         : answer(url)
     );
     const dialog = await openPaste("ghost@example.com, East");

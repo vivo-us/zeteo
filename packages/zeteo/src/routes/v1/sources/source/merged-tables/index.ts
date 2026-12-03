@@ -1,5 +1,6 @@
 import { SOURCES_WRITE } from "../../../../../definitions/tereoDeclaration.js";
 import { allowOwnerOr } from "../../../../../middleware/uploadOwner.js";
+import { idempotent } from "../../../../../middleware/idempotency.js";
 import { createMergedTable } from "./controllers.js";
 import { sourceOfParams } from "../middleware.js";
 import columnsRouter from "./columns/index.js";
@@ -16,6 +17,7 @@ mergedTablesRouter.post(
   "/",
   allowOwnerOr(SOURCES_WRITE, sourceOfParams),
   json1m,
+  idempotent,
   createMergedTable
 );
 

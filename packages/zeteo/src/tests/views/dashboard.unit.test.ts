@@ -46,13 +46,13 @@ describe("dashboardView", () => {
     expect(without.owner).toEqual({ id: "o1", name: null });
   });
 
-  it("leaves share_count and shared_at out unless given", () => {
+  it("leaves shareCount and sharedAt out unless given", () => {
     const plain = dashboardView(row, decisions, {
       ownerName: null,
       uiBaseUrl: null,
     });
-    expect(plain).not.toHaveProperty("share_count");
-    expect(plain).not.toHaveProperty("shared_at");
+    expect(plain).not.toHaveProperty("shareCount");
+    expect(plain).not.toHaveProperty("sharedAt");
     const full = dashboardView(row, decisions, {
       ownerName: null,
       uiBaseUrl: null,
@@ -60,8 +60,8 @@ describe("dashboardView", () => {
       sharedAt: new Date("2026-01-03T00:00:00Z"),
     });
     expect(full).toMatchObject({
-      share_count: 0,
-      shared_at: "2026-01-03T00:00:00.000Z",
+      shareCount: 0,
+      sharedAt: "2026-01-03T00:00:00.000Z",
     });
   });
 });

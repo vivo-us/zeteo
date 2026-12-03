@@ -21,6 +21,8 @@ interface Row {
   query?: Record<string, string>;
   // 204 operations resolve void.
   noContent?: true;
+  // A resource with a version: the body comes back with it as `version`.
+  versioned?: true;
   // True when a 5xx is repeated by the handler, false when it is thrown.
   retried: boolean;
 }
@@ -35,24 +37,24 @@ const createSource = {
 };
 const relation = {
   name: "customer",
-  from_table_id: ID,
-  from_columns: ["customer_id"],
-  to_table_id: ID2,
-  to_columns: ["id"],
-  to_many: false,
+  fromTableId: ID,
+  fromColumns: ["customer_id"],
+  toTableId: ID2,
+  toColumns: ["id"],
+  toMany: false,
 };
 const grant = {
-  principal_type: "user" as const,
-  principal_id: ID,
-  table_id: ID2,
-  all_columns: false as const,
-  column_ids: [ID],
+  principalType: "user" as const,
+  principalId: ID,
+  tableId: ID2,
+  allColumns: false as const,
+  columnIds: [ID],
 };
 
 const ruleGrant: CreateGrantRequest = {
   ...grant,
-  row_access: "rule",
-  row_rule: {
+  rowAccess: "rule",
+  rowRule: {
     and: [
       { sales_rep: { in: { identity: "rep_id", below: true } } },
       {
@@ -60,7 +62,7 @@ const ruleGrant: CreateGrantRequest = {
       },
     ],
   },
-  row_rule_description: "Your own orders",
+  rowRuleDescription: "Your own orders",
 };
 
 const rows: Row[] = [
@@ -69,11 +71,12 @@ const rows: Row[] = [
     op: "listSources",
     retried: true,
     call: (c) =>
-      sourcesCalls(c).list({ limit: 5, cursor: "c", include_archived: true }),
-    query: { limit: "5", cursor: "c", include_archived: "true" },
+      sourcesCalls(c).list({ limit: 5, cursor: "c", includeArchived: true }),
+    query: { limit: "5", cursor: "c", includeArchived: "true" },
   },
   {
     name: "sources.get",
+    versioned: true,
     op: "getSource",
     retried: true,
     params: { sourceId: ID },
@@ -82,12 +85,13 @@ const rows: Row[] = [
   {
     name: "sources.create",
     op: "createSource",
-    retried: false,
+    retried: true,
     call: (c) => sourcesCalls(c).create(createSource),
     body: createSource,
   },
   {
     name: "sources.update",
+    versioned: true,
     op: "updateSource",
     retried: false,
     params: { sourceId: ID },
@@ -97,7 +101,7 @@ const rows: Row[] = [
   {
     name: "sources.archive",
     op: "archiveSource",
-    retried: false,
+    retried: true,
     params: { sourceId: ID },
     call: (c) => sourcesCalls(c).archive(ID),
     noContent: true,
@@ -112,7 +116,7 @@ const rows: Row[] = [
   {
     name: "sources.refresh",
     op: "refreshSource",
-    retried: false,
+    retried: true,
     params: { sourceId: ID },
     call: (c) => sourcesCalls(c).refresh(ID),
   },
@@ -121,11 +125,12 @@ const rows: Row[] = [
     op: "listTables",
     retried: true,
     params: { sourceId: ID },
-    call: (c) => sourcesCalls(c).tables.list(ID, { include_missing: true }),
-    query: { include_missing: "true" },
+    call: (c) => sourcesCalls(c).tables.list(ID, { includeMissing: true }),
+    query: { includeMissing: "true" },
   },
   {
     name: "sources.tables.get",
+    versioned: true,
     op: "getTable",
     retried: true,
     params: { sourceId: ID, tableId: ID2 },
@@ -133,6 +138,7 @@ const rows: Row[] = [
   },
   {
     name: "sources.tables.update",
+    versioned: true,
     op: "patchTable",
     retried: false,
     params: { sourceId: ID, tableId: ID2 },
@@ -150,7 +156,7 @@ const rows: Row[] = [
   {
     name: "sources.relations.declare",
     op: "declareRelation",
-    retried: false,
+    retried: true,
     params: { sourceId: ID },
     call: (c) => sourcesCalls(c).relations.declare(ID, relation),
     body: relation,
@@ -169,22 +175,32 @@ const rows: Row[] = [
     retried: true,
     call: (c) =>
       grantsCalls(c).list({
-        principal_type: "group",
-        principal_id: ID,
-        table_id: ID2,
-        source_id: ID,
+        filter: {
+          principalType: "group",
+          principalId: ID,
+          tableId: ID2,
+          sourceId: [ID, ID2],
+        },
+        sort: "updatedAt",
+        sortDir: "desc",
+        includeTotal: true,
         limit: 3,
       }),
     query: {
-      principal_type: "group",
-      principal_id: ID,
-      table_id: ID2,
-      source_id: ID,
+      "filter[principalType]": "group",
+      "filter[principalId]": ID,
+      "filter[tableId]": ID2,
+      "filter[sourceId]": `${ID},${ID2}`,
+      "filter[sourceId_op]": "in",
+      sort: "updatedAt",
+      sortDir: "desc",
+      includeTotal: "true",
       limit: "3",
     },
   },
   {
     name: "grants.get",
+    versioned: true,
     op: "getGrant",
     retried: true,
     params: { grantId: ID },
@@ -193,21 +209,22 @@ const rows: Row[] = [
   {
     name: "grants.create",
     op: "createGrant",
-    retried: false,
+    retried: true,
     call: (c) => grantsCalls(c).create(ruleGrant),
     body: ruleGrant,
   },
   {
     name: "grants.replace",
+    versioned: true,
     op: "replaceGrant",
     retried: true,
     params: { grantId: ID },
     call: (c) =>
       grantsCalls(c).replace(ID, {
-        all_columns: true,
-        row_access: "unlimited_default",
+        allColumns: true,
+        rowAccess: "unlimited_default",
       }),
-    body: { all_columns: true, row_access: "unlimited_default" },
+    body: { allColumns: true, rowAccess: "unlimited_default" },
   },
   {
     name: "grants.delete",
@@ -223,11 +240,11 @@ const rows: Row[] = [
     retried: true,
     call: (c) =>
       grantsCalls(c).effective({
-        user_id: ID,
-        table_id: ID2,
-        organization_id: ID,
+        userId: ID,
+        tableId: ID2,
+        organizationId: ID,
       }),
-    query: { user_id: ID, table_id: ID2, organization_id: ID },
+    query: { userId: ID, tableId: ID2, organizationId: ID },
   },
   {
     name: "identityKeys.list",
@@ -238,7 +255,7 @@ const rows: Row[] = [
   {
     name: "identityKeys.create",
     op: "createIdentityKey",
-    retried: false,
+    retried: true,
     call: (c) => identityKeysCalls(c).create({ name: "rep_id", label: "Rep" }),
     body: { name: "rep_id", label: "Rep" },
   },
@@ -264,17 +281,20 @@ const rows: Row[] = [
     retried: true,
     params: { keyId: ID },
     call: (c) =>
-      identityKeysCalls(c).values.list(ID, { user_id: ID2, limit: 5 }),
-    query: { user_id: ID2, limit: "5" },
+      identityKeysCalls(c).values.list(ID, {
+        filter: { userId: ID2 },
+        limit: 5,
+      }),
+    query: { "filter[userId]": ID2, limit: "5" },
   },
   {
     name: "identityKeys.values.add",
     op: "addIdentityValues",
-    retried: false,
+    retried: true,
     params: { keyId: ID },
     call: (c) =>
-      identityKeysCalls(c).values.add(ID, [{ user_id: ID2, value: "42" }]),
-    body: { values: [{ user_id: ID2, value: "42" }] },
+      identityKeysCalls(c).values.add(ID, [{ userId: ID2, value: "42" }]),
+    body: { values: [{ userId: ID2, value: "42" }] },
   },
   {
     name: "identityKeys.values.delete",
@@ -296,11 +316,15 @@ const rows: Row[] = [
     op: "listPrincipalLimits",
     retried: true,
     call: (c) =>
-      principalLimitsCalls(c).list({ principal_type: "user", cursor: "x" }),
-    query: { principal_type: "user", cursor: "x" },
+      principalLimitsCalls(c).list({
+        filter: { principalType: "user" },
+        cursor: "x",
+      }),
+    query: { "filter[principalType]": "user", cursor: "x" },
   },
   {
     name: "principalLimits.get",
+    versioned: true,
     op: "getPrincipalLimit",
     retried: true,
     params: { principalLimitId: ID },
@@ -309,23 +333,24 @@ const rows: Row[] = [
   {
     name: "principalLimits.create",
     op: "createPrincipalLimit",
-    retried: false,
+    retried: true,
     call: (c) =>
       principalLimitsCalls(c).create({
-        principal_type: "user",
-        principal_id: ID,
-        query_concurrency: 3,
+        principalType: "user",
+        principalId: ID,
+        queryConcurrency: 3,
       }),
-    body: { principal_type: "user", principal_id: ID, query_concurrency: 3 },
+    body: { principalType: "user", principalId: ID, queryConcurrency: 3 },
   },
   {
     name: "principalLimits.update",
+    versioned: true,
     op: "updatePrincipalLimit",
     retried: false,
     params: { principalLimitId: ID },
     call: (c) =>
-      principalLimitsCalls(c).update(ID, { export_concurrency: null }),
-    body: { export_concurrency: null },
+      principalLimitsCalls(c).update(ID, { exportConcurrency: null }),
+    body: { exportConcurrency: null },
   },
   {
     name: "principalLimits.delete",
@@ -351,10 +376,16 @@ describe("admin calls", () => {
   });
 
   it.each(rows)("$name sends $op and returns the body", async (row) => {
-    const stubbed = { id: "x", data: [], next_cursor: null };
+    const stubbed = { id: "x", data: [], nextCursor: null };
     t.stub.respond(() => (row.noContent ? { status: 204 } : { body: stubbed }));
     const result = await row.call(t.ctx("p-1"));
-    expect(result).toEqual(row.noContent ? undefined : stubbed);
+    expect(result).toEqual(
+      row.noContent
+        ? undefined
+        : row.versioned
+          ? { ...stubbed, version: "" }
+          : stubbed
+    );
     expect(t.stub.requests).toHaveLength(1);
     const request = t.stub.requests[0];
     expect(request.method).toBe(OPERATIONS[row.op].method);
@@ -394,14 +425,14 @@ describe("admin calls", () => {
       "grants.replace",
       (c: CallContext) =>
         grantsCalls(c).replace(ID, {
-          all_columns: true,
-          row_access: "all",
+          allColumns: true,
+          rowAccess: "all",
         }),
     ],
     [
       "principalLimits.update",
       (c: CallContext) =>
-        principalLimitsCalls(c).update(ID, { query_concurrency: 1 }),
+        principalLimitsCalls(c).update(ID, { queryConcurrency: 1 }),
     ],
   ])("%s throws on 404", async (_, call) => {
     t.stub.respond(() => ({ status: 404, body: { error: "not_found" } }));
@@ -572,8 +603,8 @@ describe("admin calls", () => {
       "grants.replace",
       (c: CallContext) =>
         grantsCalls(c).replace(bad, {
-          all_columns: true,
-          row_access: "all",
+          allColumns: true,
+          rowAccess: "all",
         }),
     ],
     ["grants.delete", (c: CallContext) => grantsCalls(c).delete(bad)],

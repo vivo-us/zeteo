@@ -1,5 +1,6 @@
 import { createSavedQuery, listSavedQueries } from "./controllers.js";
 import { DATA_READ } from "../../../definitions/tereoDeclaration.js";
+import { idempotent } from "../../../middleware/idempotency.js";
 import { requirePermission } from "../../../middleware/auth.js";
 import savedQueryRouter from "./saved-query/index.js";
 import express, { Router } from "express";
@@ -15,6 +16,7 @@ savedQueriesRouter.post(
   "/",
   requirePermission(DATA_READ),
   json256k,
+  idempotent,
   createSavedQuery
 );
 

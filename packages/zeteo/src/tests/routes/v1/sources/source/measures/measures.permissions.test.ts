@@ -84,7 +84,7 @@ describe("/v1/sources/:sourceId/measures: who may change them", () => {
     const flags = async (token: string) => {
       const res = await api("GET", `/${source.id}/measures`, token);
       expect(res.status, JSON.stringify(res.body)).toBe(200);
-      return [res.body.can_edit, res.body.can_manage_editors];
+      return [res.body.canEdit, res.body.canManageEditors];
     };
     expect(await flags(listed.token)).toEqual([true, false]);
     expect(await flags(grouped.token)).toEqual([true, false]);
@@ -109,8 +109,8 @@ describe("/v1/sources/:sourceId/measures: who may change them", () => {
       for (const token of [listed.token, measuresAdminToken()]) {
         const res = await api("GET", `/${archived.id}/measures`, token);
         expect(res.status, JSON.stringify(res.body)).toBe(200);
-        expect(res.body.can_edit).toBe(false);
-        expect(res.body.can_manage_editors).toBe(false);
+        expect(res.body.canEdit).toBe(false);
+        expect(res.body.canManageEditors).toBe(false);
       }
     } finally {
       await removeSources([archived.id]);

@@ -9,16 +9,16 @@ import { runsCalls } from "../calls/runs.js";
 describe("query-side calls", () => {
   const t = useStubbedClient();
 
-  describe("health.get", () => {
-    const body = { status: "ok", postgres: "ok", redis: "ok" };
-    const degraded = { status: "degraded", postgres: "ok", redis: "fail" };
+  describe("health.ready", () => {
+    const body = { status: "ok", timestamp: "2026-12-03T00:00:00.000Z" };
+    const degraded = { status: "draining", timestamp: body.timestamp };
 
-    it("calls GET /health with no Authorization and no service token", async () => {
+    it("calls GET /health/ready with no Authorization and no service token", async () => {
       t.stub.respond(() => ({ body }));
-      expect(await healthCalls(t.ctx()).get()).toEqual(body);
+      expect(await healthCalls(t.ctx()).ready()).toEqual(body);
       expect(t.stub.requests[0]).toMatchObject({
         method: "GET",
-        path: "/health",
+        path: "/health/ready",
       });
       expect(t.stub.requests[0].headers.authorization).toBeUndefined();
       expect(t.stub.tokensIssued).toBe(0);
@@ -26,20 +26,20 @@ describe("query-side calls", () => {
 
     it("sends no Authorization even with a person token", async () => {
       t.stub.respond(() => ({ body }));
-      await healthCalls(t.ctx("p-1")).get();
+      await healthCalls(t.ctx("p-1")).ready();
       expect(t.stub.requests[0].headers.authorization).toBeUndefined();
       expect(t.stub.tokensIssued).toBe(0);
     });
 
     it("resolves with the body of a 503 and makes one request", async () => {
       t.stub.respond(() => ({ status: 503, body: degraded }));
-      expect(await healthCalls(t.ctx()).get()).toEqual(degraded);
+      expect(await healthCalls(t.ctx()).ready()).toEqual(degraded);
       expect(t.stub.requests).toHaveLength(1);
     });
 
     it("throws on a 503 without a health body", async () => {
       t.stub.respond(() => ({ status: 503, body: {} }));
-      await expect(healthCalls(t.ctx()).get()).rejects.toMatchObject({
+      await expect(healthCalls(t.ctx()).ready()).rejects.toMatchObject({
         status: 503,
         code: "http_503",
       });
@@ -51,7 +51,7 @@ describe("query-side calls", () => {
         headers: { "x-request-id": "req-h" },
         body: {},
       }));
-      await expect(healthCalls(t.ctx()).get()).rejects.toMatchObject({
+      await expect(healthCalls(t.ctx()).ready()).rejects.toMatchObject({
         status: 503,
         code: "http_503",
         requestId: "req-h",
@@ -60,7 +60,7 @@ describe("query-side calls", () => {
         status: 503,
         body: { error: "temporarily_unavailable", request_id: "req-b" },
       }));
-      await expect(healthCalls(t.ctx()).get()).rejects.toMatchObject({
+      await expect(healthCalls(t.ctx()).ready()).rejects.toMatchObject({
         status: 503,
         code: "temporarily_unavailable",
         requestId: "req-b",
@@ -72,7 +72,7 @@ describe("query-side calls", () => {
         headers: { "x-request-id": "req-o" },
         body: {},
       }));
-      await expect(healthCalls(t.ctx()).get()).rejects.toMatchObject({
+      await expect(healthCalls(t.ctx()).ready()).rejects.toMatchObject({
         status: 200,
         code: "invalid_response",
         requestId: "req-o",
@@ -81,7 +81,7 @@ describe("query-side calls", () => {
 
     it("throws on a 500 after one request", async () => {
       t.stub.respond(() => ({ status: 500, body: { error: "boom" } }));
-      await expect(healthCalls(t.ctx()).get()).rejects.toMatchObject({
+      await expect(healthCalls(t.ctx()).ready()).rejects.toMatchObject({
         status: 500,
       });
       expect(t.stub.requests).toHaveLength(1);
@@ -108,7 +108,7 @@ describe("query-side calls", () => {
       rows: [[1]],
       truncated: false,
       warnings: [],
-      run_id: "r1",
+      runId: "r1",
     };
     t.stub.respond(() => ({ body: result }));
     const query: Query = {
@@ -153,16 +153,14 @@ describe("query-side calls", () => {
   });
 
   it("runs.list calls GET /v1/runs with its filters", async () => {
-    const page = { data: [], next_cursor: null };
+    const page = { data: [], nextCursor: null };
     t.stub.respond(() => ({ body: page }));
     const calls = runsCalls(t.ctx("p-1"));
     expect(await calls.list()).toEqual(page);
     await calls.list({
       limit: 10,
       cursor: "c1",
-      user_id: "u1",
-      source_id: "s1",
-      outcome: "refused",
+      filter: { userId: "u1", sourceId: "s1", outcome: "refused" },
     });
     expect(t.stub.requests[0]).toMatchObject({
       method: "GET",
@@ -172,9 +170,9 @@ describe("query-side calls", () => {
     expect(t.stub.requests[1].query).toEqual({
       limit: "10",
       cursor: "c1",
-      user_id: "u1",
-      source_id: "s1",
-      outcome: "refused",
+      "filter[userId]": "u1",
+      "filter[sourceId]": "s1",
+      "filter[outcome]": "refused",
     });
   });
 });

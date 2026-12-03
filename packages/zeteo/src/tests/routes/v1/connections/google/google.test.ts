@@ -68,15 +68,15 @@ describe("/v1/connections/google", () => {
       "PUT",
       tokenFor({ permissions: [SOURCES_WRITE], userId }),
       {
-        service_account_key: goodKey(),
+        serviceAccountKey: goodKey(),
       }
     );
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
       provider: "google",
-      service_account_email: EMAIL,
-      updated_at: expect.any(String),
-      updated_by: userId,
+      serviceAccountEmail: EMAIL,
+      updatedAt: expect.any(String),
+      updatedBy: userId,
     });
     expect(JSON.stringify(res.body)).not.toContain("private_key");
     expect(JSON.stringify(res.body)).not.toContain("secretsecret");
@@ -86,26 +86,26 @@ describe("/v1/connections/google", () => {
     const stored = JSON.stringify(row.sealedSettings);
     expect(stored).not.toContain("secretsecret");
     // The email sits beside the seal in the clear, never inside it.
-    expect(row.sealedSettings).toMatchObject({ service_account_email: EMAIL });
+    expect(row.sealedSettings).toMatchObject({ serviceAccountEmail: EMAIL });
     expect(
       JSON.stringify((row.sealedSettings as { sealed: unknown }).sealed)
     ).not.toContain(EMAIL);
     const got = await call("GET", admin());
     expect(got.status).toBe(200);
-    expect(got.body.service_account_email).toBe(EMAIL);
+    expect(got.body.serviceAccountEmail).toBe(EMAIL);
   });
 
   it("PUT accepts the key as a JSON string", async () => {
     const res = await call("PUT", admin(), {
-      service_account_key: JSON.stringify(goodKey()),
+      serviceAccountKey: JSON.stringify(goodKey()),
     });
     expect(res.status).toBe(200);
-    expect(res.body.service_account_email).toBe(EMAIL);
+    expect(res.body.serviceAccountEmail).toBe(EMAIL);
   });
 
   it("PUT refuses a key Google rejects with 422 google_key_rejected and stores nothing", async () => {
     checkServiceAccountKey.mockRejectedValueOnce(new GoogleKeyRejectedError());
-    const res = await call("PUT", admin(), { service_account_key: goodKey() });
+    const res = await call("PUT", admin(), { serviceAccountKey: goodKey() });
     expect(res.status).toBe(422);
     expect(res.body.error).toBe("google_key_rejected");
     expect(JSON.stringify(res.body)).not.toContain("secretsecret");
@@ -113,13 +113,13 @@ describe("/v1/connections/google", () => {
   });
 
   it("a refused key leaves the existing connection unchanged", async () => {
-    await call("PUT", admin(), { service_account_key: goodKey() });
+    await call("PUT", admin(), { serviceAccountKey: goodKey() });
     const before = await prisma.connection.findUniqueOrThrow({
       where: { provider: "google" },
     });
     checkServiceAccountKey.mockRejectedValueOnce(new GoogleKeyRejectedError());
     const res = await call("PUT", admin(), {
-      service_account_key: {
+      serviceAccountKey: {
         ...goodKey(),
         client_email: "other@proj.iam.gserviceaccount.com",
       },
@@ -130,17 +130,17 @@ describe("/v1/connections/google", () => {
     });
     expect(after.sealedSettings).toEqual(before.sealedSettings);
     expect(after.updatedAt).toEqual(before.updatedAt);
-    expect((await call("GET", admin())).body.service_account_email).toBe(EMAIL);
+    expect((await call("GET", admin())).body.serviceAccountEmail).toBe(EMAIL);
   });
 
   it("GET does not open the key: a corrupt seal does not fail it, a corrupt row reads as not configured", async () => {
-    await call("PUT", admin(), { service_account_key: goodKey() });
+    await call("PUT", admin(), { serviceAccountKey: goodKey() });
     await prisma.connection.update({
       where: { provider: "google" },
       data: {
         sealedSettings: {
           sealed: { v: 1, garbage: true },
-          service_account_email: EMAIL,
+          serviceAccountEmail: EMAIL,
         },
       },
     });
@@ -159,14 +159,14 @@ describe("/v1/connections/google", () => {
     ["a key that is not a PEM", { ...goodKey(), private_key: "nope" }],
     ["no email", { type: "service_account", private_key: PRIVATE_KEY }],
   ])("PUT refuses %s with 400", async (_name, key) => {
-    const res = await call("PUT", admin(), { service_account_key: key });
+    const res = await call("PUT", admin(), { serviceAccountKey: key });
     expect(res.status).toBe(400);
     expect(checkServiceAccountKey).not.toHaveBeenCalled();
   });
 
   it("PUT refuses a string that is not JSON with 400, without echoing it", async () => {
     const res = await call("PUT", admin(), {
-      service_account_key: "{ secretsecret",
+      serviceAccountKey: "{ secretsecret",
     });
     expect(res.status).toBe(400);
     expect(JSON.stringify(res.body)).not.toContain("secretsecret");
@@ -174,18 +174,18 @@ describe("/v1/connections/google", () => {
 
   it("PUT needs zeteo.sources.write; GET works with only zeteo.uploads.write", async () => {
     const uploader = tokenFor({ permissions: [UPLOADS_WRITE] });
-    const put = await call("PUT", uploader, { service_account_key: goodKey() });
+    const put = await call("PUT", uploader, { serviceAccountKey: goodKey() });
     expect(put.status).toBe(403);
-    await call("PUT", admin(), { service_account_key: goodKey() });
+    await call("PUT", admin(), { serviceAccountKey: goodKey() });
     const get = await call("GET", uploader);
     expect(get.status).toBe(200);
-    expect(get.body.service_account_email).toBe(EMAIL);
+    expect(get.body.serviceAccountEmail).toBe(EMAIL);
     expect((await call("GET", tokenFor({ permissions: [] }))).status).toBe(403);
     expect((await call("GET", null)).status).toBe(401);
   });
 
   it("PUT is audited as zeteo.connection.updated without the key", async () => {
-    await call("PUT", admin(), { service_account_key: goodKey() });
+    await call("PUT", admin(), { serviceAccountKey: goodKey() });
     const rows = await prisma.$queryRaw<
       Array<{ payload: Record<string, unknown> }>
     >`
@@ -197,7 +197,7 @@ describe("/v1/connections/google", () => {
       metadata: {
         event: "zeteo.connection.updated",
         provider: "google",
-        service_account_email: EMAIL,
+        serviceAccountEmail: EMAIL,
       },
     });
     expect(JSON.stringify(rows[0]!.payload)).not.toContain("secretsecret");

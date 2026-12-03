@@ -1,35 +1,35 @@
-import type { ListOptions, PrincipalType } from "./common.js";
+import type { IdFilter, ListOptions, PrincipalType } from "./common.js";
 import type { PrincipalStatus } from "./grants.js";
 
 export interface PrincipalLimit {
   id: string;
-  principal_type: PrincipalType;
-  principal_id: string;
-  principal_status: PrincipalStatus;
-  query_concurrency: number | null;
-  export_concurrency: number | null;
-  created_by: string;
-  created_at: string;
-  updated_at: string;
+  principalType: PrincipalType;
+  principalId: string;
+  principalStatus: PrincipalStatus;
+  queryConcurrency: number | null;
+  exportConcurrency: number | null;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
-/** At least one of `query_concurrency` and `export_concurrency`. */
+/** At least one of `queryConcurrency` and `exportConcurrency`. */
 export interface CreatePrincipalLimitRequest {
-  principal_type: PrincipalType;
-  principal_id: string;
+  principalType: PrincipalType;
+  principalId: string;
   /** 1 to 100. */
-  query_concurrency?: number;
+  queryConcurrency?: number;
   /** 1 to 10. */
-  export_concurrency?: number;
+  exportConcurrency?: number;
 }
 
 /** At least one field; `null` clears a limit. */
 export interface UpdatePrincipalLimitRequest {
-  query_concurrency?: number | null;
-  export_concurrency?: number | null;
+  queryConcurrency?: number | null;
+  exportConcurrency?: number | null;
 }
 
-export interface ListPrincipalLimitsOptions extends ListOptions {
-  principal_type?: PrincipalType;
-  principal_id?: string;
-}
+export type ListPrincipalLimitsOptions = ListOptions<
+  "createdAt" | "updatedAt",
+  { principalType?: IdFilter<PrincipalType>; principalId?: IdFilter }
+>;

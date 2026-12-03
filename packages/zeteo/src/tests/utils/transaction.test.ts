@@ -1,9 +1,9 @@
 // @module-tag int
 // @module-tag platform
 import { AUDIT_EVENTS } from "../../definitions/tereoDeclaration.js";
+import { audit, withTransaction } from "../../utils/transaction.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { initializeTereo, stopTereo } from "../../utils/tereo.js";
-import { withAudit } from "../../utils/transaction.js";
 import { prisma } from "../../utils/db/prisma.js";
 import { randomUUID } from "crypto";
 
@@ -18,22 +18,22 @@ const probeRows = async (id: string) =>
   Number(
     (
       await prisma.$queryRaw<Array<{ n: bigint }>>`
-        SELECT count(*) AS n FROM "zeteo"."transaction_probe" WHERE id = ${id}`
+        SELECT count(*) AS n FROM "core"."transaction_probe" WHERE id = ${id}`
     )[0].n
   );
 
-describe("withAudit", () => {
+describe("withTransaction", () => {
   const created: string[] = [];
 
   beforeAll(async () => {
     await initializeTereo();
-    await prisma.$executeRaw`CREATE TABLE IF NOT EXISTS "zeteo"."transaction_probe" (id text PRIMARY KEY)`;
+    await prisma.$executeRaw`CREATE TABLE IF NOT EXISTS "core"."transaction_probe" (id text PRIMARY KEY)`;
   });
   afterAll(async () => {
     for (const id of created) {
       await prisma.$executeRaw`DELETE FROM "core"."core_outbox" WHERE payload->>'entityId' = ${id}`;
     }
-    await prisma.$executeRaw`DROP TABLE IF EXISTS "zeteo"."transaction_probe"`;
+    await prisma.$executeRaw`DROP TABLE IF EXISTS "core"."transaction_probe"`;
     await stopTereo();
   });
 
@@ -42,9 +42,9 @@ describe("withAudit", () => {
     created.push(id);
     const actorId = randomUUID();
 
-    const result = await withAudit(async (tx, audit) => {
-      await tx.$executeRaw`INSERT INTO "zeteo"."transaction_probe" (id) VALUES (${id})`;
-      audit({
+    const result = await withTransaction(async (tx) => {
+      await tx.$executeRaw`INSERT INTO "core"."transaction_probe" (id) VALUES (${id})`;
+      audit(tx, {
         action: AUDIT_EVENTS.sourceCreated,
         resourceType: "Source",
         resourceId: id,
@@ -73,13 +73,13 @@ describe("withAudit", () => {
     created.push(id);
     const actorId = randomUUID();
 
-    await withAudit(async (_tx, audit) => {
+    await withTransaction(async (tx) => {
       for (const action of [
         AUDIT_EVENTS.sourceCreated,
         AUDIT_EVENTS.sourceUpdated,
         AUDIT_EVENTS.sourceArchived,
       ]) {
-        audit({ action, resourceType: "Source", resourceId: id, actorId });
+        audit(tx, { action, resourceType: "Source", resourceId: id, actorId });
       }
     });
 
@@ -94,9 +94,9 @@ describe("withAudit", () => {
     created.push(id);
 
     await expect(
-      withAudit(async (tx, audit) => {
-        await tx.$executeRaw`INSERT INTO "zeteo"."transaction_probe" (id) VALUES (${id})`;
-        audit({
+      withTransaction(async (tx) => {
+        await tx.$executeRaw`INSERT INTO "core"."transaction_probe" (id) VALUES (${id})`;
+        audit(tx, {
           action: AUDIT_EVENTS.sourceCreated,
           resourceType: "Source",
           resourceId: id,
@@ -115,9 +115,9 @@ describe("withAudit", () => {
     created.push(id);
 
     await expect(
-      withAudit(async (tx, audit) => {
-        await tx.$executeRaw`INSERT INTO "zeteo"."transaction_probe" (id) VALUES (${id})`;
-        audit({
+      withTransaction(async (tx) => {
+        await tx.$executeRaw`INSERT INTO "core"."transaction_probe" (id) VALUES (${id})`;
+        audit(tx, {
           action: AUDIT_EVENTS.sourceCreated,
           resourceType: "Source",
           resourceId: id,
@@ -132,10 +132,10 @@ describe("withAudit", () => {
   it("gives the transaction the timeout it is asked for", async () => {
     const id = resourceId();
     await expect(
-      withAudit(
+      withTransaction(
         async (tx) => {
           await tx.$executeRaw`SELECT pg_sleep(0.6)`;
-          await tx.$executeRaw`INSERT INTO "zeteo"."transaction_probe" (id) VALUES (${id})`;
+          await tx.$executeRaw`INSERT INTO "core"."transaction_probe" (id) VALUES (${id})`;
         },
         { timeoutMs: 200 }
       )
@@ -146,9 +146,28 @@ describe("withAudit", () => {
   it("refuses a call to tereo made inside the transaction", async () => {
     const { getTereo } = await import("../../utils/tereo.js");
     await expect(
-      withAudit(async () => {
+      withTransaction(async () => {
         await getTereo().auth.introspectToken("x");
       })
-    ).rejects.toThrow(/inside a withAudit transaction/);
+    ).rejects.toThrow(/inside a withTransaction transaction/);
+  });
+
+  it("refuses a transaction opened inside another", async () => {
+    await expect(
+      withTransaction(async () => {
+        await withTransaction(async () => undefined);
+      })
+    ).rejects.toThrow(/inside a transaction/);
+  });
+
+  it("refuses an audit entry on a client no withTransaction opened", () => {
+    expect(() =>
+      audit({} as Parameters<typeof audit>[0], {
+        action: AUDIT_EVENTS.sourceCreated,
+        resourceType: "Source",
+        resourceId: resourceId(),
+        actorId: randomUUID(),
+      })
+    ).toThrow(/outside withTransaction/);
   });
 });

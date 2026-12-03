@@ -1,4 +1,5 @@
-import { send, type CallContext } from "../send.js";
+import { sendVersioned, type CallContext } from "../send.js";
+import type { UpdateOptions, WithVersion } from "../etag.js";
 import type {
   GoogleConnection,
   PutGoogleConnectionRequest,
@@ -6,11 +7,19 @@ import type {
 
 export const connectionsCalls = (ctx: CallContext) => ({
   google: {
-    /** Who Zeteo signs in to Google as. */
-    get: (): Promise<GoogleConnection> =>
-      send(ctx, { op: "getGoogleConnection" }),
+    /** Who Zeteo signs in to Google as, with the connection's `version`. */
+    get: (): Promise<WithVersion<GoogleConnection>> =>
+      sendVersioned(ctx, { op: "getGoogleConnection" }),
     /** Replaces the service-account key. */
-    put: (body: PutGoogleConnectionRequest): Promise<GoogleConnection> =>
-      send(ctx, { op: "putGoogleConnection", body, once: true }),
+    put: (
+      body: PutGoogleConnectionRequest,
+      options?: UpdateOptions
+    ): Promise<WithVersion<GoogleConnection>> =>
+      sendVersioned(ctx, {
+        op: "putGoogleConnection",
+        body,
+        once: true,
+        ifMatch: options?.ifMatch,
+      }),
   },
 });

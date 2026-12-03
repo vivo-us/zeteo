@@ -1,7 +1,6 @@
 // @module-tag int
 // @module-tag platform
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { encodeCursor } from "../../../../../../utils/cursor.js";
 import { startV1Routes } from "../../../../../support/v1App.js";
 import { prisma } from "../../../../../../utils/db/prisma.js";
 import { fetchJson } from "../../../../../support/http.js";
@@ -64,7 +63,7 @@ describe("/v1/sources/:sourceId/tables", () => {
     it("lists the source's tables in schema and name order", async () => {
       const res = await call("GET", `/${sourceId}/tables`, readToken());
       expect(res.status).toBe(200);
-      expect(res.body.next_cursor).toBeNull();
+      expect(res.body.nextCursor).toBeNull();
       expect(res.body.data.map((t: { name: string }) => t.name)).toEqual([
         "accounts",
         "ad_spend",
@@ -82,18 +81,18 @@ describe("/v1/sources/:sourceId/tables", () => {
       ]);
       expect(res.body.data[0]).toEqual({
         id: expect.any(String),
-        source_id: sourceId,
-        schema_name: "sales",
+        sourceId: sourceId,
+        schemaName: "sales",
         name: "accounts",
         kind: "table",
         description: null,
-        last_seen_at: expect.any(String),
-        missing_since: null,
+        lastSeenAt: expect.any(String),
+        missingSince: null,
         // Never analyzed: the live-row count stands in for an estimate.
-        row_count: 2,
-        last_loaded_at: null,
+        rowCount: 2,
+        lastLoadedAt: null,
         origin: null,
-        sync_error: null,
+        syncError: null,
       });
       expect(
         res.body.data.find((t: { name: string }) => t.name === "paid_orders")
@@ -104,10 +103,10 @@ describe("/v1/sources/:sourceId/tables", () => {
     it("pages with limit and cursor", async () => {
       const first = await call("GET", `/${sourceId}/tables?limit=5`);
       expect(first.body.data).toHaveLength(5);
-      expect(first.body.next_cursor).toEqual(expect.any(String));
+      expect(first.body.nextCursor).toEqual(expect.any(String));
       const second = await call(
         "GET",
-        `/${sourceId}/tables?limit=5&cursor=${first.body.next_cursor}`
+        `/${sourceId}/tables?limit=5&cursor=${first.body.nextCursor}`
       );
       expect(second.body.data.map((t: { name: string }) => t.name)).toEqual([
         "ledger",
@@ -118,20 +117,46 @@ describe("/v1/sources/:sourceId/tables", () => {
       ]);
       const last = await call(
         "GET",
-        `/${sourceId}/tables?limit=5&cursor=${second.body.next_cursor}`
+        `/${sourceId}/tables?limit=5&cursor=${second.body.nextCursor}`
       );
       expect(last.body.data).toHaveLength(3);
-      expect(last.body.next_cursor).toBeNull();
-      expect(
-        (await call("GET", `/${sourceId}/tables?cursor=garbage`)).status
-      ).toBe(400);
-      const nul = encodeCursor(["sa\u0000les", "orders"]);
-      const refused = await call("GET", `/${sourceId}/tables?cursor=${nul}`);
-      expect(refused.status).toBe(400);
-      expect(refused.body.error).toBe("invalid_request");
+      expect(last.body.nextCursor).toBeNull();
+      const garbage = await call("GET", `/${sourceId}/tables?cursor=garbage`);
+      expect(garbage.status).toBe(400);
+      expect(garbage.body.error).toBe("invalid_cursor");
+      // Back to the page before, and a total on request.
+      const back = await call(
+        "GET",
+        `/${sourceId}/tables?limit=5&cursor=${last.body.prevCursor}`
+      );
+      expect(back.body.data.map((t: { name: string }) => t.name)).toEqual(
+        second.body.data.map((t: { name: string }) => t.name)
+      );
+      const counted = await call(
+        "GET",
+        `/${sourceId}/tables?limit=5&includeTotal=true`
+      );
+      expect(counted.body).toMatchObject({ hasMore: true, total: 13 });
     });
 
-    it("leaves out missing tables unless include_missing=true", async () => {
+    it("filters and sorts tables", async () => {
+      const names = async (query: string) =>
+        (await call("GET", `/${sourceId}/tables?${query}`)).body.data.map(
+          (t: { name: string }) => t.name
+        );
+      expect(
+        await names("filter[name]=order&filter[name_op]=startsWith")
+      ).toEqual(["order_lines", "orders"]);
+      expect(await names("filter[kind]=view")).toContain("paid_orders");
+      expect(await names("sort=name&sortDir=desc&limit=2")).toEqual([
+        "typed_values",
+        "slow_orders",
+      ]);
+      const bad = await call("GET", `/${sourceId}/tables?filter[nope]=1`);
+      expect(bad.status).toBe(400);
+    });
+
+    it("leaves out missing tables unless includeMissing=true", async () => {
       const id = await newSource();
       const blobs = await tableId(id, "blobs");
       await prisma.sourceTable.update({
@@ -143,10 +168,10 @@ describe("/v1/sources/:sourceId/tables", () => {
           (t: { name: string }) => t.name
         );
       expect(await names("")).not.toContain("blobs");
-      expect(await names("?include_missing=true")).toContain("blobs");
-      expect(await names("?include_missing=false")).not.toContain("blobs");
+      expect(await names("?includeMissing=true")).toContain("blobs");
+      expect(await names("?includeMissing=false")).not.toContain("blobs");
       expect(
-        (await call("GET", `/${id}/tables?include_missing=yes`)).status
+        (await call("GET", `/${id}/tables?includeMissing=yes`)).status
       ).toBe(400);
     });
 
@@ -163,8 +188,8 @@ describe("/v1/sources/:sourceId/tables", () => {
       expect(res.status).toBe(200);
       expect(res.body).toMatchObject({
         id,
-        source_id: sourceId,
-        schema_name: "sales",
+        sourceId: sourceId,
+        schemaName: "sales",
         name: "orders",
         kind: "table",
         description: null,
@@ -182,13 +207,13 @@ describe("/v1/sources/:sourceId/tables", () => {
         id: expect.any(String),
         name: "id",
         type: "number",
-        native_type: "integer",
+        nativeType: "integer",
         nullable: false,
         position: 1,
-        is_primary_key: true,
+        isPrimaryKey: true,
         description: null,
-        original_name: null,
-        missing_since: null,
+        originalName: null,
+        missingSince: null,
       });
       expect(
         res.body.columns.find((c: { name: string }) => c.name === "created_at")
@@ -201,13 +226,13 @@ describe("/v1/sources/:sourceId/tables", () => {
       expect(res.body.relations[0]).toEqual({
         id: expect.any(String),
         name: expect.any(String),
-        from_table_id: id,
-        from_columns: expect.any(Array),
-        to_table_id: expect.any(String),
-        to_columns: expect.any(Array),
-        to_many: expect.any(Boolean),
+        fromTableId: id,
+        fromColumns: expect.any(Array),
+        toTableId: expect.any(String),
+        toColumns: expect.any(Array),
+        toMany: expect.any(Boolean),
         origin: "discovered",
-        missing_since: null,
+        missingSince: null,
       });
     });
 
@@ -251,7 +276,7 @@ describe("/v1/sources/:sourceId/tables", () => {
         action: "UPDATE",
         metadata: {
           event: "zeteo.source.updated",
-          table_id: id,
+          tableId: id,
           table: "sales.customers",
           changed: ["description", "columns"],
         },
@@ -347,7 +372,7 @@ describe("/v1/sources/:sourceId/tables", () => {
     });
   });
 
-  describe("row_count on a database source", () => {
+  describe("rowCount on a database source", () => {
     let fixture: ThrowawayDb;
     afterAll(async () => {
       await fixture?.drop();
@@ -368,8 +393,8 @@ describe("/v1/sources/:sourceId/tables", () => {
       created.push(res.body.id);
       const list = await call("GET", `/${res.body.id}/tables`, readToken());
       const byName = new Map(
-        (list.body.data as { name: string; row_count: number | null }[]).map(
-          (t) => [t.name, t.row_count]
+        (list.body.data as { name: string; rowCount: number | null }[]).map(
+          (t) => [t.name, t.rowCount]
         )
       );
       expect(byName.get("orders")).toBe(12);
@@ -383,7 +408,7 @@ describe("/v1/sources/:sourceId/tables", () => {
         readToken()
       );
       expect(one.status).toBe(200);
-      expect(one.body.row_count).toBe(12);
+      expect(one.body.rowCount).toBe(12);
     });
   });
 });

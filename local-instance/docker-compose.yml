@@ -76,7 +76,15 @@ services:
       - "127.0.0.1:${TEREO_PORT:-4001}:4001"
     healthcheck:
       <<: *healthcheck
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:4001/health"]
+      test:
+        [
+          "CMD",
+          "wget",
+          "--quiet",
+          "--tries=1",
+          "--spider",
+          "http://localhost:4001/health",
+        ]
     depends_on:
       tereo-migrate:
         condition: service_completed_successfully
@@ -117,9 +125,10 @@ services:
       zeteo-postgres:
         condition: service_healthy
 
+  # The migrate image carries the Prisma CLI and the migrations; the app image
+  # carries neither.
   zeteo-migrate:
-    image: ${ZETEO_IMAGE:-ghcr.io/vivo-us/zeteo:latest}
-    command: ["./migrate.sh"]
+    image: ${ZETEO_MIGRATE_IMAGE:-ghcr.io/vivo-us/zeteo-migrate:latest}
     environment:
       DATABASE_URL: &zeteo-database-url postgresql://zeteo:zeteo-local-only@zeteo-postgres:5432/zeteo
     depends_on:
@@ -130,12 +139,16 @@ services:
     image: ${ZETEO_IMAGE:-ghcr.io/vivo-us/zeteo:latest}
     environment:
       NODE_ENV: production
+      # HTTP and the scheduled jobs in this one container.
+      ROLE: all
       PORT: "4201"
       PUBLIC_URL: http://localhost:${ZETEO_PORT:-4201}
       DATABASE_URL: *zeteo-database-url
       REDIS_URL: redis://zeteo-redis:6379
       UPLOADS_READER_URL: postgresql://zeteo_uploads_reader:zeteo-uploads-reader-local-only@zeteo-postgres:5432/zeteo
       ZETEO_MASTER_KEY: ${ZETEO_MASTER_KEY:?run local-instance/start.sh}
+      CURSOR_KEYS: local:${CURSOR_KEY:?run local-instance/start.sh}
+      CURSOR_KEY_ID: local
       TEREO_URL: http://tereo:4001
       TEREO_CLIENT_ID: zeteo
       TEREO_CLIENT_SECRET: ${ZETEO_CLIENT_SECRET:?run local-instance/start.sh}
@@ -151,7 +164,15 @@ services:
       - "127.0.0.1:${ZETEO_PORT:-4201}:4201"
     healthcheck:
       <<: *healthcheck
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:4201/health"]
+      test:
+        [
+          "CMD",
+          "wget",
+          "--quiet",
+          "--tries=1",
+          "--spider",
+          "http://localhost:4201/health/ready",
+        ]
     depends_on:
       zeteo-migrate:
         condition: service_completed_successfully
@@ -179,7 +200,8 @@ services:
       <<: *healthcheck
       # 127.0.0.1: during the first start's load the server listens on its
       # socket only, so this answers once AdventureWorks is in.
-      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d adventureworks"]
+      test:
+        ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d adventureworks"]
       retries: 300
 
 volumes:

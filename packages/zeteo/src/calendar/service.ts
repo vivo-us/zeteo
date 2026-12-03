@@ -1,13 +1,14 @@
 import { DEFAULT_CALENDAR, type Calendar, type Weekday } from "./calendar.js";
 import { AUDIT_EVENTS } from "../definitions/tereoDeclaration.js";
-import { withAudit } from "../utils/transaction.js";
+import type { Prisma } from "../utils/db/prisma.js";
+import { audit } from "../utils/transaction.js";
 import { db } from "../utils/db/index.js";
 
 export interface CalendarInput {
-  working_days: Weekday[];
+  workingDays: Weekday[];
   holidays: { date: string; name: string }[];
-  fiscal_year_start_month: number;
-  time_zone: string;
+  fiscalYearStartMonth: number;
+  timeZone: string;
 }
 
 /** A calendar as stored, with its change time; null `updatedAt` is the defaults. */
@@ -60,45 +61,40 @@ export const loadStoredCalendar = async (): Promise<StoredCalendar> => {
 export const loadCalendar = async (): Promise<Calendar> =>
   (await loadStoredCalendar()).calendar;
 
-/** Replaces the whole calendar: the one row and every holiday. */
+/**
+ * Replaces the whole calendar: the one row and every holiday. The caller
+ * opens `tx` and calls `clearCalendarCache` once it commits.
+ */
 export const replaceCalendar = async (
+  tx: Prisma.TransactionClient,
   input: CalendarInput,
   actorId: string
-): Promise<Calendar> => {
-  const workingDays = [...new Set(input.working_days)].sort((a, b) => a - b);
-  await withAudit(async (tx, audit) => {
-    const data = {
+): Promise<void> => {
+  const workingDays = [...new Set(input.workingDays)].sort((a, b) => a - b);
+  await db.calendar.replace(
+    {
       workingDays,
-      fiscalYearStartMonth: input.fiscal_year_start_month,
-      timeZone: input.time_zone,
+      fiscalYearStartMonth: input.fiscalYearStartMonth,
+      timeZone: input.timeZone,
       updatedBy: actorId,
       updatedAt: new Date(),
-    };
-    await tx.calendar.upsert({
-      where: { id: 1 },
-      create: { id: 1, ...data },
-      update: data,
-    });
-    await tx.calendarHoliday.deleteMany();
-    await tx.calendarHoliday.createMany({
-      data: input.holidays.map((h) => ({
-        date: new Date(`${h.date}T00:00:00.000Z`),
-        name: h.name,
-      })),
-    });
-    audit({
-      action: AUDIT_EVENTS.calendarUpdated,
-      resourceType: RESOURCE_TYPE,
-      resourceId: RESOURCE_ID,
-      actorId,
-      metadata: {
-        working_days: workingDays,
-        holiday_count: input.holidays.length,
-        fiscal_year_start_month: input.fiscal_year_start_month,
-        time_zone: input.time_zone,
-      },
-    });
+    },
+    input.holidays.map((h) => ({
+      date: new Date(`${h.date}T00:00:00.000Z`),
+      name: h.name,
+    })),
+    tx
+  );
+  audit(tx, {
+    action: AUDIT_EVENTS.calendarUpdated,
+    resourceType: RESOURCE_TYPE,
+    resourceId: RESOURCE_ID,
+    actorId,
+    metadata: {
+      workingDays,
+      holidayCount: input.holidays.length,
+      fiscalYearStartMonth: input.fiscalYearStartMonth,
+      timeZone: input.timeZone,
+    },
   });
-  clearCalendarCache();
-  return loadCalendar();
 };

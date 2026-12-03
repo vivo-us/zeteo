@@ -3,8 +3,9 @@
 import { removeDashboardsOf } from "../../../../../support/panelDecisions.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { removeSources } from "../../../../../support/sources.js";
-import { db, prisma } from "../../../../../../utils/db/index.js";
+import { prisma } from "../../../../../../utils/db/prisma.js";
 import { ENGINES } from "../../../../../support/engines.js";
+import { db } from "../../../../../../utils/db/index.js";
 import {
   savedPanelRow,
   savedQueryRow,
@@ -140,12 +141,12 @@ describe("POST /v1/dashboards/:dashboardId/panels", () => {
     const res = await addPanel(
       owner.token,
       id,
-      ownPanel(sq, { time_column: "nope" })
+      ownPanel(sq, { timeColumn: "nope" })
     );
     expect(res.status).toBe(400);
     expect(res.body.error).toBe("invalid_panel");
     expect(res.body.problems).toEqual([
-      { setting: "time_column", problem: "missing_column" },
+      { setting: "timeColumn", problem: "missing_column" },
     ]);
   });
 
@@ -158,14 +159,14 @@ describe("POST /v1/dashboards/:dashboardId/panels", () => {
         select: ["id", "status", "total", "created_at"],
       },
     });
-    const id = await dashboardOf(owner.token, { time_range: "last_7_days" });
+    const id = await dashboardOf(owner.token, { timeRange: "last_7_days" });
     const res = await addPanel(
       owner.token,
       id,
-      ownPanel(sq, { time_column: "created_at" })
+      ownPanel(sq, { timeColumn: "created_at" })
     );
     expect(res.status).toBe(201);
-    expect(res.body.time_column).toBe("created_at");
+    expect(res.body.timeColumn).toBe("created_at");
   });
 
   it("is a 404 for a saved query that is neither the caller's, shared, nor available", async () => {
@@ -203,7 +204,7 @@ describe("POST /v1/dashboards/:dashboardId/panels", () => {
     expect(res.status).toBe(400);
     expect(res.body.error).toBe("invalid_panel");
     expect(res.body.problems).toEqual([
-      { setting: "saved_query", problem: "not_available" },
+      { setting: "savedQuery", problem: "not_available" },
     ]);
     await prisma.savedQuery.update({
       where: { id: sq },
@@ -230,7 +231,7 @@ describe("POST /v1/dashboards/:dashboardId/panels", () => {
   describe("a linked panel", () => {
     const linkedBody = (savedPanelId: string, fields = {}) => ({
       kind: "linked",
-      saved_panel_id: savedPanelId,
+      savedPanelId: savedPanelId,
       ...fields,
     });
 
@@ -250,8 +251,8 @@ describe("POST /v1/dashboards/:dashboardId/panels", () => {
       expect(res.body).toMatchObject({
         kind: "linked",
         state: "ok",
-        saved_panel_id: sp.id,
-        saved_query_id: sq.id,
+        savedPanelId: sp.id,
+        savedQueryId: sq.id,
         title: sp.name,
         w: 6,
         h: 4,
@@ -292,7 +293,7 @@ describe("POST /v1/dashboards/:dashboardId/panels", () => {
       expect(refused.status).toBe(400);
       expect(refused.body.error).toBe("invalid_panel");
       expect(refused.body.problems).toEqual([
-        { setting: "saved_panel", problem: "not_available" },
+        { setting: "savedPanel", problem: "not_available" },
       ]);
       await prisma.savedQuery.update({
         where: { id: sq.id },
@@ -310,7 +311,7 @@ describe("POST /v1/dashboards/:dashboardId/panels", () => {
       const res = await addPanel(owner.token, id, linkedBody(sp.id));
       expect(res.status).toBe(400);
       expect(res.body.problems).toEqual([
-        { setting: "saved_panel", problem: "not_available" },
+        { setting: "savedPanel", problem: "not_available" },
       ]);
     });
   });

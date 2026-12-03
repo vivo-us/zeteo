@@ -228,7 +228,7 @@ describe("lookupFromTereo", () => {
   it("is refused inside a transaction", async () => {
     await runInTransactionScope(async () => {
       await expect(lookupFromTereo([{ type: "user", id: A }])).rejects.toThrow(
-        /withAudit transaction/
+        /withTransaction transaction/
       );
     });
   });
@@ -419,7 +419,7 @@ describe("searchFromTereo", () => {
   it("is refused inside a transaction", async () => {
     await runInTransactionScope(async () => {
       await expect(searchFromTereo("user", "a", 1)).rejects.toThrow(
-        /withAudit transaction/
+        /withTransaction transaction/
       );
     });
   });
@@ -529,7 +529,9 @@ describe("listAllFromTereo", () => {
 
   it("is refused inside a transaction", async () => {
     await runInTransactionScope(async () => {
-      await expect(listAllFromTereo()).rejects.toThrow(/withAudit transaction/);
+      await expect(listAllFromTereo()).rejects.toThrow(
+        /withTransaction transaction/
+      );
     });
   });
 });
@@ -561,7 +563,7 @@ describe("groupOrganizationFromTereo", () => {
   it("is refused inside a transaction", async () => {
     await runInTransactionScope(async () => {
       await expect(groupOrganizationFromTereo(G)).rejects.toThrow(
-        /withAudit transaction/
+        /withTransaction transaction/
       );
     });
   });
@@ -596,7 +598,7 @@ describe("isServiceAccountFromTereo", () => {
   it("is refused inside a transaction", async () => {
     await runInTransactionScope(async () => {
       await expect(isServiceAccountFromTereo(A)).rejects.toThrow(
-        /withAudit transaction/
+        /withTransaction transaction/
       );
     });
   });

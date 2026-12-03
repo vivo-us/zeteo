@@ -14,7 +14,9 @@
 --
 -- Grant the reader nothing else and make it a member of no role: Zeteo grants
 -- it USAGE on each zu_* schema and SELECT on their tables, and it never reads
--- the zeteo, core or zeteo_upload_staging schemas. Zeteo refuses to start when
+-- any of Zeteo's own schemas (sources, grants, principal_limits, runs,
+-- saved_queries, dashboards, uploads, connections, calendar, core) or the
+-- zeteo_upload_staging schema. Zeteo refuses to start when
 -- the role is on another database, is not the role in the URL, is a
 -- superuser, bypasses row security, is a member of a role, can use those
 -- schemas, or has TEMP or CREATE on the database. PUBLIC's CONNECT on other

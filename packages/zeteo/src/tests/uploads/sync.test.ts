@@ -96,7 +96,7 @@ const makeSource = async (tabs = [costs()]) => {
   const staged = await stageFakeSheet(ownerId, sheet);
   const view = await createUploadSource(owner, {
     type: "upload",
-    staging_id: staged.stagingId,
+    stagingId: staged.stagingId,
     name: "Book",
     tables: tabs.map((t) => ({ key: `sheet:${t.sheetId}` })),
   });
@@ -137,12 +137,12 @@ describe("syncSource", () => {
     const summary = await syncSource(id, ownerId);
 
     expect(summary).toEqual({
-      synced_at: expect.any(String),
+      syncedAt: expect.any(String),
       tables: [
         {
           id: before.id,
           name: "costs",
-          row_count: 2,
+          rowCount: 2,
           missing: false,
           error: null,
         },
@@ -157,9 +157,9 @@ describe("syncSource", () => {
         false,
       ])
     );
-    expect(after.row_count).toBe(2);
-    expect(Date.parse(after.last_loaded_at!)).toBeGreaterThanOrEqual(
-      Date.parse(before.last_loaded_at!)
+    expect(after.rowCount).toBe(2);
+    expect(Date.parse(after.lastLoadedAt!)).toBeGreaterThanOrEqual(
+      Date.parse(before.lastLoadedAt!)
     );
     expect(await storedRows(id, "costs")).toEqual([
       { item: "rent", amount: "1200" },
@@ -174,8 +174,8 @@ describe("syncSource", () => {
     expect(row.lastSyncAttemptAt!.getTime()).toBeGreaterThan(
       source.lastSyncAttemptAt!.getTime() - 1
     );
-    expect(row.lastRefreshedAt!.toISOString()).toBe(summary.synced_at);
-    expect(row.lastSyncAttemptAt!.toISOString()).toBe(summary.synced_at);
+    expect(row.lastRefreshedAt!.toISOString()).toBe(summary.syncedAt);
+    expect(row.lastSyncAttemptAt!.toISOString()).toBe(summary.syncedAt);
   });
 
   it("a renamed and moved tab still syncs into its table", async () => {
@@ -188,7 +188,7 @@ describe("syncSource", () => {
     await syncSource(id, ownerId);
 
     const tables = await uploadTablesOf(id);
-    expect(tables.map((t) => [t.id, t.name, t.row_count])).toEqual([
+    expect(tables.map((t) => [t.id, t.name, t.rowCount])).toEqual([
       [before.id, "costs", 2],
     ]);
   });
@@ -201,7 +201,7 @@ describe("syncSource", () => {
     sheets.set(stock.id, stock);
     const staged = await stageFakeSheet(ownerId, stock);
     await addTables(owner, id, {
-      staging_id: staged.stagingId,
+      stagingId: staged.stagingId,
       tables: [{ key: "sheet:4", name: "stock" }],
     });
 
@@ -251,7 +251,7 @@ describe("syncSource", () => {
         {
           id: notes.id,
           name: "notes",
-          row_count: 1,
+          rowCount: 1,
           missing: true,
           error: null,
         },
@@ -296,7 +296,7 @@ describe("syncSource", () => {
     expect(summary.tables).toContainEqual({
       id: notes.id,
       name: "notes",
-      row_count: 2,
+      rowCount: 2,
       missing: false,
       error: null,
     });
@@ -364,14 +364,14 @@ describe("syncSource", () => {
 
     const staged = await stageFakeSheet(ownerId, sheet);
     await addTables(owner, id, {
-      staging_id: staged.stagingId,
+      stagingId: staged.stagingId,
       tables: [{ key: "sheet:2", name: "notes_again" }],
     });
     sheet.tab(2).rows.push(["again"]);
     await syncSource(id, ownerId);
 
     const again = await tableNamed(id, "notes_again");
-    expect(again).toMatchObject({ missing: false, row_count: 2 });
+    expect(again).toMatchObject({ missing: false, rowCount: 2 });
     expect((await tableNamed(id, "notes")).missing).toBe(true);
     expect(await storedTables(id)).toEqual(["costs", "notes_again"]);
   });
@@ -538,7 +538,7 @@ describe("syncSource", () => {
     expect(stored.lastSyncAttemptAt).toBeInstanceOf(Date);
     const row = await prisma.source.findUniqueOrThrow({ where: { id } });
     expect(row.lastSyncError).toEqual({
-      tables: [{ table_id: table.id, name: "costs", ...error }],
+      tables: [{ tableId: table.id, name: "costs", ...error }],
     });
     expect(row.lastSyncAttemptAt!.getTime()).toBeGreaterThanOrEqual(
       before.lastSyncAttemptAt!.getTime()
@@ -555,7 +555,7 @@ describe("syncSource", () => {
     sheets.set(other.id, other);
     const staged = await stageFakeSheet(ownerId, other);
     await addTables(owner, id, {
-      staging_id: staged.stagingId,
+      stagingId: staged.stagingId,
       tables: [{ key: "sheet:1", name: "stock" }],
     });
     const costsTable = await tableNamed(id, "costs");
@@ -570,14 +570,14 @@ describe("syncSource", () => {
       {
         id: costsTable.id,
         name: "costs",
-        row_count: 1,
+        rowCount: 1,
         missing: false,
         error: { code: "sheet_not_accessible", message: expect.any(String) },
       },
       {
         id: stock.id,
         name: "stock",
-        row_count: 2,
+        rowCount: 2,
         missing: false,
         error: null,
       },
@@ -597,13 +597,13 @@ describe("syncSource", () => {
       ["costs", { code: "sheet_not_accessible", message: expect.any(String) }],
       ["stock", null],
     ]);
-    expect(tables[1]!.lastSyncedAt!.toISOString()).toBe(summary.synced_at);
+    expect(tables[1]!.lastSyncedAt!.toISOString()).toBe(summary.syncedAt);
     const row = await prisma.source.findUniqueOrThrow({ where: { id } });
-    expect(row.lastSyncAttemptAt!.toISOString()).toBe(summary.synced_at);
+    expect(row.lastSyncAttemptAt!.toISOString()).toBe(summary.syncedAt);
     expect(row.lastSyncError).toEqual({
       tables: [
         {
-          table_id: costsTable.id,
+          tableId: costsTable.id,
           name: "costs",
           code: "sheet_not_accessible",
           message: expect.any(String),
@@ -613,7 +613,7 @@ describe("syncSource", () => {
     // The source's last refresh is the oldest good sync among its Sheets tables.
     expect(row.lastRefreshedAt).toEqual(tables[0]!.lastSyncedAt);
     expect((await presentSourceById(id)).sync).toMatchObject({
-      failing: [{ table_id: costsTable.id, name: "costs" }],
+      failing: [{ tableId: costsTable.id, name: "costs" }],
       stale: false,
     });
 
@@ -647,13 +647,13 @@ describe("syncSource", () => {
     expect(summary.tables).toEqual([
       expect.objectContaining({
         name: "costs",
-        row_count: 1,
+        rowCount: 1,
         error: {
           code: "cast_failed",
           message: expect.stringMatching(/"amount".*"costs"/),
         },
       }),
-      expect.objectContaining({ name: "notes", row_count: 2, error: null }),
+      expect.objectContaining({ name: "notes", rowCount: 2, error: null }),
     ]);
     expect(await storedRows(id, "costs")).toEqual([
       { item: "rent", amount: 1200 },
@@ -682,7 +682,7 @@ describe("syncSource", () => {
         missing: false,
         error: { code: "empty_file", message: expect.any(String) },
       }),
-      expect.objectContaining({ name: "notes", row_count: 2, error: null }),
+      expect.objectContaining({ name: "notes", rowCount: 2, error: null }),
     ]);
     expect(await storedRows(id, "costs")).toEqual([
       { item: "rent", amount: 1200 },
@@ -699,11 +699,11 @@ describe("syncSource", () => {
     });
     const fresh = await presentSourceById(id);
     expect(fresh.sync).toEqual({
-      interval_minutes: 60,
-      last_attempt_at: expect.any(String),
+      intervalMinutes: 60,
+      lastAttemptAt: expect.any(String),
       failing: [
         {
-          table_id: table.id,
+          tableId: table.id,
           name: "costs",
           code: "sheet_not_accessible",
           message: expect.any(String),
@@ -720,7 +720,7 @@ describe("syncSource", () => {
       code: "sheet_not_accessible",
     });
     expect((await presentSourceById(id)).sync).toMatchObject({
-      failing: [{ table_id: table.id, code: "sheet_not_accessible" }],
+      failing: [{ tableId: table.id, code: "sheet_not_accessible" }],
       stale: true,
     });
 

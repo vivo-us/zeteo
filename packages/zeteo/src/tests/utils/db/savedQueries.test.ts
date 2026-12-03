@@ -2,7 +2,9 @@
 // @module-tag platform
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { removeSources } from "../../support/sources.js";
-import { db, prisma } from "../../../utils/db/index.js";
+import { prisma } from "../../../utils/db/prisma.js";
+import { windowOf } from "../../support/windows.js";
+import { db } from "../../../utils/db/index.js";
 import { randomUUID } from "crypto";
 
 const suffix = randomUUID().slice(0, 8);
@@ -79,13 +81,14 @@ describe("saved queries repository", () => {
         owner
       );
     });
-    const { rows } = await db.savedQueries.listVisibleTo({
-      userId,
-      groupIds: [groupId],
-      scope: "shared",
-      q: suffix,
-      limit: 50,
-    });
+    const { rows } = await db.savedQueries.listVisibleTo(
+      { userId, groupIds: [groupId], scope: "shared" },
+      windowOf(
+        { name: { contains: suffix, mode: "insensitive" as const } },
+        50,
+        [{ id: "desc" }]
+      )
+    );
     const ids = rows.map((r) => r.id);
     expect(ids).toContain(byUser.id);
     expect(ids).toContain(byGroup.id);
@@ -93,22 +96,24 @@ describe("saved queries repository", () => {
     expect(ids).not.toContain(unshared.id);
     expect(rows.every((r) => r.sharedAt instanceof Date)).toBe(true);
 
-    const mine = await db.savedQueries.listVisibleTo({
-      userId,
-      groupIds: [groupId],
-      scope: "mine",
-      q: suffix,
-      limit: 50,
-    });
+    const mine = await db.savedQueries.listVisibleTo(
+      { userId, groupIds: [groupId], scope: "mine" },
+      windowOf(
+        { name: { contains: suffix, mode: "insensitive" as const } },
+        50,
+        [{ id: "desc" }]
+      )
+    );
     expect(mine.rows.map((r) => r.id)).toEqual([owned.id]);
 
-    const withoutGroup = await db.savedQueries.listVisibleTo({
-      userId,
-      groupIds: [],
-      scope: "shared",
-      q: suffix,
-      limit: 50,
-    });
+    const withoutGroup = await db.savedQueries.listVisibleTo(
+      { userId, groupIds: [], scope: "shared" },
+      windowOf(
+        { name: { contains: suffix, mode: "insensitive" as const } },
+        50,
+        [{ id: "desc" }]
+      )
+    );
     expect(withoutGroup.rows.map((r) => r.id)).not.toContain(byGroup.id);
   });
 
@@ -150,13 +155,14 @@ describe("saved queries repository", () => {
     expect(run?.lastRunAt).toEqual(at);
     const later = new Date("2026-11-17T11:00:00.000Z");
     await db.savedQueries.stampRun(sq.id, userId, later);
-    const { rows } = await db.savedQueries.listVisibleTo({
-      userId: owner,
-      groupIds: [],
-      scope: "mine",
-      q: `stamp ${suffix}`,
-      limit: 5,
-    });
+    const { rows } = await db.savedQueries.listVisibleTo(
+      { userId: owner, groupIds: [], scope: "mine" },
+      windowOf(
+        { name: { contains: `stamp ${suffix}`, mode: "insensitive" as const } },
+        5,
+        [{ id: "desc" }]
+      )
+    );
     expect(rows[0].userLastRunAt).toBeNull();
     expect(rows[0].lastRunAt).toEqual(later);
   });

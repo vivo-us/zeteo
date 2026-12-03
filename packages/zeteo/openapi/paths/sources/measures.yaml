@@ -9,28 +9,38 @@
       against their own visible catalogue, in full: a measure whose home table, columns or relations
       they are not granted is absent. A measure editor also sees the ones they cannot use, redacted
       (name, description, home table and `usable: false`, never the formula or filter). Editors and
-      those who see every measure get `used_by`. `can_edit` and `can_manage_editors` say whether the
+      those who see every measure get `usedBy`. `canEdit` and `canManageEditors` say whether the
       caller may change the measures and their editors.
 
       A source the caller has nothing of is `404 not_found`.
 
       **Required permissions:** `zeteo.data.read`, `zeteo.sources.read` or `zeteo.measures.write` (`403 forbidden` without).
     operationId: listMeasures
+    security:
+      - BearerAuth:
+          - zeteo.data.read
+      - BearerAuth:
+          - zeteo.sources.read
+      - BearerAuth:
+          - zeteo.measures.write
     parameters:
-      - $ref: '../../components/parameters.yaml#/SourceIdParam'
+      - $ref: "../../components/parameters.yaml#/SourceIdParam"
     responses:
-      '200':
+      "200":
         description: The measures
         content:
           application/json:
             schema:
-              $ref: '../../components/measures/schemas.yaml#/ListMeasuresResponse'
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '404': { $ref: '../../components/responses.yaml#/NotFoundResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+              $ref: "../../components/measures/schemas.yaml#/ListMeasuresResponse"
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }
   post:
     tags: [Measures]
     summary: Create a measure
@@ -55,14 +65,18 @@
       `measure_too_deep`, `too_complex`, `invalid_operator`, ...); `404 not_found` (source);
       `409 measure_name_taken`, `409 source_archived`.
     operationId: createMeasure
+    security:
+      - BearerAuth:
+          - zeteo.measures.write
     parameters:
-      - $ref: '../../components/parameters.yaml#/SourceIdParam'
+      - $ref: "../../components/parameters.yaml#/SourceIdParam"
+      - $ref: "../../components/parameters.yaml#/IdempotencyKeyParam"
     requestBody:
       required: true
       content:
         application/json:
           schema:
-            $ref: '../../components/measures/schemas.yaml#/CreateMeasureRequest'
+            $ref: "../../components/measures/schemas.yaml#/CreateMeasureRequest"
           example:
             name: net_revenue
             description: Revenue of paid orders after discounts, before tax. Use for the money the business keeps; use total_revenue for the gross figure.
@@ -70,24 +84,28 @@
             formula: { sum: { sub: [total, discount] } }
             where: { status: { eq: paid } }
     responses:
-      '201':
+      "201":
         description: The measure
         content:
           application/json:
             schema:
-              $ref: '../../components/measures/schemas.yaml#/Measure'
-      '400':
+              $ref: "../../components/measures/schemas.yaml#/Measure"
+      "400":
         description: |
           Bad request - `invalid_request`, with `issues`; or the measure does not plan, with the
           query error code of the problem and the `path` at fault
         content:
           application/json:
             schema:
-              $ref: '../../components/measures/schemas.yaml#/InvalidMeasureError'
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '404': { $ref: '../../components/responses.yaml#/NotFoundResponse' }
-      '409': { $ref: '../../components/responses.yaml#/ConflictResponse' }
-      '413': { $ref: '../../components/responses.yaml#/PayloadTooLargeResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+              $ref: "../../components/measures/schemas.yaml#/InvalidMeasureError"
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "409": { $ref: "../../components/responses.yaml#/ConflictResponse" }
+      "413":
+        { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }

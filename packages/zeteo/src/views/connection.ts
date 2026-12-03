@@ -5,9 +5,9 @@ export const connectionView = (row: {
   updatedBy: string;
 }) => ({
   provider: "google" as const,
-  service_account_email: row.serviceAccountEmail,
-  updated_at: row.updatedAt.toISOString(),
-  updated_by: row.updatedBy,
+  serviceAccountEmail: row.serviceAccountEmail,
+  updatedAt: row.updatedAt.toISOString(),
+  updatedBy: row.updatedBy,
 });
 
 export type ConnectionView = ReturnType<typeof connectionView>;

@@ -14,7 +14,11 @@ import {
 describe("/v1/me/principals rate limit", () => {
   let app: Awaited<ReturnType<typeof startV1Routes>>;
   const search = (token: string) =>
-    fetchJson("GET", `${app.url}/v1/me/principals?type=user&q=nobody`, token);
+    fetchJson(
+      "GET",
+      `${app.url}/v1/me/principals?filter[type]=user&filter[name]=nobody&filter[name_op]=contains`,
+      token
+    );
 
   beforeAll(async () => {
     app = await startV1Routes();
@@ -30,9 +34,12 @@ describe("/v1/me/principals rate limit", () => {
     for (let i = 0; i < SEARCH_LIMIT_PER_MINUTE; i++) {
       expect((await search(token)).status).toBe(200);
     }
-    const res = await fetch(`${app.url}/v1/me/principals?type=user&q=nobody`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    const res = await fetch(
+      `${app.url}/v1/me/principals?filter[type]=user&filter[name]=nobody&filter[name_op]=contains`,
+      {
+        headers: { Authorization: `Bearer ${token}` },
+      }
+    );
     expect(res.status).toBe(429);
     expect(Number(res.headers.get("retry-after"))).toBeGreaterThan(0);
     expect((await search(tokenFor({ permissions: [DATA_READ] }))).status).toBe(

@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toApiError, useZeteoApi, type ApiError } from "@/lib/api";
-import type { RefreshSummary, SyncSummary } from "./types";
+import type { RefreshSummary, SyncSummary } from "@/types/sources";
 
 export const useRefreshSource = (sourceId: string) => {
   const api = useZeteoApi();

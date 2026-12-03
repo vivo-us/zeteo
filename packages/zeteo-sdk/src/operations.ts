@@ -1,7 +1,8 @@
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 export const OPERATIONS = {
-  getHealth: { method: "GET", path: "/health" },
+  getLiveness: { method: "GET", path: "/health/live" },
+  getReadiness: { method: "GET", path: "/health/ready" },
   listSources: { method: "GET", path: "/v1/sources" },
   createSource: { method: "POST", path: "/v1/sources" },
   getSource: { method: "GET", path: "/v1/sources/{sourceId}" },
@@ -278,3 +279,24 @@ export const OPERATIONS = {
 } as const satisfies Record<string, { method: HttpMethod; path: string }>;
 
 export type OperationId = keyof typeof OPERATIONS;
+
+/**
+ * The `POST`s that carry no `Idempotency-Key`: reads (a query, a run, a
+ * preview, an export, a lookup, a login probe) and the multipart staging of a
+ * file, whose repeat stages another. Every other `POST` gets one for the call
+ * (docs/concurrency.md in zeteo); the drift test checks this list against the
+ * API description.
+ */
+export const NOT_KEYED: ReadonlySet<OperationId> = new Set<OperationId>([
+  "runQuery",
+  "exportQuery",
+  "exportSavedQuery",
+  "runSavedQuery",
+  "runDashboard",
+  "previewMeasure",
+  "previewMetric",
+  "previewSavedPanel",
+  "lookupPrincipals",
+  "testSource",
+  "createUpload",
+]);

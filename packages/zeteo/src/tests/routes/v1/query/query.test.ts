@@ -73,8 +73,8 @@ describeEachEngine("POST /v1/query", (engine) => {
       ],
       truncated: false,
       warnings: [],
-      rows_limited: false,
-      run_id: expect.any(String),
+      rowsLimited: false,
+      runId: expect.any(String),
     });
   });
 
@@ -358,8 +358,8 @@ describeEachEngine("POST /v1/query", (engine) => {
       all.slice(10),
     ]);
     expect(pages.map((p) => p.body.truncated)).toEqual([true, true, false]);
-    expect(pages[0]!.body.truncated_by).toBe("rows");
-    expect(pages[2]!.body).not.toHaveProperty("truncated_by");
+    expect(pages[0]!.body.truncatedBy).toBe("rows");
+    expect(pages[2]!.body).not.toHaveProperty("truncatedBy");
   });
 
   it("answers no rows past the end", async () => {

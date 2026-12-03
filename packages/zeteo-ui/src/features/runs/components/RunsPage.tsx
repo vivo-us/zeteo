@@ -1,5 +1,5 @@
-import { formatCount } from "@/features/sources/components/sourceLabels";
-import { OUTCOME_LABEL, OutcomeBadge } from "./OutcomeBadge";
+import { OUTCOME_LABEL, OutcomeBadge } from "@/components/OutcomeBadge";
+import { useAllSources } from "@/hooks/sources/useAllSources";
 import { formatDuration } from "@/utils/formatDuration";
 import { formatRelative } from "@/utils/formatRelative";
 import { ErrorNotice } from "@/components/ErrorNotice";
@@ -7,12 +7,12 @@ import { PageHeader } from "@/components/PageHeader";
 import { FilterChip } from "@/components/FilterChip";
 import { useEffect, useMemo, useState } from "react";
 import { useUrlFilters } from "@/lib/useUrlFilters";
-import { useAllSources } from "@/features/sources";
+import { formatCount } from "@/utils/sourceLabels";
 import { formatDate } from "@/utils/formatDate";
 import { useAuth } from "@tereo-io/react";
 import { useRuns } from "../api/useRuns";
-import { Link } from "react-router-dom";
 import { RunDetail } from "./RunDetail";
+import { Link } from "react-router";
 import "./styles.css";
 import {
   PrincipalCell,
@@ -21,7 +21,7 @@ import {
   useDirectory,
   whoFilter,
   whoId,
-} from "@/features/principals";
+} from "@/components/principals";
 import {
   Alert,
   Button,
@@ -37,9 +37,9 @@ import {
   type Run,
   type RunFilters,
   type RunOutcome,
-} from "../api/types";
+} from "@/types/runs";
 
-const ENTRY_LABEL: Record<Run["entry_point"], string> = {
+const ENTRY_LABEL: Record<Run["entryPoint"], string> = {
   api: "API",
   mcp: "MCP",
   export: "Export",
@@ -51,12 +51,12 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Only well-formed values reach the API: a hand-edited address is ignored. */
 const filtersOf = (params: URLSearchParams): RunFilters => {
-  const user = params.get("user_id");
-  const source = params.get("source_id");
+  const user = params.get("userId");
+  const source = params.get("sourceId");
   const outcome = params.get("outcome");
   return {
-    user_id: user && UUID.test(user) ? user.toLowerCase() : undefined,
-    source_id: source && UUID.test(source) ? source.toLowerCase() : undefined,
+    userId: user && UUID.test(user) ? user.toLowerCase() : undefined,
+    sourceId: source && UUID.test(source) ? source.toLowerCase() : undefined,
     outcome: RUN_OUTCOMES.includes(outcome as RunOutcome)
       ? (outcome as RunOutcome)
       : undefined,
@@ -66,13 +66,13 @@ const filtersOf = (params: URLSearchParams): RunFilters => {
 export const RunsPage = () => {
   const { hasPermission } = useAuth();
   const [filters, setFilters] = useUrlFilters(
-    ["user_id", "source_id", "outcome"],
+    ["userId", "sourceId", "outcome"],
     filtersOf
   );
   const canReadSources = hasPermission("zeteo.sources.read");
   // The directory needs zeteo.grants.read; a lookup by id needs only runs.
   const canListPeople = hasPermission("zeteo.grants.read");
-  const anyFilter = !!(filters.user_id || filters.source_id || filters.outcome);
+  const anyFilter = !!(filters.userId || filters.sourceId || filters.outcome);
   const { items, isLoading, error, hasMore, loadMore } = useRuns(filters);
   const sources = useAllSources(canReadSources);
   const directory = useDirectory("admin", canListPeople);
@@ -87,8 +87,8 @@ export const RunsPage = () => {
   };
   const sourcesRefused = sources.error?.status === 403;
 
-  const userRef = filters.user_id
-    ? ({ type: "user", id: filters.user_id } as const)
+  const userRef = filters.userId
+    ? ({ type: "user", id: filters.userId } as const)
     : null;
 
   const sourceSelect = canReadSources && !sourcesRefused;
@@ -96,7 +96,7 @@ export const RunsPage = () => {
   const personSelect = !!directory.data;
   // A person from the address that the filter cannot show is a chip.
   const personChip = userRef && !personSelect ? userRef : null;
-  const selectedWho = filters.user_id ? whoId("user", filters.user_id) : "";
+  const selectedWho = filters.userId ? whoId("user", filters.userId) : "";
   const who = useMemo(
     () =>
       directory.data
@@ -112,7 +112,7 @@ export const RunsPage = () => {
   );
   // A source from the address that the filter cannot show is a chip.
   const sourceChip =
-    filters.source_id && !sourceSelect ? filters.source_id : null;
+    filters.sourceId && !sourceSelect ? filters.sourceId : null;
 
   // The current choices go into the definitions, so TableFilters, which
   // starts over whenever they change, starts over where it already was.
@@ -133,11 +133,11 @@ export const RunsPage = () => {
           {
             type: "SELECT" as const,
             title: "Source",
-            dataKey: "source_id",
+            dataKey: "sourceId",
             options: sources.sources.map((s) => ({
               id: s.id,
-              name: `${s.name}${s.archived_at ? " (archived)" : ""}`,
-              selected: s.id === filters.source_id,
+              name: `${s.name}${s.archivedAt ? " (archived)" : ""}`,
+              selected: s.id === filters.sourceId,
             })),
           },
         ]
@@ -151,18 +151,16 @@ export const RunsPage = () => {
   const onFiltersChange = (params: Record<string, string>) => {
     const outcome = (params["filter[outcome]"] || undefined) as
       RunOutcome | undefined;
-    const source_id = sourceSelect
-      ? params["filter[source_id]"] || undefined
-      : filters.source_id;
-    const user_id = personSelect
-      ? parseWho(params).principal_id
-      : filters.user_id;
+    const sourceId = sourceSelect
+      ? params["filter[sourceId]"] || undefined
+      : filters.sourceId;
+    const userId = personSelect ? parseWho(params).principalId : filters.userId;
     if (
       outcome !== filters.outcome ||
-      source_id !== filters.source_id ||
-      user_id !== filters.user_id
+      sourceId !== filters.sourceId ||
+      userId !== filters.userId
     ) {
-      setFilters({ user_id, outcome, source_id });
+      setFilters({ userId, outcome, sourceId });
     }
   };
 
@@ -174,7 +172,7 @@ export const RunsPage = () => {
           {personChip && (
             <FilterChip
               clearLabel="Clear person"
-              onClear={() => setFilters({ ...filters, user_id: undefined })}
+              onClear={() => setFilters({ ...filters, userId: undefined })}
             >
               <PrincipalLabel refValue={personChip} />
             </FilterChip>
@@ -182,7 +180,7 @@ export const RunsPage = () => {
           {sourceChip && (
             <FilterChip
               clearLabel="Clear source"
-              onClear={() => setFilters({ ...filters, source_id: undefined })}
+              onClear={() => setFilters({ ...filters, sourceId: undefined })}
             >
               Source: {sourceChip}
             </FilterChip>
@@ -229,8 +227,8 @@ export const RunsPage = () => {
               {
                 title: "When",
                 cellElement: (run) => (
-                  <time title={formatDate(run.created_at)}>
-                    {formatRelative(run.created_at)}
+                  <time title={formatDate(run.createdAt)}>
+                    {formatRelative(run.createdAt)}
                   </time>
                 ),
               },
@@ -238,8 +236,8 @@ export const RunsPage = () => {
                 title: "Person",
                 cellElement: (run) => (
                   <PrincipalCell
-                    principal_type="user"
-                    principal_id={run.user_id}
+                    principalType="user"
+                    principalId={run.userId}
                     status="active"
                   />
                 ),
@@ -247,14 +245,12 @@ export const RunsPage = () => {
               {
                 title: "Source",
                 cellElement: (run) =>
-                  run.source_id ? (
+                  run.sourceId ? (
                     <Link
                       className="z-plain-link"
-                      to={`/sources/${run.source_id}`}
+                      to={`/sources/${run.sourceId}`}
                     >
-                      {sourceLabel(run.source_id) ?? (
-                        <code>{run.source_id}</code>
-                      )}
+                      {sourceLabel(run.sourceId) ?? <code>{run.sourceId}</code>}
                     </Link>
                   ) : (
                     <span className="z-muted">—</span>
@@ -263,15 +259,15 @@ export const RunsPage = () => {
               {
                 title: "Saved query",
                 cellElement: (run) =>
-                  run.saved_query ? (
-                    run.saved_query.name
+                  run.savedQuery ? (
+                    run.savedQuery.name
                   ) : (
                     <span className="z-muted">—</span>
                   ),
               },
               {
                 title: "Entry point",
-                cellElement: (run) => ENTRY_LABEL[run.entry_point],
+                cellElement: (run) => ENTRY_LABEL[run.entryPoint],
               },
               {
                 title: "Outcome",
@@ -283,16 +279,16 @@ export const RunsPage = () => {
                 cellElement: (run) =>
                   run.outcome === "running"
                     ? "—"
-                    : formatDuration(run.duration_ms),
+                    : formatDuration(run.durationMs),
               },
               {
                 title: "Rows",
                 cellElement: (run) =>
-                  run.row_count === null ? (
+                  run.rowCount === null ? (
                     <span className="z-muted">—</span>
                   ) : (
                     <span className="z-runs-rows">
-                      {formatCount(run.row_count)}
+                      {formatCount(run.rowCount)}
                       {run.truncated && (
                         <Badge variant="warning" size="sm">
                           Truncated
@@ -304,8 +300,8 @@ export const RunsPage = () => {
               {
                 title: "Error",
                 cellElement: (run) =>
-                  run.error_code ? (
-                    <code className="z-muted">{run.error_code}</code>
+                  run.errorCode ? (
+                    <code className="z-muted">{run.errorCode}</code>
                   ) : null,
               },
               {
@@ -345,7 +341,7 @@ export const RunsPage = () => {
       {open && (
         <RunDetail
           run={open}
-          sourceLabel={sourceLabel(open.source_id)}
+          sourceLabel={sourceLabel(open.sourceId)}
           onClose={() => setOpen(null)}
         />
       )}

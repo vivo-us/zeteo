@@ -81,14 +81,14 @@ export const parseRuleBody = (text: string): unknown =>
   JSON.parse(text, markRounded as Parameters<typeof JSON.parse>[1]);
 
 /**
- * Refuses the first `RoundedNumber` under `row_rule` in a parsed grant body
+ * Refuses the first `RoundedNumber` under `rowRule` in a parsed grant body
  * (`400 invalid_row_rule` at its path); one elsewhere, where no number is
  * compared with a column, is put back as the number it parsed to.
  */
 export const refuseRoundedNumbers = (body: unknown): void => {
   const walk = (value: unknown, path: (string | number)[]): unknown => {
     if (value instanceof RoundedNumber) {
-      if (path[0] === "row_rule") {
+      if (path[0] === "rowRule") {
         throw new InvalidRowRuleError(
           `${value.source} cannot be held exactly as a JSON number; write it as a decimal string`,
           path

@@ -1,7 +1,8 @@
+import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
+import { SourcesPage, createSourceRoutes } from "@/features/sources";
 import { RequirePermission } from "@/components/RequirePermission";
 import { Suspense, createElement, lazy, useState } from "react";
 import { NoAccessSection } from "@/components/NoAccessSection";
-import { sourceRoutes } from "@/features/sources/routes";
 import { DisplaySignedOut } from "@/features/dashboards";
 import { Callback, SignedOut } from "@/features/auth";
 import { RouteError } from "@/components/RouteError";
@@ -11,16 +12,9 @@ import { Spinner } from "@kosmeo-ui/react";
 import { useAuth } from "@tereo-io/react";
 import { AuthGate } from "./AuthGate";
 import { SECTIONS } from "./sections";
-import {
-  createBrowserRouter,
-  Navigate,
-  RouterProvider,
-} from "react-router-dom";
 
 const pages = {
-  "/sources": lazy(() =>
-    import("@/features/sources").then((m) => ({ default: m.SourcesPage }))
-  ),
+  "/sources": SourcesPage,
   "/connections": lazy(() =>
     import("@/features/connections").then((m) => ({
       default: m.ConnectionsPage,
@@ -58,15 +52,20 @@ const pages = {
       default: m.AdminSavedPanelsPage,
     }))
   ),
-  "/my": lazy(() =>
-    import("@/features/my").then((m) => ({ default: m.MyPage }))
-  ),
+  "/my": lazy(() => import("./my").then((m) => ({ default: m.MyPage }))),
   "/dashboards": lazy(() =>
     import("@/features/dashboards").then((m) => ({
       default: m.DashboardsPage,
     }))
   ),
 } as const;
+
+const SourceSharingPage = lazy(() =>
+  import("./SourceSharingPage").then((m) => ({ default: m.SourceSharingPage }))
+);
+
+/** A source's pages; the Sharing tab (its grants) is composed here, as sources and grants are separate features. */
+const sourceRoutes = createSourceRoutes(<SourceSharingPage />);
 
 /** `/` goes to the first section the person can read: My Zeteo, else an admin section. */
 const DefaultSection = () => {
@@ -81,7 +80,7 @@ const DefaultSection = () => {
 };
 
 const savedQueryPage = lazy(() =>
-  import("@/features/my").then((m) => ({ default: m.SavedQueryPage }))
+  import("./my").then((m) => ({ default: m.SavedQueryPage }))
 );
 
 /** One saved query: anyone who can see it, so the same permission as My Zeteo. */

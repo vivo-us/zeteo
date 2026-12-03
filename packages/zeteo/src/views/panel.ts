@@ -20,9 +20,9 @@ export interface PanelView {
   state: PanelState;
   message?: string;
   chart?: ChartSettings;
-  time_column?: string;
-  saved_query_id?: string;
-  saved_panel_id?: string;
+  timeColumn?: string;
+  savedQueryId?: string;
+  savedPanelId?: string;
   problems?: ChartProblem[];
 }
 
@@ -52,10 +52,10 @@ export const panelView = (
   ...(decision.state === "ok" && {
     ...(decision.chart && { chart: decision.chart }),
     ...(decision.timeColumn !== undefined && {
-      time_column: decision.timeColumn,
+      timeColumn: decision.timeColumn,
     }),
-    ...(decision.savedQuery && { saved_query_id: decision.savedQuery.id }),
-    ...(decision.savedPanel && { saved_panel_id: decision.savedPanel.id }),
+    ...(decision.savedQuery && { savedQueryId: decision.savedQuery.id }),
+    ...(decision.savedPanel && { savedPanelId: decision.savedPanel.id }),
   }),
   ...(decision.problems && { problems: decision.problems }),
 });

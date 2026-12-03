@@ -58,7 +58,7 @@ describe("POST /v1/saved-queries/:savedQueryId/transfer", () => {
     const owner = await user();
     const next = await user();
     const id = await savedQueryOf(owner.token, source);
-    const res = await transfer(id, owner.token, { user_id: next.id });
+    const res = await transfer(id, owner.token, { userId: next.id });
     expect(res.status).toBe(200);
     expect(res.body.data).toMatchObject({ id, owner: { id: next.id } });
     expect(res.body).not.toHaveProperty("warning");
@@ -76,13 +76,13 @@ describe("POST /v1/saved-queries/:savedQueryId/transfer", () => {
     ).toBe(404);
   });
 
-  it("with keep_access false, leaves the old owner nothing", async () => {
+  it("with keepAccess false, leaves the old owner nothing", async () => {
     const owner = await user();
     const next = await user();
     const id = await savedQueryOf(owner.token, source);
     const res = await transfer(id, owner.token, {
-      user_id: next.id,
-      keep_access: false,
+      userId: next.id,
+      keepAccess: false,
     });
     expect(res.status).toBe(200);
     expect((await savedQueriesCall("GET", `/${id}`, owner.token)).status).toBe(
@@ -95,7 +95,7 @@ describe("POST /v1/saved-queries/:savedQueryId/transfer", () => {
     const next = await user();
     const id = await savedQueryOf(owner.token, source);
     await shareDirectly(id, next.principal, owner.id);
-    expect((await transfer(id, owner.token, { user_id: next.id })).status).toBe(
+    expect((await transfer(id, owner.token, { userId: next.id })).status).toBe(
       200
     );
     const shares = await savedQueriesCall("GET", `/${id}/shares`, next.token);
@@ -118,7 +118,7 @@ describe("POST /v1/saved-queries/:savedQueryId/transfer", () => {
       },
     ]);
     const id = await savedQueryOf(owner.token, source);
-    const res = await transfer(id, owner.token, { user_id: service });
+    const res = await transfer(id, owner.token, { userId: service });
     expect(res.status).toBe(400);
     expect(res.body.error).toBe("invalid_transfer");
     const still = await savedQueriesCall("GET", `/${id}`, owner.token);
@@ -132,7 +132,7 @@ describe("POST /v1/saved-queries/:savedQueryId/transfer", () => {
     try {
       const id = await savedQueryOf(owner.token, source);
       for (const target of [randomUUID(), orphan.id]) {
-        const res = await transfer(id, owner.token, { user_id: target });
+        const res = await transfer(id, owner.token, { userId: target });
         expect(res.status).toBe(400);
         expect(res.body.error).toBe("invalid_transfer");
       }
@@ -146,7 +146,7 @@ describe("POST /v1/saved-queries/:savedQueryId/transfer", () => {
   it("refuses the current owner as the new owner", async () => {
     const owner = await user();
     const id = await savedQueryOf(owner.token, source);
-    const res = await transfer(id, owner.token, { user_id: owner.id });
+    const res = await transfer(id, owner.token, { userId: owner.id });
     expect(res.status).toBe(400);
     expect(res.body.error).toBe("invalid_transfer");
   });
@@ -157,7 +157,7 @@ describe("POST /v1/saved-queries/:savedQueryId/transfer", () => {
     const name = uniqueName("clash");
     const id = await savedQueryOf(owner.token, source, { name });
     await savedQueryOf(next.token, source, { name: name.toUpperCase() });
-    const res = await transfer(id, owner.token, { user_id: next.id });
+    const res = await transfer(id, owner.token, { userId: next.id });
     expect(res.status).toBe(409);
     expect(res.body.error).toBe("conflict");
     const still = await savedQueriesCall("GET", `/${id}`, owner.token);
@@ -168,7 +168,7 @@ describe("POST /v1/saved-queries/:savedQueryId/transfer", () => {
     const owner = await user();
     const next = await user(["id"]);
     const id = await savedQueryOf(owner.token, source);
-    const res = await transfer(id, owner.token, { user_id: next.id });
+    const res = await transfer(id, owner.token, { userId: next.id });
     expect(res.status).toBe(200);
     expect(res.body.warning).toEqual({ accessible: false });
     expect(res.body.data.owner.id).toBe(next.id);
@@ -185,7 +185,7 @@ describe("POST /v1/saved-queries/:savedQueryId/transfer", () => {
     const id = await savedQueryOf(serviceToken, source);
     const next = await user();
     const admin = tokenFor({ permissions: [DATA_READ, SAVED_QUERIES_WRITE] });
-    const res = await transfer(id, admin, { user_id: next.id });
+    const res = await transfer(id, admin, { userId: next.id });
     expect(res.status).toBe(200);
     expect(res.body.data.owner.id).toBe(next.id);
   });
@@ -196,24 +196,24 @@ describe("POST /v1/saved-queries/:savedQueryId/transfer", () => {
     const id = await savedQueryOf(owner.token, source);
     await shareDirectly(id, recipient.principal, owner.id);
     expect(
-      (await transfer(id, recipient.token, { user_id: recipient.id })).status
+      (await transfer(id, recipient.token, { userId: recipient.id })).status
     ).toBe(404);
     const reader = tokenFor({ permissions: [DATA_READ, SAVED_QUERIES_READ] });
-    const res = await transfer(id, reader, { user_id: recipient.id });
+    const res = await transfer(id, reader, { userId: recipient.id });
     expect(res.status).toBe(403);
     expect(res.body.error).toBe("forbidden");
   });
 
   it.each([
-    ["no user_id", {}],
-    ["a user_id that is no UUID", { user_id: "x" }],
-    ["a keep_access that is no boolean", { keep_access: "no" }],
-    ["an unknown key", { group_id: "x" }],
+    ["no userId", {}],
+    ["a userId that is no UUID", { userId: "x" }],
+    ["a keepAccess that is no boolean", { keepAccess: "no" }],
+    ["an unknown key", { groupId: "x" }],
   ])("refuses %s", async (_, body) => {
     const owner = await user();
     const id = await savedQueryOf(owner.token, source);
     const res = await transfer(id, owner.token, {
-      ...(Object.keys(body).length > 0 && { user_id: randomUUID() }),
+      ...(Object.keys(body).length > 0 && { userId: randomUUID() }),
       ...body,
     });
     expect(res.status).toBe(400);

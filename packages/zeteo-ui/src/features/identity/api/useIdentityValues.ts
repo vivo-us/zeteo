@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
-import type { IdentityValue, MissingUser } from "./types";
+import type { IdentityValue, MissingUser } from "@/types/identity";
 import {
   toApiError,
   useCursorList,
@@ -42,7 +42,7 @@ export interface NearDuplicate {
   code: "near_duplicate";
   value: string;
   /** The other user. */
-  user_id: string;
+  userId: string;
 }
 
 export interface AddedValues {
@@ -57,7 +57,7 @@ export const useAddIdentityValues = (keyId: string) => {
   return useMutation<
     AddedValues,
     ApiError,
-    { user_id: string; value: string }[]
+    { userId: string; value: string }[]
   >({
     mutationFn: async (values) => {
       try {

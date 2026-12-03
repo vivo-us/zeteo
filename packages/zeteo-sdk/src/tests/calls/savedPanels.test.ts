@@ -14,19 +14,19 @@ const saved: SavedPanel = {
   owner: { id: USER, name: "Ada" },
   state: "ok",
   chart: { type: "stat", version: 1, value: "revenue" },
-  saved_query_id: SQ,
-  created_at: "2026-11-17T10:00:00.000Z",
-  updated_at: "2026-11-17T10:00:00.000Z",
+  savedQueryId: SQ,
+  createdAt: "2026-11-17T10:00:00.000Z",
+  updatedAt: "2026-11-17T10:00:00.000Z",
 };
 
 describe("savedPanels", () => {
   const t = useStubbedClient();
 
   it("list sends GET /v1/saved-panels with its filters", async () => {
-    t.stub.respond(() => ({ body: { data: [saved], next_cursor: null } }));
+    t.stub.respond(() => ({ body: { data: [saved], nextCursor: null } }));
     const page = await t.client.savedPanels.list({
       scope: "shared",
-      q: "rev",
+      filter: { name: { contains: "rev" } },
       limit: 5,
       cursor: "c",
     });
@@ -34,7 +34,13 @@ describe("savedPanels", () => {
     expect(t.stub.requests[0]).toMatchObject({
       method: "GET",
       path: "/v1/saved-panels",
-      query: { scope: "shared", q: "rev", limit: "5", cursor: "c" },
+      query: {
+        scope: "shared",
+        "filter[name]": "rev",
+        "filter[name_op]": "contains",
+        limit: "5",
+        cursor: "c",
+      },
     });
   });
 
@@ -42,14 +48,14 @@ describe("savedPanels", () => {
     t.stub.respond(() => ({ status: 201, body: saved }));
     const body = {
       name: "Revenue",
-      saved_query_id: SQ,
+      savedQueryId: SQ,
       chart: {
         type: "line" as const,
         version: 1 as const,
         x: "day",
         y: ["revenue"],
       },
-      time_column: "created_at",
+      timeColumn: "createdAt",
     };
     expect(await t.client.savedPanels.create(body)).toEqual(saved);
     expect(t.stub.requests[0]).toMatchObject({
@@ -61,7 +67,10 @@ describe("savedPanels", () => {
 
   it("get sends GET by id and returns null on a 404", async () => {
     t.stub.respond(() => ({ body: saved }));
-    expect(await t.client.savedPanels.get(ID)).toEqual(saved);
+    expect(await t.client.savedPanels.get(ID)).toEqual({
+      ...saved,
+      version: "",
+    });
     expect(t.stub.requests[0]).toMatchObject({
       method: "GET",
       path: `/v1/saved-panels/${ID}`,
@@ -72,11 +81,11 @@ describe("savedPanels", () => {
 
   it("update sends PATCH with the changes", async () => {
     t.stub.respond(() => ({ body: saved }));
-    await t.client.savedPanels.update(ID, { name: "New", time_column: null });
+    await t.client.savedPanels.update(ID, { name: "New", timeColumn: null });
     expect(t.stub.requests[0]).toMatchObject({
       method: "PATCH",
       path: `/v1/saved-panels/${ID}`,
-      body: { name: "New", time_column: null },
+      body: { name: "New", timeColumn: null },
     });
   });
 
@@ -100,9 +109,12 @@ describe("savedPanels", () => {
   });
 
   it("listShares and replaceShares send GET and PUT .../shares", async () => {
-    const data = [{ type: "group", id: USER, name: "Sales", shared_at: "t" }];
+    const data = [{ type: "group", id: USER, name: "Sales", sharedAt: "t" }];
     t.stub.respond(() => ({ body: { data } }));
-    expect(await t.client.savedPanels.listShares(ID)).toEqual({ data });
+    expect(await t.client.savedPanels.listShares(ID)).toEqual({
+      data,
+      version: "",
+    });
     const principals = [{ type: "group" as const, id: USER }];
     await t.client.savedPanels.replaceShares(ID, principals);
     expect(t.stub.requests[0]).toMatchObject({
@@ -118,13 +130,13 @@ describe("savedPanels", () => {
 
   it("transfer sends POST .../transfer and returns the saved panel", async () => {
     t.stub.respond(() => ({ body: saved }));
-    expect(await t.client.savedPanels.transfer(ID, { user_id: USER })).toEqual(
+    expect(await t.client.savedPanels.transfer(ID, { userId: USER })).toEqual(
       saved
     );
     expect(t.stub.requests[0]).toMatchObject({
       method: "POST",
       path: `/v1/saved-panels/${ID}/transfer`,
-      body: { user_id: USER },
+      body: { userId: USER },
     });
   });
 
@@ -134,7 +146,7 @@ describe("savedPanels", () => {
       rows: [],
       truncated: false,
       warnings: [],
-      run_id: ID,
+      runId: ID,
     };
     t.stub.respond(() => ({ body: result }));
     expect(await t.client.savedPanels.preview(ID)).toEqual(result);
@@ -143,8 +155,8 @@ describe("savedPanels", () => {
       path: `/v1/saved-panels/${ID}/preview`,
     });
     expect(t.stub.requests[0].body).toBeUndefined();
-    await t.client.savedPanels.preview(ID, { time_range: "this_month" });
-    expect(t.stub.requests[1].body).toEqual({ time_range: "this_month" });
+    await t.client.savedPanels.preview(ID, { timeRange: "this_month" });
+    expect(t.stub.requests[1].body).toEqual({ timeRange: "this_month" });
   });
 
   it("preview throws the 403 as a ZeteoError with its code", async () => {

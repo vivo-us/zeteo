@@ -415,13 +415,13 @@ export const parseRule = (rule: unknown): Group | null => {
 
 /**
  * The id of the condition (or group) an `invalid_row_rule` path points at, for
- * a draft serialised with `toRule`. The path starts with `row_rule`.
+ * a draft serialised with `toRule`. The path starts with `rowRule`.
  */
 export const locate = (
   root: Group,
   path: (string | number)[] | undefined
 ): string | null => {
-  if (!path || path[0] !== "row_rule") return null;
+  if (!path || path[0] !== "rowRule") return null;
   const rest = path.slice(1);
   const only = root.items.length === 1 ? root.items[0]! : null;
   if (only?.kind === "condition") return only.id;

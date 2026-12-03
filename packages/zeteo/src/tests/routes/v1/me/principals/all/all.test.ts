@@ -40,14 +40,14 @@ describe("GET /v1/me/principals/all", () => {
         id: IN_A,
         name: `c ${tag}`,
         status: "active",
-        organization_id: ORG_A,
+        organizationId: ORG_A,
       },
       {
         type: "group",
         id: IN_B,
         name: `d ${tag}`,
         status: "active",
-        organization_id: ORG_B,
+        organizationId: ORG_B,
       },
       {
         type: "user",
@@ -73,7 +73,6 @@ describe("GET /v1/me/principals/all", () => {
   it("lists human users, global groups and the caller's organization's, by name", async () => {
     const res = await list();
     expect(res.status).toBe(200);
-    expect(res.body.truncated).toBe(false);
     expect(ours(res.body.data)).toEqual([ADA, GLOBAL, IN_A]);
   });
 

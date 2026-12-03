@@ -27,9 +27,9 @@ const panel: SavedPanel = {
   owner: { id: "b1111111-1c7a-4a53-9d0e-6a3b1f2c4d01", name: "Ada" },
   state: "ok",
   chart: { version: 1, type: "stat", value: "revenue" },
-  saved_query_id: "d1111111-1c7a-4a53-9d0e-6a3b1f2c4d01",
-  created_at: "2026-11-01T00:00:00Z",
-  updated_at: "2026-11-01T00:00:00Z",
+  savedQueryId: "d1111111-1c7a-4a53-9d0e-6a3b1f2c4d01",
+  createdAt: "2026-11-01T00:00:00Z",
+  updatedAt: "2026-11-01T00:00:00Z",
 };
 const rows = {
   columns: [{ name: "revenue", type: "number" }],
@@ -40,7 +40,7 @@ const rows = {
 const open = async (limited: boolean) => {
   post.mockImplementation(async (url: string) => {
     if (url === `/v1/saved-panels/${PANEL_ID}/preview`)
-      return { data: { ...rows, ...(limited ? { rows_limited: true } : {}) } };
+      return { data: { ...rows, ...(limited ? { rowsLimited: true } : {}) } };
     throw new Error(`unexpected POST ${url}`);
   });
   const user = userEvent.setup();
@@ -59,7 +59,7 @@ describe("SavedPanelsPage preview", () => {
             return {
               data: {
                 data: cfg?.params?.scope === "mine" ? [panel] : [],
-                next_cursor: null,
+                nextCursor: null,
               },
             };
           throw new Error(`unexpected ${url}`);

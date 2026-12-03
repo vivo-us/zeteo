@@ -6,9 +6,9 @@ import type { Request, Response } from "express";
 export const getEffectiveAccess = async (req: Request, res: Response) => {
   const query = validateQuery(EffectiveAccessQuerySchema, req);
   const access = await effectiveAccess(
-    query.user_id,
-    query.table_id,
-    query.organization_id ?? null
+    query.userId,
+    query.tableId,
+    query.organizationId ?? null
   );
   res.setHeader("Cache-Control", "no-store");
   res.status(200).json(access);

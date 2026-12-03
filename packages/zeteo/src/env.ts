@@ -41,6 +41,35 @@ const prepareEnv = (input: unknown): unknown => {
   );
 };
 
+/**
+ * `id:base64key,id:base64key`, each key 32 bytes: every key that may still
+ * verify a list cursor. The messages must not echo the values.
+ */
+const keyRing = z.string().transform((val, ctx) => {
+  const keys = new Map<string, Buffer>();
+  for (const entry of val
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)) {
+    const [id, key] = entry.split(":");
+    const bytes = Buffer.from(key ?? "", "base64");
+    if (!id || !/^[a-z0-9-]{1,32}$/i.test(id) || bytes.length !== 32) {
+      ctx.addIssue({
+        code: "custom",
+        message:
+          "Each entry must be <id>:<base64 of 32 bytes>, the id 1 to 32 letters, digits or dashes",
+      });
+      return z.NEVER;
+    }
+    if (keys.has(id)) {
+      ctx.addIssue({ code: "custom", message: `Duplicate key id ${id}` });
+      return z.NEVER;
+    }
+    keys.set(id, bytes);
+  }
+  return keys;
+});
+
 /** Needed to reach tereo; test mode runs without it. */
 const TEREO_CONNECTION = [
   "TEREO_URL",
@@ -152,7 +181,13 @@ const EnvFields = z
     LOG_LEVEL: z
       .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
       .default("info"),
+    // `all` runs HTTP and background work in one process; `api` serves HTTP
+    // only and `worker` runs the scheduled jobs only, so each scales alone.
+    ROLE: z.enum(["all", "api", "worker"]).default("all"),
     PORT: int(1, 65535, 4201),
+    // ROLE=worker serves no API; it answers /health/live and /health/ready on
+    // this port instead.
+    WORKER_HEALTH_PORT: int(0, 65535, 4202),
     // Externally reachable base URL of this service. Required in production.
     PUBLIC_URL: z.string().url().optional(),
     DATABASE_URL: z.string(),
@@ -189,6 +224,10 @@ const EnvFields = z
     // the request answers 503. Below DB_TRANSACTION_TIMEOUT_MS, so a lock wait
     // ends as a lock timeout rather than an expired transaction.
     DB_LOCK_TIMEOUT_MS: int(100, 600_000, 5000),
+    // The default `statement_timeout` of every connection in zeteo's own pool
+    // (not the sources' pools, which follow each source's timeout). Known-long
+    // work raises it with SET LOCAL; nothing turns it off.
+    DB_STATEMENT_TIMEOUT_MS: int(100, 3_600_000, 30_000),
     // The tereo core this service is an app service of, and the credentials
     // its deploy was given.
     TEREO_URL: z.string().url().optional(),
@@ -212,6 +251,14 @@ const EnvFields = z
     // Wraps the per-source data keys that encrypt source settings. Required
     // outside tests. Generate: node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
     ZETEO_MASTER_KEY: masterKey.optional(),
+    // Signs and verifies list cursors (used for nothing else): every key that
+    // may still verify one, as `id:base64key,id:base64key`, 32 bytes each.
+    // CURSOR_KEY_ID names the one that signs new cursors; rotate by adding a
+    // key, pointing CURSOR_KEY_ID at it, and dropping the old one once its
+    // cursors are no longer wanted. Required outside tests. Generate a key:
+    // node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+    CURSOR_KEYS: keyRing.optional(),
+    CURSOR_KEY_ID: z.string().min(1).optional(),
     // Encrypts what the SDK's request handler stores; 32 or more characters.
     REQUEST_HANDLER_KEY: z.string().min(32).optional(),
     // Accepts the SDK's test tokens instead of tereo's. Refused in production.
@@ -243,6 +290,12 @@ const EnvFields = z
     // from any other origin is refused; one without an Origin (an AI's
     // server) is not checked.
     MCP_ALLOWED_ORIGINS: originList,
+    // Requests per second to /v1: per user after sign-in, per client address
+    // before it (so it must not be below the per-user limit, or users behind
+    // one address would meet it first). Counted in Redis, across every
+    // replica. Health probes and the UI are not counted.
+    RATE_LIMIT_PER_SECOND: int(1, 100_000, 100),
+    RATE_LIMIT_PRE_AUTH_PER_SECOND: int(1, 100_000, 300),
     // MCP tool calls one user may make per minute, across every replica.
     MCP_RATE_LIMIT_PER_MINUTE: int(1, 10_000, 120),
     // The MCP preview card (zeteo-ui's build, dist-mcp/card.html), read once at
@@ -271,6 +324,31 @@ const EnvFields = z
         path: ["ZETEO_MASTER_KEY"],
         message: "ZETEO_MASTER_KEY is required outside NODE_ENV=test",
       });
+    }
+    if (val.NODE_ENV !== "test") {
+      if (!val.CURSOR_KEYS || val.CURSOR_KEYS.size === 0) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["CURSOR_KEYS"],
+          message: "CURSOR_KEYS is required outside NODE_ENV=test",
+        });
+      }
+      if (!val.CURSOR_KEY_ID) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["CURSOR_KEY_ID"],
+          message: "CURSOR_KEY_ID is required outside NODE_ENV=test",
+        });
+      }
+    }
+    if (val.CURSOR_KEYS && val.CURSOR_KEY_ID) {
+      if (!val.CURSOR_KEYS.has(val.CURSOR_KEY_ID)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["CURSOR_KEY_ID"],
+          message: "CURSOR_KEY_ID must name a key in CURSOR_KEYS",
+        });
+      }
     }
     if (
       val.NODE_ENV === "production" &&
@@ -334,6 +412,14 @@ const EnvFields = z
         path: ["UI_TEREO_URL"],
         message:
           "UI_TEREO_URL must be https when PUBLIC_URL is https: a page served over https cannot call an http origin",
+      });
+    }
+    if (val.RATE_LIMIT_PRE_AUTH_PER_SECOND < val.RATE_LIMIT_PER_SECOND) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["RATE_LIMIT_PRE_AUTH_PER_SECOND"],
+        message:
+          "RATE_LIMIT_PRE_AUTH_PER_SECOND must not be below RATE_LIMIT_PER_SECOND",
       });
     }
     if (val.NODE_ENV === "production") {

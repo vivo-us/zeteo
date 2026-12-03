@@ -1,7 +1,7 @@
 // @module-tag int
 // @module-tag platform
 // @module-tag slow
-import { DATA_EXPORT, DATA_READ } from "../../definitions/tereoDeclaration.js";
+import { EXPORTS_READ, DATA_READ } from "../../definitions/tereoDeclaration.js";
 import { initializeTereo, stopTereo } from "../../utils/tereo.js";
 import { closeAllSourcePools } from "../../sources/pools.js";
 import { describeEachEngine } from "../support/engines.js";
@@ -34,8 +34,8 @@ describeEachEngine("runExport", (engine) => {
     source = await seedQuerySource(
       engine,
       {
-        export_enabled: true,
-        export_row_cap: 1_000_000,
+        exportEnabled: true,
+        exportRowCap: 1_000_000,
         schemas: ["sales", "probe"],
       },
       "export"
@@ -44,7 +44,7 @@ describeEachEngine("runExport", (engine) => {
   const callerOf = (userId: string) => ({
     userId,
     organizationId: null,
-    permissions: [DATA_READ, DATA_EXPORT],
+    permissions: [DATA_READ, EXPORTS_READ],
     isServiceAccount: false,
   });
 

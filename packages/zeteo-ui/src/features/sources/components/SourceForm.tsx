@@ -4,11 +4,11 @@ import { syncIntervalProblem } from "@/utils/syncInterval";
 import { useCreateSource } from "../api/useCreateSource";
 import { useUpdateSource } from "../api/useUpdateSource";
 import { ErrorNotice } from "@/components/ErrorNotice";
+import { sourceTypeName } from "@/utils/sourceLabels";
 import { PageHeader } from "@/components/PageHeader";
 import { issueFor, type ApiError } from "@/lib/api";
 import { useEffect, useRef, useState } from "react";
-import { sourceTypeName } from "./sourceLabels";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { slugify } from "@/utils/slugify";
 import "./styles.css";
 import {
@@ -35,7 +35,7 @@ import type {
   SourceSettings,
   DatabaseType,
   UpdateSource,
-} from "../api/types";
+} from "@/types/sources";
 
 const SLUG = /^[a-z][a-z0-9-]{1,62}$/;
 
@@ -45,11 +45,11 @@ const MAX_SCHEMA_BYTES = 63;
 /** A source's numeric limit as a form field: its key, label and range. */
 export interface NumberField {
   key:
-    | "timeout_ms"
-    | "row_cap"
-    | "export_row_cap"
-    | "query_concurrency"
-    | "export_concurrency";
+    | "timeoutMs"
+    | "rowCap"
+    | "exportRowCap"
+    | "queryConcurrency"
+    | "exportConcurrency";
   label: string;
   min: number;
   max: number;
@@ -59,29 +59,29 @@ export interface NumberField {
 /** The limits a source form edits. */
 export const NUMBER_FIELDS: NumberField[] = [
   {
-    key: "timeout_ms",
+    key: "timeoutMs",
     label: "Time limit (ms)",
     min: 1000,
     max: 120000,
     default: 30000,
   },
-  { key: "row_cap", label: "Row cap", min: 1, max: 50000, default: 50000 },
+  { key: "rowCap", label: "Row cap", min: 1, max: 50000, default: 50000 },
   {
-    key: "export_row_cap",
+    key: "exportRowCap",
     label: "Row cap",
     min: 0,
     max: 1000000,
     default: 0,
   },
   {
-    key: "query_concurrency",
+    key: "queryConcurrency",
     label: "Queries at once",
     min: 1,
     max: 50,
     default: 5,
   },
   {
-    key: "export_concurrency",
+    key: "exportConcurrency",
     label: "Exports at once",
     min: 1,
     max: 10,
@@ -102,7 +102,7 @@ const shownPaths = (
   "name",
   "description",
   "schemas",
-  "sync_interval_minutes",
+  "syncIntervalMinutes",
   ...(connectionOpen
     ? [
         "settings.host",
@@ -216,12 +216,12 @@ export const SourceForm = ({
     ) as Limits
   );
   const [exportEnabled, setExportEnabled] = useState(
-    source?.export_enabled ?? false
+    source?.exportEnabled ?? false
   );
   // Only a source with Google Sheets tables syncs (the server sends `sync` then).
   const syncs = !!source?.sync;
   const [syncEvery, setSyncEvery] = useState(
-    String(source?.sync?.interval_minutes ?? 60)
+    String(source?.sync?.intervalMinutes ?? 60)
   );
   const [allowWritable, setAllowWritable] = useState(false);
   const [offerWritable, setOfferWritable] = useState(false);
@@ -333,7 +333,7 @@ export const SourceForm = ({
     }
     if (syncs) {
       const problem = syncIntervalProblem(syncEvery);
-      if (problem) found.sync_interval_minutes = problem;
+      if (problem) found.syncIntervalMinutes = problem;
     }
     for (const field of NUMBER_FIELDS) {
       const n = parseNumberField(limits[field.key]);
@@ -360,17 +360,17 @@ export const SourceForm = ({
         syncs &&
         minutes !== undefined &&
         !Number.isNaN(minutes) &&
-        minutes !== src.sync?.interval_minutes
+        minutes !== src.sync?.intervalMinutes
       ) {
-        body.sync_interval_minutes = minutes;
+        body.syncIntervalMinutes = minutes;
       }
       if (!upload.canSetLimits) return body;
       for (const field of NUMBER_FIELDS) {
         const n = parseNumberField(limits[field.key]);
         if (n !== undefined && n !== src[field.key]) body[field.key] = n;
       }
-      if (exportEnabled !== src.export_enabled)
-        body.export_enabled = exportEnabled;
+      if (exportEnabled !== src.exportEnabled)
+        body.exportEnabled = exportEnabled;
       return body;
     }
     if (name.trim() !== src.name) body.name = name.trim();
@@ -383,11 +383,10 @@ export const SourceForm = ({
       const n = parseNumberField(limits[field.key]);
       if (n !== undefined && n !== src[field.key]) body[field.key] = n;
     }
-    if (exportEnabled !== src.export_enabled)
-      body.export_enabled = exportEnabled;
+    if (exportEnabled !== src.exportEnabled) body.exportEnabled = exportEnabled;
     if (connectionOpen) {
       body.settings = buildSettings(type, conn);
-      if (allowWritable) body.allow_writable_login = true;
+      if (allowWritable) body.allowWritableLogin = true;
     }
     return body;
   };
@@ -421,13 +420,13 @@ export const SourceForm = ({
       type,
       settings: buildSettings(type, conn),
       schemas: parseSchemas(schemas),
-      export_enabled: exportEnabled,
+      exportEnabled: exportEnabled,
     };
     for (const field of NUMBER_FIELDS) {
       const n = parseNumberField(limits[field.key]);
       if (n !== undefined) body[field.key] = n;
     }
-    if (allowWritable) body.allow_writable_login = true;
+    if (allowWritable) body.allowWritableLogin = true;
     create.mutate(body, {
       onSuccess: (created) => {
         create.reset();
@@ -437,7 +436,7 @@ export const SourceForm = ({
     });
   };
 
-  if (source?.archived_at) {
+  if (source?.archivedAt) {
     return (
       <Alert variant="warning">
         This source is archived and cannot be changed.
@@ -563,11 +562,11 @@ export const SourceForm = ({
               label="Sync every"
               type="number"
               value={syncEvery}
-              error={errorFor("sync_interval_minutes")}
+              error={errorFor("syncIntervalMinutes")}
               helperText="Minutes between syncs, 15 to 1440."
               onChange={(e) => {
                 setSyncEvery(e.target.value);
-                edited("sync_interval_minutes");
+                edited("syncIntervalMinutes");
               }}
             />
           </BorderedSection>
@@ -637,9 +636,9 @@ export const SourceForm = ({
           <>
             <BorderedSection title="Querying" as="h2">
               <FormGrid columns={3}>
-                {numberInput("timeout_ms")}
-                {numberInput("row_cap")}
-                {numberInput("query_concurrency")}
+                {numberInput("timeoutMs")}
+                {numberInput("rowCap")}
+                {numberInput("queryConcurrency")}
               </FormGrid>
             </BorderedSection>
 
@@ -657,8 +656,8 @@ export const SourceForm = ({
             >
               {exportEnabled ? (
                 <FormGrid columns={2}>
-                  {numberInput("export_row_cap")}
-                  {numberInput("export_concurrency")}
+                  {numberInput("exportRowCap")}
+                  {numberInput("exportConcurrency")}
                 </FormGrid>
               ) : (
                 <p className="z-muted z-source-connection-note">

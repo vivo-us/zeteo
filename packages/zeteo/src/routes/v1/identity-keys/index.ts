@@ -1,4 +1,5 @@
 import { createIdentityKey, listIdentityKeys } from "./controllers.js";
+import { idempotent } from "../../../middleware/idempotency.js";
 import identityKeyRouter from "./identity-key/index.js";
 import express, { Router } from "express";
 import {
@@ -26,6 +27,7 @@ identityKeysRouter.post(
   "/",
   requirePermission(GRANTS_WRITE),
   json64k,
+  idempotent,
   createIdentityKey
 );
 

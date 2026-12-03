@@ -89,7 +89,7 @@ const answer: AxiosAdapter = async (config) => {
     return res;
   }
   // Lists answer empty; nothing else is asked for here.
-  return respond(200, { data: [], next_cursor: null });
+  return respond(200, { data: [], nextCursor: null });
 };
 
 // jsdom cannot leave the page: it reports each navigation as an error on its
@@ -141,26 +141,26 @@ describe("the session, with the real @tereo-io/react", () => {
 
   it("restores the session on a reload of a deep link, keeping the address", async () => {
     storeSession();
-    window.history.replaceState(null, "", `/grants?source_id=${SOURCE_ID}`);
+    window.history.replaceState(null, "", `/grants?sourceId=${SOURCE_ID}`);
     render(<App />);
 
     expect(
       await screen.findByRole("heading", { name: "Grants" })
     ).toBeInTheDocument();
     expect(window.location.pathname).toBe("/grants");
-    expect(window.location.search).toBe(`?source_id=${SOURCE_ID}`);
+    expect(window.location.search).toBe(`?sourceId=${SOURCE_ID}`);
     expect(requests.find((r) => r.url === "/v1/me")?.auth).toMatch(/^Bearer /);
     expect(signedOutRedirects()).toEqual([]);
   });
 
   it("sends a visitor with no session to /signed-out, and signs in back to the page asked for", async () => {
-    window.history.replaceState(null, "", `/grants?source_id=${SOURCE_ID}`);
+    window.history.replaceState(null, "", `/grants?sourceId=${SOURCE_ID}`);
     const { unmount } = render(<App />);
 
     // The provider leaves for /signed-out; the page asked for is kept.
     await vi.waitFor(() => expect(signedOutRedirects()).toHaveLength(1));
     expect(sessionStorage.getItem(RETURN_KEY)).toBe(
-      `/grants?source_id=${SOURCE_ID}`
+      `/grants?sourceId=${SOURCE_ID}`
     );
     unmount();
 
@@ -173,7 +173,7 @@ describe("the session, with the real @tereo-io/react", () => {
     await vi.waitFor(() => expect(signedOutRedirects()).toHaveLength(2));
     expect(sessionStorage.getItem(RETURN_KEY)).toBeNull();
     expect(sessionStorage.getItem(PACKAGE_RETURN_KEY)).toBe(
-      `/grants?source_id=${SOURCE_ID}`
+      `/grants?sourceId=${SOURCE_ID}`
     );
     expect(sessionStorage.getItem("tereo_zeteo-ui_pkce")).not.toBeNull();
   });

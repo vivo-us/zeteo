@@ -1,0 +1,64 @@
+# Deployment
+
+Zeteo ships as two images and a Helm chart, all at the same version:
+
+- `ghcr.io/vivo-us/zeteo`: the app. It carries no migration tooling (the Prisma CLI is a dev
+  dependency).
+- `ghcr.io/vivo-us/zeteo-migrate`: the `migrate` target of `docker/Dockerfile`. It carries the
+  Prisma CLI and the migrations and runs `./migrate.sh` once per deploy: `docker-compose.yml`'s
+  `migrate` service, and the chart's hook Job.
+- `charts/zeteo`: the chart ([its README](../../../charts/zeteo/README.md)), CI-linted with
+  `helm lint --strict` and rendered with each file in `charts/zeteo/ci/`.
+
+## `ROLE`
+
+One image runs three ways, chosen by `ROLE` (`src/index.ts`):
+
+| `ROLE`          | Runs                                                                                                         |
+| --------------- | ------------------------------------------------------------------------------------------------------------ |
+| `all` (default) | HTTP and the scheduled jobs in one process: local development and small deployments                          |
+| `api`           | HTTP only                                                                                                    |
+| `worker`        | The jobs only (`src/worker.ts`), answering `/health/live` and `/health/ready` on `WORKER_HEALTH_PORT` (4202) |
+
+The jobs are the catalogue refresh and Google Sheets sync (`src/jobs/refreshSources.ts`) and the
+runs housekeeping (`src/jobs/runsHousekeeping.ts`). Each takes a Redis lock, so any number of
+workers may run. Every role connects to Postgres and Redis and starts the Tereo client, whose outbox
+reaper delivers audit entries.
+
+The worker's health port checks nothing outside the process: liveness is "it answers", readiness
+drops only while the process drains, so a Postgres or Redis outage does not pull every pod from
+service.
+
+## Cursor keys
+
+Every role needs `CURSOR_KEYS` and `CURSOR_KEY_ID` outside `NODE_ENV=test` ([configuration.md](configuration.md);
+the cursors they sign are in [lists.md](lists.md)). Provide them as secrets, the same in every `api`
+pod: a cursor signed by one replica must verify on another. A key the pods do not all know turns a
+page request that lands on another pod into `400 invalid_cursor`. The chart reads both from
+`secrets.existingSecret` ([its README](../../../charts/zeteo/README.md)). To rotate, add a key to
+`CURSOR_KEYS` first, roll out, then point `CURSOR_KEY_ID` at it and roll out again; drop the old key
+when cursors it signed are no longer wanted.
+
+## OpenTelemetry
+
+`src/telemetry/register.ts` is loaded before the app with `node --import` (`npm start`, `npm run
+dev` and the image's `NODE_OPTIONS` do it). It starts the OpenTelemetry SDK only when an OTLP
+endpoint is configured through the standard variables, and does nothing otherwise:
+
+| Variable                                                            | Effect                                                            |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` | Where traces go (OTLP over HTTP); none set, telemetry is off      |
+| `OTEL_SERVICE_NAME`                                                 | Service name (default `zeteo`)                                    |
+| `OTEL_TRACES_SAMPLER`, `OTEL_TRACES_SAMPLER_ARG`                    | Sampling (default: parent-based, every root trace)                |
+| `OTEL_SDK_DISABLED=true`                                            | Off even with an endpoint                                         |
+| `OTEL_LOG_LEVEL`                                                    | The SDK's own diagnostics (default `warn`, written as JSON lines) |
+| `DEPLOY_ENV`                                                        | The `deployment.environment.name` attribute (default `NODE_ENV`)  |
+
+Only traces are exported; logs go to stdout. Spans cover HTTP, Express, Redis, Prisma and outbound
+`fetch`; health probes start no trace. Pino lines written inside a traced request carry `trace_id`
+and `span_id`, beside `request_id`.
+
+Spans never carry credentials or users' queries: URLs lose their query string, outbound `fetch`
+spans keep only the origin, Redis spans only the command name, and the `pg` and `tedious`
+(SQL Server) driver instrumentations are off, so the SQL Zeteo runs against sources is not
+exported. Prisma's spans for Zeteo's own database remain.

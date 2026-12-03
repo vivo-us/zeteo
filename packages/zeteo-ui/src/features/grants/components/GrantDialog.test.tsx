@@ -1,5 +1,5 @@
-import { makeSource, SOURCE_ID } from "@/features/sources/testFixtures";
-import { GRANT_ID, USER_ID, makeGrant } from "../testFixtures";
+import { GRANT_ID, USER_ID, makeGrant } from "@/test/fixtures/grants";
+import { makeSource, SOURCE_ID } from "@/test/fixtures/sources";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { optionTexts, pickOption } from "@/test/searchSelect";
 import { GrantDialog, type FixedSource } from "./GrantDialog";
@@ -12,7 +12,7 @@ import {
   makeColumn,
   makeTable,
   makeTableDetail,
-} from "@/features/tables/testFixtures";
+} from "@/test/fixtures/tables";
 
 const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());
@@ -27,8 +27,8 @@ vi.mock("@tereo-io/react", async () =>
   })
 );
 // Searching is not under test: a picker that chooses the user on one click.
-vi.mock("@/features/principals", async () => {
-  const actual = await vi.importActual<object>("@/features/principals");
+vi.mock("@/components/principals", async () => {
+  const actual = await vi.importActual<object>("@/components/principals");
   return {
     ...actual,
     PrincipalPicker: ({
@@ -64,7 +64,7 @@ const archived = makeSource({
   id: "7a1d0b0e-1c7a-4a53-9d0e-6a3b1f2c4d66",
   slug: "legacy",
   name: "Legacy DB",
-  archived_at: "2026-11-02T10:00:00.000Z",
+  archivedAt: "2026-11-02T10:00:00.000Z",
 });
 const detail = makeTableDetail({
   columns: [
@@ -73,7 +73,7 @@ const detail = makeTableDetail({
       ...makeTableDetail().columns[0],
       id: "c0000000-1c7a-4a53-9d0e-6a3b1f2c4d09",
       name: "dropped",
-      missing_since: "2026-11-05T10:00:00.000Z",
+      missingSince: "2026-11-05T10:00:00.000Z",
     },
   ],
 });
@@ -121,12 +121,12 @@ describe("GrantDialog", () => {
             return {
               data: {
                 data: [makeSource(), billing, archived],
-                next_cursor: null,
+                nextCursor: null,
               },
             };
           }
           if (url === `/v1/sources/${billing.id}/tables`) {
-            return { data: { data: [], next_cursor: null } };
+            return { data: { data: [], nextCursor: null } };
           }
           if (url === `/v1/sources/${SOURCE_ID}/tables`) {
             return {
@@ -137,10 +137,10 @@ describe("GrantDialog", () => {
                   makeTable({
                     id: "a3333333-1c7a-4a53-9d0e-6a3b1f2c4d03",
                     name: "gone",
-                    missing_since: "2026-11-05T10:00:00.000Z",
+                    missingSince: "2026-11-05T10:00:00.000Z",
                   }),
                 ],
-                next_cursor: null,
+                nextCursor: null,
               },
             };
           }
@@ -167,14 +167,14 @@ describe("GrantDialog", () => {
                     name: "netsuite_employee_id",
                     label: "NetSuite employees",
                     description: null,
-                    value_count: 3,
+                    valueCount: 3,
                   },
                 ],
               },
             };
           }
           if (url === "/v1/grants")
-            return { data: { data: [], next_cursor: null, ...cfg } };
+            return { data: { data: [], nextCursor: null, ...cfg } };
           throw new Error(`unexpected ${url}`);
         }
       );
@@ -218,18 +218,18 @@ describe("GrantDialog", () => {
     await waitFor(() => expect(options()).toEqual(["public.customers"]));
   });
 
-  it("sends all_columns true and no column_ids for All columns", async () => {
+  it("sends allColumns true and no columnIds for All columns", async () => {
     const user = userEvent.setup();
     renderForm();
     await chooseTable(user);
     await user.click(screen.getByRole("button", { name: "Create grant" }));
     await waitFor(() => expect(post).toHaveBeenCalled());
     expect(post).toHaveBeenCalledWith("/v1/grants", {
-      principal_type: "user",
-      principal_id: USER_ID,
-      table_id: ORDERS_ID,
-      all_columns: true,
-      row_access: "unlimited_default",
+      principalType: "user",
+      principalId: USER_ID,
+      tableId: ORDERS_ID,
+      allColumns: true,
+      rowAccess: "unlimited_default",
     });
     await waitFor(() => expect(onClose).toHaveBeenCalled());
   });
@@ -259,12 +259,12 @@ describe("GrantDialog", () => {
     await user.click(screen.getByRole("button", { name: "Create grant" }));
     await waitFor(() => expect(post).toHaveBeenCalled());
     expect(post.mock.calls[0][1]).toEqual({
-      principal_type: "user",
-      principal_id: USER_ID,
-      table_id: ORDERS_ID,
-      all_columns: false,
-      row_access: "unlimited_default",
-      column_ids: [COL(1), COL(3)],
+      principalType: "user",
+      principalId: USER_ID,
+      tableId: ORDERS_ID,
+      allColumns: false,
+      rowAccess: "unlimited_default",
+      columnIds: [COL(1), COL(3)],
     });
   });
 
@@ -314,7 +314,7 @@ describe("GrantDialog", () => {
     get.mockImplementation(
       async (url: string, cfg?: { params?: Record<string, unknown> }) =>
         url === "/v1/grants"
-          ? { data: { data: [makeGrant()], next_cursor: null } }
+          ? { data: { data: [makeGrant()], nextCursor: null } }
           : base(url, cfg)
     );
     renderForm();
@@ -325,9 +325,9 @@ describe("GrantDialog", () => {
     ).toBeInTheDocument();
     expect(get).toHaveBeenCalledWith("/v1/grants", {
       params: expect.objectContaining({
-        source_id: SOURCE_ID,
-        principal_id: USER_ID,
-        table_id: ORDERS_ID,
+        "filter[sourceId]": SOURCE_ID,
+        "filter[principalId]": USER_ID,
+        "filter[tableId]": ORDERS_ID,
       }),
     });
     await user.click(screen.getByRole("button", { name: "Edit that grant" }));
@@ -364,7 +364,7 @@ describe("GrantDialog", () => {
     expect(get).not.toHaveBeenCalled();
   });
 
-  it("sends explicit ids, not all_columns, when every box is ticked", async () => {
+  it("sends explicit ids, not allColumns, when every box is ticked", async () => {
     const user = userEvent.setup();
     renderForm();
     await chooseTable(user);
@@ -375,8 +375,8 @@ describe("GrantDialog", () => {
     await user.click(screen.getByRole("button", { name: "Create grant" }));
     await waitFor(() => expect(post).toHaveBeenCalled());
     expect(post.mock.calls[0][1]).toMatchObject({
-      all_columns: false,
-      column_ids: [COL(1), COL(2), COL(3)],
+      allColumns: false,
+      columnIds: [COL(1), COL(2), COL(3)],
     });
   });
 
@@ -392,8 +392,8 @@ describe("GrantDialog", () => {
     await user.click(screen.getByRole("button", { name: "Create grant" }));
     await waitFor(() => expect(post).toHaveBeenCalled());
     expect(post.mock.calls[0][1]).toMatchObject({
-      table_id: CUSTOMERS_ID,
-      column_ids: [COL(7)],
+      tableId: CUSTOMERS_ID,
+      columnIds: [COL(7)],
     });
   });
 
@@ -447,7 +447,7 @@ describe("GrantDialog", () => {
   describe("a held but missing column", () => {
     const partial = () =>
       makeGrant({
-        all_columns: false,
+        allColumns: false,
         columns: [
           { id: COL(1), name: "id", missing: false },
           { id: COL(9), name: "dropped", missing: true },
@@ -463,7 +463,7 @@ describe("GrantDialog", () => {
       expect(screen.getByLabelText(/dropped/)).toBeChecked();
       await user.click(screen.getByRole("button", { name: "Save grant" }));
       await waitFor(() => expect(put).toHaveBeenCalled());
-      expect(put.mock.calls[0][1].column_ids).toContain(COL(9));
+      expect(put.mock.calls[0][1].columnIds).toContain(COL(9));
     });
 
     it("is released by Select none", async () => {
@@ -476,11 +476,11 @@ describe("GrantDialog", () => {
     });
   });
 
-  it("keeps a missing column in column_ids when saved unchanged", async () => {
+  it("keeps a missing column in columnIds when saved unchanged", async () => {
     const user = userEvent.setup();
     renderForm(
       makeGrant({
-        all_columns: false,
+        allColumns: false,
         columns: [
           { id: COL(1), name: "id", missing: false },
           { id: COL(9), name: "dropped", missing: true },
@@ -491,15 +491,15 @@ describe("GrantDialog", () => {
     await user.click(screen.getByRole("button", { name: "Save grant" }));
     await waitFor(() => expect(put).toHaveBeenCalled());
     expect(put.mock.calls[0][1]).toEqual({
-      all_columns: false,
-      row_access: "unlimited_default",
-      column_ids: [COL(1), COL(9)],
+      allColumns: false,
+      rowAccess: "unlimited_default",
+      columnIds: [COL(1), COL(9)],
     });
   });
 
   describe("editing", () => {
     const partial = makeGrant({
-      all_columns: false,
+      allColumns: false,
       columns: [
         { id: COL(1), name: "id", missing: false },
         { id: COL(9), name: "dropped", missing: true },
@@ -520,9 +520,9 @@ describe("GrantDialog", () => {
       await user.click(screen.getByRole("button", { name: "Save grant" }));
       await waitFor(() => expect(put).toHaveBeenCalled());
       expect(put).toHaveBeenCalledWith(`/v1/grants/${GRANT_ID}`, {
-        all_columns: false,
-        row_access: "unlimited_default",
-        column_ids: [COL(1), COL(3), COL(9)],
+        allColumns: false,
+        rowAccess: "unlimited_default",
+        columnIds: [COL(1), COL(3), COL(9)],
       });
     });
 
@@ -533,21 +533,21 @@ describe("GrantDialog", () => {
       await user.click(screen.getByRole("button", { name: "Save grant" }));
       await waitFor(() => expect(put).toHaveBeenCalled());
       expect(put.mock.calls[0][1]).toEqual({
-        all_columns: false,
-        row_access: "unlimited_default",
-        column_ids: [COL(1)],
+        allColumns: false,
+        rowAccess: "unlimited_default",
+        columnIds: [COL(1)],
       });
     });
 
-    it("sends all_columns true for a grant of every column", async () => {
+    it("sends allColumns true for a grant of every column", async () => {
       const user = userEvent.setup();
       renderForm(makeGrant());
       expect(screen.getByLabelText("All columns")).toBeChecked();
       await user.click(screen.getByRole("button", { name: "Save grant" }));
       await waitFor(() => expect(put).toHaveBeenCalled());
       expect(put.mock.calls[0][1]).toEqual({
-        all_columns: true,
-        row_access: "unlimited_default",
+        allColumns: true,
+        rowAccess: "unlimited_default",
       });
     });
   });
@@ -586,11 +586,11 @@ describe("GrantDialog", () => {
       await user.click(screen.getByRole("button", { name: "Share" }));
       await waitFor(() =>
         expect(post).toHaveBeenCalledWith("/v1/grants", {
-          principal_type: "user",
-          principal_id: USER_ID,
-          table_id: ORDERS_ID,
-          all_columns: true,
-          row_access: "unlimited_default",
+          principalType: "user",
+          principalId: USER_ID,
+          tableId: ORDERS_ID,
+          allColumns: true,
+          rowAccess: "unlimited_default",
         })
       );
       await waitFor(() => expect(onClose).toHaveBeenCalled());
@@ -649,11 +649,11 @@ describe("GrantDialog", () => {
       await user.click(screen.getByRole("button", { name: "Create grant" }));
       await waitFor(() => expect(post).toHaveBeenCalled());
       expect(post.mock.calls[0][1]).toEqual({
-        principal_type: "user",
-        principal_id: USER_ID,
-        table_id: ORDERS_ID,
-        all_columns: true,
-        row_access: "all",
+        principalType: "user",
+        principalId: USER_ID,
+        tableId: ORDERS_ID,
+        allColumns: true,
+        rowAccess: "all",
       });
     });
 
@@ -673,13 +673,13 @@ describe("GrantDialog", () => {
       await user.click(screen.getByRole("button", { name: "Create grant" }));
       await waitFor(() => expect(post).toHaveBeenCalled());
       expect(post.mock.calls[0][1]).toEqual({
-        principal_type: "user",
-        principal_id: USER_ID,
-        table_id: ORDERS_ID,
-        all_columns: true,
-        row_access: "rule",
-        row_rule: { note: { in: ["paid"] } },
-        row_rule_description: "Paid orders",
+        principalType: "user",
+        principalId: USER_ID,
+        tableId: ORDERS_ID,
+        allColumns: true,
+        rowAccess: "rule",
+        rowRule: { note: { in: ["paid"] } },
+        rowRuleDescription: "Paid orders",
       });
     });
 
@@ -694,7 +694,7 @@ describe("GrantDialog", () => {
       );
       await user.click(screen.getByRole("button", { name: "Create grant" }));
       await waitFor(() => expect(post).toHaveBeenCalled());
-      expect(post.mock.calls[0][1].row_rule).toEqual({
+      expect(post.mock.calls[0][1].rowRule).toEqual({
         customer_id: { in: { identity: "netsuite_employee_id" } },
       });
     });
@@ -714,7 +714,7 @@ describe("GrantDialog", () => {
       await user.click(below);
       await user.click(screen.getByRole("button", { name: "Create grant" }));
       await waitFor(() => expect(post).toHaveBeenCalled());
-      expect(post.mock.calls[0][1].row_rule).toEqual({
+      expect(post.mock.calls[0][1].rowRule).toEqual({
         customer_id: {
           in: { identity: "netsuite_employee_id", below: true },
         },
@@ -746,9 +746,9 @@ describe("GrantDialog", () => {
       };
       renderForm(
         makeGrant({
-          row_access: "rule",
-          row_rule: rule,
-          row_rule_description: "Paid or open",
+          rowAccess: "rule",
+          rowRule: rule,
+          rowRuleDescription: "Paid or open",
         })
       );
       await screen.findAllByLabelText("Column");
@@ -756,9 +756,9 @@ describe("GrantDialog", () => {
       await user.click(screen.getByRole("button", { name: "Save grant" }));
       await waitFor(() => expect(put).toHaveBeenCalled());
       expect(put.mock.calls[0][1]).toMatchObject({
-        row_access: "rule",
-        row_rule: rule,
-        row_rule_description: "Paid or open",
+        rowAccess: "rule",
+        rowRule: rule,
+        rowRuleDescription: "Paid or open",
       });
     });
 
@@ -787,14 +787,14 @@ describe("GrantDialog", () => {
           data: {
             error: "invalid_row_rule",
             error_description: "note takes text values",
-            path: ["row_rule", "and", 1, "note"],
+            path: ["rowRule", "and", 1, "note"],
           },
         },
       });
       renderForm(
         makeGrant({
-          row_access: "rule",
-          row_rule: {
+          rowAccess: "rule",
+          rowRule: {
             and: [{ id: { eq: 1 } }, { note: { eq: 2 } }],
           },
         })
@@ -817,14 +817,14 @@ describe("GrantDialog", () => {
           data: {
             error: "invalid_row_rule",
             error_description: "the rule is too broad",
-            path: ["row_rule"],
+            path: ["rowRule"],
           },
         },
       });
       renderForm(
         makeGrant({
-          row_access: "rule",
-          row_rule: { and: [{ id: { eq: 1 } }, { note: { eq: "a" } }] },
+          rowAccess: "rule",
+          rowRule: { and: [{ id: { eq: 1 } }, { note: { eq: "a" } }] },
         })
       );
       await screen.findAllByLabelText("Column");
@@ -839,17 +839,17 @@ describe("GrantDialog", () => {
     it("keeps a boolean as a boolean when saved untouched", async () => {
       const user = userEvent.setup();
       renderForm(
-        makeGrant({ row_access: "rule", row_rule: { flag: { eq: true } } })
+        makeGrant({ rowAccess: "rule", rowRule: { flag: { eq: true } } })
       );
       await screen.findAllByLabelText("Column");
       await user.click(screen.getByRole("button", { name: "Save grant" }));
       await waitFor(() => expect(put).toHaveBeenCalled());
-      expect(put.mock.calls[0][1].row_rule).toEqual({ flag: { eq: true } });
+      expect(put.mock.calls[0][1].rowRule).toEqual({ flag: { eq: true } });
     });
 
     it("labels an operator the column type does not offer", async () => {
       renderForm(
-        makeGrant({ row_access: "rule", row_rule: { id: { contains: "x" } } })
+        makeGrant({ rowAccess: "rule", rowRule: { id: { contains: "x" } } })
       );
       expect(await screen.findByLabelText("Operator")).toHaveValue("contains");
     });
@@ -857,14 +857,14 @@ describe("GrantDialog", () => {
     it("shows a rule it cannot build as read-only JSON and keeps it", async () => {
       const user = userEvent.setup();
       const rule = { not: { id: { eq: 1 } } };
-      renderForm(makeGrant({ row_access: "rule", row_rule: rule }));
+      renderForm(makeGrant({ rowAccess: "rule", rowRule: rule }));
       expect(screen.getByLabelText("Row rule")).toHaveTextContent('"not"');
       expect(screen.queryByLabelText("Column")).not.toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "Save grant" }));
       await waitFor(() => expect(put).toHaveBeenCalled());
       expect(put.mock.calls[0][1]).toMatchObject({
-        row_access: "rule",
-        row_rule: rule,
+        rowAccess: "rule",
+        rowRule: rule,
       });
     });
 
@@ -891,7 +891,7 @@ describe("GrantDialog", () => {
     });
 
     it("shows an owner grant's rows read-only", async () => {
-      renderForm(makeGrant({ owner_grant: true }));
+      renderForm(makeGrant({ ownerGrant: true }));
       expect(screen.getByLabelText("Doesn't limit rows")).toBeDisabled();
       expect(screen.getByLabelText("Only rows where…")).toBeDisabled();
     });

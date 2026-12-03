@@ -18,9 +18,18 @@ npx vitest run
 Fonts and icons are bundled: zeteo's content security policy allows no inline script and no remote
 origin besides Tereo.
 
+Layout (Bulletproof React, enforced by `eslint.config.js`): imports flow shared (`components/`,
+`hooks/`, `lib/`, `types/`, `utils/`) to `features/` to `app/`. A feature never imports another
+feature; what two need lives in the shared folders (the principal and sharing components, the
+read hooks for sources, tables, identity keys and saved queries, their types), and a screen that
+combines features is composed in `app/` (My Zeteo in `app/my/`, a source's Sharing tab in
+`app/SourceSharingPage.tsx`). `app/` imports a feature only through its barrel. A source's tables,
+relations, measures and metrics are folders of the `sources` feature. Styling is CSS files with
+`@kosmeo-ui/react`'s variables, never inline `style` or hard-coded colours.
+
 Tests: component tests here (Vitest + jsdom), and a browser test of the built image against a real
-Tereo, `e2e/browser/admin.spec.ts` (`e2e/run.sh --browser` from the root; see
-[e2e/README.md](../../e2e/README.md)). Feature tests mock `@tereo-io/react` with
+Tereo, `packages/zeteo-e2e/browser/admin.spec.ts` (`npm run test:e2e -- --browser` from the root; see
+[packages/zeteo-e2e/README.md](../zeteo-e2e/README.md)). Feature tests mock `@tereo-io/react` with
 `src/test/authMock.ts` (signed in, with zeteo's client answering what the test gives it).
 
 Sign-in is [`@tereo-io/react`](https://www.npmjs.com/package/@tereo-io/react): access and ID tokens

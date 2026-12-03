@@ -10,40 +10,40 @@ export const grantView = (
   names: RuleNames
 ) => ({
   id: row.id,
-  principal_type: row.principalType,
-  principal_id: row.principalId,
-  principal_status: principalStatus,
+  principalType: row.principalType,
+  principalId: row.principalId,
+  principalStatus,
   source: { id: row.table.source.id, slug: row.table.source.slug },
   table: {
     id: row.table.id,
-    schema_name: row.table.schemaName,
+    schemaName: row.table.schemaName,
     name: row.table.name,
     missing: row.table.missingSince !== null,
   },
-  all_columns: row.allColumns,
+  allColumns: row.allColumns,
   /** The upload source owner's own grant: not removed or narrowed while set. */
-  owner_grant: row.ownerGrant,
+  ownerGrant: row.ownerGrant,
   columns: row.columns.map(({ column }) => ({
     id: column.id,
     name: column.name,
     missing: column.missingSince !== null,
   })),
   /** `unlimited_default`, `all` or `rule`. */
-  row_access: row.rowAccess,
+  rowAccess: row.rowAccess,
   /** The rule by column and identity key names; null unless `rule`. */
-  row_rule:
+  rowRule:
     row.rowRule === null
       ? null
       : toApiRule(row.rowRule as RuleFilter, names.columns, names.keys),
-  row_rule_description: row.rowRuleDescription,
+  rowRuleDescription: row.rowRuleDescription,
   /** What keeps the rule from applying, for an admin: `column_missing:<name>` and the like. */
-  row_rule_problems:
+  rowRuleProblems:
     row.rowRule === null
       ? []
       : ruleProblems(row.rowRule as RuleFilter, names.columns, names.keys),
-  created_by: row.createdBy,
-  created_at: row.createdAt.toISOString(),
-  updated_at: row.updatedAt.toISOString(),
+  createdBy: row.createdBy,
+  createdAt: row.createdAt.toISOString(),
+  updatedAt: row.updatedAt.toISOString(),
 });
 
 export type GrantView = ReturnType<typeof grantView>;

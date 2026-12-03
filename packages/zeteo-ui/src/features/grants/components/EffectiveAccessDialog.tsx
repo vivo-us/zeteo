@@ -1,7 +1,7 @@
 import { Alert, Button, Modal, SearchSelect, Spinner } from "@kosmeo-ui/react";
-import { tableLabel, useAllTables } from "@/features/tables";
+import { tableLabel, useAllTables } from "@/hooks/tables/useAllTables";
+import { useIdentityKeys } from "@/hooks/identity/useIdentityKeys";
 import { ErrorNotice } from "@/components/ErrorNotice";
-import { useIdentityKeys } from "@/features/identity";
 import type { Grant } from "../api/types";
 import { useState } from "react";
 import "./styles.css";
@@ -14,7 +14,7 @@ import {
   PrincipalPicker,
   usePrincipalNames,
   type PrincipalRef,
-} from "@/features/principals";
+} from "@/components/principals";
 
 const ROWS = {
   all: "Every row",
@@ -29,9 +29,9 @@ const Warning = ({
 }: {
   warning: EffectiveWarning;
   grants: {
-    grant_id: string;
-    principal_type: "user" | "group";
-    principal_id: string;
+    grantId: string;
+    principalType: "user" | "group";
+    principalId: string;
   }[];
   sourceId: string;
 }) => {
@@ -41,17 +41,17 @@ const Warning = ({
   );
   const grant =
     warning.code === "all_rows_overrides"
-      ? grants.find((g) => g.grant_id === warning.grant_id)
+      ? grants.find((g) => g.grantId === warning.grantId)
       : undefined;
   const ref: PrincipalRef[] = grant
-    ? [{ type: grant.principal_type, id: grant.principal_id }]
+    ? [{ type: grant.principalType, id: grant.principalId }]
     : [];
   const { get } = usePrincipalNames(ref);
 
   switch (warning.code) {
     case "all_rows_overrides": {
       const who = grant
-        ? (get(ref[0])?.name ?? grant.principal_id)
+        ? (get(ref[0])?.name ?? grant.principalId)
         : "another principal";
       return `The grant to ${who} is All rows, so this user sees every row.`;
     }
@@ -61,14 +61,14 @@ const Warning = ({
       return `This user has no ${label}, so rules using it show them nothing.`;
     }
     case "merged_members_limited": {
-      const members = warning.member_table_ids
+      const members = warning.memberTableIds
         .map((id) => tables.labelFor(id))
         .join(", ");
       return `This user's access to ${members} is limited differently from this merged table.`;
     }
     case "org_scoped_rule_inactive": {
-      const group = warning.group_name ?? warning.group_id;
-      const organization = warning.organization_name ?? warning.organization_id;
+      const group = warning.groupName ?? warning.groupId;
+      const organization = warning.organizationName ?? warning.organizationId;
       return `A rule on ${group} applies only when signed in to ${organization}; under this sign-in this user isn't limited by it.`;
     }
     case "row_rule_unavailable":
@@ -92,8 +92,8 @@ export const EffectiveAccessDialog = ({
   onClose: () => void;
 }) => {
   const [person, setPerson] = useState<PrincipalRef | null>(
-    grant.principal_type === "user"
-      ? { type: "user", id: grant.principal_id }
+    grant.principalType === "user"
+      ? { type: "user", id: grant.principalId }
       : null
   );
   // The organization the user is taken to be signed in to; "" for none.
@@ -165,8 +165,8 @@ export const EffectiveAccessDialog = ({
               <dt>Rows</dt>
               <dd>
                 {ROWS[data.rows]}
-                {data.rule_summary && (
-                  <span className="z-muted"> — {data.rule_summary}</span>
+                {data.ruleSummary && (
+                  <span className="z-muted"> — {data.ruleSummary}</span>
                 )}
               </dd>
             </dl>
@@ -177,16 +177,16 @@ export const EffectiveAccessDialog = ({
               ) : (
                 <ul className="z-effective-grants">
                   {data.grants.map((g) => (
-                    <li key={g.grant_id}>
+                    <li key={g.grantId}>
                       <PrincipalCell
-                        principal_type={g.principal_type}
-                        principal_id={g.principal_id}
+                        principalType={g.principalType}
+                        principalId={g.principalId}
                         status="active"
                       />{" "}
                       <span className="z-muted">
-                        {g.row_access === "all"
+                        {g.rowAccess === "all"
                           ? "All rows"
-                          : g.row_access === "rule"
+                          : g.rowAccess === "rule"
                             ? "Row rule"
                             : "No row limit set"}
                       </span>

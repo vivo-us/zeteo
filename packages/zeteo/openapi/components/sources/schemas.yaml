@@ -1,7 +1,7 @@
 SourceType:
   type: string
   enum: [postgres, azure-sql, upload]
-  description: 'The kind of source. `upload` is an upload source, whose data Zeteo stores: from uploaded files, from tabs of Google spreadsheets kept current by a sync, and merged tables over those.'
+  description: "The kind of source. `upload` is an upload source, whose data Zeteo stores: from uploaded files, from tabs of Google spreadsheets kept current by a sync, and merged tables over those."
 
 PostgresSettings:
   type: object
@@ -22,7 +22,7 @@ PostgresSettings:
       type: string
       enum: [verify, require, off]
       default: verify
-      description: '`verify` checks the server certificate (against `ca` when given); `require` encrypts without checking it'
+      description: "`verify` checks the server certificate (against `ca` when given); `require` encrypts without checking it"
     ca:
       type: string
       writeOnly: true
@@ -49,7 +49,7 @@ AzureSqlSettings:
       type: string
       enum: [verify, trust-server-certificate]
       default: verify
-      description: '`verify` checks the server certificate against `host`; `trust-server-certificate` encrypts without checking it'
+      description: "`verify` checks the server certificate against `host`; `trust-server-certificate` encrypts without checking it"
 
 LoginFinding:
   type: object
@@ -82,59 +82,82 @@ Source:
     - type
     - settings
     - schemas
-    - timeout_ms
-    - row_cap
-    - max_joins
-    - export_enabled
-    - export_row_cap
-    - query_concurrency
-    - export_concurrency
-    - writable_login_allowed
-    - owner_id
+    - timeoutMs
+    - rowCap
+    - maxJoins
+    - exportEnabled
+    - exportRowCap
+    - queryConcurrency
+    - exportConcurrency
+    - writableLoginAllowed
+    - ownerId
     - status
-    - last_refreshed_at
-    - size_bytes
-    - size_measured_at
-    - share_count
-    - created_at
-    - archived_at
+    - lastRefreshedAt
+    - sizeBytes
+    - sizeMeasuredAt
+    - shareCount
+    - createdAt
+    - archivedAt
   properties:
     id: { type: string, format: uuid }
-    slug: { type: string, pattern: '^[a-z][a-z0-9-]{1,62}$' }
+    slug: { type: string, pattern: "^[a-z][a-z0-9-]{1,62}$" }
     name: { type: string, minLength: 1, maxLength: 255 }
-    description: { type: string, maxLength: 500, description: What the source holds; empty when none was given }
-    type: { $ref: '#/SourceType' }
+    description:
+      {
+        type: string,
+        maxLength: 500,
+        description: What the source holds; empty when none was given,
+      }
+    type: { $ref: "#/SourceType" }
     settings:
-      type: [object, 'null']
+      type: [object, "null"]
       description: The type's settings without `password` and `ca`
       additionalProperties: true
     schemas:
       type: array
       description: The database schemas Zeteo exposes
       items: { type: string }
-    timeout_ms: { type: integer, minimum: 1000, maximum: 120000 }
-    row_cap: { type: integer, minimum: 1, maximum: 50000 }
-    max_joins: { type: integer, minimum: 1, maximum: 8, description: The most joins one query on this source may use }
-    export_enabled: { type: boolean }
-    export_row_cap: { type: integer, minimum: 0, maximum: 1000000 }
-    query_concurrency: { type: integer, minimum: 1, maximum: 50, description: 'The queries the source runs at once across every replica; one more is `429 source_busy`' }
-    export_concurrency: { type: integer, minimum: 1, maximum: 10, description: 'The exports the source runs at once across every replica; one more is `429 source_busy`' }
-    writable_login_allowed:
+    timeoutMs: { type: integer, minimum: 1000, maximum: 120000 }
+    rowCap: { type: integer, minimum: 1, maximum: 50000 }
+    maxJoins:
+      {
+        type: integer,
+        minimum: 1,
+        maximum: 8,
+        description: The most joins one query on this source may use,
+      }
+    exportEnabled: { type: boolean }
+    exportRowCap: { type: integer, minimum: 0, maximum: 1000000 }
+    queryConcurrency:
+      {
+        type: integer,
+        minimum: 1,
+        maximum: 50,
+        description: "The queries the source runs at once across every replica; one more is `429 source_busy`",
+      }
+    exportConcurrency:
+      {
+        type: integer,
+        minimum: 1,
+        maximum: 10,
+        description: "The exports the source runs at once across every replica; one more is `429 source_busy`",
+      }
+    writableLoginAllowed:
       type: boolean
       description: True when the login check found something and an administrator allowed it
-    owner_id:
-      type: [string, 'null']
+    ownerId:
+      type: [string, "null"]
       format: uuid
       description: An upload source's owner; null for a database source
     status:
       type: string
       enum: [active, unreachable]
-    last_refreshed_at:
-      type: [string, 'null']
+    lastRefreshedAt:
+      type: [string, "null"]
       format: date-time
       description: A database source's last catalogue refresh; an upload source's last load of any of its tables (null before one); with live Sheets tables, the oldest good sync among them.
-    size_bytes:
-      type: [integer, 'null']
+    sizeBytes:
+      type: [integer, "null"]
       minimum: 0
       description: |
         A database source: bytes on disk of the tables (and, on Postgres, materialized views) in
@@ -142,35 +165,44 @@ Source:
         until a refresh has measured it (on Azure SQL the login needs `VIEW DATABASE STATE`); a
         later refresh that cannot read it keeps the last measurement. An upload source: the bytes it stores now, counted against its
         owner's quota (0 once deleted).
-    size_measured_at:
-      type: [string, 'null']
+    sizeMeasuredAt:
+      type: [string, "null"]
       format: date-time
-      description: When a database source's `size_bytes` was measured; null when it is null, and always for an upload source
-    share_count:
+      description: When a database source's `sizeBytes` was measured; null when it is null, and always for an upload source
+    shareCount:
       type: integer
       minimum: 0
       description: How many people and groups its tables are granted to (distinct principals of its grants; an upload source's owner grants not counted)
-    created_at: { type: string, format: date-time }
-    archived_at: { type: [string, 'null'], format: date-time }
+    createdAt: { type: string, format: date-time }
+    archivedAt: { type: [string, "null"], format: date-time }
     sync:
       type: object
       description: |
         An upload source with Google Sheets tables (those not removed): their sync state. Only in the
         view of its owner or of `zeteo.sources.read`; absent otherwise and on any other source.
-      required: [interval_minutes, last_attempt_at, failing, stale]
+      required: [intervalMinutes, lastAttemptAt, failing, stale]
       properties:
-        interval_minutes: { type: integer, minimum: 15, maximum: 1440 }
-        last_attempt_at: { type: [string, 'null'], format: date-time, description: 'The last sync tried, good or not; null before one' }
+        intervalMinutes: { type: integer, minimum: 15, maximum: 1440 }
+        lastAttemptAt:
+          {
+            type: [string, "null"],
+            format: date-time,
+            description: "The last sync tried, good or not; null before one",
+          }
         failing:
           type: array
           description: The Sheets tables whose last sync failed; empty when every one is good
           items:
             type: object
-            required: [table_id, name, code, message]
+            required: [tableId, name, code, message]
             properties:
-              table_id: { type: string, format: uuid }
+              tableId: { type: string, format: uuid }
               name: { type: string }
-              code: { type: string, description: 'An error code such as `sheet_not_accessible`, `google_unavailable` or `sync_failed`' }
+              code:
+                {
+                  type: string,
+                  description: "An error code such as `sheet_not_accessible`, `google_unavailable` or `sync_failed`",
+                }
               message: { type: string }
         stale:
           type: boolean
@@ -178,14 +210,16 @@ Source:
 
 ListSourcesResponse:
   type: object
-  required: [data, next_cursor]
+  required: [data, hasMore, limit, nextCursor, prevCursor]
   properties:
     data:
       type: array
-      items: { $ref: '#/Source' }
-    next_cursor:
-      type: [string, 'null']
-      description: The cursor of the next page, `null` on the last
+      items: { $ref: "#/Source" }
+    hasMore: { $ref: "../pagination.yaml#/HasMore" }
+    limit: { $ref: "../pagination.yaml#/PageLimit" }
+    nextCursor: { $ref: "../pagination.yaml#/NextCursor" }
+    prevCursor: { $ref: "../pagination.yaml#/PrevCursor" }
+    total: { $ref: "../pagination.yaml#/Total" }
 
 CreateSourceRequest:
   type: object
@@ -194,10 +228,15 @@ CreateSourceRequest:
   properties:
     slug:
       type: string
-      pattern: '^[a-z][a-z0-9-]{1,62}$'
+      pattern: "^[a-z][a-z0-9-]{1,62}$"
       description: Unique, lower case letters, digits and hyphens, starting with a letter
     name: { type: string, minLength: 1, maxLength: 255 }
-    description: { type: string, maxLength: 500, description: 'What the source holds, for the people and the AI that query it; trimmed' }
+    description:
+      {
+        type: string,
+        maxLength: 500,
+        description: "What the source holds, for the people and the AI that query it; trimmed",
+      }
     type:
       type: string
       enum: [postgres, azure-sql]
@@ -205,64 +244,114 @@ CreateSourceRequest:
     settings:
       description: The type's settings, PostgresSettings or AzureSqlSettings
       anyOf:
-        - $ref: '#/PostgresSettings'
-        - $ref: '#/AzureSqlSettings'
+        - $ref: "#/PostgresSettings"
+        - $ref: "#/AzureSqlSettings"
     schemas:
       type: array
       minItems: 1
       maxItems: 20
       uniqueItems: true
-      items: { type: string, minLength: 1, maxLength: 63, description: 'At most 63 bytes, no control characters, no leading or trailing whitespace' }
-    allow_writable_login:
+      items:
+        {
+          type: string,
+          minLength: 1,
+          maxLength: 63,
+          description: "At most 63 bytes, no control characters, no leading or trailing whitespace",
+        }
+    allowWritableLogin:
       type: boolean
       description: Accept a login the check found rights on; ignored when it found none
-    timeout_ms: { type: integer, minimum: 1000, maximum: 120000, default: 30000 }
-    row_cap: { type: integer, minimum: 1, maximum: 50000, default: 50000 }
-    max_joins: { type: integer, minimum: 1, maximum: 8, default: 4, description: The most joins one query on this source may use }
-    export_enabled: { type: boolean, default: false }
-    export_row_cap: { type: integer, minimum: 0, maximum: 1000000, default: 0 }
-    query_concurrency: { type: integer, minimum: 1, maximum: 50, default: 5, description: 'The queries the source runs at once across every replica; one more is `429 source_busy`' }
-    export_concurrency: { type: integer, minimum: 1, maximum: 10, default: 2, description: 'The exports the source runs at once across every replica; one more is `429 source_busy`' }
+    timeoutMs: { type: integer, minimum: 1000, maximum: 120000, default: 30000 }
+    rowCap: { type: integer, minimum: 1, maximum: 50000, default: 50000 }
+    maxJoins:
+      {
+        type: integer,
+        minimum: 1,
+        maximum: 8,
+        default: 4,
+        description: The most joins one query on this source may use,
+      }
+    exportEnabled: { type: boolean, default: false }
+    exportRowCap: { type: integer, minimum: 0, maximum: 1000000, default: 0 }
+    queryConcurrency:
+      {
+        type: integer,
+        minimum: 1,
+        maximum: 50,
+        default: 5,
+        description: "The queries the source runs at once across every replica; one more is `429 source_busy`",
+      }
+    exportConcurrency:
+      {
+        type: integer,
+        minimum: 1,
+        maximum: 10,
+        default: 2,
+        description: "The exports the source runs at once across every replica; one more is `429 source_busy`",
+      }
 
 UpdateSourceRequest:
   type: object
   description: |
     Any of the create fields except `slug` and `type`, at least one. `settings` replaces the whole
-    settings object and runs the same checks as a create; `allow_writable_login` is accepted only
+    settings object and runs the same checks as a create; `allowWritableLogin` is accepted only
     together with `settings`.
   additionalProperties: false
   minProperties: 1
   properties:
     name: { type: string, minLength: 1, maxLength: 255 }
-    description: { type: string, maxLength: 500, description: 'Trimmed; an empty one clears it' }
+    description:
+      {
+        type: string,
+        maxLength: 500,
+        description: "Trimmed; an empty one clears it",
+      }
     settings:
       description: The source type's settings, PostgresSettings or AzureSqlSettings
       anyOf:
-        - $ref: '#/PostgresSettings'
-        - $ref: '#/AzureSqlSettings'
+        - $ref: "#/PostgresSettings"
+        - $ref: "#/AzureSqlSettings"
     schemas:
       type: array
       minItems: 1
       maxItems: 20
       uniqueItems: true
-      items: { type: string, minLength: 1, maxLength: 63, description: 'At most 63 bytes, no control characters, no leading or trailing whitespace' }
-    allow_writable_login: { type: boolean }
-    sync_interval_minutes: { type: integer, minimum: 15, maximum: 1440, description: 'An upload source only (`422 not_synced` on a database source); minutes between syncs, used for its Google Sheets tables' }
-    timeout_ms: { type: integer, minimum: 1000, maximum: 120000 }
-    row_cap: { type: integer, minimum: 1, maximum: 50000 }
-    max_joins: { type: integer, minimum: 1, maximum: 8, description: The most joins one query on this source may use }
-    export_enabled: { type: boolean }
-    export_row_cap: { type: integer, minimum: 0, maximum: 1000000 }
-    query_concurrency:
+      items:
+        {
+          type: string,
+          minLength: 1,
+          maxLength: 63,
+          description: "At most 63 bytes, no control characters, no leading or trailing whitespace",
+        }
+    allowWritableLogin: { type: boolean }
+    syncIntervalMinutes:
+      {
+        type: integer,
+        minimum: 15,
+        maximum: 1440,
+        description: "An upload source only (`422 not_synced` on a database source); minutes between syncs, used for its Google Sheets tables",
+      }
+    timeoutMs: { type: integer, minimum: 1000, maximum: 120000 }
+    rowCap: { type: integer, minimum: 1, maximum: 50000 }
+    maxJoins:
+      {
+        type: integer,
+        minimum: 1,
+        maximum: 8,
+        description: The most joins one query on this source may use,
+      }
+    exportEnabled: { type: boolean }
+    exportRowCap: { type: integer, minimum: 0, maximum: 1000000 }
+    queryConcurrency:
       type: integer
       minimum: 1
       maximum: 50
       description: Applies to the queries that start after the change; a change of the pool's size closes the source's pool once the calls on it end
-    export_concurrency:
+    exportConcurrency:
       type: integer
       minimum: 1
       maximum: 10
-      description: As `query_concurrency`, for exports
+      description: As `queryConcurrency`, for exports
 
 TestSourceResponse:
   type: object
@@ -273,7 +362,7 @@ TestSourceResponse:
       type: array
       description: What the login check found; at most 20
       maxItems: 20
-      items: { $ref: '#/LoginFinding' }
+      items: { $ref: "#/LoginFinding" }
     truncated:
       type: boolean
       const: true

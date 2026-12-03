@@ -38,8 +38,8 @@ uiConfigRouter.get("/ui-config.json", (_req, res) => {
     throw new NotFoundError("Not found");
   }
   res.set("Cache-Control", "no-cache").json({
-    tereo_url: env.UI_TEREO_URL,
-    client_id: env.UI_CLIENT_ID,
+    tereoUrl: env.UI_TEREO_URL,
+    clientId: env.UI_CLIENT_ID,
     uploads: !!env.UPLOADS_READER_URL,
   });
 });

@@ -104,7 +104,7 @@ describe("POST /v1/export: a stream cut after it started", () => {
       expect(vi.mocked(runExport)).toHaveBeenCalled();
       expect(res.destroy).toHaveBeenCalled();
       expect(warn).toHaveBeenCalledWith(
-        { err, run_id: "run-1" },
+        { err, runId: "run-1" },
         "export stopped mid-stream"
       );
       expect(error).not.toHaveBeenCalled();
@@ -117,7 +117,7 @@ describe("POST /v1/export: a stream cut after it started", () => {
     const error = vi.spyOn(logger, "error").mockImplementation(() => undefined);
     await cutBy(err);
     expect(error).toHaveBeenCalledWith(
-      { err, run_id: "run-1" },
+      { err, runId: "run-1" },
       "export failed mid-stream"
     );
     expect(warn).not.toHaveBeenCalled();

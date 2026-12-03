@@ -114,13 +114,13 @@ describe("transaction guard", () => {
   it("refuses both tereo calls inside a transaction", async () => {
     await runInTransactionScope(async () => {
       await expect(fetchGroupsFromTereo("u")).rejects.toThrow(
-        /withAudit transaction/
+        /withTransaction transaction/
       );
       await expect(statusFromTereo("user", "u")).rejects.toThrow(
-        /withAudit transaction/
+        /withTransaction transaction/
       );
       await expect(statusFromTereo("group", "g")).rejects.toThrow(
-        /withAudit transaction/
+        /withTransaction transaction/
       );
     });
   });

@@ -21,11 +21,11 @@ describe("useCursorList", () => {
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   });
 
-  it("follows next_cursor on loadMore and stops at null", async () => {
+  it("follows nextCursor on loadMore and stops at null", async () => {
     get
-      .mockResolvedValueOnce({ data: { data: [{ id: 1 }], next_cursor: "c2" } })
+      .mockResolvedValueOnce({ data: { data: [{ id: 1 }], nextCursor: "c2" } })
       .mockResolvedValueOnce({
-        data: { data: [{ id: 2 }], next_cursor: null },
+        data: { data: [{ id: 2 }], nextCursor: null },
       });
     const { result } = renderHook(
       () => useCursorList<{ id: number }>(["sources"], "/v1/sources"),
@@ -47,10 +47,10 @@ describe("useCursorList", () => {
   it("drops a row repeated on a later page and keeps items stable", async () => {
     get
       .mockResolvedValueOnce({
-        data: { data: [{ id: "a" }, { id: "b" }], next_cursor: "c2" },
+        data: { data: [{ id: "a" }, { id: "b" }], nextCursor: "c2" },
       })
       .mockResolvedValueOnce({
-        data: { data: [{ id: "b" }, { id: "c" }], next_cursor: null },
+        data: { data: [{ id: "b" }, { id: "c" }], nextCursor: null },
       });
     const { result, rerender } = renderHook(
       () => useCursorList<{ id: string }>(["dup"], "/v1/dup"),
@@ -67,7 +67,7 @@ describe("useCursorList", () => {
   });
 
   it("passes filters and drops undefined params", async () => {
-    get.mockResolvedValue({ data: { data: [], next_cursor: null } });
+    get.mockResolvedValue({ data: { data: [], nextCursor: null } });
     renderHook(
       () =>
         useCursorList(["runs"], "/v1/runs", {

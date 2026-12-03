@@ -71,7 +71,7 @@ describe("POST /v1/dashboards/:dashboardId/panels/:panelId/save", () => {
       description: "d",
       state: "ok",
       chart: BAR,
-      saved_query_id: sq,
+      savedQueryId: sq,
     });
     const mine = await savedPanelsCall("GET", "", owner.token);
     expect(mine.body.data.map((d: { id: string }) => d.id)).toEqual([
@@ -86,7 +86,7 @@ describe("POST /v1/dashboards/:dashboardId/panels/:panelId/save", () => {
     });
     const sp = await savedPanelOf(owner.token, sq);
     const dash = await dashboardOf(owner.token, {
-      panels: [{ kind: "linked", saved_panel_id: sp }, ownPanel(sq)],
+      panels: [{ kind: "linked", savedPanelId: sp }, ownPanel(sq)],
     });
     const panels = (await dashboardsCall("GET", `/${dash}`, owner.token)).body
       .panels;

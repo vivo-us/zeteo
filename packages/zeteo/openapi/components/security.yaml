@@ -6,5 +6,8 @@ BearerAuth:
     A tereo access token. Zeteo verifies it with tereo's SDK and takes the caller's user id and
     permissions from it.
 
-    Routes ask for `zeteo.sources.read` (the reads) or `zeteo.sources.write` (every change, and
-    the login test). Permissions are tereo's dotted, hierarchical form: `write` covers `read`.
+    Each operation lists the permissions it needs as `BearerAuth` scopes. A list of scopes is
+    the permissions a caller needs together; several entries are alternatives (any one will do).
+    Permissions are tereo's dotted, hierarchical form `zeteo.<area>.<level>`, where a level covers
+    those before it (`read` < `write` < `archive` < `delete` < `admin`): `write` covers `read`.
+    Public operations (the health probes) declare `security: []`.

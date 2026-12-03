@@ -1,0 +1,48 @@
+{
+  "name": "zeteo-e2e",
+  "version": "0.0.0",
+  "private": true,
+  "description": "End-to-end tests for Zeteo: its API and admin UI against a real Tereo, database and Redis",
+  "author": "VIVO",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "e2e": "./run.sh",
+    "e2e:browser": "./run.sh --browser",
+    "check": "tsc --noEmit",
+    "clean": "rm -rf browser-results .run certs"
+  },
+  "devDependencies": {
+    "@dianemo/core": "^2.1.1",
+    "@modelcontextprotocol/client": "^2.4.0",
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^25.9.9",
+    "typescript": "^6.0.3",
+    "vitest": "^5.0.4"
+  },
+  "nx": {
+    "implicitDependencies": [
+      "zeteo",
+      "zeteo-ui",
+      "@zeteo-io/sdk"
+    ],
+    "targets": {
+      "check": {
+        "dependsOn": [
+          {
+            "projects": [
+              "@zeteo-io/sdk"
+            ],
+            "target": "build"
+          }
+        ]
+      },
+      "e2e": {
+        "cache": false
+      },
+      "e2e:browser": {
+        "cache": false
+      }
+    }
+  }
+}

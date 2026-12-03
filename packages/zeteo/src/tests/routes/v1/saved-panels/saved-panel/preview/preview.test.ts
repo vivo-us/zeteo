@@ -60,7 +60,7 @@ describe("POST /v1/saved-panels/:savedPanelId/preview", () => {
     const runs = await runsOf([owner.id]);
     expect(runs).toHaveLength(1);
     expect(runs[0]).toMatchObject({
-      id: res.body.run_id,
+      id: res.body.runId,
       savedQueryId: sq,
       entryPoint: "api",
       outcome: "ok",
@@ -88,16 +88,16 @@ describe("POST /v1/saved-panels/:savedPanelId/preview", () => {
       },
     });
     const id = await savedPanelOf(owner.token, sq, {
-      time_column: "created_at",
+      timeColumn: "created_at",
     });
     const all = await preview(id, owner.token);
     const none = await preview(id, owner.token, {
-      time_range: "last_15_minutes",
+      timeRange: "last_15_minutes",
     });
     expect(all.status).toBe(200);
     expect(none.status, JSON.stringify(none.body)).toBe(200);
     expect(none.body.rows.length).toBeLessThan(all.body.rows.length);
-    const bad = await preview(id, owner.token, { time_range: "forever" });
+    const bad = await preview(id, owner.token, { timeRange: "forever" });
     expect(bad.status).toBe(400);
   });
 

@@ -16,48 +16,58 @@
       **Errors:** `400` as on create; `404 not_found`; `409 source_archived`; the query errors of
       `POST /v1/query` (`422`, `429`, `502`, `503`).
     operationId: previewMetric
+    security:
+      - BearerAuth:
+          - zeteo.data.read
+          - zeteo.measures.write
     parameters:
-      - $ref: '../../components/parameters.yaml#/SourceIdParam'
+      - $ref: "../../components/parameters.yaml#/SourceIdParam"
     requestBody:
       required: true
       content:
         application/json:
           schema:
-            $ref: '../../components/measures/schemas.yaml#/PreviewMetricRequest'
+            $ref: "../../components/measures/schemas.yaml#/PreviewMetricRequest"
           example:
             metric:
               name: cost_per_dollar
               description: Ad spend per dollar of revenue.
               formula: { div: [{ measure: spend }, { measure: revenue }] }
             bucket: month
-            range: { gte: { relative: { unit: year, offset: 0, startOf: true } } }
+            range:
+              { gte: { relative: { unit: year, offset: 0, startOf: true } } }
     responses:
-      '200':
+      "200":
         description: The rows, as `POST /v1/query` answers them
         content:
           application/json:
             schema:
-              $ref: '../../components/queries/schemas.yaml#/QueryResult'
-      '400':
+              $ref: "../../components/queries/schemas.yaml#/QueryResult"
+      "400":
         description: |
           Bad request - `invalid_request`, with `issues`; or the formula does not plan, with the
           query error code of the problem and the `path` at fault
         content:
           application/json:
             schema:
-              $ref: '../../components/measures/schemas.yaml#/InvalidMeasureError'
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '404': { $ref: '../../components/responses.yaml#/NotFoundResponse' }
-      '409': { $ref: '../../components/responses.yaml#/RowRuleConflictResponse', description: "Conflict - `source_archived`, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response)" }
-      '413': { $ref: '../../components/responses.yaml#/PayloadTooLargeResponse' }
-      '422':
+              $ref: "../../components/measures/schemas.yaml#/InvalidMeasureError"
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "409":
+        {
+          $ref: "../../components/responses.yaml#/RowRuleConflictResponse",
+          description: "Conflict - `source_archived`, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response)",
+        }
+      "413":
+        { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
+      "422":
         description: The query cannot be run as written; the errors of `POST /v1/query`
         content:
           application/json:
             schema:
-              $ref: '../../components/queries/schemas.yaml#/QueryError'
-      '429':
+              $ref: "../../components/queries/schemas.yaml#/QueryError"
+      "429":
         description: Too many queries - `too_many_queries` or `source_busy`; retry after `Retry-After`
         headers:
           Retry-After:
@@ -66,12 +76,13 @@
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '502':
+              $ref: "../../components/responses.yaml#/Error"
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "502":
         description: Bad gateway - `query_failed` or `source_unreachable`
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '503': { $ref: '../../components/responses.yaml#/RowRuleUnavailableResponse' }
+              $ref: "../../components/responses.yaml#/Error"
+      "503":
+        { $ref: "../../components/responses.yaml#/RowRuleUnavailableResponse" }

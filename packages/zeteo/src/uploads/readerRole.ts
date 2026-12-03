@@ -1,5 +1,5 @@
 import { uploadsReaderSettings } from "../sources/connect.js";
-import { prisma } from "../utils/db/prisma.js";
+import { db } from "../utils/db/index.js";
 import env from "../env.js";
 import pg from "pg";
 import {
@@ -7,8 +7,23 @@ import {
   UploadsNotConfiguredError,
 } from "../utils/errors.js";
 
-/** The schemas the reader role must never use: Zeteo's own and staging's. */
-const FORBIDDEN_SCHEMAS = ["zeteo", "core", "zeteo_upload_staging"] as const;
+/**
+ * The schemas the reader role must never use: Zeteo's own (one per data area,
+ * `prisma/schema.prisma`) and staging's.
+ */
+const FORBIDDEN_SCHEMAS = [
+  "sources",
+  "grants",
+  "principal_limits",
+  "runs",
+  "saved_queries",
+  "dashboards",
+  "uploads",
+  "connections",
+  "calendar",
+  "core",
+  "zeteo_upload_staging",
+] as const;
 
 /** How long the start-up check waits to connect as the reader. */
 const CONNECT_TIMEOUT_MS = 10_000;
@@ -32,11 +47,11 @@ export const readerRoleName = (): string => {
  * `USAGE` on `zu_*` schemas and `SELECT` on their tables, so this refuses a
  * reader that:
  * - is on another database than Zeteo's (upload source data lives beside the
- *   `zeteo` schema);
+ *   `sources` schema);
  * - signs in as another role than the one storage grants to;
  * - is a superuser, bypasses row security, or is a member of any role (it
  *   would hold that role's privileges);
- * - can use `zeteo`, `core` or the staging schema;
+ * - can use one of Zeteo's schemas or the staging schema;
  * - may create temporary tables or schemas in the database (`TEMP`, `CREATE`;
  *   PUBLIC holds `TEMP` by default, so the operator revokes it, see
  *   docker/postgres/uploads-reader.sql).
@@ -48,8 +63,7 @@ export const checkReaderRole = async (
 ): Promise<void> => {
   if (!url) throw new Error("UPLOADS_READER_URL is not set");
   const expected = readerRoleName();
-  const [{ db: own }] = await prisma.$queryRaw<Array<{ db: string }>>`
-    SELECT current_database() AS db`;
+  const own = await db.uploadStorage.currentDatabase();
   const client = new pg.Client({
     connectionString: url,
     connectionTimeoutMillis: CONNECT_TIMEOUT_MS,
@@ -162,17 +176,7 @@ export const checkUploadsSetup = async (): Promise<void> => {
     }
     throw err;
   }
-  const [own] = await prisma.$queryRaw<
-    Array<{ database: string; version_num: number; can_create: boolean }>
-  >`
-    SELECT current_database() AS database,
-           current_setting('server_version_num')::int AS version_num,
-           has_database_privilege(current_database(), 'CREATE') AS can_create`;
-  const problem = ownDatabaseProblem({
-    database: own.database,
-    versionNum: own.version_num,
-    canCreate: own.can_create,
-  });
+  const problem = ownDatabaseProblem(await db.uploadStorage.ownDatabaseFacts());
   if (problem) throw new Error(problem);
   await checkReaderRole();
 };

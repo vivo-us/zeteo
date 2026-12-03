@@ -4,7 +4,7 @@ import { valuesOfUser, valuesOfUsers } from "../identity/service.js";
 import type { QueryableType } from "../adapters/sql/types.js";
 import { isIdentityRef, mapRule, opOf } from "./store.js";
 import { coerceValue } from "../adapters/sql/plan.js";
-import { prisma } from "../utils/db/prisma.js";
+import { db } from "../utils/db/index.js";
 import {
   HierarchyTooLargeError,
   HierarchyUnavailableError,
@@ -265,17 +265,7 @@ export const resolveRowRules = async (
   const [rows, own, below] = await Promise.all([
     columnIds.size === 0
       ? Promise.resolve([])
-      : prisma.sourceColumn.findMany({
-          where: { id: { in: [...columnIds] } },
-          select: {
-            id: true,
-            tableId: true,
-            name: true,
-            type: true,
-            nativeType: true,
-            missingSince: true,
-          },
-        }),
+      : db.grants.listColumnsForRules([...columnIds]),
     valuesOfUser(userId, [...keyIds]),
     belowKeyIds.size === 0
       ? Promise.resolve<BelowValues>({ kind: "ok", values: new Map() })

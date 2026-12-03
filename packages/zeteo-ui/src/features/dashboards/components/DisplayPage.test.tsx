@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, screen } from "@testing-library/react";
 import { renderWithProviders } from "@/test/render";
-import { Route, Routes } from "react-router-dom";
 import type { Dashboard } from "../api/types";
+import { Route, Routes } from "react-router";
 import { DisplayPage } from "./DisplayPage";
 import { AxiosError } from "axios";
 import {
@@ -77,7 +77,7 @@ beforeEach(() => {
       disconnect() {}
     }
   );
-  current = makeDashboard({ refresh_seconds: 60 });
+  current = makeDashboard({ refreshSeconds: 60 });
   get.mockReset().mockImplementation(async (url: string) => {
     if (url === `/v1/dashboards/${DASHBOARD_ID}`) return { data: current };
     throw new Error(`unexpected GET ${url}`);
@@ -92,7 +92,7 @@ afterEach(() => {
 });
 
 describe("DisplayPage", () => {
-  it("runs once, then again every refresh_seconds", async () => {
+  it("runs once, then again every refreshSeconds", async () => {
     renderDisplay();
     expect(await screen.findByTestId("chart")).toBeInTheDocument();
     expect(post).toHaveBeenCalledTimes(1);
@@ -103,8 +103,8 @@ describe("DisplayPage", () => {
     expect(post).toHaveBeenCalledTimes(3);
   });
 
-  it("sets no timer without refresh_seconds", async () => {
-    current = makeDashboard({ refresh_seconds: null });
+  it("sets no timer without refreshSeconds", async () => {
+    current = makeDashboard({ refreshSeconds: null });
     renderDisplay();
     await screen.findByTestId("chart");
     await act(async () => vi.advanceTimersByTimeAsync(600_000));
@@ -171,7 +171,7 @@ describe("DisplayPage", () => {
   });
 
   it("has no refresh buttons and applies the dashboard's theme, restoring it after", async () => {
-    current = makeDashboard({ theme: "dark", refresh_seconds: null });
+    current = makeDashboard({ theme: "dark", refreshSeconds: null });
     const { unmount } = renderDisplay();
     await screen.findByTestId("chart");
     expect(screen.getByRole("heading", { name: "Sales" })).toBeInTheDocument();
@@ -188,7 +188,7 @@ describe("DisplayPage", () => {
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
     }));
-    current = makeDashboard({ theme: "auto", refresh_seconds: null });
+    current = makeDashboard({ theme: "auto", refreshSeconds: null });
     renderDisplay();
     await screen.findByTestId("chart");
     expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
@@ -199,7 +199,7 @@ describe("DisplayPage", () => {
     await screen.findByTestId("chart");
     expect(dashboardGets()).toBe(1);
     current = makeDashboard({
-      refresh_seconds: 60,
+      refreshSeconds: 60,
       panels: [makePanel(), makePanel({ id: PANEL_B, title: "Orders", y: 4 })],
     });
     post.mockImplementation(async () => ({
@@ -213,7 +213,7 @@ describe("DisplayPage", () => {
 
   it("reloads the dashboard when a run's line has another state than its panel", async () => {
     current = makeDashboard({
-      refresh_seconds: null,
+      refreshSeconds: null,
       panels: [
         makePanel({
           state: "needs_update",
@@ -222,7 +222,7 @@ describe("DisplayPage", () => {
         }),
       ],
     });
-    const fixed = makeDashboard({ refresh_seconds: null });
+    const fixed = makeDashboard({ refreshSeconds: null });
     get.mockImplementationOnce(async () => ({ data: current }));
     get.mockImplementation(async () => ({ data: fixed }));
     renderDisplay();

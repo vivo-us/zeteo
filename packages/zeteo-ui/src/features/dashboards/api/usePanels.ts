@@ -5,18 +5,18 @@ import { useApiMutation } from "./mutation";
 export type NewPanel =
   | {
       kind: "own";
-      saved_query_id: string;
+      savedQueryId: string;
       chart: ChartSettings;
-      time_column?: string;
+      timeColumn?: string;
       title?: string;
     }
-  | { kind: "linked"; saved_panel_id: string; title?: string };
+  | { kind: "linked"; savedPanelId: string; title?: string };
 
 export interface PanelChanges {
   title?: string | null;
-  saved_query_id?: string;
+  savedQueryId?: string;
   chart?: ChartSettings;
-  time_column?: string | null;
+  timeColumn?: string | null;
 }
 
 const keys = (dashboardId: string) => [

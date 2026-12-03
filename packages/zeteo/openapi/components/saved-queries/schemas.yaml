@@ -5,7 +5,18 @@ SavedQuery:
     viewer may run it (`accessible`); a viewer who holds `zeteo.sources.read` sees `source`
     regardless, and never `query` without access. A viewer without access never sees anything the
     planner said about why.
-  required: [id, name, description, owner, accessible, created_at, updated_at, last_run_at, you_last_ran_at]
+  required:
+    [
+      id,
+      name,
+      description,
+      owner,
+      accessible,
+      createdAt,
+      updatedAt,
+      lastRunAt,
+      youLastRanAt,
+    ]
   properties:
     id: { type: string, format: uuid }
     name: { type: string, minLength: 1, maxLength: 100 }
@@ -15,21 +26,35 @@ SavedQuery:
       required: [id, name]
       properties:
         id: { type: string, format: uuid }
-        name: { type: [string, 'null'], description: From tereo's directory; null when it could not be looked up }
+        name:
+          {
+            type: [string, "null"],
+            description: From tereo's directory; null when it could not be looked up,
+          }
     accessible:
       type: boolean
       description: Whether the viewer may run it now, planned against what the viewer is granted
-    created_at: { type: string, format: date-time }
-    updated_at: { type: string, format: date-time }
-    shared_at:
+    createdAt: { type: string, format: date-time }
+    updatedAt: { type: string, format: date-time }
+    sharedAt:
       type: string
       format: date-time
       description: When it was shared with the viewer (or one of their groups); present only when it was
-    available_for_dashboards:
+    availableForDashboards:
       type: boolean
       description: Whether its owner offers it to dashboards, to everyone in the organization they are signed in to
-    last_run_at: { type: [string, 'null'], format: date-time, description: The last run by anyone }
-    you_last_ran_at: { type: [string, 'null'], format: date-time, description: The viewer's own last run }
+    lastRunAt:
+      {
+        type: [string, "null"],
+        format: date-time,
+        description: The last run by anyone,
+      }
+    youLastRanAt:
+      {
+        type: [string, "null"],
+        format: date-time,
+        description: The viewer's own last run,
+      }
     source:
       type: object
       description: Present when the viewer may run it, or holds `zeteo.sources.read`
@@ -39,27 +64,41 @@ SavedQuery:
         slug: { type: string }
     query:
       description: The stored query (see `Query`); present only when `accessible`
-      $ref: '../queries/schemas.yaml#/Query'
-    share_count:
+      $ref: "../queries/schemas.yaml#/Query"
+    shareCount:
       type: integer
       minimum: 0
       description: How many users and groups it is shared with; present only when the viewer may see the share list (its owner, or a holder of `zeteo.saved_queries.read`)
-    used_by:
+    usedBy:
       type: object
       description: What is built on it; present only on a single read (`GET /v1/saved-queries/{savedQueryId}`), and only for its owner and a holder of `zeteo.saved_queries.read`
-      required: [dashboards, saved_panels]
+      required: [dashboards, savedPanels]
       properties:
-        dashboards: { type: integer, minimum: 0, description: How many dashboards have a panel on it }
-        saved_panels: { type: integer, minimum: 0, description: How many saved panels are on it }
+        dashboards:
+          {
+            type: integer,
+            minimum: 0,
+            description: How many dashboards have a panel on it,
+          }
+        savedPanels:
+          {
+            type: integer,
+            minimum: 0,
+            description: How many saved panels are on it,
+          }
 
 ListSavedQueriesResponse:
   type: object
-  required: [data, next_cursor]
+  required: [data, hasMore, limit, nextCursor, prevCursor]
   properties:
     data:
       type: array
-      items: { $ref: '#/SavedQuery' }
-    next_cursor: { type: [string, 'null'] }
+      items: { $ref: "#/SavedQuery" }
+    hasMore: { $ref: "../pagination.yaml#/HasMore" }
+    limit: { $ref: "../pagination.yaml#/PageLimit" }
+    nextCursor: { $ref: "../pagination.yaml#/NextCursor" }
+    prevCursor: { $ref: "../pagination.yaml#/PrevCursor" }
+    total: { $ref: "../pagination.yaml#/Total" }
 
 CreateSavedQueryRequest:
   type: object
@@ -71,22 +110,28 @@ CreateSavedQueryRequest:
       minLength: 1
       maxLength: 100
       description: Trimmed; unique per owner, whatever the case
-    description: { type: string, maxLength: 2000, default: '' }
+    description: { type: string, maxLength: 2000, default: "" }
     query:
       description: A query as `POST /v1/query` takes it. It is planned against the caller's own grants when saved.
-      $ref: '../queries/schemas.yaml#/Query'
+      $ref: "../queries/schemas.yaml#/Query"
 
 UpdateSavedQueryRequest:
   type: object
   additionalProperties: false
   minProperties: 1
   properties:
-    name: { type: string, minLength: 1, maxLength: 100, description: 'Trimmed; unique per owner, whatever the case' }
+    name:
+      {
+        type: string,
+        minLength: 1,
+        maxLength: 100,
+        description: "Trimmed; unique per owner, whatever the case",
+      }
     description: { type: string, maxLength: 2000 }
     query:
       description: Replaces the stored query; planned again against the caller's own grants
-      $ref: '../queries/schemas.yaml#/Query'
-    available_for_dashboards:
+      $ref: "../queries/schemas.yaml#/Query"
+    availableForDashboards:
       type: boolean
       description: Offers it to dashboards (true) or withdraws it (false). A panel built on a saved query withdrawn from dashboards shows `not_available` to others.
 
@@ -95,7 +140,13 @@ CopySavedQueryRequest:
   additionalProperties: false
   required: [name]
   properties:
-    name: { type: string, minLength: 1, maxLength: 100, description: "The copy's name; unique among the caller's saved queries, whatever the case" }
+    name:
+      {
+        type: string,
+        minLength: 1,
+        maxLength: 100,
+        description: "The copy's name; unique among the caller's saved queries, whatever the case",
+      }
 
 SavedQueryPaging:
   type: object
@@ -110,19 +161,23 @@ SharePrincipal:
   additionalProperties: false
   required: [type, id]
   properties:
-    type: { $ref: '../grants/schemas.yaml#/PrincipalType' }
+    type: { $ref: "../grants/schemas.yaml#/PrincipalType" }
     id: { type: string, format: uuid }
 
 Share:
   type: object
   description: A user or group a saved query is shared with. A group has no `email` key.
-  required: [type, id, name, shared_at]
+  required: [type, id, name, sharedAt]
   properties:
-    type: { $ref: '../grants/schemas.yaml#/PrincipalType' }
+    type: { $ref: "../grants/schemas.yaml#/PrincipalType" }
     id: { type: string, format: uuid }
-    name: { type: [string, 'null'], description: From tereo's directory; null when it could not be looked up }
-    email: { type: [string, 'null'], description: Users only }
-    shared_at: { type: string, format: date-time }
+    name:
+      {
+        type: [string, "null"],
+        description: From tereo's directory; null when it could not be looked up,
+      }
+    email: { type: [string, "null"], description: Users only }
+    sharedAt: { type: string, format: date-time }
 
 ListSharesResponse:
   type: object
@@ -130,7 +185,7 @@ ListSharesResponse:
   properties:
     data:
       type: array
-      items: { $ref: '#/Share' }
+      items: { $ref: "#/Share" }
 
 ReplaceSharesRequest:
   type: object
@@ -141,7 +196,7 @@ ReplaceSharesRequest:
       type: array
       maxItems: 100
       description: The whole share list; each principal once, the owner not among them
-      items: { $ref: '#/SharePrincipal' }
+      items: { $ref: "#/SharePrincipal" }
 
 ShareWarning:
   type: object
@@ -149,7 +204,12 @@ ShareWarning:
   properties:
     type: { type: string, const: user }
     id: { type: string, format: uuid }
-    accessible: { type: boolean, const: false, description: The user could not run the saved query as things stand }
+    accessible:
+      {
+        type: boolean,
+        const: false,
+        description: The user could not run the saved query as things stand,
+      }
 
 ReplaceSharesResponse:
   type: object
@@ -157,25 +217,35 @@ ReplaceSharesResponse:
   properties:
     data:
       type: array
-      items: { $ref: '#/Share' }
+      items: { $ref: "#/Share" }
     warnings:
       type: array
       description: Each user newly added who could not run the saved query, judged as if signed in to the caller's organization. Groups never appear.
-      items: { $ref: '#/ShareWarning' }
+      items: { $ref: "#/ShareWarning" }
 
 TransferSavedQueryRequest:
   type: object
   additionalProperties: false
-  required: [user_id]
+  required: [userId]
   properties:
-    user_id: { type: string, format: uuid, description: The new owner; a service account is refused (`invalid_transfer`) }
-    keep_access: { type: boolean, default: true, description: The previous owner keeps a direct share }
+    userId:
+      {
+        type: string,
+        format: uuid,
+        description: The new owner; a service account is refused (`invalid_transfer`),
+      }
+    keepAccess:
+      {
+        type: boolean,
+        default: true,
+        description: The previous owner keeps a direct share,
+      }
 
 TransferSavedQueryResponse:
   type: object
   required: [data]
   properties:
-    data: { $ref: '#/SavedQuery' }
+    data: { $ref: "#/SavedQuery" }
     warning:
       type: object
       description: Present when the new owner could not run the saved query, judged as if signed in to the caller's organization
@@ -196,7 +266,11 @@ SavedQueryUse:
       required: [id, name]
       properties:
         id: { type: string, format: uuid }
-        name: { type: [string, 'null'], description: From tereo's directory; null when it could not be looked up }
+        name:
+          {
+            type: [string, "null"],
+            description: From tereo's directory; null when it could not be looked up,
+          }
 
 ListSavedQueryUsesResponse:
   type: object
@@ -205,4 +279,4 @@ ListSavedQueryUsesResponse:
     data:
       type: array
       description: Dashboards, then saved panels, each newest first
-      items: { $ref: '#/SavedQueryUse' }
+      items: { $ref: "#/SavedQueryUse" }

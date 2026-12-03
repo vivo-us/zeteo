@@ -46,7 +46,7 @@ describe("/v1/saved-panels/:savedPanelId", () => {
   const link = (token: string, dashboardId: string, savedPanelId: string) =>
     dashboardsCall("POST", `/${dashboardId}/panels`, token, {
       kind: "linked",
-      saved_panel_id: savedPanelId,
+      savedPanelId: savedPanelId,
     });
 
   beforeAll(async () => {
@@ -69,19 +69,19 @@ describe("/v1/saved-panels/:savedPanelId", () => {
     const mine = await savedPanelsCall("GET", `/${id}`, owner.token);
     expect(mine.body).toMatchObject({
       state: "ok",
-      saved_query_id: sq,
-      used_by: { dashboards: 1 },
+      savedQueryId: sq,
+      usedBy: { dashboards: 1 },
     });
     const theirs = await savedPanelsCall("GET", `/${id}`, recipient.token);
     expect(theirs.status).toBe(200);
     expect(theirs.body).toMatchObject({
       state: "ok",
-      shared_at: expect.any(String),
+      sharedAt: expect.any(String),
     });
-    expect(theirs.body).not.toHaveProperty("used_by");
+    expect(theirs.body).not.toHaveProperty("usedBy");
     const admin = tokenFor({ permissions: [DATA_READ, DASHBOARDS_READ] });
     const seen = await savedPanelsCall("GET", `/${id}`, admin);
-    expect(seen.body.used_by).toEqual({ dashboards: 1 });
+    expect(seen.body.usedBy).toEqual({ dashboards: 1 });
   });
 
   it("answers 404 to anyone it is not shared with", async () => {
@@ -132,7 +132,7 @@ describe("/v1/saved-panels/:savedPanelId", () => {
       kind: "linked",
       state: "ok",
       chart: TABLE,
-      saved_panel_id: id,
+      savedPanelId: id,
     });
   });
 
@@ -151,7 +151,7 @@ describe("/v1/saved-panels/:savedPanelId", () => {
       message: "This panel's saved panel was deleted.",
     });
     expect(read.body.panels[0]).not.toHaveProperty("chart");
-    expect(read.body.panels[0]).not.toHaveProperty("saved_panel_id");
+    expect(read.body.panels[0]).not.toHaveProperty("savedPanelId");
   });
 
   it("lets a holder of zeteo.dashboards.write delete it, and a recipient not", async () => {
@@ -188,6 +188,6 @@ describe("/v1/saved-panels/:savedPanelId", () => {
         "This saved panel is no longer shared with this dashboard's owner.",
     });
     expect(read.body.panels[0]).not.toHaveProperty("chart");
-    expect(read.body.panels[0]).not.toHaveProperty("saved_panel_id");
+    expect(read.body.panels[0]).not.toHaveProperty("savedPanelId");
   });
 });

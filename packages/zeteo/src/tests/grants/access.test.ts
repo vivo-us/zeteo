@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { loadAccess, loadAccessAs } from "../../grants/access.js";
 import type { Caller } from "../../middleware/auth.js";
 import { removeSources } from "../support/sources.js";
-import { prisma } from "../../utils/db/index.js";
+import { prisma } from "../../utils/db/prisma.js";
 import { randomUUID } from "crypto";
 
 const actor = randomUUID();
@@ -109,7 +109,7 @@ describe("loadAccess", () => {
     );
   });
 
-  it("lets an all_columns grant win over lists", async () => {
+  it("lets an allColumns grant win over lists", async () => {
     const { table, columns } = await newSource("all");
     const caller = newCaller();
     const groupId = randomUUID();

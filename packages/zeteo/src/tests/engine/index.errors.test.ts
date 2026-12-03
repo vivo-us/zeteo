@@ -7,7 +7,7 @@ import { closeAllSourcePools } from "../../sources/pools.js";
 import { asMssqlAdmin } from "../support/mssqlFixture.js";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { removeSources } from "../support/sources.js";
-import { prisma } from "../../utils/db/index.js";
+import { prisma } from "../../utils/db/prisma.js";
 import { randomUUID } from "node:crypto";
 import { Client } from "pg";
 import {
@@ -48,7 +48,7 @@ describeEachEngine("row rules, errors on hidden rows", (engine) => {
   beforeAll(async () => {
     source = await seedQuerySource(
       engine,
-      { export_enabled: true, export_row_cap: 1000 },
+      { exportEnabled: true, exportRowCap: 1000 },
       "rrerrors"
     );
     const { orders, customers } = source.tables;

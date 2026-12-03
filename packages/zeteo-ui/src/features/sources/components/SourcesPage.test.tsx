@@ -1,6 +1,6 @@
+import { makeSource, SOURCE_ID } from "@/test/fixtures/sources";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
-import { makeSource, SOURCE_ID } from "../testFixtures";
 import { renderWithProviders } from "@/test/render";
 import userEvent from "@testing-library/user-event";
 import { SourcesPage } from "./SourcesPage";
@@ -19,7 +19,7 @@ const archived = makeSource({
   id: "7a1d0b0e-1c7a-4a53-9d0e-6a3b1f2c4d66",
   slug: "legacy",
   name: "Legacy DB",
-  archived_at: "2026-11-02T10:00:00.000Z",
+  archivedAt: "2026-11-02T10:00:00.000Z",
 });
 
 describe("SourcesPage", () => {
@@ -30,10 +30,10 @@ describe("SourcesPage", () => {
       .mockImplementation(
         async (_url: string, cfg: { params: Record<string, unknown> }) => ({
           data: {
-            data: cfg.params.include_archived
+            data: cfg.params.includeArchived
               ? [makeSource(), archived]
               : [makeSource()],
-            next_cursor: null,
+            nextCursor: null,
           },
         })
       );
@@ -74,7 +74,7 @@ describe("SourcesPage", () => {
     const user = userEvent.setup();
     renderWithProviders(<SourcesPage />);
     await screen.findByText("Orders DB");
-    expect(get.mock.calls[0][1].params.include_archived).toBe(true);
+    expect(get.mock.calls[0][1].params.includeArchived).toBe(true);
     expect(screen.queryByText("Legacy DB")).not.toBeInTheDocument();
 
     await user.click(screen.getByLabelText("Show archived"));
@@ -95,7 +95,7 @@ describe("SourcesPage", () => {
             name: "Billing",
           }),
         ],
-        next_cursor: null,
+        nextCursor: null,
       },
     });
     renderWithProviders(<SourcesPage />);
@@ -136,11 +136,11 @@ describe("SourcesPage", () => {
       type: "upload",
       settings: null,
       schemas: [],
-      owner_id: ownerId,
-      last_refreshed_at: null,
+      ownerId: ownerId,
+      lastRefreshedAt: null,
     });
     get.mockResolvedValue({
-      data: { data: [makeSource(), upload], next_cursor: null },
+      data: { data: [makeSource(), upload], nextCursor: null },
     });
     post.mockResolvedValue({
       data: {
@@ -175,7 +175,7 @@ describe("SourcesPage", () => {
   });
 
   it("says there are no sources yet when there are none", async () => {
-    get.mockResolvedValue({ data: { data: [archived], next_cursor: null } });
+    get.mockResolvedValue({ data: { data: [archived], nextCursor: null } });
     renderWithProviders(<SourcesPage />);
     expect(await screen.findByText(/No sources yet/)).toBeInTheDocument();
   });

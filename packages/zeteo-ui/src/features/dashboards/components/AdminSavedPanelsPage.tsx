@@ -12,13 +12,13 @@ export const AdminSavedPanelsPage = () => (
     extraColumn={{
       title: "Used by",
       cell: (p) => {
-        const n = p.used_by?.dashboards ?? 0;
+        const n = p.usedBy?.dashboards ?? 0;
         return n === 0 ? "—" : `${n} ${n === 1 ? "dashboard" : "dashboards"}`;
       },
     }}
     deleteText={(p) =>
       `Delete "${p.name}", owned by ${p.owner.name ?? p.owner.id}? It stops being shared and cannot be recovered.${
-        p.used_by?.dashboards ? ` ${usedByWarning(p.used_by)}` : ""
+        p.usedBy?.dashboards ? ` ${usedByWarning(p.usedBy)}` : ""
       }`
     }
     useList={useAllSavedPanels}

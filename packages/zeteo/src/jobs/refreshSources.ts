@@ -68,7 +68,7 @@ export const refreshStaleSources = async (
       // A sync's own failures (a sheet no longer shared...) are expected and
       // already logged and recorded on the tables and the source.
       if (isUploadSource(source) && err instanceof AppError) continue;
-      logger.error({ err, source_id: source.id }, "scheduled refresh failed");
+      logger.error({ err, sourceId: source.id }, "scheduled refresh failed");
     }
   }
 };

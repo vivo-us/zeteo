@@ -1,19 +1,25 @@
-import { checkStagingRoom, stageSheets } from "../../../../uploads/staging.js";
 import { SOURCES_WRITE } from "../../../../definitions/tereoDeclaration.js";
 import { acquireUploadSlot } from "../../../../uploads/uploadLimits.js";
 import { callerOf, type Caller } from "../../../../middleware/auth.js";
 import { markTabsAlreadyAdded } from "../../../../uploads/service.js";
 import { assertSheetUnclaimed } from "../../../../uploads/claims.js";
 import { FileParseError } from "../../../../uploads/parse/types.js";
+import { withTransaction } from "../../../../utils/transaction.js";
 import { hasPermission } from "../../../../utils/permissions.js";
 import { validateBody } from "../../../../utils/validateReq.js";
 import { readSpreadsheet } from "../../../../google/sheets.js";
 import { isUploadSource } from "../../../../sources/types.js";
 import { parseSheetLink } from "../../../../google/links.js";
-import { prisma } from "../../../../utils/db/prisma.js";
+import { db } from "../../../../utils/db/index.js";
 import { PostLinkBodySchema } from "./schemas.js";
 import type { Request, Response } from "express";
 import env from "../../../../env.js";
+import {
+  checkStagingRoom,
+  recordStaging,
+  stageSheets,
+  type RecordStaging,
+} from "../../../../uploads/staging.js";
 import {
   FileUnreadableError,
   NotAnUploadSourceError,
@@ -28,10 +34,7 @@ import {
  * `not_an_upload_source`, an archived one `source_archived`.
  */
 const checkTarget = async (caller: Caller, id: string): Promise<void> => {
-  const row = await prisma.source.findUnique({
-    where: { id },
-    select: { type: true, ownerId: true, archivedAt: true },
-  });
+  const row = await db.uploadSources.findStatus(id);
   const may =
     row !== null &&
     (row.ownerId === caller.userId ||
@@ -41,9 +44,13 @@ const checkTarget = async (caller: Caller, id: string): Promise<void> => {
   if (row.archivedAt) throw new SourceArchivedError();
 };
 
+/** Records the staging in a transaction of its own, opened here once the spreadsheet is read. */
+const record: RecordStaging = (input) =>
+  withTransaction((tx) => recordStaging(tx, input));
+
 /**
  * `POST /v1/uploads/links`: stages every tab of a Google spreadsheet named
- * by `url` (a link or an id), for a new source or, with `source_id`, to add
+ * by `url` (a link or an id), for a new source or, with `sourceId`, to add
  * tables to that upload source. A spreadsheet another source claims is 409
  * `sheet_in_use` (the source's own claim is fine). Counts against
  * `UPLOAD_MAX_STAGINGS` and the caller's upload slots like a file.
@@ -54,7 +61,7 @@ export const postLink = async (req: Request, res: Response) => {
   await checkStagingRoom(caller.userId);
   const release = await acquireUploadSlot(caller.userId);
   try {
-    const sourceId = "source_id" in body ? body.source_id : undefined;
+    const sourceId = "sourceId" in body ? body.sourceId : undefined;
     if (sourceId !== undefined) await checkTarget(caller, sourceId);
     const spreadsheetId = parseSheetLink(body.url);
     await assertSheetUnclaimed(spreadsheetId, sourceId);
@@ -68,6 +75,7 @@ export const postLink = async (req: Request, res: Response) => {
           staged: await stageSheets({
             ownerId: caller.userId,
             spreadsheet: { id: spreadsheetId, ...spreadsheet },
+            record,
           }),
           title: spreadsheet.title,
         };
@@ -78,8 +86,8 @@ export const postLink = async (req: Request, res: Response) => {
       }
     })();
     res.status(201).json({
-      staging_id: result.staged.stagingId,
-      expires_at: result.staged.expiresAt.toISOString(),
+      stagingId: result.staged.stagingId,
+      expiresAt: result.staged.expiresAt.toISOString(),
       tables:
         sourceId === undefined
           ? result.staged.tables

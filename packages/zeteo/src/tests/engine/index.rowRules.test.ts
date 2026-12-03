@@ -11,8 +11,8 @@ import type { RuleFilter } from "../../row-rules/types.js";
 import { asMssqlAdmin } from "../support/mssqlFixture.js";
 import { BASE_URL, fetchJson } from "../support/http.js";
 import { afterAll, beforeAll, expect, it } from "vitest";
+import { prisma } from "../../utils/db/prisma.js";
 import { TABLE } from "../support/dashboards.js";
-import { prisma } from "../../utils/db/index.js";
 import { tokenFor } from "../support/tokens.js";
 import { randomUUID } from "node:crypto";
 import { Client } from "pg";
@@ -88,7 +88,7 @@ describeEachEngine("row rules", (engine) => {
   beforeAll(async () => {
     source = await seedQuerySource(
       engine,
-      { export_enabled: true, export_row_cap: 1_000_000 },
+      { exportEnabled: true, exportRowCap: 1_000_000 },
       "rowrules"
     );
     const { orders, customers, order_lines } = source.tables;
@@ -502,7 +502,7 @@ describeEachEngine("row rules", (engine) => {
         error?: { error: string };
       }>;
       expect(line).toMatchObject({
-        panel_id: dashboard.panels[0]!.id,
+        panelId: dashboard.panels[0]!.id,
         state: "ok",
         error: { error: "row_rule_unavailable" },
       });

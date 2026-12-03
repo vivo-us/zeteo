@@ -21,7 +21,7 @@ export interface DiscoveredRelation {
   /** The target table as a query writes it in `from`. */
   to: string;
   /** One row can match several, so aggregates over the join may count a row more than once. */
-  to_many: boolean;
+  toMany: boolean;
   missing: boolean;
 }
 
@@ -35,7 +35,7 @@ export interface DiscoveredMeasure {
   /** Computed over the whole home table, ignoring the query; usable from any table and as a comparison value. */
   fixed: boolean;
   /** The date or timestamp column a metric query buckets and ranges it by; null when it has none or the caller cannot read it. */
-  date_column: string | null;
+  dateColumn: string | null;
 }
 
 /** A metric of a source the caller can use: a formula over measures of any tables, queried with `{ metrics: [name] }`. */
@@ -50,20 +50,20 @@ export interface DiscoveredMetric {
 export interface DiscoveredTable {
   /** As a query writes it in `from`. */
   name: string;
-  schema_name: string;
+  schemaName: string;
   kind: "table" | "view";
   description: string | null;
   missing: boolean;
   /** When an upload source's table was last loaded (its data is as of then); null for a database table. */
-  last_loaded_at: string | null;
+  lastLoadedAt: string | null;
   /** The caller's grants show them only some of the table's rows. */
-  rows_limited: boolean;
+  rowsLimited: boolean;
   /**
-   * With `rows_limited`: which rows, in words. Names only columns the caller
+   * With `rowsLimited`: which rows, in words. Names only columns the caller
    * is granted and identity keys by label, never their values; a grant's
-   * `row_rule_description` replaces the generated sentence.
+   * `rowRuleDescription` replaces the generated sentence.
    */
-  rows_limited_reason?: string;
+  rowsLimitedReason?: string;
   columns: DiscoveredColumn[];
   relations: DiscoveredRelation[];
   /** The table's measures the caller can use. */
@@ -86,16 +86,16 @@ export interface DiscoveredSource {
   };
   limits: {
     /** Rows when the query sets no `limit`. */
-    default_rows: number;
+    defaultRows: number;
     /** The most a `limit` may ask for. */
-    max_rows: number;
-    timeout_ms: number;
+    maxRows: number;
+    timeoutMs: number;
     /** The most joins a query on this source may use. */
-    max_joins: number;
+    maxJoins: number;
     export: {
       enabled: boolean;
-      /** The source's `export_row_cap`; 0 when exports are off. */
-      max_rows: number;
+      /** The source's `exportRowCap`; 0 when exports are off. */
+      maxRows: number;
     };
   };
   tables: DiscoveredTable[];

@@ -61,7 +61,7 @@ describe("/v1/sources/:sourceId/metrics: a metric over a measure the caller lack
     await createMeasures(app.url, source.id, author.token, [
       {
         ...measureBody("revenue", { sum: "total" }),
-        date_column: "created_at",
+        dateColumn: "created_at",
       },
       {
         ...measureBody(
@@ -69,12 +69,12 @@ describe("/v1/sources/:sourceId/metrics: a metric over a measure the caller lack
           { sum: "total" },
           { status: { eq: "paid" } }
         ),
-        date_column: "created_at",
+        dateColumn: "created_at",
       },
       {
         ...measureBody("spend", { sum: "cost" }),
         table: "ad_spend",
-        date_column: "day",
+        dateColumn: "day",
       },
     ]);
     ids = await createMetrics(app.url, source.id, author.token, [

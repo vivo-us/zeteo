@@ -24,8 +24,8 @@ describe("principal limit audit entries", () => {
   const entriesFor = (principalId: string) =>
     prisma.$queryRaw<Array<{ n: bigint }>>`
       SELECT count(*) AS n FROM "core"."core_outbox"
-      WHERE payload->'metadata'->>'principal_id' = ${principalId}`.then(
-      (rows) => Number(rows[0]!.n)
+      WHERE payload->'metadata'->>'principalId' = ${principalId}`.then((rows) =>
+      Number(rows[0]!.n)
     );
 
   beforeAll(async () => {
@@ -41,8 +41,8 @@ describe("principal limit audit entries", () => {
   it("records one entry for each create, change and removal", async () => {
     const principalId = randomUUID();
     principals.push(principalId);
-    const base = { principal_type: "group", principal_id: principalId };
-    const made = await call("POST", "", { ...base, query_concurrency: 4 });
+    const base = { principalType: "group", principalId: principalId };
+    const made = await call("POST", "", { ...base, queryConcurrency: 4 });
     expect(made.status).toBe(201);
     const id = made.body.id as string;
     expect((await auditRows(id)).map((r) => r.payload)).toEqual([
@@ -51,16 +51,16 @@ describe("principal limit audit entries", () => {
         entityType: "principal_limit",
         metadata: {
           ...base,
-          query_concurrency: 4,
-          export_concurrency: null,
+          queryConcurrency: 4,
+          exportConcurrency: null,
           event: "zeteo.principal_limit.created",
         },
       }),
     ]);
 
     const changed = await call("PATCH", `/${id}`, {
-      query_concurrency: 6,
-      export_concurrency: 2,
+      queryConcurrency: 6,
+      exportConcurrency: 2,
     });
     expect(changed.status).toBe(200);
     const afterChange = await auditRows(id);
@@ -70,9 +70,9 @@ describe("principal limit audit entries", () => {
       entityType: "principal_limit",
       metadata: {
         ...base,
-        query_concurrency: 6,
-        export_concurrency: 2,
-        previous: { query_concurrency: 4, export_concurrency: null },
+        queryConcurrency: 6,
+        exportConcurrency: 2,
+        previous: { queryConcurrency: 4, exportConcurrency: null },
         event: "zeteo.principal_limit.updated",
       },
     });
@@ -85,8 +85,8 @@ describe("principal limit audit entries", () => {
       entityType: "principal_limit",
       metadata: {
         ...base,
-        query_concurrency: 6,
-        export_concurrency: 2,
+        queryConcurrency: 6,
+        exportConcurrency: 2,
         event: "zeteo.principal_limit.removed",
       },
     });
@@ -96,9 +96,9 @@ describe("principal limit audit entries", () => {
     const principalId = randomUUID();
     principals.push(principalId);
     const body = {
-      principal_type: "user",
-      principal_id: principalId,
-      export_concurrency: 2,
+      principalType: "user",
+      principalId: principalId,
+      exportConcurrency: 2,
     };
     const made = await call("POST", "", body);
     expect(made.status).toBe(201);
@@ -108,7 +108,7 @@ describe("principal limit audit entries", () => {
     expect(
       (
         await call("PATCH", `/${made.body.id}`, {
-          export_concurrency: null,
+          exportConcurrency: null,
         })
       ).status
     ).toBe(400);

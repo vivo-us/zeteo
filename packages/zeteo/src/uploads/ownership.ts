@@ -1,10 +1,11 @@
 import { DATA_READ, UPLOADS_WRITE } from "../definitions/tereoDeclaration.js";
 import type { Source } from "../../prisma/generated/client/index.js";
-import { prisma, type Prisma } from "../utils/db/prisma.js";
 import { hasPermission } from "../utils/permissions.js";
 import { isUploadSource } from "../sources/types.js";
+import type { Prisma } from "../utils/db/prisma.js";
 import type { Caller } from "../middleware/auth.js";
 import { ForbiddenError } from "../utils/errors.js";
+import { db } from "../utils/db/index.js";
 
 // What an upload source's owner may do on their own source's tables without an
 // admin's permission: grants, declared relations and descriptions. An owner
@@ -31,10 +32,7 @@ export const ownsUploadSourceOf = async (
   caller: Caller,
   sourceId: string
 ): Promise<boolean> => {
-  const row = await prisma.source.findUnique({
-    where: { id: sourceId },
-    select: { type: true, ownerId: true },
-  });
+  const row = await db.uploadSources.findOwnership(sourceId);
   return row !== null && ownsUploadSource(caller, row);
 };
 
@@ -48,11 +46,7 @@ export const assertOwnsInTx = async (
   sourceId: string,
   permission: string
 ): Promise<void> => {
-  await tx.$queryRaw`SELECT "id" FROM "zeteo"."sources" WHERE "id" = ${sourceId}::uuid FOR SHARE`;
-  const row = await tx.source.findUnique({
-    where: { id: sourceId },
-    select: { type: true, ownerId: true },
-  });
+  const row = await db.uploadSources.lockForShare(sourceId, tx);
   if (!row || !ownsUploadSource(caller, row)) throw lacking(permission);
 };
 
@@ -63,14 +57,5 @@ export const assertOwnsInTx = async (
 export const grantPrincipalsOfOwnedSources = async (
   userId: string
 ): Promise<Set<string>> => {
-  const grants = await prisma.grant.findMany({
-    where: {
-      table: {
-        source: { type: "upload", ownerId: userId },
-      },
-    },
-    select: { principalType: true, principalId: true },
-    distinct: ["principalType", "principalId"],
-  });
-  return new Set(grants.map((g) => `${g.principalType}:${g.principalId}`));
+  return db.uploadSources.listGrantPrincipalsOfOwner(userId);
 };

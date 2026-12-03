@@ -62,10 +62,10 @@ describe("/v1/grants (upload sources)", () => {
     overrides: Record<string, unknown> = {}
   ) =>
     call("POST", "", token, {
-      principal_type: "user",
-      principal_id: randomUUID(),
-      table_id: tableId,
-      all_columns: true,
+      principalType: "user",
+      principalId: randomUUID(),
+      tableId: tableId,
+      allColumns: true,
       ...overrides,
     });
   const group = async (org: string | null) => {
@@ -76,7 +76,7 @@ describe("/v1/grants (upload sources)", () => {
         id,
         name: `Group ${id.slice(0, 6)}`,
         status: "active",
-        organization_id: org,
+        organizationId: org,
       },
     ]);
     return id;
@@ -105,53 +105,61 @@ describe("/v1/grants (upload sources)", () => {
     await app.close();
   });
 
-  it("lists every grant on the owner's source, an admin's included, with owner_grant", async () => {
+  it("lists every grant on the owner's source, an admin's included, with ownerGrant", async () => {
     const made = await grant(admin, own.tables.customers!.id);
     expect(made.status).toBe(201);
-    expect(made.body.owner_grant).toBe(false);
+    expect(made.body.ownerGrant).toBe(false);
 
-    const res = await call("GET", `?source_id=${own.id}&limit=100`, owner);
+    const res = await call(
+      "GET",
+      `?filter[sourceId]=${own.id}&limit=100`,
+      owner
+    );
     expect(res.status).toBe(200);
     const ids = res.body.data.map((g: { id: string }) => g.id);
     expect(ids).toContain(made.body.id);
     const ownerGrants = res.body.data.filter(
-      (g: { owner_grant: boolean }) => g.owner_grant
+      (g: { ownerGrant: boolean }) => g.ownerGrant
     );
     expect(ownerGrants).toHaveLength(2);
     expect(ownerGrants[0]).toMatchObject({
-      principal_type: "user",
-      principal_id: ownerId,
-      all_columns: true,
+      principalType: "user",
+      principalId: ownerId,
+      allColumns: true,
     });
   });
 
-  it("refuses an owner a list without source_id or of a source they do not own, as today", async () => {
-    for (const query of ["", `?source_id=${others.id}`]) {
+  it("refuses an owner a list without sourceId or of a source they do not own, as today", async () => {
+    for (const query of ["", `?filter[sourceId]=${others.id}`]) {
       const res = await call("GET", query, owner);
       expect(res.status, query).toBe(403);
       expect(bodyOf(res), query).toEqual(await forbidden("GET", query));
     }
-    const res = await call("GET", `?source_id=${databaseSourceId}`, owner);
+    const res = await call(
+      "GET",
+      `?filter[sourceId]=${databaseSourceId}`,
+      owner
+    );
     expect(res.status).toBe(403);
   });
 
   it("lets the owner grant to a user, a global group and a group of their organization", async () => {
     const user = await grant(owner, own.tables.customers!.id);
     expect(user.status).toBe(201);
-    expect(user.body.created_by).toBe(ownerId);
+    expect(user.body.createdBy).toBe(ownerId);
 
     for (const org of [ORG, null]) {
       const res = await grant(owner, own.tables.customers!.id, {
-        principal_type: "group",
-        principal_id: await group(org),
+        principalType: "group",
+        principalId: await group(org),
       });
       expect(res.status, String(org)).toBe(201);
     }
 
     const columns = await columnsOf(own.tables.orders!.id);
     const listed = await grant(owner, own.tables.orders!.id, {
-      all_columns: false,
-      column_ids: [columns[0]!.id],
+      allColumns: false,
+      columnIds: [columns[0]!.id],
     });
     expect(listed.status).toBe(201);
   });
@@ -159,8 +167,8 @@ describe("/v1/grants (upload sources)", () => {
   it("refuses the owner a group of another organization, or one unknown, with 422 group_not_allowed", async () => {
     for (const principalId of [await group(randomUUID()), randomUUID()]) {
       const res = await grant(owner, own.tables.customers!.id, {
-        principal_type: "group",
-        principal_id: principalId,
+        principalType: "group",
+        principalId: principalId,
       });
       expect(res.status).toBe(422);
       expect(res.body.error).toBe("group_not_allowed");
@@ -169,8 +177,8 @@ describe("/v1/grants (upload sources)", () => {
 
   it("lets an admin grant to a group of any organization", async () => {
     const res = await grant(admin, own.tables.customers!.id, {
-      principal_type: "group",
-      principal_id: await group(randomUUID()),
+      principalType: "group",
+      principalId: await group(randomUUID()),
     });
     expect(res.status).toBe(201);
   });
@@ -179,12 +187,12 @@ describe("/v1/grants (upload sources)", () => {
     const made = await grant(admin, own.tables.orders!.id);
     const columns = await columnsOf(own.tables.orders!.id);
     const changed = await call("PUT", `/${made.body.id}`, owner, {
-      row_access: "unlimited_default",
-      all_columns: false,
-      column_ids: [columns[1]!.id],
+      rowAccess: "unlimited_default",
+      allColumns: false,
+      columnIds: [columns[1]!.id],
     });
     expect(changed.status).toBe(200);
-    expect(changed.body.all_columns).toBe(false);
+    expect(changed.body.allColumns).toBe(false);
     expect((await call("GET", `/${made.body.id}`, owner)).status).toBe(200);
     expect((await call("DELETE", `/${made.body.id}`, owner)).status).toBe(204);
   });
@@ -192,10 +200,10 @@ describe("/v1/grants (upload sources)", () => {
   it("refuses the owner grants on a database source or another owner's upload source, as today", async () => {
     for (const tableId of [databaseTableId, others.tables.customers!.id]) {
       const body = {
-        principal_type: "user",
-        principal_id: randomUUID(),
-        table_id: tableId,
-        all_columns: true,
+        principalType: "user",
+        principalId: randomUUID(),
+        tableId: tableId,
+        allColumns: true,
       };
       const created = await call("POST", "", owner, body);
       expect(created.status).toBe(403);
@@ -206,7 +214,7 @@ describe("/v1/grants (upload sources)", () => {
       const path = `/${made.body.id}`;
       for (const [method, payload] of [
         ["GET", undefined],
-        ["PUT", { row_access: "unlimited_default", all_columns: true }],
+        ["PUT", { rowAccess: "unlimited_default", allColumns: true }],
         ["DELETE", undefined],
       ] as const) {
         const res = await call(method, path, owner, payload);
@@ -226,30 +234,30 @@ describe("/v1/grants (upload sources)", () => {
     expect(res.status).toBe(403);
     expect(bodyOf(res)).toEqual(
       await forbidden("POST", "", {
-        principal_type: "user",
-        principal_id: randomUUID(),
-        table_id: own.tables.customers!.id,
-        all_columns: true,
+        principalType: "user",
+        principalId: randomUUID(),
+        tableId: own.tables.customers!.id,
+        allColumns: true,
       })
     );
-    const list = await call("GET", `?source_id=${own.id}`, lapsed);
+    const list = await call("GET", `?filter[sourceId]=${own.id}`, lapsed);
     expect(list.status).toBe(403);
   });
 
   it("locks the owner grant against removal and narrowing, for owners and admins", async () => {
     const list = await call(
       "GET",
-      `?source_id=${own.id}&principal_id=${ownerId}&table_id=${own.tables.customers!.id}`,
+      `?filter[sourceId]=${own.id}&filter[principalId]=${ownerId}&filter[tableId]=${own.tables.customers!.id}`,
       owner
     );
-    const ownerGrant = list.body.data[0] as { id: string; owner_grant: true };
-    expect(ownerGrant.owner_grant).toBe(true);
+    const ownerGrant = list.body.data[0] as { id: string; ownerGrant: true };
+    expect(ownerGrant.ownerGrant).toBe(true);
     const path = `/${ownerGrant.id}`;
     const columns = await columnsOf(own.tables.customers!.id);
     const narrow = {
-      row_access: "unlimited_default",
-      all_columns: false,
-      column_ids: [columns[0]!.id],
+      rowAccess: "unlimited_default",
+      allColumns: false,
+      columnIds: [columns[0]!.id],
     };
 
     for (const token of [owner, admin]) {
@@ -261,10 +269,10 @@ describe("/v1/grants (upload sources)", () => {
       expect(narrowed.body.error).toBe("owner_grant_locked");
     }
     const same = await call("PUT", path, owner, {
-      row_access: "unlimited_default",
-      all_columns: true,
+      rowAccess: "unlimited_default",
+      allColumns: true,
     });
     expect(same.status).toBe(200);
-    expect(same.body).toMatchObject({ all_columns: true, owner_grant: true });
+    expect(same.body).toMatchObject({ allColumns: true, ownerGrant: true });
   });
 });

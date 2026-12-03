@@ -5,7 +5,7 @@
     description: |
       The one calendar of the install: working days, holidays, the month a fiscal year starts in
       and the time zone. Until an admin saves one, the defaults are Monday to Friday, no holidays,
-      January and `UTC`, and `updated_at` is null.
+      January and `UTC`, and `updatedAt` is null.
 
       The calendar shapes queries: a business day is a working weekday that is not a holiday (the
       `businessDays*` operations); the fiscal buckets, relative units and `datePart` parts follow
@@ -18,17 +18,25 @@
 
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: getCalendar
+    security:
+      - BearerAuth:
+          - zeteo.data.read
     responses:
-      '200':
+      "200":
+        headers:
+          ETag: { $ref: "../../components/headers.yaml#/ETagHeader" }
         description: The calendar
         content:
           application/json:
             schema:
-              $ref: '../../components/calendar/schemas.yaml#/Calendar'
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+              $ref: "../../components/calendar/schemas.yaml#/Calendar"
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }
   put:
     tags: [Calendar]
     summary: Replace the calendar
@@ -39,28 +47,41 @@
 
       **Required permissions:** `zeteo.calendar.write` (`403 forbidden` without).
     operationId: replaceCalendar
+    security:
+      - BearerAuth:
+          - zeteo.calendar.write
+    parameters:
+      - $ref: "../../components/parameters.yaml#/IfMatchParam"
     requestBody:
       required: true
       content:
         application/json:
           schema:
-            $ref: '../../components/calendar/schemas.yaml#/CalendarInput'
+            $ref: "../../components/calendar/schemas.yaml#/CalendarInput"
           example:
-            working_days: [1, 2, 3, 4, 5]
+            workingDays: [1, 2, 3, 4, 5]
             holidays:
-              - { date: '2026-12-25', name: Christmas Day }
-            fiscal_year_start_month: 7
-            time_zone: America/Chicago
+              - { date: "2026-12-25", name: Christmas Day }
+            fiscalYearStartMonth: 7
+            timeZone: America/Chicago
     responses:
-      '200':
+      "200":
+        headers:
+          ETag: { $ref: "../../components/headers.yaml#/ETagHeader" }
         description: The calendar
         content:
           application/json:
             schema:
-              $ref: '../../components/calendar/schemas.yaml#/Calendar'
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '413': { $ref: '../../components/responses.yaml#/PayloadTooLargeResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+              $ref: "../../components/calendar/schemas.yaml#/Calendar"
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "412":
+        { $ref: "../../components/responses.yaml#/PreconditionFailedResponse" }
+      "413":
+        { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }

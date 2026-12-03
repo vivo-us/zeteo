@@ -48,13 +48,13 @@ const layout = (overrides: Record<string, unknown> = {}) => ({
   id: "d1",
   name: "Sales",
   url: "https://zeteo.example/dashboards/d1",
-  time_range: "last_30_days",
+  timeRange: "last_30_days",
   panels: [okPanel("a")],
   ...overrides,
 });
 
 const okLine = (id: string) => ({
-  panel_id: id,
+  panelId: id,
   state: "ok",
   result: {
     columns: [
@@ -66,12 +66,12 @@ const okLine = (id: string) => ({
   },
 });
 
-/** card_dashboard: the layout without panel_ids, else a line per id (or `lines`). */
+/** card_dashboard: the layout without panelIds, else a line per id (or `lines`). */
 const cardDashboard =
   (board: Record<string, unknown>, lines: (id: string) => unknown = okLine) =>
   (args: Record<string, unknown>) =>
-    Array.isArray(args.panel_ids)
-      ? { panels: (args.panel_ids as string[]).map(lines) }
+    Array.isArray(args.panelIds)
+      ? { panels: (args.panelIds as string[]).map(lines) }
       : board;
 
 beforeEach(() => {
@@ -86,9 +86,9 @@ afterEach(() => {
 
 describe("DashboardCard: which dashboard", () => {
   it.each([
-    ["the input's dashboard_id", { dashboard_id: "d1", id: "panel" }, {}],
-    ["the input's id", { id: "d1" }, { dashboard_id: "other" }],
-    ["the result's dashboard_id", {}, { dashboard_id: "d1", id: "other" }],
+    ["the input's dashboardId", { dashboardId: "d1", id: "panel" }, {}],
+    ["the input's id", { id: "d1" }, { dashboardId: "other" }],
+    ["the result's dashboardId", {}, { dashboardId: "d1", id: "other" }],
     ["the result's id", {}, { id: "d1" }],
   ])("takes %s", async (_, input, result) => {
     const fake = fakeCardHost("dashboard", {
@@ -96,7 +96,7 @@ describe("DashboardCard: which dashboard", () => {
     });
     render(<DashboardCard host={fake.host} input={input} result={result} />);
     await screen.findByText("Sales");
-    expect(fake.callsTo("card_dashboard")[0]).toEqual({ dashboard_id: "d1" });
+    expect(fake.callsTo("card_dashboard")[0]).toEqual({ dashboardId: "d1" });
   });
 });
 
@@ -121,8 +121,8 @@ describe("DashboardCard", () => {
     render(<DashboardCard host={fake.host} input={{ id: "d1" }} result={{}} />);
     await waitFor(() => expect(fake.callsTo("card_dashboard")).toHaveLength(3));
     const [first, ...batches] = fake.callsTo("card_dashboard");
-    expect(first).not.toHaveProperty("panel_ids");
-    const asked = batches.map((b) => b.panel_ids as string[]);
+    expect(first).not.toHaveProperty("panelIds");
+    const asked = batches.map((b) => b.panelIds as string[]);
     for (const ids of asked) expect(ids.length).toBeLessThanOrEqual(4);
     expect(asked.flat().sort()).toEqual(["a", "b", "c", "d", "e", "f"]);
     expect(screen.getByText("Ask an admin for access.")).toBeInTheDocument();
@@ -134,7 +134,7 @@ describe("DashboardCard", () => {
   it("shows a panel's state message from its run", async () => {
     const fake = fakeCardHost("dashboard", {
       card_dashboard: cardDashboard(layout(), (id) => ({
-        panel_id: id,
+        panelId: id,
         state: "not_accessible",
         message: "You need expanded permissions.",
       })),
@@ -165,7 +165,7 @@ describe("DashboardCard", () => {
   it("shows a batch's tool error on its panels", async () => {
     const fake = fakeCardHost("dashboard", {
       card_dashboard: (args) =>
-        args.panel_ids ? new CardToolError("Zeteo is busy.") : layout(),
+        args.panelIds ? new CardToolError("Zeteo is busy.") : layout(),
     });
     render(<DashboardCard host={fake.host} input={{ id: "d1" }} result={{}} />);
     expect(await screen.findByText("Zeteo is busy.")).toBeInTheDocument();

@@ -3,49 +3,115 @@
     tags: [Sources]
     summary: List sources
     description: |
-      Lists sources in creation order (`created_at`, then `id`), database and upload sources
+      Lists sources, in creation order unless `sort` says otherwise, database and upload sources
       alike. Archived sources (and deleted upload sources) are left out unless
-      `include_archived=true`. A source whose stored settings cannot be decrypted is listed with
+      `includeArchived=true`. A source whose stored settings cannot be decrypted is listed with
       `settings: null`.
 
       **Required permissions:** `zeteo.sources.read`, which `zeteo.sources.write` includes. With
-      `owner_id=me`, a caller holding `zeteo.uploads.write` and `zeteo.data.read` instead,
+      `mine=true`, a caller holding `zeteo.uploads.write` and `zeteo.data.read` instead,
       who sees only their own upload sources. `403 forbidden` otherwise.
     operationId: listSources
+    security:
+      - BearerAuth:
+          - zeteo.sources.read
+      - BearerAuth:
+          - zeteo.data.read
+          - zeteo.uploads.write
     parameters:
-      - name: include_archived
+      - name: includeArchived
         in: query
         required: false
         description: Also list archived sources
         schema: { type: boolean, default: false }
-      - name: type
+      - $ref: "../../components/parameters.yaml#/LimitParam"
+      - $ref: "../../components/parameters.yaml#/CursorParam"
+      - name: sort
         in: query
         required: false
-        description: Only sources of this type
-        schema: { $ref: '../../components/sources/schemas.yaml#/SourceType' }
-      - name: owner_id
-        in: query
-        required: false
-        description: Only the upload sources of this owner; `me` for the caller
+        description: The field to order by, then by `id`. Default `createdAt`
         schema:
-          type: string
-          pattern: '^(me|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$'
-        examples:
-          me: { value: me }
-      - $ref: '../../components/parameters.yaml#/LimitParam'
-      - $ref: '../../components/parameters.yaml#/CursorParam'
+          {
+            type: string,
+            enum: [createdAt, updatedAt, name, slug],
+            default: createdAt,
+          }
+      - name: sortDir
+        in: query
+        required: false
+        description: Default `asc` for this list
+        schema: { type: string, enum: [asc, desc], default: asc }
+      - $ref: "../../components/parameters.yaml#/IncludeTotalParam"
+      - name: filter[type]
+        in: query
+        required: false
+        description: The source's type. Repeat the filter to add clauses (all must hold); with `in`, comma separated values
+        schema: { type: string, enum: [postgres, azure-sql, upload] }
+      - name: filter[type_op]
+        in: query
+        required: false
+        description: How `filter[type]` compares
+        schema: { type: string, enum: [equals, in], default: equals }
+      - name: filter[ownerId]
+        in: query
+        required: false
+        description: The owner of an upload source. Repeat the filter to add clauses (all must hold); with `in`, comma separated values
+        schema: { type: string, format: uuid }
+      - name: filter[ownerId_op]
+        in: query
+        required: false
+        description: How `filter[ownerId]` compares
+        schema: { type: string, enum: [equals, in], default: equals }
+      - name: filter[name]
+        in: query
+        required: false
+        description: The source's name. Repeat the filter to add clauses (all must hold)
+        schema: { type: string, maxLength: 500 }
+      - name: filter[name_op]
+        in: query
+        required: false
+        description: How `filter[name]` compares
+        schema:
+          {
+            type: string,
+            enum: [equals, contains, startsWith],
+            default: equals,
+          }
+      - name: filter[slug]
+        in: query
+        required: false
+        description: The source's slug. Repeat the filter to add clauses (all must hold)
+        schema: { type: string, maxLength: 500 }
+      - name: filter[slug_op]
+        in: query
+        required: false
+        description: How `filter[slug]` compares
+        schema:
+          {
+            type: string,
+            enum: [equals, contains, startsWith],
+            default: equals,
+          }
+      - name: mine
+        in: query
+        required: false
+        description: Only the upload sources the caller owns. A caller holding `zeteo.uploads.write` and `zeteo.data.read` without `zeteo.sources.read` must send it
+        schema: { type: boolean, default: false }
     responses:
-      '200':
+      "200":
         description: A page of sources
         content:
           application/json:
             schema:
-              $ref: '../../components/sources/schemas.yaml#/ListSourcesResponse'
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+              $ref: "../../components/sources/schemas.yaml#/ListSourcesResponse"
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }
   post:
     tags: [Sources]
     summary: Register a database or create an upload source
@@ -53,8 +119,8 @@
       **A database** (`type` `postgres` or `azure-sql`): before anything is stored, Zeteo validates `settings` against the
       type's schema, checks the host against the deploy's network rules, connects with the login
       and inspects its rights. A login that holds rights a read-only login would not is refused
-      with `422 writable_login` (the body lists the findings) unless `allow_writable_login`
-      is true, in which case the source is stored with `writable_login_allowed: true` and the audit
+      with `422 writable_login` (the body lists the findings) unless `allowWritableLogin`
+      is true, in which case the source is stored with `writableLoginAllowed: true` and the audit
       entry records the finding codes. Nothing is stored when any step fails. An audit entry
       `zeteo.source.created` is written with the slug, the type and the settings without
       `password` and `ca`. Needs `zeteo.sources.write`. Errors: `409 slug_taken`,
@@ -62,7 +128,7 @@
 
       **An upload source** (`type: upload`): loads the chosen tables of the caller's staging (see
       `POST /v1/uploads`) into a new upload source owned by the caller, who gets an owner grant (an
-      ordinary `all_columns` user grant flagged `owner_grant`) on each table. Column types are the
+      ordinary `allColumns` user grant flagged `ownerGrant`) on each table. Column types are the
       inferred ones unless corrected; forcing a type the values do not fit is `422 cast_failed`
       (naming the column and the first rows, 1-based rows of the file with its header counted).
       The new data counts against the owner's `UPLOAD_QUOTA_BYTES` (`409 quota_exceeded`,
@@ -75,7 +141,7 @@
       upload_source_busy`.
 
       **From a spreadsheet:** the staging may be one of a Google spreadsheet (`POST
-      /v1/uploads/links`); its tabs become tables synced every `sync_interval_minutes` (15 to
+      /v1/uploads/links`); its tabs become tables synced every `syncIntervalMinutes` (15 to
       1440, default 60) and claim the spreadsheet: one an unarchived source already reads is
       `409 sheet_in_use` (it says nothing of whose). A source may mix tables from files and
       spreadsheets, so the type is `upload` either way; the response carries `sync` once it has
@@ -85,53 +151,64 @@
       **Required permissions:** `zeteo.sources.write` or `zeteo.uploads.write` to reach the
       route, then as above for the body's `type` (`403 forbidden` without).
     operationId: createSource
+    security:
+      - BearerAuth:
+          - zeteo.sources.write
+      - BearerAuth:
+          - zeteo.data.read
+          - zeteo.uploads.write
+    parameters:
+      - $ref: "../../components/parameters.yaml#/IdempotencyKeyParam"
     requestBody:
       required: true
       content:
         application/json:
           schema:
             oneOf:
-              - $ref: '../../components/sources/schemas.yaml#/CreateSourceRequest'
-              - $ref: '../../components/uploads/schemas.yaml#/CreateUploadSourceRequest'
+              - $ref: "../../components/sources/schemas.yaml#/CreateSourceRequest"
+              - $ref: "../../components/uploads/schemas.yaml#/CreateUploadSourceRequest"
     responses:
-      '201':
+      "201":
         description: The source
         content:
           application/json:
             schema:
-              $ref: '../../components/sources/schemas.yaml#/Source'
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '404':
+              $ref: "../../components/sources/schemas.yaml#/Source"
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404":
         description: Not found - `uploads_not_configured`, `staging_not_found` (an upload source) or `google_not_configured` (a spreadsheet staging)
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '409':
+              $ref: "../../components/responses.yaml#/Error"
+      "409":
         description: Conflict - `slug_taken` (a database), `name_taken` or `quota_exceeded` (an upload source), `sheet_in_use` (a spreadsheet staging)
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '413': { $ref: '../../components/responses.yaml#/PayloadTooLargeResponse' }
-      '422':
+              $ref: "../../components/responses.yaml#/Error"
+      "413":
+        { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
+      "422":
         description: Refused - `host_not_allowed` or `writable_login` (with `findings`) for a database, `cast_failed` or `sheet_not_accessible` for an upload source
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '502':
+              $ref: "../../components/responses.yaml#/Error"
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "502":
         description: Bad gateway - `source_unreachable`, the source could not be reached or refused the login; `google_unavailable` or `google_sign_in_failed` for a spreadsheet staging
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '503':
+              $ref: "../../components/responses.yaml#/Error"
+      "503":
         description: Service unavailable - `upload_source_busy` (an upload source's load could not finish in time; retry after `Retry-After`), or `service_unavailable`
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
+              $ref: "../../components/responses.yaml#/Error"

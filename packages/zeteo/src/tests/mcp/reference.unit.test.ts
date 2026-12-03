@@ -156,7 +156,7 @@ describe("the MCP reference", () => {
     ]) {
       expect(text).toContain(phrase);
     }
-    expect(DASHBOARDS_REFERENCE).toContain('`time_column: "range"`');
+    expect(DASHBOARDS_REFERENCE).toContain('`timeColumn: "range"`');
     const json = JSON.stringify(jsonBlocks(QUERY_GUIDE));
     for (const word of [
       '"metrics":["roas","revenue","spend"]',

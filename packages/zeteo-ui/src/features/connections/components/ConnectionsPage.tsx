@@ -1,10 +1,10 @@
+import { useGoogleConnection } from "@/hooks/connections/useGoogleConnection";
 import { BorderedSection, Button, Spinner } from "@kosmeo-ui/react";
-import { Facts, When } from "@/features/sources/components/Facts";
-import { useGoogleConnection } from "../api/useGoogleConnection";
+import { PrincipalLabel } from "@/components/principals";
 import { ErrorNotice } from "@/components/ErrorNotice";
-import { PrincipalLabel } from "@/features/principals";
 import { PageHeader } from "@/components/PageHeader";
 import { GoogleKeyDialog } from "./GoogleKeyDialog";
+import { Facts, When } from "@/components/Facts";
 import { useAuth } from "@tereo-io/react";
 import { useState } from "react";
 import "./styles.css";
@@ -43,12 +43,12 @@ export const ConnectionsPage = () => {
           ) : data ? (
             <Facts
               rows={[
-                ["Service account", data.service_account_email],
-                ["Updated", <When iso={data.updated_at} />],
+                ["Service account", data.serviceAccountEmail],
+                ["Updated", <When iso={data.updatedAt} />],
                 [
                   "Updated by",
                   <PrincipalLabel
-                    refValue={{ type: "user", id: data.updated_by }}
+                    refValue={{ type: "user", id: data.updatedBy }}
                   />,
                 ],
               ]}

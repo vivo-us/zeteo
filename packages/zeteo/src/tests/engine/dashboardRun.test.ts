@@ -93,10 +93,10 @@ describe("runQuery from a dashboard", () => {
     expect(b.rows).toEqual(a.rows);
     expect(a.rows.length).toBeGreaterThan(0);
     // Each viewer's run is recorded, against the dashboard.
-    expect(a.run_id).toBeDefined();
-    expect(b.run_id).toBeDefined();
+    expect(a.runId).toBeDefined();
+    expect(b.runId).toBeDefined();
     const runs = (await runsOf(users)).filter((r) =>
-      [a.run_id, b.run_id].includes(r.id)
+      [a.runId, b.runId].includes(r.id)
     );
     expect(runs.map((r) => r.entryPoint)).toEqual(["dashboard", "dashboard"]);
     expect(runs.every((r) => r.dashboardId === seeded.dashboardId)).toBe(true);
@@ -104,10 +104,10 @@ describe("runQuery from a dashboard", () => {
 
   it("serves a second run within the time to live from the cache", async () => {
     const first = await runOnDashboard(owner.id, seeded);
-    expect(first.cached_at).toBeUndefined();
+    expect(first.cachedAt).toBeUndefined();
     const second = await runOnDashboard(owner.id, seeded);
     expect(opened.count).toBe(1);
-    expect(second.cached_at).toEqual(expect.any(String));
+    expect(second.cachedAt).toEqual(expect.any(String));
     expect(second.rows).toEqual(first.rows);
     expect(second.columns).toEqual(first.columns);
   });
@@ -118,7 +118,7 @@ describe("runQuery from a dashboard", () => {
   });
 
   it("waits for a lease held by the viewer's own other run, where an API run is refused", async () => {
-    await setPrincipalLimit(viewer.principal, { query_concurrency: 1 });
+    await setPrincipalLimit(viewer.principal, { queryConcurrency: 1 });
     const held = await acquireLease(`user:${viewer.id}`, 1, 10_000);
     expect(held).not.toBeNull();
     let settled = false;

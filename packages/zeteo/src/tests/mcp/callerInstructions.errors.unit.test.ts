@@ -1,6 +1,6 @@
 // @module-tag unit
 // @module-tag platform
-import { DATA_READ, MCP_USE } from "../../definitions/tereoDeclaration.js";
+import { DATA_READ, MCP_READ } from "../../definitions/tereoDeclaration.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MCP_INSTRUCTIONS } from "../../mcp/instructions.js";
 import type { InstructionsContext } from "@tereo-io/mcp";
@@ -31,7 +31,7 @@ const ctx = {
   auth: {
     userId: "user-1",
     organizationId: "org-1",
-    permissions: [MCP_USE, DATA_READ],
+    permissions: [MCP_READ, DATA_READ],
     userType: "user",
   },
   requestId: "req-1",

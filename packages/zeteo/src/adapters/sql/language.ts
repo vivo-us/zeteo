@@ -10,7 +10,7 @@ import { z } from "zod";
 // is strict; expressions are the closed operation set below, nested to a limit.
 
 export const MAX_SELECT_ITEMS = 50;
-/** The hard ceiling on joins in one query; each source's own `max_joins` (at most this) is checked by the planner. */
+/** The hard ceiling on joins in one query; each source's own `maxJoins` (at most this) is checked by the planner. */
 export const MAX_JOINS = 8;
 export const MAX_FILTER_DEPTH = 5;
 export const MAX_IN_VALUES = 1000;

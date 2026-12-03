@@ -11,7 +11,7 @@
 #
 # The first run writes local-instance/.env (secrets, ports, the admin's
 # sign-in) and creates Tereo's first admin. Later runs reuse it and pull
-# Zeteo's newest release (ghcr.io/vivo-us/zeteo:latest, or ZETEO_IMAGE), so
+# Zeteo's newest release (ghcr.io/vivo-us/zeteo:latest, or ZETEO_IMAGE, and zeteo-migrate), so
 # `git pull && local-instance/start.sh` updates the instance in place.
 # --demo is remembered in .env: later runs keep the demo database.
 set -euo pipefail
@@ -167,6 +167,7 @@ EOF
 fi
 # Added after the first version of start.sh: the setup client that registers
 # the demo, and the demo database's read-only login.
+ensure_env CURSOR_KEY "$(b64url 32)"
 ensure_env SETUP_CLIENT_SECRET "tereo_sk_$(b64url 32)"
 ensure_env DEMO_READER_PASSWORD "$(hex 16)"
 if [[ $DEMO_FLAG -eq 1 ]] && ! demo_on; then
@@ -200,12 +201,14 @@ node -e '
 if [[ $BUILD -eq 1 ]]; then
   export ZETEO_IMAGE="${ZETEO_IMAGE:-zeteo:local-instance}"
   log "Building $ZETEO_IMAGE from this checkout (a few minutes the first time)"
-  docker build -f "$ROOT/docker/Dockerfile" -t "$ZETEO_IMAGE" "$ROOT"
+  docker build -f "$ROOT/docker/Dockerfile" --target runtime -t "$ZETEO_IMAGE" "$ROOT"
+  export ZETEO_MIGRATE_IMAGE="${ZETEO_MIGRATE_IMAGE:-zeteo-migrate:local-instance}"
+  docker build -f "$ROOT/docker/Dockerfile" --target migrate -t "$ZETEO_MIGRATE_IMAGE" "$ROOT"
   log "Pulling Tereo's image"
   "${COMPOSE[@]}" pull --quiet tereo
 else
   log "Pulling Zeteo's and Tereo's images (${ZETEO_IMAGE:-ghcr.io/vivo-us/zeteo:latest})"
-  "${COMPOSE[@]}" pull --quiet zeteo tereo
+  "${COMPOSE[@]}" pull --quiet zeteo zeteo-migrate tereo
 fi
 if demo_on; then
   log "Building the demo database's image (downloads Microsoft's AdventureWorks the first time)"

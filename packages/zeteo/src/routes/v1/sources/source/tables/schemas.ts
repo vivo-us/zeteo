@@ -1,25 +1,35 @@
 import { IdSchema } from "../../../../../utils/idSchema.js";
-import { noNul } from "../../../../../utils/text.js";
+import { defineList } from "../../../../../utils/cursor.js";
 import { TablesSchema } from "../../schemas.js";
 import { z } from "zod";
+import {
+  enumFilter,
+  flag,
+  textFilter,
+} from "../../../../../utils/listFilters.js";
 
-export const ListTablesQuerySchema = z.strictObject({
-  include_missing: z
-    .enum(["true", "false"])
-    .default("false")
-    .transform((v) => v === "true"),
-  cursor: z.string().max(512).optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(50),
+export const tablesList = defineList({
+  sortFields: {
+    name: "name",
+    schemaName: "schemaName",
+    lastSeenAt: "lastSeenAt",
+  },
+  defaultSort: "name",
+  defaultDir: "asc",
+  total: true,
+  filters: {
+    name: textFilter(),
+    schemaName: textFilter(["equals", "in", "contains", "startsWith"]),
+    kind: enumFilter(["table", "view"]),
+  },
 });
 
-/** A list cursor's values: `schema_name`, then `name`. */
-export const TableCursorSchema = z.tuple([
-  noNul(z.string()),
-  noNul(z.string()),
-]);
+export const ListTablesQuerySchema = tablesList.schema({
+  includeMissing: flag(),
+});
 
 /** An upload source's new tables, from the caller's staging. */
 export const AddTablesSchema = z.strictObject({
-  staging_id: IdSchema,
+  stagingId: IdSchema,
   tables: TablesSchema,
 });

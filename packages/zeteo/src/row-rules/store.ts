@@ -6,7 +6,7 @@ import { isRelativeDate } from "../adapters/sql/relative.js";
 import { InvalidRowRuleError } from "../utils/errors.js";
 import type { Prisma } from "../utils/db/prisma.js";
 import { keysById } from "../identity/service.js";
-import { prisma } from "../utils/db/prisma.js";
+import { db } from "../utils/db/index.js";
 
 // A row rule is written with column and identity key names and stored with
 // their ids (catalogue ids are stable, so a rename does not break a rule).
@@ -90,7 +90,7 @@ export const identityKeysOf = (rules: RuleFilter[]): Set<string> => {
 /** Every identity reference in the rule, with where it is. */
 const identityRefs = (rule: RuleFilter): Array<[IdentityRef, Path]> => {
   const found: Array<[IdentityRef, Path]> = [];
-  mapRule(rule, ["row_rule"], (key, condition, path) => {
+  mapRule(rule, ["rowRule"], (key, condition, path) => {
     const [op, raw] = opOf(condition);
     if (isIdentityRef(raw)) found.push([raw, [...path, op]]);
     return [key, condition];
@@ -198,21 +198,14 @@ export const toStoredRule = async (
   const keys =
     names.length === 0
       ? []
-      : await tx.$queryRaw<Array<{ id: string; name: string }>>`
-          SELECT "id", "name" FROM "zeteo"."identity_keys"
-          WHERE "name" = ANY(${names}::text[])
-          ORDER BY "id"
-          FOR KEY SHARE`;
+      : await db.identity.lockKeysByNameForShare(names, tx);
   const keyIds = new Map(keys.map((k) => [k.name, k.id]));
 
-  const columns = await tx.sourceColumn.findMany({
-    where: { tableId },
-    select: { id: true, name: true, type: true, missingSince: true },
-  });
+  const columns = await db.grants.listColumnsOfTable(tableId, tx);
   const byName = new Map(columns.map((c) => [c.name, c]));
   const used = new Set<string>();
 
-  const stored = mapRule(rule, ["row_rule"], (name, condition, path) => {
+  const stored = mapRule(rule, ["rowRule"], (name, condition, path) => {
     if (name.includes(".")) {
       throw new InvalidRowRuleError(
         `A row rule uses the columns of the grant's own table; "${name}" is a relation path`,
@@ -366,10 +359,7 @@ export const ruleNamesFor = async (
   }
   if (columnIds.size === 0) return { columns: new Map(), keys: new Map() };
   const [rows, keys] = await Promise.all([
-    prisma.sourceColumn.findMany({
-      where: { id: { in: [...columnIds] } },
-      select: { id: true, name: true, missingSince: true },
-    }),
+    db.grants.listColumnNames([...columnIds]),
     keyIds.size === 0 ? new Map() : keysById([...keyIds]),
   ]);
   return {

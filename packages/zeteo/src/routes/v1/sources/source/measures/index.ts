@@ -1,3 +1,4 @@
+import { idempotent } from "../../../../../middleware/idempotency.js";
 import { getMeasures, postMeasure } from "./controllers.js";
 import measureRouter from "./measure/index.js";
 import previewRouter from "./preview/index.js";
@@ -29,6 +30,7 @@ measuresRouter.post(
   "/",
   requirePermission(MEASURES_WRITE),
   json64k,
+  idempotent,
   postMeasure
 );
 

@@ -135,7 +135,7 @@ const Display = ({ dashboardId }: { dashboardId: string }) => {
   const [now, setNow] = useState(() => Date.now());
   const { run } = runner;
   const loaded = dashboard !== undefined;
-  const refreshSeconds = dashboard?.refresh_seconds ?? null;
+  const refreshSeconds = dashboard?.refreshSeconds ?? null;
   useDisplayTheme(dashboard?.theme);
 
   // Once a 401 is seen the screen stays signed out until the person signs in.

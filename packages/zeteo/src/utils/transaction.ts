@@ -1,7 +1,7 @@
-import { runInTransactionScope, getTereo } from "./tereo.js";
+import { runInTransactionScope, insideTransaction, getTereo } from "./tereo.js";
 import type { AuditLogWritableAction } from "@tereo-io/sdk";
-import { collector } from "./outboxCollector.js";
 import type { Prisma } from "./db/prisma.js";
+import { collector } from "./db/outbox.js";
 import { prisma } from "./db/prisma.js";
 import env from "../env.js";
 import {
@@ -19,8 +19,6 @@ export interface AuditEntry {
   /** The entry's verb, where the event's own does not fit this entry. */
   verb?: AuditLogWritableAction;
 }
-
-export type Audit = (entry: AuditEntry) => void;
 
 // Tereo's audit entries carry one of six verbs; the event name stays in the
 // entry's metadata, so nothing of it is lost.
@@ -83,34 +81,64 @@ const VERB: Record<AuditEvent, AuditLogWritableAction> = {
   [AUDIT_EVENTS.exportRun]: "UPDATE",
 };
 
-export interface WithAuditOptions {
+export interface TransactionOptions {
   /** How long the transaction may run; DB_TRANSACTION_TIMEOUT_MS when unset. */
   timeoutMs?: number;
 }
 
+// Entries `audit(tx, …)` recorded, written by the `withTransaction` that
+// opened `tx` when its callback returns.
+const pendingAudit = new WeakMap<Prisma.TransactionClient, AuditEntry[]>();
+
 /**
- * Runs `fn` in one transaction. `audit` records an entry; when `fn` returns,
- * the entries go to `core.outbox` in that same transaction, in order, so they
- * exist exactly when the change commits. An entry tereo would refuse fails
- * the transaction. A lock wait longer than DB_LOCK_TIMEOUT_MS fails it too
- * (503, `isDatabaseBusy`).
+ * Records an audit entry on `tx`. It is written to `core.outbox` with the
+ * rest of the transaction when the callback returns, in call order, so it
+ * exists exactly when the change commits.
  */
-export const withAudit = async <T>(
-  fn: (tx: Prisma.TransactionClient, audit: Audit) => Promise<T>,
-  options: WithAuditOptions = {}
+export const audit = (
+  tx: Prisma.TransactionClient,
+  entry: AuditEntry
+): void => {
+  const entries = pendingAudit.get(tx);
+  if (!entries) throw new Error("audit() called outside withTransaction");
+  entries.push(entry);
+};
+
+/**
+ * Runs `fn` in one transaction, opened by the controller (standards 5.8) and
+ * passed down as `tx` to every `db` call and to `audit(tx, …)`. When `fn`
+ * returns, the recorded entries go to `core.outbox` in that same transaction,
+ * so they exist exactly when the change commits. An entry tereo would refuse
+ * fails the transaction. A lock wait longer than DB_LOCK_TIMEOUT_MS fails it
+ * too (503, `isDatabaseBusy`). Nothing calls tereo, a source or Redis inside
+ * it, and a transaction never opens inside another.
+ */
+export const withTransaction = async <T>(
+  fn: (tx: Prisma.TransactionClient) => Promise<T>,
+  options: TransactionOptions = {}
 ): Promise<T> => {
-  const entries: AuditEntry[] = [];
+  if (insideTransaction()) {
+    throw new Error("withTransaction called inside a transaction");
+  }
   return prisma.$transaction(
     async (tx) => {
+      const entries: AuditEntry[] = [];
+      pendingAudit.set(tx, entries);
       // SET takes no parameters; the value is an integer from the env schema.
       await tx.$executeRawUnsafe(
         `SET LOCAL lock_timeout = ${env.DB_LOCK_TIMEOUT_MS}`
       );
-      const result = await runInTransactionScope(() =>
-        fn(tx, (entry) => {
-          entries.push(entry);
-        })
-      );
+      // A transaction given longer than the default to run (a refresh, an
+      // upload swap) is known-long work: its statements may take that long.
+      if (
+        options.timeoutMs !== undefined &&
+        options.timeoutMs > env.DB_STATEMENT_TIMEOUT_MS
+      ) {
+        await tx.$executeRawUnsafe(
+          `SET LOCAL statement_timeout = ${Math.floor(options.timeoutMs)}`
+        );
+      }
+      const result = await runInTransactionScope(() => fn(tx));
       if (entries.length > 0) {
         const { outbox } = getTereo();
         const pending = collector();

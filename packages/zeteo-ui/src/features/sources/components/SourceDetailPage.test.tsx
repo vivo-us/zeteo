@@ -1,11 +1,11 @@
 import { screen, waitFor, within } from "@testing-library/react";
+import { makeSource, SOURCE_ID } from "@/test/fixtures/sources";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makeSource, SOURCE_ID } from "../testFixtures";
 import { SourceDetailPage } from "./SourceDetailPage";
 import { renderWithProviders } from "@/test/render";
 import userEvent from "@testing-library/user-event";
-import { Route, Routes } from "react-router-dom";
 import { SourceLayout } from "./SourceLayout";
+import { Route, Routes } from "react-router";
 
 const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());
@@ -86,8 +86,8 @@ describe("SourceDetailPage", () => {
           user: "reader",
           tls: "verify",
         },
-        timeout_ms: 60_000,
-        row_cap: 50_000,
+        timeoutMs: 60_000,
+        rowCap: 50_000,
       }),
     });
     renderDetail();
@@ -109,7 +109,7 @@ describe("SourceDetailPage", () => {
 
   it("shows Archived for an archived source, whatever its status", async () => {
     get.mockResolvedValue({
-      data: makeSource({ archived_at: "2026-11-02T10:00:00.000Z" }),
+      data: makeSource({ archivedAt: "2026-11-02T10:00:00.000Z" }),
     });
     renderDetail();
     await screen.findByRole("heading", { name: "Orders DB" });
@@ -225,7 +225,7 @@ describe("SourceDetailPage", () => {
 
   it("shows no write control for an archived source", async () => {
     get.mockResolvedValue({
-      data: makeSource({ archived_at: "2026-11-02T10:00:00.000Z" }),
+      data: makeSource({ archivedAt: "2026-11-02T10:00:00.000Z" }),
     });
     renderDetail();
     await screen.findByRole("heading", { name: "Orders DB" });
@@ -299,7 +299,7 @@ describe("SourceDetailPage", () => {
   });
 
   it("says Unknown when the size could not be read", async () => {
-    get.mockResolvedValue({ data: makeSource({ size_bytes: null }) });
+    get.mockResolvedValue({ data: makeSource({ sizeBytes: null }) });
     renderDetail();
     await screen.findByRole("heading", { name: "Orders DB" });
     expect(screen.getByText("Unknown")).toBeInTheDocument();

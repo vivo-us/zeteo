@@ -19,7 +19,7 @@ describe("readLines", () => {
   it("treats a trailing partial line as an interrupted stream, not a parse error", async () => {
     const lines: unknown[] = [];
     await expect(
-      readLines(body('{"a":1}\n{"panel_id":"x","sta'), (l) => lines.push(l))
+      readLines(body('{"a":1}\n{"panelId":"x","sta'), (l) => lines.push(l))
     ).rejects.toEqual({
       status: null,
       code: "interrupted",

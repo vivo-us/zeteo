@@ -48,7 +48,7 @@ describe("saved query share audit entries", () => {
         id: g,
         name: "Audited",
         status: "active",
-        organization_id: null,
+        organizationId: null,
       },
     ]);
     const id = await savedQueryOf(owner.token, source);
@@ -75,8 +75,8 @@ describe("saved query share audit entries", () => {
       metadata: {
         event: "zeteo.saved_query.shared",
         name,
-        source_id: source.id,
-        owner_id: owner.id,
+        sourceId: source.id,
+        ownerId: owner.id,
         added: [
           { type: "user", id: a.id },
           { type: "group", id: g },

@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
+import { SourceTestRoutes } from "@/test/sourceRoutes";
 import { renderWithProviders } from "@/test/render";
 import userEvent from "@testing-library/user-event";
-import { SourceTestRoutes } from "../testRoutes";
 import {
   FS_ID,
   TABLE_ID,
@@ -10,7 +10,7 @@ import {
   makeUploadSource,
   sheetsOrders,
   uploadGet,
-} from "../testFixtures";
+} from "@/test/fixtures/upload";
 
 const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());
@@ -59,11 +59,11 @@ describe("a source with Google Sheets tables", () => {
         () =>
           makeSheetsSource({
             sync: {
-              interval_minutes: 60,
-              last_attempt_at: "2026-11-18T09:00:00.000Z",
+              intervalMinutes: 60,
+              lastAttemptAt: "2026-11-18T09:00:00.000Z",
               failing: [
                 {
-                  table_id: TABLE_ID,
+                  tableId: TABLE_ID,
                   name: "orders",
                   code: "sheet_not_accessible",
                   message: "Share the sheet with robot@x",
@@ -74,7 +74,7 @@ describe("a source with Google Sheets tables", () => {
           }),
         () => [
           sheetsOrders({
-            sync_error: {
+            syncError: {
               code: "sheet_not_accessible",
               message: "Share the sheet with robot@x",
             },
@@ -109,7 +109,7 @@ describe("a source with Google Sheets tables", () => {
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() =>
       expect(patch).toHaveBeenCalledWith(`/v1/sources/${FS_ID}`, {
-        sync_interval_minutes: 30,
+        syncIntervalMinutes: 30,
       })
     );
   });

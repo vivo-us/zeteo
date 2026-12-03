@@ -65,13 +65,13 @@ describe("checkZipBounds", () => {
       code: "file_too_large",
       message:
         "The workbook's content is larger than 200000 bytes once uncompressed (uploads are limited to 100000 bytes, and a workbook's content to twice that)",
-      details: { max_bytes: 100_000, max_uncompressed_bytes: 200_000 },
+      details: { maxBytes: 100_000, maxUncompressedBytes: 200_000 },
     });
     await expect(
       checkZipBounds(await understatedBomb(), 2_000_000, 1_000_000)
     ).rejects.toMatchObject({
       code: "file_too_large",
-      details: { max_bytes: 1_000_000, max_uncompressed_bytes: 2_000_000 },
+      details: { maxBytes: 1_000_000, maxUncompressedBytes: 2_000_000 },
     });
   });
 

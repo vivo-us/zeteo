@@ -36,7 +36,7 @@ export interface PrincipalRef {
  * organization (null or absent: global), for a user their type.
  */
 export type TestDirectoryEntry = Principal & {
-  organization_id?: string | null;
+  organizationId?: string | null;
   user_type?: AuthServiceUser["userType"];
 };
 
@@ -208,30 +208,34 @@ const getUsersPage = async (
   }
 };
 
-const getUsers = async (
-  params: Record<string, string | number>,
-  signal: AbortSignal
-): Promise<AuthServiceUser[]> => (await getUsersPage(params, signal)).data;
-
-/** Users whose name or email contains `q`: two requests, as tereo's filters are ANDed. Human users only. */
+/** Users whose name or email contains `q`, at most `limit` of each kind of match, read page by page: two searches, as tereo's filters are ANDed. Human users only. */
 const searchUsers = async (
   q: string,
   limit: number,
   signal: AbortSignal
 ): Promise<Principal[]> => {
-  const base = { "filter[userType]": "human", limit };
+  const base = { "filter[userType]": "human" };
+  const read = (extra: Record<string, string>) =>
+    readPages<AuthServiceUser>(
+      (cursor) =>
+        getUsersPage(
+          {
+            ...base,
+            ...extra,
+            limit: Math.min(USERS_PAGE, limit),
+            ...(cursor === undefined ? {} : { cursor }),
+          },
+          signal
+        ),
+      limit,
+      signal
+    );
   const [byName, byEmail] = await Promise.all([
-    getUsers(
-      { ...base, "filter[name]": q, "filter[name_op]": "contains" },
-      signal
-    ),
-    getUsers(
-      { ...base, "filter[email]": q, "filter[email_op]": "contains" },
-      signal
-    ),
+    read({ "filter[name]": q, "filter[name_op]": "contains" }),
+    read({ "filter[email]": q, "filter[email_op]": "contains" }),
   ]);
   const seen = new Map<string, AuthServiceUser>();
-  for (const u of [...byName, ...byEmail])
+  for (const u of [...byName.items, ...byEmail.items])
     if (!seen.has(u.id)) seen.set(u.id, u);
   return [...seen.values()].slice(0, limit).map(fromUser);
 };
@@ -244,27 +248,36 @@ export interface SearchScope {
 const searchGroups = async (
   q: string,
   limit: number,
+  signal: AbortSignal,
   scope?: SearchScope
 ): Promise<Principal[]> => {
+  const pageSize = Math.min(GROUPS_PAGE, limit);
+  const read = (organizationId?: string) =>
+    readPages(
+      (cursor) =>
+        requests.auth.listGroups({
+          q,
+          limit: pageSize,
+          ...(organizationId === undefined ? {} : { organizationId }),
+          ...(cursor === undefined ? {} : { cursor }),
+        }),
+      limit,
+      signal
+    );
   if (scope === undefined) {
-    const page = await requests.auth.listGroups({ q, limit });
-    return page.data.slice(0, limit).map(fromGroup);
+    return (await read()).items.slice(0, limit).map(fromGroup);
   }
   const organizations = ["global", scope.organizationId].filter(
     (o): o is string => o !== null
   );
-  const pages = await Promise.all(
-    organizations.map((organizationId) =>
-      requests.auth.listGroups({ q, limit, organizationId })
-    )
-  );
+  const pages = await Promise.all(organizations.map(read));
   const seen = new Map<string, Principal>();
-  for (const g of pages.flatMap((page) => page.data))
+  for (const g of pages.flatMap((page) => page.items))
     if (!seen.has(g.id)) seen.set(g.id, fromGroup(g));
   return [...seen.values()].slice(0, limit);
 };
 
-/** `searchPrincipals` against tereo itself. */
+/** `searchPrincipals` against tereo itself; `limit` is how many matches it reads, in pages. */
 export const searchFromTereo = async (
   type: PrincipalType,
   q: string,
@@ -276,7 +289,7 @@ export const searchFromTereo = async (
     return await withinBudget((signal) =>
       type === "user"
         ? searchUsers(q, limit, signal)
-        : searchGroups(q, limit, scope)
+        : searchGroups(q, limit, signal, scope)
     );
   } catch (err) {
     throw unreachable(`searching ${type}s`, err, { limit });
@@ -549,7 +562,7 @@ const readSeam = async <T>(command: Promise<T>, refs: number): Promise<T> => {
 /** A seam entry as the directory gives it: without the seam's own fields. */
 const asPrincipal = (json: string): Principal => {
   const {
-    organization_id: _organization,
+    organizationId: _organization,
     user_type: _userType,
     ...principal
   } = JSON.parse(json) as TestDirectoryEntry;
@@ -592,8 +605,8 @@ const searchSeam = async (
         [p.name, p.email].some((v) => v?.toLowerCase().includes(needle)) &&
         (type === "user" ||
           scope === undefined ||
-          (p.organization_id ?? null) === null ||
-          p.organization_id === scope.organizationId) &&
+          (p.organizationId ?? null) === null ||
+          p.organizationId === scope.organizationId) &&
         (type === "group" || p.user_type !== "service_account")
     )
     .sort((a, b) => a.id.localeCompare(b.id))
@@ -637,8 +650,8 @@ const listSeam = async (
       (scope === undefined ||
         (p.type === "user"
           ? p.user_type !== "service_account"
-          : (p.organization_id ?? null) === null ||
-            p.organization_id === scope.organizationId))
+          : (p.organizationId ?? null) === null ||
+            p.organizationId === scope.organizationId))
   );
   const ofType = (type: PrincipalType) =>
     listed
@@ -669,6 +682,29 @@ export const searchPrincipals = (
   env.TEREO_TEST_MODE
     ? searchSeam(type, q, limit, scope)
     : searchFromTereo(type, q, limit, scope);
+
+const SNAPSHOT_TTL_MS = 15_000;
+const snapshots = new Map<string, { at: number; listing: DirectoryListing }>();
+
+/**
+ * `listAllPrincipals`, kept in this process for 15 seconds per scope so the
+ * pages of one walk through the directory read it from tereo once. Users are
+ * personal data and stay out of Redis; a process's memory is not shared.
+ */
+export const directorySnapshot = async (
+  scope?: SearchScope
+): Promise<DirectoryListing> => {
+  if (env.TEREO_TEST_MODE) return listAllPrincipals(scope);
+  const id = scope === undefined ? "admin" : `org:${scope.organizationId}`;
+  const now = Date.now();
+  const kept = snapshots.get(id);
+  if (kept && now - kept.at < SNAPSHOT_TTL_MS) return kept.listing;
+  const listing = await listAllPrincipals(scope);
+  for (const [key, value] of snapshots)
+    if (now - value.at >= SNAPSHOT_TTL_MS) snapshots.delete(key);
+  snapshots.set(id, { at: now, listing });
+  return listing;
+};
 
 /**
  * Every user and every group, by name (a principal without one last), at
@@ -702,7 +738,7 @@ export const groupOrganizationOf = async (
 ): Promise<string | null | undefined> => {
   if (!env.TEREO_TEST_MODE) return groupOrganizationFromTereo(id);
   const entry = await seamEntry({ type: "group", id });
-  return entry === undefined ? undefined : (entry.organization_id ?? null);
+  return entry === undefined ? undefined : (entry.organizationId ?? null);
 };
 
 /**
@@ -743,7 +779,7 @@ export const groupMemberIdsFromTereo = async (
         );
         if (truncated) {
           logger.warn(
-            { group_id: id, cap: MAX_DIRECTORY },
+            { groupId: id, cap: MAX_DIRECTORY },
             "a group has more members than are read; the rest are left out"
           );
         }

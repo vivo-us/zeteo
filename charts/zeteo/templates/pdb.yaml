@@ -1,0 +1,22 @@
+{{- /* One per Deployment with more than one pod: a budget on a single pod
+       would block every node drain. */}}
+{{- range $component := list "api" "worker" }}
+{{- $values := index $.Values $component }}
+{{- if gt (int $values.replicaCount) 1 }}
+{{- with $values.podDisruptionBudget }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "zeteo.fullname" $ }}{{ if eq $component "worker" }}-worker{{ end }}
+  labels:
+    {{- include "zeteo.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $component }}
+spec:
+  {{- toYaml . | nindent 2 }}
+  selector:
+    matchLabels:
+      {{- include "zeteo.selectorLabels" (dict "root" $ "component" $component) | nindent 6 }}
+{{- end }}
+{{- end }}
+{{- end }}

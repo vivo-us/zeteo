@@ -54,7 +54,7 @@ describe("/v1/sources audit (upload)", () => {
   it("records an entry for each change, never with cell data", async () => {
     const created = await call("POST", "", {
       type: "upload",
-      staging_id: (await stageFile(ownerId, csv(2))).stagingId,
+      stagingId: (await stageFile(ownerId, csv(2))).stagingId,
       name: "Audited",
       tables: [{ key: "csv", name: "secrets" }],
     });
@@ -69,7 +69,7 @@ describe("/v1/sources audit (upload)", () => {
         "POST",
         `/${id}/tables`,
         {
-          staging_id: (await stageFile(ownerId, csv(1))).stagingId,
+          stagingId: (await stageFile(ownerId, csv(1))).stagingId,
           tables: [{ key: "csv", name: "more" }],
         },
       ],
@@ -77,7 +77,7 @@ describe("/v1/sources audit (upload)", () => {
         "PUT",
         `/${id}/tables/${table.id}`,
         {
-          staging_id: (await stageFile(ownerId, csv(3))).stagingId,
+          stagingId: (await stageFile(ownerId, csv(3))).stagingId,
           key: "csv",
         },
       ],
@@ -94,7 +94,7 @@ describe("/v1/sources audit (upload)", () => {
     const more = (await uploadTablesOf(id)).find((t) => t.name === "more")!;
     expect((await call("DELETE", `/${id}/tables/${more.id}`)).status).toBe(204);
     expect(
-      (await call("POST", `/${id}/transfer`, { user_id: nextId })).status
+      (await call("POST", `/${id}/transfer`, { userId: nextId })).status
     ).toBe(200);
     const nextToken = tokenFor({
       userId: nextId,
@@ -120,20 +120,20 @@ describe("/v1/sources audit (upload)", () => {
       expect(entry.entityType).toBe("source");
     }
     expect(entries.at(-1)!.userId).toBe(nextId);
-    expect(entries[0]!.metadata.owner_grant).toEqual({
-      user_id: ownerId,
-      table_ids: [table.id],
+    expect(entries[0]!.metadata.ownerGrant).toEqual({
+      userId: ownerId,
+      tableIds: [table.id],
     });
-    expect(entries[2]!.metadata.owner_grant).toEqual({
-      user_id: ownerId,
-      table_ids: [more.id],
+    expect(entries[2]!.metadata.ownerGrant).toEqual({
+      userId: ownerId,
+      tableIds: [more.id],
     });
     expect(entries[6]!.metadata).toMatchObject({
       from: ownerId,
       to: nextId,
-      keep_access: true,
-      owner_grant: { user_id: nextId },
-      grants_removed: [],
+      keepAccess: true,
+      ownerGrant: { userId: nextId },
+      grantsRemoved: [],
     });
     expect(JSON.stringify(entries)).not.toContain(SECRET);
     expect(JSON.stringify(entries)).not.toContain("Not data");

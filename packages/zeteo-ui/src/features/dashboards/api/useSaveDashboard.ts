@@ -4,8 +4,8 @@ import { useApiMutation } from "./mutation";
 export interface DashboardDetails {
   name?: string;
   description?: string;
-  time_range?: TimeRangeKey | null;
-  refresh_seconds?: number | null;
+  timeRange?: TimeRangeKey | null;
+  refreshSeconds?: number | null;
   theme?: DashboardTheme;
 }
 

@@ -1,9 +1,10 @@
 // @module-tag int
 // @module-tag platform
 import { removeDashboardsOf, viewer } from "../support/panelDecisions.js";
+import { prepareSaveFromPanel } from "../../saved-panels/service.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { initializeTereo, stopTereo } from "../../utils/tereo.js";
-import { saveFromPanel } from "../../saved-panels/service.js";
+import { withTransaction } from "../../utils/transaction.js";
 import { removeSources } from "../support/sources.js";
 import { ENGINES } from "../support/engines.js";
 import {
@@ -53,16 +54,17 @@ describe("saveFromPanel", () => {
     const panel = (await dashboardsCall("GET", `/${dash}`, owner.token)).body
       .panels[0];
     const name = uniqueName("saved");
-    const saved = await saveFromPanel(viewer(owner.id), dash, panel.id, {
+    const op = await prepareSaveFromPanel(viewer(owner.id), dash, panel.id, {
       name,
     });
+    const saved = await op.finish(await withTransaction(op.write));
     expect(saved).toMatchObject({
       name,
       description: "",
       owner: { id: owner.id },
       state: "ok",
       chart: BAR,
-      saved_query_id: sq,
+      savedQueryId: sq,
     });
   });
 
@@ -76,7 +78,9 @@ describe("saveFromPanel", () => {
     const panel = (await dashboardsCall("GET", `/${dash}`, owner.token)).body
       .panels[0];
     await expect(
-      saveFromPanel(viewer(other.id), dash, panel.id, { name: uniqueName() })
+      prepareSaveFromPanel(viewer(other.id), dash, panel.id, {
+        name: uniqueName(),
+      })
     ).rejects.toMatchObject({ statusCode: 404 });
   });
 });

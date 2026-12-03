@@ -1,4 +1,4 @@
-import { makeSheetsSource } from "../upload/testFixtures";
+import { makeSheetsSource } from "@/test/fixtures/upload";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { SourceStatus } from "./SourceStatus";
@@ -17,7 +17,7 @@ describe("SourceStatus", () => {
   it("shows Stale when the sync is stale", () => {
     const failing = [
       {
-        table_id: "t1",
+        tableId: "t1",
         name: "orders",
         code: "sheet_not_accessible",
         message: "Not shared",
@@ -34,7 +34,7 @@ describe("SourceStatus", () => {
   it("shows Sync failing for an error that is not yet stale", () => {
     const failing = [
       {
-        table_id: "t1",
+        tableId: "t1",
         name: "orders",
         code: "google_unavailable",
         message: "Down",
@@ -50,7 +50,7 @@ describe("SourceStatus", () => {
   it("shows Deleted for a deleted Google Sheet", () => {
     render(
       <SourceStatus
-        source={makeSheetsSource({ archived_at: "2026-11-18T10:00:00.000Z" })}
+        source={makeSheetsSource({ archivedAt: "2026-11-18T10:00:00.000Z" })}
       />
     );
     expect(screen.getByText("Deleted")).toBeInTheDocument();

@@ -3,8 +3,9 @@
 import { DATA_READ } from "../../../../definitions/tereoDeclaration.js";
 import { grantTo, newQueryUser } from "../../../support/queries.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { db, prisma } from "../../../../utils/db/index.js";
+import { prisma } from "../../../../utils/db/prisma.js";
 import { tokenFor } from "../../../support/tokens.js";
+import { db } from "../../../../utils/db/index.js";
 import {
   causeQueryOn,
   removeNoAccessCases,
@@ -115,9 +116,9 @@ describe("a recipient's GET of a dashboard: causes of no access look the same", 
       expect(panel.state, cause).toBe("not_accessible");
       for (const key of [
         "chart",
-        "time_column",
-        "saved_query_id",
-        "saved_panel_id",
+        "timeColumn",
+        "savedQueryId",
+        "savedPanelId",
         "problems",
       ]) {
         expect(panel, cause).not.toHaveProperty(key);

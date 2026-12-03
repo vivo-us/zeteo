@@ -2,7 +2,7 @@
 // @module-tag platform
 // @module-tag security
 import { measureBody, metricBody, seedMeasures } from "../support/measures.js";
-import { DATA_READ, MCP_USE } from "../../definitions/tereoDeclaration.js";
+import { DATA_READ, MCP_READ } from "../../definitions/tereoDeclaration.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { removeSources } from "../support/sources.js";
 import { prisma } from "../../utils/db/prisma.js";
@@ -68,7 +68,7 @@ describe("MCP discovery tools: what the caller may not see", () => {
         measureBody("hidden_chain", { measure: "hidden_revenue" }),
         {
           ...measureBody("hidden_dated", { count: "*" }),
-          date_column: "created_at",
+          dateColumn: "created_at",
         },
       ],
       [
@@ -78,7 +78,7 @@ describe("MCP discovery tools: what the caller may not see", () => {
         metricBody("hidden_trivial", { measure: "hidden_chain" }),
       ]
     );
-    session = await connectMcp(mcpToken([MCP_USE, DATA_READ], userId));
+    session = await connectMcp(mcpToken([MCP_READ, DATA_READ], userId));
   });
   afterAll(async () => {
     await session?.close();
@@ -139,7 +139,7 @@ describe("MCP discovery tools: what the caller may not see", () => {
     });
     // The measure is shown, its undreadable date column is not.
     expect(described.json.table.measures).toMatchObject([
-      { name: "hidden_dated", fixed: false, date_column: null },
+      { name: "hidden_dated", fixed: false, dateColumn: null },
     ]);
     for (const text of [sources.text, tables.text, described.text]) {
       expect(text).not.toContain("hidden_revenue");

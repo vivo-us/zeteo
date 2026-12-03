@@ -1,19 +1,17 @@
 import { useAvailableSavedQueries } from "../api/useAvailableSavedQueries";
+import { useMySavedQueries } from "@/hooks/savedQueries/useMySavedQueries";
 import type { ChartSettings, ChartType, SavedPanel } from "../api/types";
+import { useSavedQuery } from "@/hooks/savedQueries/useSavedQuery";
 import { RowsLimitedPill } from "@/components/RowsLimitedPill";
 import { useCatalogColumns } from "../api/useCatalogColumns";
 import { ErrorNotice } from "@/components/ErrorNotice";
 import { useSavedPanels } from "../api/useSavedPanels";
+import { type SavedQuery } from "@/types/savedQueries";
 import { toApiError, type ApiError } from "@/lib/api";
 import { useEffect, useMemo, useState } from "react";
 import { usePreview } from "../api/usePreview";
 import { Chart } from "../charts/Chart";
 import "./styles.css";
-import {
-  useMySavedQueries,
-  useSavedQuery,
-  type SavedQuery,
-} from "@/features/saved-queries";
 import {
   Button,
   Input,
@@ -39,21 +37,21 @@ import {
 export type EditorValue =
   | {
       kind: "own";
-      saved_query_id: string;
+      savedQueryId: string;
       chart: ChartSettings;
-      time_column?: string;
+      timeColumn?: string;
       title?: string;
       name?: string;
       description?: string;
     }
-  | { kind: "linked"; saved_panel_id: string; title?: string };
+  | { kind: "linked"; savedPanelId: string; title?: string };
 
 export interface EditorInitial {
   kind?: "own" | "linked";
-  saved_query_id?: string;
-  saved_panel_id?: string;
+  savedQueryId?: string;
+  savedPanelId?: string;
   chart?: ChartSettings;
-  time_column?: string;
+  timeColumn?: string;
   title?: string;
   name?: string;
   description?: string;
@@ -104,14 +102,14 @@ export const PanelEditor = ({
   onClose,
 }: PanelEditorProps) => {
   const [kind, setKind] = useState<"own" | "linked">(initial.kind ?? "own");
-  const [queryId, setQueryId] = useState(initial.saved_query_id ?? null);
-  const [panelId, setPanelId] = useState(initial.saved_panel_id ?? null);
+  const [queryId, setQueryId] = useState(initial.savedQueryId ?? null);
+  const [panelId, setPanelId] = useState(initial.savedPanelId ?? null);
   const [chart, setChart] = useState<ChartSettings | null>(
     initial.chart ?? null
   );
   const [timeColumn, setTimeColumn] = useState<string | null | undefined>(
     initial.kind === "own" || initial.chart
-      ? (initial.time_column ?? null)
+      ? (initial.timeColumn ?? null)
       : undefined
   );
   const [title, setTitle] = useState(initial.title ?? "");
@@ -160,7 +158,7 @@ export const PanelEditor = ({
         ? { kind: "saved_panel", id: panelId }
         : null
       : queryId
-        ? { kind: "saved_query", id: queryId }
+        ? { kind: "savedQuery", id: queryId }
         : null
   );
   const columns = useMemo(() => preview.data?.columns ?? [], [preview.data]);
@@ -210,14 +208,14 @@ export const PanelEditor = ({
     const value: EditorValue = linking
       ? {
           kind: "linked",
-          saved_panel_id: panelId!,
+          savedPanelId: panelId!,
           ...(trimmedTitle && { title: trimmedTitle }),
         }
       : {
           kind: "own",
-          saved_query_id: queryId!,
+          savedQueryId: queryId!,
           chart: cleanChart(chart!),
-          ...(timeColumn && { time_column: timeColumn }),
+          ...(timeColumn && { timeColumn: timeColumn }),
           ...(purpose === "dashboard" &&
             trimmedTitle && { title: trimmedTitle }),
           ...(purpose === "saved_panel" && {
@@ -342,7 +340,7 @@ export const PanelEditor = ({
               />
             </Setting>
           ) : (
-            <Setting name="saved_query" problems={problems}>
+            <Setting name="savedQuery" problems={problems}>
               <SearchSelect<SavedQuery>
                 label="Saved query"
                 value={queryOptions.find((q) => q.id === queryId) ?? null}
@@ -385,7 +383,7 @@ export const PanelEditor = ({
                   onSelect={(t) => setChart(defaultChart(t.value, columns))}
                 />
               </Setting>
-              <Setting name="time_column" problems={problems}>
+              <Setting name="timeColumn" problems={problems}>
                 <SearchSelect<TimeOption>
                   label="Time column"
                   value={timeChosen}
@@ -413,7 +411,7 @@ export const PanelEditor = ({
         <div className="z-pe-preview" aria-label="Preview">
           {preview.isFetching && <Spinner size="sm" />}
           <ErrorNotice error={preview.error} />
-          {preview.data?.rows_limited && <RowsLimitedPill />}
+          {preview.data?.rowsLimited && <RowsLimitedPill />}
           {preview.data && shown && (
             <div className="z-pe-chart">
               <Chart chart={shown} result={preview.data} />

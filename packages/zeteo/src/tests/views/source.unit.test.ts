@@ -54,7 +54,7 @@ describe("sourceView", () => {
         expect(error).toHaveBeenCalledWith(
           expect.objectContaining({
             err: expect.any(Error),
-            source_id: "0198f7a2-0000-7000-8000-000000000001",
+            sourceId: "0198f7a2-0000-7000-8000-000000000001",
           }),
           "source settings cannot be shown"
         );
@@ -69,7 +69,7 @@ describe("sourceView", () => {
     try {
       expect(
         sourceView(row({ queryConcurrency: 12, exportConcurrency: 4 }), extras)
-      ).toMatchObject({ query_concurrency: 12, export_concurrency: 4 });
+      ).toMatchObject({ queryConcurrency: 12, exportConcurrency: 4 });
     } finally {
       vi.restoreAllMocks();
     }
@@ -87,8 +87,8 @@ describe("sourceView", () => {
           extras
         )
       ).toMatchObject({
-        size_bytes: 5_000_000_000,
-        size_measured_at: "2026-11-18T10:00:00.000Z",
+        sizeBytes: 5_000_000_000,
+        sizeMeasuredAt: "2026-11-18T10:00:00.000Z",
       });
     } finally {
       vi.restoreAllMocks();
@@ -99,8 +99,8 @@ describe("sourceView", () => {
     vi.spyOn(logger, "error").mockImplementation(() => {});
     try {
       expect(sourceView(row({}), extras)).toMatchObject({
-        size_bytes: null,
-        size_measured_at: null,
+        sizeBytes: null,
+        sizeMeasuredAt: null,
       });
     } finally {
       vi.restoreAllMocks();
@@ -120,11 +120,11 @@ describe("sourceView", () => {
       )
     ).toMatchObject({
       type: "upload",
-      owner_id: "0198f7a2-0000-7000-8000-000000000003",
+      ownerId: "0198f7a2-0000-7000-8000-000000000003",
       settings: null,
-      size_bytes: 8192,
-      size_measured_at: null,
-      share_count: 3,
+      sizeBytes: 8192,
+      sizeMeasuredAt: null,
+      shareCount: 3,
     });
   });
 
@@ -132,7 +132,7 @@ describe("sourceView", () => {
     vi.spyOn(logger, "error").mockImplementation(() => {});
     try {
       expect(
-        sourceView(row({}), { shareCount: 2, storedBytes: 0 }).share_count
+        sourceView(row({}), { shareCount: 2, storedBytes: 0 }).shareCount
       ).toBe(2);
     } finally {
       vi.restoreAllMocks();

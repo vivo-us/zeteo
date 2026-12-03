@@ -1,20 +1,20 @@
+import { TransferDialog } from "@/components/sharing/TransferDialog";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useDeleteSavedQuery } from "../api/useDeleteSavedQuery";
 import { useAllSavedQueries } from "../api/useAllSavedQueries";
+import { ShareDialog } from "@/components/sharing/ShareDialog";
+import { useAllSources } from "@/hooks/sources/useAllSources";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { formatRelative } from "@/utils/formatRelative";
 import { ErrorNotice } from "@/components/ErrorNotice";
+import type { SavedQuery } from "@/types/savedQueries";
 import { PageHeader } from "@/components/PageHeader";
 import { FilterChip } from "@/components/FilterChip";
 import { useEffect, useMemo, useState } from "react";
 import { useUrlFilters } from "@/lib/useUrlFilters";
-import { useAllSources } from "@/features/sources";
-import { TransferDialog } from "./TransferDialog";
 import { formatDate } from "@/utils/formatDate";
-import type { SavedQuery } from "../api/types";
-import { ShareDialog } from "./ShareDialog";
 import { useAuth } from "@tereo-io/react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import "./styles.css";
 import {
   faRightLeft,
@@ -29,7 +29,7 @@ import {
   whoFilter,
   whoId,
   type PrincipalRef,
-} from "@/features/principals";
+} from "@/components/principals";
 import {
   Alert,
   Button,
@@ -45,25 +45,25 @@ import {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface Filters {
-  owner_id?: string;
-  source_id?: string;
-  shared_with_type?: "user" | "group";
-  shared_with_id?: string;
+  ownerId?: string;
+  sourceId?: string;
+  sharedWithType?: "user" | "group";
+  sharedWithId?: string;
 }
 
 const idOf = (value: string | null) =>
   value && UUID.test(value) ? value.toLowerCase() : undefined;
 
 const filtersOf = (params: URLSearchParams): Filters => {
-  const type = params.get("shared_with_type");
-  const id = idOf(params.get("shared_with_id"));
+  const type = params.get("sharedWithType");
+  const id = idOf(params.get("sharedWithId"));
   // Both or neither.
   const shared = (type === "user" || type === "group") && id;
   return {
-    owner_id: idOf(params.get("owner_id")),
-    source_id: idOf(params.get("source_id")),
-    shared_with_type: shared ? type : undefined,
-    shared_with_id: shared ? id : undefined,
+    ownerId: idOf(params.get("ownerId")),
+    sourceId: idOf(params.get("sourceId")),
+    sharedWithType: shared ? type : undefined,
+    sharedWithId: shared ? id : undefined,
   };
 };
 
@@ -76,15 +76,15 @@ export const SavedQueriesPage = () => {
   // The directory needs zeteo.grants.read; a lookup by id needs only this.
   const canListPeople = hasPermission("zeteo.grants.read");
   const [urlFilters, setFilters] = useUrlFilters(
-    ["owner_id", "source_id", "shared_with_type", "shared_with_id"],
+    ["ownerId", "sourceId", "sharedWithType", "sharedWithId"],
     filtersOf
   );
   // Without zeteo.sources.read a source filter would only be refused.
   const filters: Filters = {
-    owner_id: urlFilters.owner_id,
-    shared_with_type: urlFilters.shared_with_type,
-    shared_with_id: urlFilters.shared_with_id,
-    source_id: canReadSources ? urlFilters.source_id : undefined,
+    ownerId: urlFilters.ownerId,
+    sharedWithType: urlFilters.sharedWithType,
+    sharedWithId: urlFilters.sharedWithId,
+    sourceId: canReadSources ? urlFilters.sourceId : undefined,
   };
   const [search, setSearch] = useState("");
   const { items, isLoading, error, hasMore, loadMore } = useAllSavedQueries({
@@ -99,16 +99,16 @@ export const SavedQueriesPage = () => {
   useEffect(() => setLoadingMore(false), [items.length, hasMore, error]);
 
   const sourceSelect = canReadSources && sources.error?.status !== 403;
-  const ownerRef: PrincipalRef | null = filters.owner_id
-    ? { type: "user", id: filters.owner_id }
+  const ownerRef: PrincipalRef | null = filters.ownerId
+    ? { type: "user", id: filters.ownerId }
     : null;
   const sharedRef: PrincipalRef | null =
-    filters.shared_with_type && filters.shared_with_id
-      ? { type: filters.shared_with_type, id: filters.shared_with_id }
+    filters.sharedWithType && filters.sharedWithId
+      ? { type: filters.sharedWithType, id: filters.sharedWithId }
       : null;
   const anyFilter = !!(
-    filters.owner_id ||
-    filters.source_id ||
+    filters.ownerId ||
+    filters.sourceId ||
     sharedRef ||
     search
   );
@@ -116,7 +116,7 @@ export const SavedQueriesPage = () => {
   // Owner and Shared with choose from the whole directory; without it, a
   // choice from the address is a chip.
   const peopleSelect = !!directory.data;
-  const selectedOwner = filters.owner_id ? whoId("user", filters.owner_id) : "";
+  const selectedOwner = filters.ownerId ? whoId("user", filters.ownerId) : "";
   const selectedShared = sharedRef ? whoId(sharedRef.type, sharedRef.id) : "";
   const people = useMemo(
     () =>
@@ -146,11 +146,11 @@ export const SavedQueriesPage = () => {
           {
             type: "SELECT" as const,
             title: "Source",
-            dataKey: "source_id",
+            dataKey: "sourceId",
             options: sources.sources.map((s) => ({
               id: s.id,
-              name: `${s.name}${s.archived_at ? " (archived)" : ""}`,
-              selected: s.id === filters.source_id,
+              name: `${s.name}${s.archivedAt ? " (archived)" : ""}`,
+              selected: s.id === filters.sourceId,
             })),
           },
         ]
@@ -165,13 +165,13 @@ export const SavedQueriesPage = () => {
     setSearch(params["filter[q]"] ?? "");
     const next = { ...urlFilters };
     if (sourceSelect) {
-      next.source_id = params["filter[source_id]"] || undefined;
+      next.sourceId = params["filter[sourceId]"] || undefined;
     }
     if (peopleSelect) {
-      next.owner_id = parseWho(params, "owner").principal_id;
+      next.ownerId = parseWho(params, "owner").principalId;
       const shared = parseWho(params, "shared_with");
-      next.shared_with_type = shared.principal_type;
-      next.shared_with_id = shared.principal_id;
+      next.sharedWithType = shared.principalType;
+      next.sharedWithId = shared.principalId;
     }
     if (
       (Object.keys(next) as (keyof Filters)[]).some(
@@ -192,7 +192,7 @@ export const SavedQueriesPage = () => {
           {ownerRef && !peopleSelect && (
             <FilterChip
               clearLabel="Clear owner"
-              onClear={() => setFilters({ ...urlFilters, owner_id: undefined })}
+              onClear={() => setFilters({ ...urlFilters, ownerId: undefined })}
             >
               <PrincipalLabel refValue={ownerRef} />
             </FilterChip>
@@ -203,8 +203,8 @@ export const SavedQueriesPage = () => {
               onClear={() =>
                 setFilters({
                   ...urlFilters,
-                  shared_with_type: undefined,
-                  shared_with_id: undefined,
+                  sharedWithType: undefined,
+                  sharedWithId: undefined,
                 })
               }
             >
@@ -291,8 +291,8 @@ export const SavedQueriesPage = () => {
               {
                 title: "Shared with",
                 cellElement: (sq) =>
-                  sq.share_count ? (
-                    `${sq.share_count} ${sq.share_count === 1 ? "person or group" : "people or groups"}`
+                  sq.shareCount ? (
+                    `${sq.shareCount} ${sq.shareCount === 1 ? "person or group" : "people or groups"}`
                   ) : (
                     <span className="z-muted">Not shared</span>
                   ),
@@ -300,9 +300,9 @@ export const SavedQueriesPage = () => {
               {
                 title: "Last run",
                 cellElement: (sq) =>
-                  sq.last_run_at ? (
-                    <time title={formatDate(sq.last_run_at)}>
-                      {formatRelative(sq.last_run_at)}
+                  sq.lastRunAt ? (
+                    <time title={formatDate(sq.lastRunAt)}>
+                      {formatRelative(sq.lastRunAt)}
                     </time>
                   ) : (
                     <span className="z-muted">Never</span>
@@ -376,14 +376,14 @@ export const SavedQueriesPage = () => {
       )}
       {dialog?.kind === "share" && (
         <ShareDialog
-          objectType="saved_query"
+          objectType="savedQuery"
           id={dialog.id}
           onClose={() => setDialog(null)}
         />
       )}
       {dialog?.kind === "transfer" && (
         <TransferDialog
-          objectType="saved_query"
+          objectType="savedQuery"
           id={dialog.id}
           onClose={() => setDialog(null)}
         />

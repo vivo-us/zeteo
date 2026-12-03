@@ -264,8 +264,8 @@ describe("the reader role", () => {
     const staging = await stage([["secret"]]);
     const client = await reader();
     for (const sql of [
-      `SELECT 1 FROM "zeteo"."sources" LIMIT 1`,
-      `SELECT 1 FROM "zeteo"."upload_stagings" LIMIT 1`,
+      `SELECT 1 FROM "sources"."sources" LIMIT 1`,
+      `SELECT 1 FROM "uploads"."upload_stagings" LIMIT 1`,
       `SELECT 1 FROM "core"."core_outbox" LIMIT 1`,
       `SELECT * FROM "${STAGING_SCHEMA}"."${staging}"`,
       // PUBLIC's TEMP is revoked: no temporary tables either.
@@ -347,14 +347,14 @@ describe("the reader role", () => {
     }
   });
 
-  it("checkReaderRole rejects a reader that can use zeteo's schema", async () => {
-    await asAdmin(`GRANT USAGE ON SCHEMA "zeteo" TO "${readerRole()}"`);
+  it("checkReaderRole rejects a reader that can use one of Zeteo's schemas", async () => {
+    await asAdmin(`GRANT USAGE ON SCHEMA "sources" TO "${readerRole()}"`);
     try {
       await expect(checkReaderRole()).rejects.toThrow(
-        /must not use the schemas zeteo/
+        /must not use the schemas .*sources/
       );
     } finally {
-      await asAdmin(`REVOKE USAGE ON SCHEMA "zeteo" FROM "${readerRole()}"`);
+      await asAdmin(`REVOKE USAGE ON SCHEMA "sources" FROM "${readerRole()}"`);
     }
   });
 });

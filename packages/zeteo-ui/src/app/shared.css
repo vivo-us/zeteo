@@ -236,3 +236,15 @@
 .z-list-toolbar-top {
   align-items: flex-start;
 }
+
+/* A small muted paragraph: hints, empty states, notes in dialogs. */
+.z-note {
+  margin: 0;
+  color: var(--k-text-color-secondary);
+  font-size: var(--k-text-size-sm);
+}
+
+.z-back-link {
+  display: inline-block;
+  margin-bottom: 0.25rem;
+}

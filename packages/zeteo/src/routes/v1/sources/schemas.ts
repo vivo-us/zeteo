@@ -1,7 +1,14 @@
-import { CursorDateSchema } from "../../../utils/cursor.js";
+import { storedType } from "../../../sources/types.js";
+import { defineList } from "../../../utils/cursor.js";
 import { IdSchema } from "../../../utils/idSchema.js";
 import { noNul } from "../../../utils/text.js";
 import { z } from "zod";
+import {
+  enumFilter,
+  flag,
+  idFilter,
+  textFilter,
+} from "../../../utils/listFilters.js";
 
 /** The database CHECK on `sources.slug`. */
 export const SLUG_PATTERN = /^[a-z][a-z0-9-]{1,62}$/;
@@ -40,14 +47,14 @@ export const SourceFieldsShape = {
     .refine((names) => new Set(names).size === names.length, {
       message: "Schema names must be unique",
     }),
-  allow_writable_login: z.boolean(),
-  timeout_ms: z.number().int().min(1000).max(120_000),
-  row_cap: z.number().int().min(1).max(50_000),
-  max_joins: z.number().int().min(1).max(8),
-  export_enabled: z.boolean(),
-  export_row_cap: z.number().int().min(0).max(1_000_000),
-  query_concurrency: z.number().int().min(1).max(50),
-  export_concurrency: z.number().int().min(1).max(10),
+  allowWritableLogin: z.boolean(),
+  timeoutMs: z.number().int().min(1000).max(120_000),
+  rowCap: z.number().int().min(1).max(50_000),
+  maxJoins: z.number().int().min(1).max(8),
+  exportEnabled: z.boolean(),
+  exportRowCap: z.number().int().min(0).max(1_000_000),
+  queryConcurrency: z.number().int().min(1).max(50),
+  exportConcurrency: z.number().int().min(1).max(10),
 };
 
 const SlugSchema = z.string().regex(SLUG_PATTERN, {
@@ -62,14 +69,14 @@ export const CreateSourceSchema = z.strictObject({
   description: SourceFieldsShape.description.optional(),
   settings: SourceFieldsShape.settings,
   schemas: SourceFieldsShape.schemas,
-  allow_writable_login: SourceFieldsShape.allow_writable_login.optional(),
-  timeout_ms: SourceFieldsShape.timeout_ms.optional(),
-  row_cap: SourceFieldsShape.row_cap.optional(),
-  max_joins: SourceFieldsShape.max_joins.optional(),
-  export_enabled: SourceFieldsShape.export_enabled.optional(),
-  export_row_cap: SourceFieldsShape.export_row_cap.optional(),
-  query_concurrency: SourceFieldsShape.query_concurrency.optional(),
-  export_concurrency: SourceFieldsShape.export_concurrency.optional(),
+  allowWritableLogin: SourceFieldsShape.allowWritableLogin.optional(),
+  timeoutMs: SourceFieldsShape.timeoutMs.optional(),
+  rowCap: SourceFieldsShape.rowCap.optional(),
+  maxJoins: SourceFieldsShape.maxJoins.optional(),
+  exportEnabled: SourceFieldsShape.exportEnabled.optional(),
+  exportRowCap: SourceFieldsShape.exportRowCap.optional(),
+  queryConcurrency: SourceFieldsShape.queryConcurrency.optional(),
+  exportConcurrency: SourceFieldsShape.exportConcurrency.optional(),
 });
 
 // An upload source's tables, as a staging is turned into them.
@@ -110,7 +117,7 @@ export const TableKeySchema = z.string().min(1).max(1024);
 export const TableCorrectionSchema = z.strictObject({
   key: TableKeySchema,
   name: TableNameSchema.optional(),
-  header_row: HeaderRowSchema.optional(),
+  headerRow: HeaderRowSchema.optional(),
   columns: z.array(ColumnCorrectionSchema).max(1600).optional(),
 });
 
@@ -121,31 +128,49 @@ export const SyncIntervalSchema = z.number().int().min(15).max(1440);
 
 /**
  * An upload source, made from the caller's staging (of a file or a
- * spreadsheet); `sync_interval_minutes` is used once it has Sheets tables.
+ * spreadsheet); `syncIntervalMinutes` is used once it has Sheets tables.
  */
 export const CreateUploadSourceSchema = z.strictObject({
   type: z.literal("upload"),
-  staging_id: IdSchema,
+  stagingId: IdSchema,
   name: SourceFieldsShape.name,
   description: SourceFieldsShape.description.optional(),
   slug: SlugSchema.optional(),
   tables: TablesSchema,
-  sync_interval_minutes: SyncIntervalSchema.optional(),
+  syncIntervalMinutes: SyncIntervalSchema.optional(),
 });
 
 const TYPES = ["postgres", "azure-sql", "upload"] as const;
 
-export const ListSourcesQuerySchema = z.strictObject({
-  include_archived: z
-    .enum(["true", "false"])
-    .default("false")
-    .transform((v) => v === "true"),
-  type: z.enum(TYPES).optional(),
-  /** `me` for the caller, or a user's id. */
-  owner_id: z.union([z.literal("me"), IdSchema]).optional(),
-  cursor: z.string().max(512).optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(50),
+export const sourcesList = defineList({
+  sortFields: {
+    createdAt: "createdAt",
+    updatedAt: "updatedAt",
+    name: "name",
+    slug: "slug",
+  },
+  defaultSort: "createdAt",
+  defaultDir: "asc",
+  total: true,
+  filters: {
+    type: enumFilter(TYPES, {
+      toWhere: (condition) => ({
+        type: Object.fromEntries(
+          Object.entries(condition).map(([op, v]) => [
+            op,
+            Array.isArray(v) ? v.map(storedType) : storedType(v as never),
+          ])
+        ),
+      }),
+    }),
+    ownerId: idFilter(),
+    name: textFilter(["equals", "contains", "startsWith"]),
+    slug: textFilter(["equals", "contains", "startsWith"]),
+  },
 });
 
-/** A list cursor's values: `created_at` as an ISO string, then the id. */
-export const SourceCursorSchema = z.tuple([CursorDateSchema, IdSchema]);
+export const ListSourcesQuerySchema = sourcesList.schema({
+  /** A flag, not a field: only the sources the caller owns. */
+  mine: flag(),
+  includeArchived: flag(),
+});

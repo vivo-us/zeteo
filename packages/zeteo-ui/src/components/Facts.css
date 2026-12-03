@@ -1,0 +1,19 @@
+.z-source-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.35rem 1.5rem;
+  margin: 0;
+}
+
+.z-source-facts > div {
+  display: contents;
+}
+
+.z-source-facts dt {
+  color: var(--k-text-color-secondary);
+}
+
+.z-source-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

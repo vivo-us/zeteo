@@ -10,21 +10,29 @@
 
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: getDashboard
+    security:
+      - BearerAuth:
+          - zeteo.data.read
     parameters:
-      - $ref: '../../components/parameters.yaml#/DashboardIdParam'
+      - $ref: "../../components/parameters.yaml#/DashboardIdParam"
     responses:
-      '200':
+      "200":
+        headers:
+          ETag: { $ref: "../../components/headers.yaml#/ETagHeader" }
         description: The dashboard
         content:
           application/json:
             schema:
-              $ref: '../../components/dashboards/schemas.yaml#/Dashboard'
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '404': { $ref: '../../components/responses.yaml#/NotFoundResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+              $ref: "../../components/dashboards/schemas.yaml#/Dashboard"
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }
   patch:
     tags: [Dashboards]
     summary: Change a dashboard
@@ -37,34 +45,46 @@
 
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: updateDashboard
+    security:
+      - BearerAuth:
+          - zeteo.data.read
     parameters:
-      - $ref: '../../components/parameters.yaml#/DashboardIdParam'
+      - $ref: "../../components/parameters.yaml#/DashboardIdParam"
+      - $ref: "../../components/parameters.yaml#/IfMatchParam"
     requestBody:
       required: true
       content:
         application/json:
           schema:
-            $ref: '../../components/dashboards/schemas.yaml#/UpdateDashboardRequest'
+            $ref: "../../components/dashboards/schemas.yaml#/UpdateDashboardRequest"
     responses:
-      '200':
+      "200":
+        headers:
+          ETag: { $ref: "../../components/headers.yaml#/ETagHeader" }
         description: The dashboard
         content:
           application/json:
             schema:
-              $ref: '../../components/dashboards/schemas.yaml#/Dashboard'
-      '400': { $ref: '../../components/responses.yaml#/InvalidPanelResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '404': { $ref: '../../components/responses.yaml#/NotFoundResponse' }
-      '409':
+              $ref: "../../components/dashboards/schemas.yaml#/Dashboard"
+      "400": { $ref: "../../components/responses.yaml#/InvalidPanelResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "409":
         description: Conflict - `conflict`, the caller has another dashboard of this name, or the panels changed while saving; load the dashboard again and retry
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '413': { $ref: '../../components/responses.yaml#/PayloadTooLargeResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+              $ref: "../../components/responses.yaml#/Error"
+      "412":
+        { $ref: "../../components/responses.yaml#/PreconditionFailedResponse" }
+      "413":
+        { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }
   delete:
     tags: [Dashboards]
     summary: Delete a dashboard
@@ -74,13 +94,22 @@
 
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: deleteDashboard
+    security:
+      - BearerAuth:
+          - zeteo.data.read
     parameters:
-      - $ref: '../../components/parameters.yaml#/DashboardIdParam'
+      - $ref: "../../components/parameters.yaml#/DashboardIdParam"
+      - $ref: "../../components/parameters.yaml#/IfMatchParam"
     responses:
-      '204': { $ref: '../../components/responses.yaml#/NoContentResponse' }
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '404': { $ref: '../../components/responses.yaml#/NotFoundResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+      "204": { $ref: "../../components/responses.yaml#/NoContentResponse" }
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "412":
+        { $ref: "../../components/responses.yaml#/PreconditionFailedResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }

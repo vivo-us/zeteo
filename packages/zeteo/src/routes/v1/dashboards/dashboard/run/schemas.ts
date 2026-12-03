@@ -11,5 +11,5 @@ export const RunDashboardSchema = z.strictObject({
       message: "Name each panel once",
     })
     .optional(),
-  time_range: TimeRangeSchema.nullable().optional(),
+  timeRange: TimeRangeSchema.nullable().optional(),
 });

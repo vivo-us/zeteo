@@ -5,17 +5,27 @@ UploadColumnType:
 
 UploadColumnName:
   type: string
-  pattern: '^[a-z][a-z0-9_]{0,62}$'
+  pattern: "^[a-z][a-z0-9_]{0,62}$"
   description: Lowercase letters, digits and `_`, starting with a letter; at most 63 bytes
 
 StagedColumn:
   type: object
-  required: [index, name, original_name, type, samples]
+  required: [index, name, originalName, type, samples]
   properties:
-    index: { type: integer, minimum: 0, description: The column's 0-based position in the file }
-    name: { type: string, description: 'The name it would get: duplicates are suffixed `_2`, `_3`, blank headers are `column_<n>`' }
-    original_name: { type: string, description: The header as written in the file }
-    type: { $ref: '#/UploadColumnType' }
+    index:
+      {
+        type: integer,
+        minimum: 0,
+        description: The column's 0-based position in the file,
+      }
+    name:
+      {
+        type: string,
+        description: "The name it would get: duplicates are suffixed `_2`, `_3`, blank headers are `column_<n>`",
+      }
+    originalName:
+      { type: string, description: The header as written in the file }
+    type: { $ref: "#/UploadColumnType" }
     samples:
       type: array
       description: Up to 10 values seen in the column, as text
@@ -24,29 +34,47 @@ StagedColumn:
 StagedTable:
   type: object
   description: One table found in an upload
-  required: [key, name, kind, header_row, row_count, columns, warnings]
+  required: [key, name, kind, headerRow, rowCount, columns, warnings]
   properties:
-    key: { type: string, description: 'Names the table within the staging: `csv`, `sheet:<name>` or `table:<name>`' }
+    key:
+      {
+        type: string,
+        description: "Names the table within the staging: `csv`, `sheet:<name>` or `table:<name>`",
+      }
     name: { type: string }
     kind: { type: string, enum: [csv, sheet, table] }
-    header_row: { type: [integer, 'null'], description: The 0-based header row; null when the first row looks like data }
-    row_count: { type: integer, minimum: 0, description: 'Data rows, the header not counted' }
+    headerRow:
+      {
+        type: [integer, "null"],
+        description: The 0-based header row; null when the first row looks like data,
+      }
+    rowCount:
+      {
+        type: integer,
+        minimum: 0,
+        description: "Data rows, the header not counted",
+      }
     columns:
       type: array
-      items: { $ref: '#/StagedColumn' }
+      items: { $ref: "#/StagedColumn" }
     warnings:
       type: array
       items: { type: string }
 
 UploadResponse:
   type: object
-  required: [staging_id, expires_at, tables]
+  required: [stagingId, expiresAt, tables]
   properties:
-    staging_id: { type: string, format: uuid }
-    expires_at: { type: string, format: date-time, description: One hour after the upload }
+    stagingId: { type: string, format: uuid }
+    expiresAt:
+      {
+        type: string,
+        format: date-time,
+        description: One hour after the upload,
+      }
     tables:
       type: array
-      items: { $ref: '#/StagedTable' }
+      items: { $ref: "#/StagedTable" }
 
 ColumnCorrection:
   type: object
@@ -54,89 +82,122 @@ ColumnCorrection:
   required: [index]
   properties:
     index: { type: integer, minimum: 0, maximum: 1600 }
-    name: { $ref: '#/UploadColumnName' }
-    type: { $ref: '#/UploadColumnType' }
+    name: { $ref: "#/UploadColumnName" }
+    type: { $ref: "#/UploadColumnType" }
 
 TableCorrection:
   type: object
   additionalProperties: false
   required: [key]
   properties:
-    key: { type: string, minLength: 1, maxLength: 1024, description: A staged table's `key` }
+    key:
+      {
+        type: string,
+        minLength: 1,
+        maxLength: 1024,
+        description: A staged table's `key`,
+      }
     name:
-      allOf: [{ $ref: '#/UploadColumnName' }]
+      allOf: [{ $ref: "#/UploadColumnName" }]
       description: The table's name; it cannot contain `__load_`
-    header_row: { type: [integer, 'null'], minimum: 0 }
+    headerRow: { type: [integer, "null"], minimum: 0 }
     columns:
       type: array
       maxItems: 1600
-      items: { $ref: '#/ColumnCorrection' }
+      items: { $ref: "#/ColumnCorrection" }
 
 CreateUploadSourceRequest:
   type: object
   description: An upload source, made from the caller's staging of a file or of a spreadsheet (`POST /v1/uploads`, `POST /v1/uploads/links`)
   additionalProperties: false
-  required: [type, staging_id, name, tables]
+  required: [type, stagingId, name, tables]
   properties:
     type: { type: string, const: upload }
-    staging_id: { type: string, format: uuid }
+    stagingId: { type: string, format: uuid }
     name: { type: string, minLength: 1, maxLength: 255 }
-    description: { type: string, maxLength: 500, description: 'What the source holds, for the people and the AI that query it; trimmed' }
-    slug: { type: string, pattern: '^[a-z][a-z0-9-]{1,62}$', description: Generated from the name when omitted }
+    description:
+      {
+        type: string,
+        maxLength: 500,
+        description: "What the source holds, for the people and the AI that query it; trimmed",
+      }
+    slug:
+      {
+        type: string,
+        pattern: "^[a-z][a-z0-9-]{1,62}$",
+        description: Generated from the name when omitted,
+      }
     tables:
       type: array
       minItems: 1
       maxItems: 100
       description: The staged tables to load, with any corrections
-      items: { $ref: '#/TableCorrection' }
-    sync_interval_minutes: { type: integer, minimum: 15, maximum: 1440, default: 60, description: 'Minutes between syncs; used once the source has Google Sheets tables' }
+      items: { $ref: "#/TableCorrection" }
+    syncIntervalMinutes:
+      {
+        type: integer,
+        minimum: 15,
+        maximum: 1440,
+        default: 60,
+        description: "Minutes between syncs; used once the source has Google Sheets tables",
+      }
 
 AddTablesRequest:
   type: object
   additionalProperties: false
-  required: [staging_id, tables]
+  required: [stagingId, tables]
   properties:
-    staging_id: { type: string, format: uuid }
+    stagingId: { type: string, format: uuid }
     tables:
       type: array
       minItems: 1
       maxItems: 100
-      items: { $ref: '#/TableCorrection' }
+      items: { $ref: "#/TableCorrection" }
 
 ReuploadTableRequest:
   type: object
   additionalProperties: false
-  required: [staging_id, key]
+  required: [stagingId, key]
   properties:
-    staging_id: { type: string, format: uuid }
+    stagingId: { type: string, format: uuid }
     key: { type: string, minLength: 1, maxLength: 1024 }
-    header_row: { type: [integer, 'null'], minimum: 0 }
+    headerRow: { type: [integer, "null"], minimum: 0 }
     columns:
       type: array
       maxItems: 1600
-      items: { $ref: '#/ColumnCorrection' }
+      items: { $ref: "#/ColumnCorrection" }
 
 UpdateUploadColumnRequest:
   type: object
   additionalProperties: false
   minProperties: 1
   properties:
-    type: { $ref: '#/UploadColumnType' }
-    name: { $ref: '#/UploadColumnName' }
-    description: { type: [string, 'null'], maxLength: 2000 }
+    type: { $ref: "#/UploadColumnType" }
+    name: { $ref: "#/UploadColumnName" }
+    description: { type: [string, "null"], maxLength: 2000 }
 
 TransferSourceRequest:
   type: object
   additionalProperties: false
-  required: [user_id]
+  required: [userId]
   properties:
-    user_id: { type: string, format: uuid, description: 'The new owner, a tereo user who is not a service account' }
-    keep_access: { type: boolean, default: true, description: The previous owner keeps an ordinary all-columns grant; false drops it }
+    userId:
+      {
+        type: string,
+        format: uuid,
+        description: "The new owner, a tereo user who is not a service account",
+      }
+    keepAccess:
+      {
+        type: boolean,
+        default: true,
+        description: The previous owner keeps an ordinary all-columns grant; false drops it,
+      }
 
 SheetsUploadResponse:
   description: A spreadsheet's tabs staged like a file's, with the spreadsheet they came from
   allOf:
-    - $ref: '#/UploadResponse'
+    - $ref: "#/UploadResponse"
     - type: object
       required: [spreadsheet]
       properties:
@@ -144,15 +205,15 @@ SheetsUploadResponse:
           type: array
           items:
             allOf:
-              - $ref: '#/StagedTable'
+              - $ref: "#/StagedTable"
               - type: object
                 properties:
-                  already_added:
+                  alreadyAdded:
                     type: object
-                    description: 'Only with `source_id`: this tab is already a table of that source (not a missing one); adding it is 409 `tab_already_added`'
-                    required: [table_id, name]
+                    description: "Only with `sourceId`: this tab is already a table of that source (not a missing one); adding it is 409 `tab_already_added`"
+                    required: [tableId, name]
                     properties:
-                      table_id: { type: string, format: uuid }
+                      tableId: { type: string, format: uuid }
                       name: { type: string }
         spreadsheet:
           type: object
@@ -163,9 +224,20 @@ SheetsUploadResponse:
 
 LinkRequest:
   type: object
-  description: A spreadsheet to stage, by its link or id; with `source_id`, to add its tabs to an upload source
+  description: A spreadsheet to stage, by its link or id; with `sourceId`, to add its tabs to an upload source
   additionalProperties: false
   required: [url]
   properties:
-    url: { type: string, minLength: 1, maxLength: 2048, description: 'The link from the sheet''s address bar or Share dialog, or the bare spreadsheet id' }
-    source_id: { type: string, format: uuid, description: 'An upload source the caller owns (or, with `zeteo.sources.write`, any): the staging is for new tables of it, and the source''s own claim on the spreadsheet is no conflict' }
+    url:
+      {
+        type: string,
+        minLength: 1,
+        maxLength: 2048,
+        description: "The link from the sheet's address bar or Share dialog, or the bare spreadsheet id",
+      }
+    sourceId:
+      {
+        type: string,
+        format: uuid,
+        description: "An upload source the caller owns (or, with `zeteo.sources.write`, any): the staging is for new tables of it, and the source's own claim on the spreadsheet is no conflict",
+      }

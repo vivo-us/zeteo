@@ -1,4 +1,4 @@
-import { useDirectory, type Principal } from "@/features/principals";
+import { useDirectory, type Principal } from "@/components/principals";
 import { faPlus, faTrash } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { ErrorNotice } from "@/components/ErrorNotice";
@@ -77,7 +77,7 @@ export const AddValuesDialog = ({
    * Closes when nothing is left and no value is close to another person's.
    */
   const send = (
-    values: { user_id: string; value: string }[],
+    values: { userId: string; value: string }[],
     left: string[]
   ) => {
     if (values.length > MAX) {
@@ -107,7 +107,7 @@ export const AddValuesDialog = ({
     setNear([]);
     if (mode === "rows") {
       send(
-        filled.map((r) => ({ user_id: r.person!.id, value: r.value.trim() })),
+        filled.map((r) => ({ userId: r.person!.id, value: r.value.trim() })),
         []
       );
       return;
@@ -121,10 +121,10 @@ export const AddValuesDialog = ({
     }
     const missing = [...bad];
     const unclear: string[] = [];
-    const values: { user_id: string; value: string }[] = [];
+    const values: { userId: string; value: string }[] = [];
     for (const l of lines) {
       const ids = byEmail.get(l.email.toLowerCase()) ?? [];
-      if (ids.length === 1) values.push({ user_id: ids[0], value: l.value });
+      if (ids.length === 1) values.push({ userId: ids[0], value: l.value });
       else if (ids.length > 1) unclear.push(l.line);
       else missing.push(l.line);
     }
@@ -329,11 +329,11 @@ export const AddValuesDialog = ({
             </p>
             <ul>
               {near.map((d, i) => {
-                const other = users.find((p) => p.id === d.user_id);
+                const other = users.find((p) => p.id === d.userId);
                 return (
                   <li key={i}>
                     <code>{d.value}</code> is close to a value{" "}
-                    {other ? userLabel(other) : d.user_id} holds.
+                    {other ? userLabel(other) : d.userId} holds.
                   </li>
                 );
               })}

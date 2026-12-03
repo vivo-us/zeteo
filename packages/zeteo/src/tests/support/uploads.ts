@@ -1,4 +1,5 @@
 import type { UploadColumnType } from "../../uploads/types.js";
+import { recordStagingForTest } from "./recordStaging.js";
 import { removeSources, uniqueSlug } from "./sources.js";
 import { stageUpload } from "../../uploads/staging.js";
 import { prisma } from "../../utils/db/prisma.js";
@@ -143,6 +144,7 @@ export const stageFile = async (
   filename = "data.csv"
 ) =>
   stageUpload({
+    record: recordStagingForTest,
     ownerId,
     filename,
     stream: Readable.from([Buffer.from(content)]),
@@ -220,13 +222,13 @@ export const uploadTablesOf = async (sourceId: string) => {
     id: t.id,
     name: t.name,
     description: t.description,
-    row_count: Number(t.rowCount ?? 0),
-    last_loaded_at: t.lastSyncedAt?.toISOString() ?? null,
+    rowCount: Number(t.rowCount ?? 0),
+    lastLoadedAt: t.lastSyncedAt?.toISOString() ?? null,
     missing: t.missingSince !== null,
     columns: t.columns.map((c) => ({
       id: c.id,
       name: c.name,
-      original_name: c.originalName,
+      originalName: c.originalName,
       type: c.type,
       description: c.description,
       missing: c.missingSince !== null,
@@ -254,7 +256,7 @@ export const createUploadSource = async (
   const staged = await stageFile(ownerId, csv);
   const res = await sourcesCall(baseUrl, "POST", "", token, {
     type: "upload",
-    staging_id: staged.stagingId,
+    stagingId: staged.stagingId,
     name,
     tables: [{ key: "csv", name: table }],
   });
@@ -272,8 +274,8 @@ export interface UploadSourceBody {
   name: string;
   description: string;
   type: string;
-  owner_id: string;
-  archived_at: string | null;
-  size_bytes: number;
-  share_count: number;
+  ownerId: string;
+  archivedAt: string | null;
+  sizeBytes: number;
+  shareCount: number;
 }

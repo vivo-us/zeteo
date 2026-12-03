@@ -1,10 +1,10 @@
-import { makeGrant, USER_ID } from "@/features/grants/testFixtures";
 import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { makeGrant, USER_ID } from "@/test/fixtures/grants";
+import { SourceTestRoutes } from "@/test/sourceRoutes";
 import { renderWithProviders } from "@/test/render";
 import userEvent from "@testing-library/user-event";
 import { optionTexts } from "@/test/searchSelect";
-import { SourceTestRoutes } from "../testRoutes";
 import {
   AMOUNT_ID,
   FS_ID,
@@ -14,7 +14,7 @@ import {
   makeUploadSource,
   ordersTable,
   type UploadTable,
-} from "../testFixtures";
+} from "@/test/fixtures/upload";
 
 const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());
@@ -38,13 +38,13 @@ const twoTables = (): UploadTable[] => [
     id: NOTES_ID,
     name: "notes",
     description: null,
-    row_count: 2,
-    last_loaded_at: "2026-11-15T09:30:00.000Z",
+    rowCount: 2,
+    lastLoadedAt: "2026-11-15T09:30:00.000Z",
     columns: [
       {
         id: "f8888888-1c7a-4a53-9d0e-6a3b1f2c4d08",
         name: "order_region",
-        original_name: "Order region",
+        originalName: "Order region",
         type: "text",
         description: null,
       },
@@ -54,21 +54,21 @@ const twoTables = (): UploadTable[] => [
 
 const shared = makeGrant({
   source: { id: FS_ID, slug: "q3-sales" },
-  table: { id: TABLE_ID, schema_name: "zu_x", name: "orders", missing: false },
-  all_columns: false,
+  table: { id: TABLE_ID, schemaName: "zu_x", name: "orders", missing: false },
+  allColumns: false,
   columns: [{ id: AMOUNT_ID, name: "amount", missing: false }],
 });
 
 const relation = {
   id: RELATION_ID,
   name: "region_orders",
-  from_table_id: NOTES_ID,
-  from_columns: ["order_region"],
-  to_table_id: TABLE_ID,
-  to_columns: ["region"],
-  to_many: true,
+  fromTableId: NOTES_ID,
+  fromColumns: ["order_region"],
+  toTableId: TABLE_ID,
+  toColumns: ["region"],
+  toMany: true,
   origin: "declared",
-  missing_since: null,
+  missingSince: null,
 };
 
 const renderAt = (route = `/sources/${FS_ID}`) =>
@@ -83,10 +83,10 @@ describe("an upload source's page: flows", () => {
     get.mockReset().mockImplementation(
       uploadGet(makeUploadSource, twoTables, (url) => {
         if (url === "/v1/grants") {
-          return { data: { data: [shared], next_cursor: null } };
+          return { data: { data: [shared], nextCursor: null } };
         }
         if (url === `/v1/sources/${FS_ID}/relations`) {
-          return { data: { data: [relation], next_cursor: null } };
+          return { data: { data: [relation], nextCursor: null } };
         }
         if (url === "/v1/me/principals") {
           return {
@@ -193,12 +193,12 @@ describe("an upload source's page: flows", () => {
     await user.click(within(dialog).getByRole("button", { name: "Share" }));
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith("/v1/grants", {
-        principal_type: "user",
-        principal_id: NEW_ID,
-        table_id: TABLE_ID,
-        all_columns: false,
-        row_access: "unlimited_default",
-        column_ids: [REGION_ID],
+        principalType: "user",
+        principalId: NEW_ID,
+        tableId: TABLE_ID,
+        allColumns: false,
+        rowAccess: "unlimited_default",
+        columnIds: [REGION_ID],
       })
     );
   });
@@ -214,8 +214,8 @@ describe("an upload source's page: flows", () => {
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
     await waitFor(() =>
       expect(put).toHaveBeenCalledWith(`/v1/grants/${shared.id}`, {
-        all_columns: true,
-        row_access: "unlimited_default",
+        allColumns: true,
+        rowAccess: "unlimited_default",
       })
     );
   });

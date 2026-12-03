@@ -1,19 +1,20 @@
 import { useMergedColumns, useSaveMergedTable } from "../api/merged";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { isUploadType } from "../../components/sourceLabels";
-import type { MergedDetail, Table } from "@/features/tables";
-import { sourceHref } from "../../components/sourceLabels";
-import { useAllTables, useTable } from "@/features/tables";
+import { useAllTables } from "@/hooks/tables/useAllTables";
+import type { MergedDetail, Table } from "@/types/tables";
 import { clashes, MergedColumns } from "./MergedColumns";
 import { ErrorNotice } from "@/components/ErrorNotice";
+import { useSource } from "@/hooks/sources/useSource";
 import { PageHeader } from "@/components/PageHeader";
+import { isUploadType } from "@/utils/sourceLabels";
+import { useTable } from "@/hooks/tables/useTable";
+import { sourceHref } from "@/utils/sourceLabels";
 import { useUuidParam } from "@/lib/useUuidParam";
 import type { UnionColumn } from "../api/merged";
 import { NotFound } from "@/components/NotFound";
 import { nameProblem } from "@/utils/queryName";
-import { useSource } from "../../api/useSource";
-import { useNavigate } from "react-router-dom";
-import type { Source } from "../../api/types";
+import type { Source } from "@/types/sources";
+import { useNavigate } from "react-router";
 import "./styles.css";
 import {
   Badge,
@@ -52,21 +53,21 @@ export const MergedTableEditor = ({ source, existing }: EditorProps) => {
   );
   const candidates: { id: string; name: string; missing: boolean }[] = [
     ...tables
-      .filter((t: Table) => !t.missing_since && t.origin?.kind !== "merged")
+      .filter((t: Table) => !t.missingSince && t.origin?.kind !== "merged")
       .map((t) => ({ id: t.id, name: t.name, missing: false })),
     ...missingMembers.map((m) => ({
-      id: m.table_id,
+      id: m.tableId,
       name: m.name,
       missing: true,
     })),
   ];
   const startLabels = Object.fromEntries(
-    (existing?.merged.members ?? []).map((m) => [m.table_id, m.label])
+    (existing?.merged.members ?? []).map((m) => [m.tableId, m.label])
   );
 
   const [name, setName] = useState(existing?.name ?? "");
   const [labelColumn, setLabelColumn] = useState(
-    existing?.merged.label_column ?? DEFAULT_LABEL_COLUMN
+    existing?.merged.labelColumn ?? DEFAULT_LABEL_COLUMN
   );
   const [chosen, setChosen] = useState<Set<string>>(
     new Set(Object.keys(startLabels))
@@ -83,9 +84,9 @@ export const MergedTableEditor = ({ source, existing }: EditorProps) => {
   const gone: ShownColumn[] =
     memberIds.length >= 2 && union.data
       ? (existing?.merged.columns ?? [])
-          .filter((c) => !unionColumns.some((u) => u.name === c.from_name))
+          .filter((c) => !unionColumns.some((u) => u.name === c.fromName))
           .map((c) => ({
-            name: c.from_name,
+            name: c.fromName,
             type: c.type,
             types: [c.type],
             members: [],
@@ -98,7 +99,7 @@ export const MergedTableEditor = ({ source, existing }: EditorProps) => {
     labels[id] ?? startLabels[id] ?? union.data?.labels[id] ?? "";
   // Existing columns by the member column they map from.
   const existingByFrom = new Map(
-    (existing?.merged.columns ?? []).map((c) => [c.from_name, c.name])
+    (existing?.merged.columns ?? []).map((c) => [c.fromName, c.name])
   );
   const isIncluded = (c: { name: string; members: string[] }) =>
     included[c.name] ??
@@ -165,14 +166,14 @@ export const MergedTableEditor = ({ source, existing }: EditorProps) => {
     save.mutate(
       {
         name: name.trim(),
-        label_column: labelColumn.trim(),
+        labelColumn: labelColumn.trim(),
         members: memberIds.map((id) => ({
-          table_id: id,
+          tableId: id,
           label: labelOf(id).trim(),
         })),
         columns: columns.map((c) => ({
           name: nameOf(c).trim(),
-          from_name: c.name,
+          fromName: c.name,
           include: isIncluded(c),
         })),
       },
@@ -354,7 +355,7 @@ const EditLoader = ({ source }: { source: Source }) => {
   if (!tableId) return <NotFound />;
   if (isLoading) return <Spinner size="lg" />;
   if (!data) return <ErrorNotice error={error} />;
-  if (!data.merged || data.missing_since) return <NotFound />;
+  if (!data.merged || data.missingSince) return <NotFound />;
   return (
     <MergedTableEditor
       key={tableId}

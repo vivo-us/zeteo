@@ -150,9 +150,9 @@ describe("the app shell", () => {
     expect(await post.text()).not.toContain(SHELL);
   });
 
-  it("keeps /health answering", async () => {
+  it("keeps /health/live answering", async () => {
     const url = await withUi();
-    const res = await fetch(`${url}/health`, { headers: HTML });
+    const res = await fetch(`${url}/health/live`, { headers: HTML });
     expect(res.status).toBe(200);
     expect(await res.text()).not.toContain(SHELL);
   });
@@ -234,12 +234,12 @@ describe("path traversal and dotfiles", () => {
 });
 
 describe("when the UI is not served", () => {
-  it("answers JSON 404 at / without UI_CLIENT_ID, and /health still answers", async () => {
+  it("answers JSON 404 at / without UI_CLIENT_ID, and /health/live still answers", async () => {
     const url = await serve({ UI_DIST_PATH: FIXTURE });
     const res = await fetch(`${url}/`, { headers: HTML });
     expect(res.status).toBe(404);
     expect(JSON.stringify(await res.json())).toContain("not_found");
-    expect((await fetch(`${url}/health`)).status).toBe(200);
+    expect((await fetch(`${url}/health/live`)).status).toBe(200);
   });
 
   it("answers JSON 404 at / when the build directory is empty", async () => {
@@ -248,6 +248,6 @@ describe("when the UI is not served", () => {
     const res = await fetch(`${url}/`, { headers: HTML });
     expect(res.status).toBe(404);
     expect(JSON.stringify(await res.json())).toContain("not_found");
-    expect((await fetch(`${url}/health`)).status).toBe(200);
+    expect((await fetch(`${url}/health/live`)).status).toBe(200);
   });
 });

@@ -53,10 +53,10 @@ describe("/v1/grants row access", () => {
       "POST",
       "",
       {
-        principal_type: "user",
-        principal_id: randomUUID(),
-        table_id: table.id,
-        all_columns: true,
+        principalType: "user",
+        principalId: randomUUID(),
+        tableId: table.id,
+        allColumns: true,
         ...overrides,
       },
       token
@@ -83,28 +83,28 @@ describe("/v1/grants row access", () => {
     const res = await create();
     expect(res.status).toBe(201);
     expect(res.body).toMatchObject({
-      row_access: "unlimited_default",
-      row_rule: null,
-      row_rule_description: null,
-      row_rule_problems: [],
+      rowAccess: "unlimited_default",
+      rowRule: null,
+      rowRuleDescription: null,
+      rowRuleProblems: [],
     });
   });
 
   it("creates a rule grant and answers with the rule by name", async () => {
     const res = await create({
-      row_access: "rule",
-      row_rule: RULE,
-      row_rule_description: "Recent paid orders",
+      rowAccess: "rule",
+      rowRule: RULE,
+      rowRuleDescription: "Recent paid orders",
     });
     expect(res.status).toBe(201);
     expect(res.body).toMatchObject({
-      row_access: "rule",
-      row_rule: RULE,
-      row_rule_description: "Recent paid orders",
-      row_rule_problems: [],
+      rowAccess: "rule",
+      rowRule: RULE,
+      rowRuleDescription: "Recent paid orders",
+      rowRuleProblems: [],
     });
     const got = await call("GET", `/${res.body.id}`);
-    expect(got.body.row_rule).toEqual(RULE);
+    expect(got.body.rowRule).toEqual(RULE);
   });
 
   it("keeps a decimal string past 2^53 on a number column exactly as written", async () => {
@@ -115,15 +115,15 @@ describe("/v1/grants row access", () => {
         { total: { between: ["0.10", "99999999999999999999.99"] } },
       ],
     };
-    const res = await create({ row_access: "rule", row_rule: rule });
+    const res = await create({ rowAccess: "rule", rowRule: rule });
     expect(res.status).toBe(201);
-    expect(res.body.row_rule).toEqual(rule);
+    expect(res.body.rowRule).toEqual(rule);
     const row = await prisma.grant.findUniqueOrThrow({
       where: { id: res.body.id },
     });
     expect(JSON.stringify(row.rowRule)).toContain('"12345678901234567891"');
     const got = await call("GET", `/${res.body.id}`);
-    expect(got.body.row_rule).toEqual(rule);
+    expect(got.body.rowRule).toEqual(rule);
   });
 
   it("refuses a JSON number a double rounded, at its path, on create and replace", async () => {
@@ -143,19 +143,19 @@ describe("/v1/grants row access", () => {
       });
       return { status: res.status, body: (await res.json()) as unknown };
     };
-    const head = `"principal_type": "user", "principal_id": "${randomUUID()}", "table_id": "${orders.id}", "all_columns": true, "row_access": "rule"`;
+    const head = `"principalType": "user", "principalId": "${randomUUID()}", "tableId": "${orders.id}", "allColumns": true, "rowAccess": "rule"`;
     for (const [rule, path] of [
-      ['{"total": {"eq": 0.10000000000000001}}', ["row_rule", "total", "eq"]],
+      ['{"total": {"eq": 0.10000000000000001}}', ["rowRule", "total", "eq"]],
       [
         '{"and": [{"status": {"eq": "paid"}}, {"external_ref": {"in": [7, 9007199254740993]}}]}',
-        ["row_rule", "and", 1, "external_ref", "in", 1],
+        ["rowRule", "and", 1, "external_ref", "in", 1],
       ],
       [
         '{"not": {"total": {"between": [1.0000000000000001, 2]}}}',
-        ["row_rule", "not", "total", "between", 0],
+        ["rowRule", "not", "total", "between", 0],
       ],
     ] as const) {
-      const res = await raw("POST", "", `{${head}, "row_rule": ${rule}}`);
+      const res = await raw("POST", "", `{${head}, "rowRule": ${rule}}`);
       expect(res.status).toBe(400);
       expect(res.body).toMatchObject({
         error: "invalid_row_rule",
@@ -167,21 +167,21 @@ describe("/v1/grants row access", () => {
     const created = await raw(
       "POST",
       "",
-      `{${head}, "row_rule": {"total": {"in": [0.30000000000000004, 1.50, 12]}}}`
+      `{${head}, "rowRule": {"total": {"in": [0.30000000000000004, 1.50, 12]}}}`
     );
     expect(created.status).toBe(201);
-    expect(created.body.row_rule).toEqual({
+    expect(created.body.rowRule).toEqual({
       total: { in: [0.30000000000000004, 1.5, 12] },
     });
     const replaced = await raw(
       "PUT",
       `/${created.body.id}`,
-      `{"all_columns": true, "row_access": "rule", "row_rule": {"total": {"eq": 0.10000000000000001}}}`
+      `{"allColumns": true, "rowAccess": "rule", "rowRule": {"total": {"eq": 0.10000000000000001}}}`
     );
     expect(replaced.status).toBe(400);
     expect(replaced.body).toMatchObject({
       error: "invalid_row_rule",
-      path: ["row_rule", "total", "eq"],
+      path: ["rowRule", "total", "eq"],
     });
   });
 
@@ -192,9 +192,9 @@ describe("/v1/grants row access", () => {
         { notes: { in: { identity: keyName } } },
       ],
     };
-    const res = await create({ row_access: "rule", row_rule: rule });
+    const res = await create({ rowAccess: "rule", rowRule: rule });
     expect(res.status).toBe(201);
-    expect(res.body.row_rule).toEqual(rule);
+    expect(res.body.rowRule).toEqual(rule);
     const row = await prisma.grant.findUniqueOrThrow({
       where: { id: res.body.id },
     });
@@ -215,32 +215,32 @@ describe("/v1/grants row access", () => {
     [
       "a column of another table",
       { name: { eq: "Acme" } },
-      ["row_rule", "name"],
+      ["rowRule", "name"],
     ],
     [
       "a relation path",
       { "customer.name": { eq: "Acme" } },
-      ["row_rule", "customer.name"],
+      ["rowRule", "customer.name"],
     ],
     [
       "an unknown identity key",
       { and: [{ status: { in: { identity: "no_such_key_xyz" } } }] },
-      ["row_rule", "and", 0, "status", "in", "identity"],
+      ["rowRule", "and", 0, "status", "in", "identity"],
     ],
     [
       "an operator that does not suit the type",
       { total: { contains: "1" } },
-      ["row_rule", "total", "contains"],
+      ["rowRule", "total", "contains"],
     ],
     [
       "a literal of the wrong type",
       { not: { created_at: { lt: "yesterday" } } },
-      ["row_rule", "not", "created_at", "lt"],
+      ["rowRule", "not", "created_at", "lt"],
     ],
     [
       "a measure",
       { total: { gt: { measure: "revenue" } } },
-      ["row_rule", "total", "gt"],
+      ["rowRule", "total", "gt"],
     ],
     [
       "a bad column nested inside and and or",
@@ -250,10 +250,10 @@ describe("/v1/grants row access", () => {
           { or: [{ status: { eq: "paid" } }, { total: { contains: "1" } }] },
         ],
       },
-      ["row_rule", "and", 1, "or", 1, "total", "contains"],
+      ["rowRule", "and", 1, "or", 1, "total", "contains"],
     ],
   ])("refuses %s with invalid_row_rule at its path", async (_n, rule, path) => {
-    const res = await create({ row_access: "rule", row_rule: rule });
+    const res = await create({ rowAccess: "rule", rowRule: rule });
     expect(res.status).toBe(400);
     expect(res.body.error).toBe("invalid_row_rule");
     expect(res.body.path).toEqual(path);
@@ -299,10 +299,10 @@ describe("/v1/grants row access", () => {
       data: change,
     });
     try {
-      const res = await create({ row_access: "rule", row_rule: rule });
+      const res = await create({ rowAccess: "rule", rowRule: rule });
       expect(res.status).toBe(400);
       expect(res.body.error).toBe("invalid_row_rule");
-      expect(res.body.path.slice(0, 2)).toEqual(["row_rule", "notes"]);
+      expect(res.body.path.slice(0, 2)).toEqual(["rowRule", "notes"]);
       expect(res.body.error_description).toContain(message);
     } finally {
       await prisma.sourceColumn.update({
@@ -322,9 +322,9 @@ describe("/v1/grants row access", () => {
         { status: { notIn: { identity: keyName, below: false } } },
       ],
     };
-    const res = await create({ row_access: "rule", row_rule: rule });
+    const res = await create({ rowAccess: "rule", rowRule: rule });
     expect(res.status).toBe(201);
-    expect(res.body.row_rule).toEqual({
+    expect(res.body.rowRule).toEqual({
       or: [
         { notes: { in: { identity: keyName, below: true } } },
         { status: { notIn: { identity: keyName } } },
@@ -348,26 +348,26 @@ describe("/v1/grants row access", () => {
 
   it("refuses below: true on an operator that takes no identity", async () => {
     const res = await create({
-      row_access: "rule",
-      row_rule: { notes: { gt: { identity: keyName, below: true } } },
+      rowAccess: "rule",
+      rowRule: { notes: { gt: { identity: keyName, below: true } } },
     });
     expect(res.status).toBe(400);
   });
 
   it.each([
-    ["rule without row_rule", { row_access: "rule" }],
-    ["row_rule with unlimited_default", { row_rule: RULE }],
-    ["row_rule with all", { row_access: "all", row_rule: RULE }],
+    ["rule without rowRule", { rowAccess: "rule" }],
+    ["rowRule with unlimited_default", { rowRule: RULE }],
+    ["rowRule with all", { rowAccess: "all", rowRule: RULE }],
     [
       "a description without a rule",
-      { row_access: "all", row_rule_description: "x" },
+      { rowAccess: "all", rowRuleDescription: "x" },
     ],
     [
       "a description over 200 characters",
       {
-        row_access: "rule",
-        row_rule: RULE,
-        row_rule_description: "x".repeat(201),
+        rowAccess: "rule",
+        rowRule: RULE,
+        rowRuleDescription: "x".repeat(201),
       },
     ],
   ])("refuses %s with 400", async (_n, body) => {
@@ -379,31 +379,31 @@ describe("/v1/grants row access", () => {
   it("takes a null rule and a null or blank description as not given", async () => {
     for (const description of [null, "", "  "]) {
       const res = await create({
-        row_access: "all",
-        row_rule: null,
-        row_rule_description: description,
+        rowAccess: "all",
+        rowRule: null,
+        rowRuleDescription: description,
       });
       expect(res.status, String(description)).toBe(201);
-      expect(res.body.row_rule_description).toBeNull();
+      expect(res.body.rowRuleDescription).toBeNull();
     }
   });
 
   it("replaces columns and rows together; rule to all clears the rule", async () => {
     const made = await create({
-      row_access: "rule",
-      row_rule: RULE,
-      row_rule_description: "Recent",
+      rowAccess: "rule",
+      rowRule: RULE,
+      rowRuleDescription: "Recent",
     });
     expect(made.status).toBe(201);
     const res = await call("PUT", `/${made.body.id}`, {
-      all_columns: true,
-      row_access: "all",
+      allColumns: true,
+      rowAccess: "all",
     });
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
-      row_access: "all",
-      row_rule: null,
-      row_rule_description: null,
+      rowAccess: "all",
+      rowRule: null,
+      rowRuleDescription: null,
     });
     const row = await prisma.grant.findUniqueOrThrow({
       where: { id: made.body.id },
@@ -412,32 +412,32 @@ describe("/v1/grants row access", () => {
     expect(row.identityKeyIds).toEqual([]);
   });
 
-  it("requires row_access on a replace, leaving the rule as it was", async () => {
-    const made = await create({ row_access: "rule", row_rule: RULE });
+  it("requires rowAccess on a replace, leaving the rule as it was", async () => {
+    const made = await create({ rowAccess: "rule", rowRule: RULE });
     expect(made.status).toBe(201);
-    const res = await call("PUT", `/${made.body.id}`, { all_columns: true });
+    const res = await call("PUT", `/${made.body.id}`, { allColumns: true });
     expect(res.status).toBe(400);
     expect(res.body.error).toBe("invalid_request");
     const got = await call("GET", `/${made.body.id}`);
-    expect(got.body).toMatchObject({ row_access: "rule", row_rule: RULE });
+    expect(got.body).toMatchObject({ rowAccess: "rule", rowRule: RULE });
   });
 
   it("validates a replaced rule against the grant's own table", async () => {
     const made = await create({}, customers);
     const res = await call("PUT", `/${made.body.id}`, {
-      all_columns: true,
-      row_access: "rule",
-      row_rule: { status: { eq: "paid" } },
+      allColumns: true,
+      rowAccess: "rule",
+      rowRule: { status: { eq: "paid" } },
     });
     expect(res.status).toBe(400);
     expect(res.body.error).toBe("invalid_row_rule");
-    expect(res.body.path).toEqual(["row_rule", "status"]);
+    expect(res.body.path).toEqual(["rowRule", "status"]);
   });
 
   it("reports a rule's missing column as a problem", async () => {
     const made = await create({
-      row_access: "rule",
-      row_rule: { external_ref: { isNull: false } },
+      rowAccess: "rule",
+      rowRule: { external_ref: { isNull: false } },
     });
     expect(made.status).toBe(201);
     const column = await prisma.sourceColumn.findFirstOrThrow({
@@ -449,10 +449,8 @@ describe("/v1/grants row access", () => {
     });
     try {
       const got = await call("GET", `/${made.body.id}`);
-      expect(got.body.row_rule).toEqual({ external_ref: { isNull: false } });
-      expect(got.body.row_rule_problems).toEqual([
-        "column_missing:external_ref",
-      ]);
+      expect(got.body.rowRule).toEqual({ external_ref: { isNull: false } });
+      expect(got.body.rowRuleProblems).toEqual(["column_missing:external_ref"]);
     } finally {
       await prisma.sourceColumn.update({
         where: { id: column.id },
@@ -463,9 +461,9 @@ describe("/v1/grants row access", () => {
 
   it("puts row access in the audit metadata", async () => {
     const made = await create({
-      row_access: "rule",
-      row_rule: { status: { eq: "paid" } },
-      row_rule_description: "Paid",
+      rowAccess: "rule",
+      rowRule: { status: { eq: "paid" } },
+      rowRuleDescription: "Paid",
     });
     const statusId = (
       await prisma.sourceColumn.findFirstOrThrow({
@@ -475,9 +473,9 @@ describe("/v1/grants row access", () => {
     const [entry] = await auditRows(made.body.id);
     expect(entry!.payload).toMatchObject({
       metadata: {
-        row_access: "rule",
-        row_rule: { [statusId]: { eq: "paid" } },
-        row_rule_description: "Paid",
+        rowAccess: "rule",
+        rowRule: { [statusId]: { eq: "paid" } },
+        rowRuleDescription: "Paid",
       },
     });
   });
@@ -511,19 +509,19 @@ describe("/v1/grants row access", () => {
 
     it("lets the owner create a rule grant on their own source", async () => {
       const res = await create(
-        { row_access: "rule", row_rule: { region: { eq: "West" } } },
+        { rowAccess: "rule", rowRule: { region: { eq: "West" } } },
         upload.tables.deals!,
         owner
       );
       expect(res.status).toBe(201);
-      expect(res.body.row_access).toBe("rule");
+      expect(res.body.rowAccess).toBe("rule");
     });
 
     it("refuses identity values in a rule the owner writes, at the reference, on create and replace", async () => {
       const made = await create(
         {
-          row_access: "rule",
-          row_rule: {
+          rowAccess: "rule",
+          rowRule: {
             or: [
               { region: { eq: "West" } },
               { region: { in: { identity: keyName, below: true } } },
@@ -539,11 +537,11 @@ describe("/v1/grants row access", () => {
         error_description: expect.stringContaining(
           "cannot use identity values"
         ),
-        path: ["row_rule", "or", 1, "region", "in", "identity"],
+        path: ["rowRule", "or", 1, "region", "in", "identity"],
       });
 
       const plain = await create(
-        { row_access: "rule", row_rule: { region: { eq: "West" } } },
+        { rowAccess: "rule", rowRule: { region: { eq: "West" } } },
         upload.tables.deals!,
         owner
       );
@@ -552,29 +550,29 @@ describe("/v1/grants row access", () => {
         "PUT",
         `/${plain.body.id}`,
         {
-          all_columns: true,
-          row_access: "rule",
-          row_rule: { region: { ne: { identity: keyName } } },
+          allColumns: true,
+          rowAccess: "rule",
+          rowRule: { region: { ne: { identity: keyName } } },
         },
         owner
       );
       expect(replaced.status).toBe(400);
       expect(replaced.body).toMatchObject({
         error: "invalid_row_rule",
-        path: ["row_rule", "region", "ne", "identity"],
+        path: ["rowRule", "region", "ne", "identity"],
       });
     });
 
     it("lets an admin with zeteo.grants.write use identity values on an upload source's grant", async () => {
       const res = await create(
         {
-          row_access: "rule",
-          row_rule: { region: { in: { identity: keyName, below: true } } },
+          rowAccess: "rule",
+          rowRule: { region: { in: { identity: keyName, below: true } } },
         },
         upload.tables.deals!
       );
       expect(res.status).toBe(201);
-      expect(res.body.row_rule).toEqual({
+      expect(res.body.rowRule).toEqual({
         region: { in: { identity: keyName, below: true } },
       });
     });
@@ -583,10 +581,10 @@ describe("/v1/grants row access", () => {
       const userId = randomUUID();
       const made = await create(
         {
-          principal_id: userId,
-          row_access: "rule",
-          row_rule: { region: { in: { identity: keyName } } },
-          row_rule_description: "Own region",
+          principalId: userId,
+          rowAccess: "rule",
+          rowRule: { region: { in: { identity: keyName } } },
+          rowRuleDescription: "Own region",
         },
         upload.tables.deals!
       );
@@ -615,22 +613,22 @@ describe("/v1/grants row access", () => {
         where: { tableId: upload.tables.deals!.id, ownerGrant: true },
       });
       for (const rows of [
-        { row_access: "rule", row_rule: { region: { eq: "West" } } },
-        { row_access: "all" },
+        { rowAccess: "rule", rowRule: { region: { eq: "West" } } },
+        { rowAccess: "all" },
       ]) {
         const res = await call(
           "PUT",
           `/${ownerGrant.id}`,
-          { all_columns: true, ...rows },
+          { allColumns: true, ...rows },
           owner
         );
-        expect(res.status, rows.row_access).toBe(409);
+        expect(res.status, rows.rowAccess).toBe(409);
         expect(res.body.error).toBe("owner_grant_locked");
       }
       const same = await call(
         "PUT",
         `/${ownerGrant.id}`,
-        { all_columns: true, row_access: "unlimited_default" },
+        { allColumns: true, rowAccess: "unlimited_default" },
         owner
       );
       expect(same.status).toBe(200);

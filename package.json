@@ -2,21 +2,22 @@
   "name": "zeteo",
   "version": "0.1.0",
   "description": "A query service for apps built on tereo — admins register databases as sources and grant tables and columns to tereo users and groups; people query through a validated JSON query language over HTTP or MCP",
-  "author": "Aaron Leman",
+  "author": "VIVO",
   "license": "Apache-2.0",
   "private": true,
+  "type": "module",
   "workspaces": [
     "packages/*"
   ],
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@modelcontextprotocol/client": "^2.4.0",
     "@nx/js": "23.3.0",
-    "@playwright/test": "^1.65.1",
     "@swc-node/register": "^1.12.1",
     "@swc/core": "^1.16.18",
     "@types/node": "^25.9.9",
     "eslint": "^10.12.0",
+    "eslint-import-resolver-typescript": "^4.4.5",
+    "eslint-plugin-import-x": "^4.18.1",
     "nx": "23.3.0",
     "prettier": "^3.9.10",
     "tsx": "^4.23.15",
@@ -38,7 +39,7 @@
     }
   },
   "engines": {
-    "node": "22.x.x"
+    "node": "26.x.x"
   },
   "prettier": {
     "trailingComma": "es5",
@@ -47,13 +48,19 @@
     "singleQuote": false
   },
   "scripts": {
-    "format": "prettier --write --no-error-on-unmatched-pattern \"packages/*/src/**/*.{ts,tsx,js,jsx,css}\" scripts \"e2e/**/*.ts\"",
-    "format:check": "prettier --check --no-error-on-unmatched-pattern \"packages/*/src/**/*.{ts,tsx,js,jsx,css}\" scripts \"e2e/**/*.ts\"",
-    "lint": "eslint --no-error-on-unmatched-pattern packages/ scripts/ e2e/ && { ls packages/*/package.json >/dev/null 2>&1 || exit 0; npm run lint --workspaces --if-present; }",
-    "sort-imports": "tsx scripts/sort-imports.ts",
-    "sort-imports:check": "tsx scripts/sort-imports.ts --check",
-    "check": "nx run-many -t check",
-    "test:e2e": "e2e/run.sh",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint --no-error-on-unmatched-pattern packages/ scripts/ && { ls packages/*/package.json >/dev/null 2>&1 || exit 0; npm run lint --workspaces --if-present; }",
+    "sort-imports": "node scripts/sort-imports.ts",
+    "sort-imports:check": "node scripts/sort-imports.ts --check",
+    "check": "nx run-many -t check && tsc -p tsconfig.scripts.json",
+    "license:check": "node scripts/check-licenses.ts",
+    "build": "nx run-many -t build",
+    "test:unit": "nx run-many -t test:unit",
+    "pack:check": "node scripts/check-pack.ts",
+    "readme:check": "node scripts/check-readme-examples.ts",
+    "test:types": "nx run-many -t test:types",
+    "test:e2e": "npm run e2e -w zeteo-e2e --",
     "test:local-instance": "node --experimental-strip-types --test 'local-instance/demo/*.test.ts'",
     "version-plan": "nx release plan"
   }

@@ -15,6 +15,9 @@
 
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: getCatalog
+    security:
+      - BearerAuth:
+          - zeteo.data.read
     parameters:
       - name: source
         in: query
@@ -22,14 +25,17 @@
         description: The slug of one source
         schema: { type: string, minLength: 1, maxLength: 200 }
     responses:
-      '200':
+      "200":
         description: The caller's visible catalogue
         content:
           application/json:
             schema:
-              $ref: '../../components/queries/schemas.yaml#/CatalogResponse'
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+              $ref: "../../components/queries/schemas.yaml#/CatalogResponse"
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }

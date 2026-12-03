@@ -9,27 +9,65 @@
 
       **Errors:** `400 invalid_request`, `404 not_found` (the key).
     operationId: listIdentityValues
+    security:
+      - BearerAuth:
+          - zeteo.grants.read
     parameters:
-      - $ref: '../../components/parameters.yaml#/IdentityKeyIdParam'
-      - name: user_id
+      - $ref: "../../components/parameters.yaml#/IdentityKeyIdParam"
+      - $ref: "../../components/parameters.yaml#/LimitParam"
+      - $ref: "../../components/parameters.yaml#/CursorParam"
+      - name: sort
         in: query
         required: false
+        description: The field to order by, then by `id`. Default `createdAt`
+        schema: { type: string, enum: [createdAt, value], default: createdAt }
+      - name: sortDir
+        in: query
+        required: false
+        description: Default `asc` for this list
+        schema: { type: string, enum: [asc, desc], default: asc }
+      - $ref: "../../components/parameters.yaml#/IncludeTotalParam"
+      - name: filter[userId]
+        in: query
+        required: false
+        description: The user holding the value. Repeat the filter to add clauses (all must hold); with `in`, comma separated values
         schema: { type: string, format: uuid }
-      - $ref: '../../components/parameters.yaml#/LimitParam'
-      - $ref: '../../components/parameters.yaml#/CursorParam'
+      - name: filter[userId_op]
+        in: query
+        required: false
+        description: How `filter[userId]` compares
+        schema: { type: string, enum: [equals, in], default: equals }
+      - name: filter[value]
+        in: query
+        required: false
+        description: The value's text. Repeat the filter to add clauses (all must hold)
+        schema: { type: string, maxLength: 500 }
+      - name: filter[value_op]
+        in: query
+        required: false
+        description: How `filter[value]` compares
+        schema:
+          {
+            type: string,
+            enum: [equals, contains, startsWith],
+            default: equals,
+          }
     responses:
-      '200':
+      "200":
         description: A page of values
         content:
           application/json:
             schema:
-              $ref: '../../components/grants/schemas.yaml#/ListIdentityValuesResponse'
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '404': { $ref: '../../components/responses.yaml#/NotFoundResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+              $ref: "../../components/grants/schemas.yaml#/ListIdentityValuesResponse"
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }
   post:
     tags: [Grants]
     summary: Add values under an identity key
@@ -47,29 +85,37 @@
       **Errors:** `400 invalid_request`, `404 not_found` (the key), `409 identity_value_taken`
       (another user holds the value; `value` names it).
     operationId: addIdentityValues
+    security:
+      - BearerAuth:
+          - zeteo.grants.write
     parameters:
-      - $ref: '../../components/parameters.yaml#/IdentityKeyIdParam'
+      - $ref: "../../components/parameters.yaml#/IdentityKeyIdParam"
+      - $ref: "../../components/parameters.yaml#/IdempotencyKeyParam"
     requestBody:
       required: true
       content:
         application/json:
           schema:
-            $ref: '../../components/grants/schemas.yaml#/AddIdentityValuesRequest'
+            $ref: "../../components/grants/schemas.yaml#/AddIdentityValuesRequest"
     responses:
-      '201':
+      "201":
         description: The values added
         content:
           application/json:
             schema:
-              $ref: '../../components/grants/schemas.yaml#/AddIdentityValuesResponse'
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '404': { $ref: '../../components/responses.yaml#/NotFoundResponse' }
-      '409': { $ref: '../../components/responses.yaml#/ConflictResponse' }
-      '413': { $ref: '../../components/responses.yaml#/PayloadTooLargeResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+              $ref: "../../components/grants/schemas.yaml#/AddIdentityValuesResponse"
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "409": { $ref: "../../components/responses.yaml#/ConflictResponse" }
+      "413":
+        { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }
 /v1/identity-keys/{keyId}/values/{valueId}:
   delete:
     tags: [Grants]
@@ -82,17 +128,23 @@
 
       **Errors:** `404 not_found`.
     operationId: deleteIdentityValue
+    security:
+      - BearerAuth:
+          - zeteo.grants.write
     parameters:
-      - $ref: '../../components/parameters.yaml#/IdentityKeyIdParam'
-      - $ref: '../../components/parameters.yaml#/IdentityValueIdParam'
+      - $ref: "../../components/parameters.yaml#/IdentityKeyIdParam"
+      - $ref: "../../components/parameters.yaml#/IdentityValueIdParam"
     responses:
-      '204': { $ref: '../../components/responses.yaml#/NoContentResponse' }
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '404': { $ref: '../../components/responses.yaml#/NotFoundResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+      "204": { $ref: "../../components/responses.yaml#/NoContentResponse" }
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }
 /v1/identity-keys/{keyId}/missing:
   get:
     tags: [Grants]
@@ -106,24 +158,30 @@
 
       **Errors:** `404 not_found` (the key), `502 tereo_unreachable`.
     operationId: listMissingIdentityValues
+    security:
+      - BearerAuth:
+          - zeteo.grants.read
     parameters:
-      - $ref: '../../components/parameters.yaml#/IdentityKeyIdParam'
+      - $ref: "../../components/parameters.yaml#/IdentityKeyIdParam"
     responses:
-      '200':
+      "200":
         description: The users
         content:
           application/json:
             schema:
-              $ref: '../../components/grants/schemas.yaml#/MissingIdentityValuesResponse'
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '404': { $ref: '../../components/responses.yaml#/NotFoundResponse' }
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '502':
+              $ref: "../../components/grants/schemas.yaml#/MissingIdentityValuesResponse"
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "502":
         description: Bad gateway - `tereo_unreachable`, tereo did not answer
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '503': { $ref: '../../components/responses.yaml#/ServiceUnavailableResponse' }
+              $ref: "../../components/responses.yaml#/Error"
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }

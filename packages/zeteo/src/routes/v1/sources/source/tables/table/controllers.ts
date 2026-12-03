@@ -1,3 +1,4 @@
+import { withTransaction } from "../../../../../../utils/transaction.js";
 import { tableDetailView } from "../../../../../../views/catalog.js";
 import { describeTable } from "../../../../../../catalog/service.js";
 import { mergedDetail } from "../../../../../../uploads/merged.js";
@@ -37,11 +38,9 @@ export const getTable = async (req: Request, res: Response) => {
 export const patchTable = async (req: Request, res: Response) => {
   const { sourceId, tableId } = validateParams(TableParamsSchema, req);
   const body = validateBody(PatchTableSchema, req);
-  const { table, columns, relations } = await describeTable(
-    sourceId,
-    tableId,
-    body,
-    callerOf(req).userId
+  const { userId } = callerOf(req);
+  const { table, columns, relations } = await withTransaction((tx) =>
+    describeTable(tx, sourceId, tableId, body, userId)
   );
   res.status(200).json(tableDetailView(table, columns, relations));
 };

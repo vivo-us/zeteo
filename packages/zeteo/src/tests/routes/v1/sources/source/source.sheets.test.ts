@@ -1,5 +1,6 @@
 // @module-tag int
 // @module-tag platform
+import { recordStagingForTest } from "../../../../support/recordStaging.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { stageSheets } from "../../../../../uploads/staging.js";
 import { removeRunsOf } from "../../../../support/queries.js";
@@ -59,6 +60,7 @@ afterAll(async () => {
 const makeSheets = async () => {
   const sheet = `sheet-${randomUUID()}`;
   const staged = await stageSheets({
+    record: recordStagingForTest,
     ownerId,
     spreadsheet: {
       id: sheet,
@@ -68,7 +70,7 @@ const makeSheets = async () => {
   });
   const res = await call("POST", "", owner, {
     type: "upload",
-    staging_id: staged.stagingId,
+    stagingId: staged.stagingId,
     name: "Book",
     tables: [{ key: "sheet:7" }],
   });
@@ -76,27 +78,27 @@ const makeSheets = async () => {
   return { sheet, source: res.body };
 };
 
-describe("PATCH /v1/sources/:id sync_interval_minutes", () => {
+describe("PATCH /v1/sources/:id syncIntervalMinutes", () => {
   it("15 ok, 14 and 1441 are 400", async () => {
     const { source } = await makeSheets();
     const ok = await call("PATCH", `/${source.id}`, owner, {
-      sync_interval_minutes: 15,
+      syncIntervalMinutes: 15,
     });
     expect(ok.status, JSON.stringify(ok.body)).toBe(200);
-    expect(ok.body.sync.interval_minutes).toBe(15);
+    expect(ok.body.sync.intervalMinutes).toBe(15);
     const adminOk = await call("PATCH", `/${source.id}`, admin, {
-      sync_interval_minutes: 30,
+      syncIntervalMinutes: 30,
     });
     expect(adminOk.status).toBe(200);
     for (const bad of [14, 1441]) {
       const res = await call("PATCH", `/${source.id}`, owner, {
-        sync_interval_minutes: bad,
+        syncIntervalMinutes: bad,
       });
       expect(res.status).toBe(400);
     }
   });
 
-  it("PATCH sync_interval_minutes on a file-only upload source is accepted", async () => {
+  it("PATCH syncIntervalMinutes on a file-only upload source is accepted", async () => {
     const file = await createUploadSource(
       app.url,
       owner,
@@ -104,13 +106,13 @@ describe("PATCH /v1/sources/:id sync_interval_minutes", () => {
       csvOf(["a"], [["1"]])
     );
     const res = await call("PATCH", `/${file.id}`, owner, {
-      sync_interval_minutes: 15,
+      syncIntervalMinutes: 15,
     });
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expect(res.body).not.toHaveProperty("sync");
     const adminRes = await call("PATCH", `/${file.id}`, admin, {
-      row_cap: 500,
-      sync_interval_minutes: 45,
+      rowCap: 500,
+      syncIntervalMinutes: 45,
     });
     expect(adminRes.status, JSON.stringify(adminRes.body)).toBe(200);
     const row = await prisma.source.findUniqueOrThrow({
@@ -120,17 +122,17 @@ describe("PATCH /v1/sources/:id sync_interval_minutes", () => {
   });
 });
 
-describe("PATCH /v1/sources/:id by an admin, with limits and sync_interval_minutes", () => {
+describe("PATCH /v1/sources/:id by an admin, with limits and syncIntervalMinutes", () => {
   it("on a Sheets source applies both, in one audit entry", async () => {
     const { source } = await makeSheets();
     const before = (await auditRows(source.id)).length;
     const res = await call("PATCH", `/${source.id}`, admin, {
-      row_cap: 500,
-      sync_interval_minutes: 30,
+      rowCap: 500,
+      syncIntervalMinutes: 30,
     });
     expect(res.status, JSON.stringify(res.body)).toBe(200);
-    expect(res.body.row_cap).toBe(500);
-    expect(res.body.sync.interval_minutes).toBe(30);
+    expect(res.body.rowCap).toBe(500);
+    expect(res.body.sync.intervalMinutes).toBe(30);
     const row = await prisma.source.findUniqueOrThrow({
       where: { id: source.id },
     });
@@ -140,7 +142,7 @@ describe("PATCH /v1/sources/:id by an admin, with limits and sync_interval_minut
     expect(entries[0]!.payload).toMatchObject({
       metadata: {
         event: "zeteo.source.updated",
-        changed: expect.arrayContaining(["row_cap", "sync_interval_minutes"]),
+        changed: expect.arrayContaining(["rowCap", "syncIntervalMinutes"]),
       },
     });
   });
@@ -155,8 +157,8 @@ describe("PATCH /v1/sources/:id by an admin, with limits and sync_interval_minut
     expect(created.status, JSON.stringify(created.body)).toBe(201);
     databaseSources.push(created.body.id);
     const res = await call("PATCH", `/${created.body.id}`, admin, {
-      row_cap: 500,
-      sync_interval_minutes: 30,
+      rowCap: 500,
+      syncIntervalMinutes: 30,
     });
     expect(res.status).toBe(422);
     expect(res.body.error).toBe("not_synced");
@@ -171,16 +173,16 @@ describe("sync and origins in the view", () => {
     expect(tables.status, JSON.stringify(tables.body)).toBe(200);
     expect(tables.body.data[0].origin).toEqual({
       kind: "google-sheets",
-      spreadsheet_id: sheet,
-      spreadsheet_title: "Book",
+      spreadsheetId: sheet,
+      spreadsheetTitle: "Book",
       url: `https://docs.google.com/spreadsheets/d/${sheet}/edit#gid=7`,
-      tab_id: 7,
-      tab_title: "Data",
+      tabId: 7,
+      tabTitle: "Data",
     });
     const expected = {
       sync: {
-        interval_minutes: 60,
-        last_attempt_at: expect.any(String),
+        intervalMinutes: 60,
+        lastAttemptAt: expect.any(String),
         failing: [],
         stale: false,
       },
@@ -204,7 +206,7 @@ describe("sync and origins in the view", () => {
     expect(stale.body.sync).toMatchObject({
       failing: [
         {
-          table_id: table.id,
+          tableId: table.id,
           name: table.name,
           code: "sheet_unreachable",
           message: "Gone",
@@ -212,7 +214,7 @@ describe("sync and origins in the view", () => {
       ],
       stale: true,
     });
-    expect(stale.body.last_refreshed_at).toBeTruthy();
+    expect(stale.body.lastRefreshedAt).toBeTruthy();
 
     await prisma.grant.create({
       data: {
@@ -227,7 +229,7 @@ describe("sync and origins in the view", () => {
     expect(catalog.status).toBe(200);
     const text = JSON.stringify(catalog.body);
     expect(text).not.toContain(sheet);
-    expect(text).not.toContain("interval_minutes");
+    expect(text).not.toContain("intervalMinutes");
     expect(text).not.toContain("sheet_unreachable");
     const forbidden = await call("GET", `/${source.id}`, grantee);
     expect(forbidden.status).toBe(403);

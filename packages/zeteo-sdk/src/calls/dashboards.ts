@@ -1,5 +1,6 @@
-import { isObject, sendRaw, send, type CallContext } from "../send.js";
+import type { UpdateOptions, WithVersion } from "../etag.js";
 import type { Page } from "../types/common.js";
+import { listQuery } from "../listQuery.js";
 import type { Readable } from "node:stream";
 import { ZeteoError } from "../errors.js";
 import { lines } from "../ndjson.js";
@@ -23,6 +24,19 @@ import type {
   UpdateDashboardRequest,
   UpdatePanelRequest,
 } from "../types/dashboards.js";
+import {
+  readModifyWrite,
+  type ChangeFn,
+  type ModifyOptions,
+} from "../modify.js";
+import {
+  isObject,
+  sendRaw,
+  send,
+  sendVersioned,
+  sendVersionedOrNull,
+  type CallContext,
+} from "../send.js";
 
 const interrupted = (message: string): ZeteoError =>
   new ZeteoError(`@zeteo-io/sdk: ${message}`, {
@@ -32,7 +46,7 @@ const interrupted = (message: string): ZeteoError =>
 
 const isPanelLine = (value: unknown): value is PanelLine =>
   isObject(value) &&
-  typeof value.panel_id === "string" &&
+  typeof value.panelId === "string" &&
   typeof value.state === "string";
 
 /**
@@ -48,13 +62,13 @@ async function* runLines(
   id: string,
   options: RunDashboardOptions | undefined
 ): AsyncGenerator<PanelLine> {
-  const { panels, time_range: timeRange, signal } = options ?? {};
+  const { panels, timeRange: timeRange, signal } = options ?? {};
   const body =
     panels === undefined && timeRange === undefined
       ? undefined
       : {
           ...(panels !== undefined && { panels }),
-          ...(timeRange !== undefined && { time_range: timeRange }),
+          ...(timeRange !== undefined && { timeRange: timeRange }),
         };
   const response = await sendRaw(ctx, {
     op: "runDashboard",
@@ -95,107 +109,149 @@ async function* runLines(
   }
 }
 
-export const dashboardsCalls = (ctx: CallContext) => ({
-  list: (options?: ListDashboardsOptions): Promise<Page<DashboardSummary>> =>
-    send(ctx, { op: "listDashboards", query: { ...options } }),
-  create: (body: CreateDashboardRequest): Promise<Dashboard> =>
-    send(ctx, { op: "createDashboard", body, once: true }),
-  get: (id: string): Promise<Dashboard | null> =>
-    send(ctx, {
+export const dashboardsCalls = (ctx: CallContext) => {
+  const get = (id: string): Promise<WithVersion<Dashboard> | null> =>
+    sendVersionedOrNull(ctx, {
       op: "getDashboard",
       params: { dashboardId: id },
-      nullOn404: true,
-    }),
-  update: (id: string, body: UpdateDashboardRequest): Promise<Dashboard> =>
-    send(ctx, {
+    });
+  const update = (
+    id: string,
+    body: UpdateDashboardRequest,
+    options?: UpdateOptions
+  ): Promise<WithVersion<Dashboard>> =>
+    sendVersioned(ctx, {
       op: "updateDashboard",
       params: { dashboardId: id },
       body,
       once: true,
-    }),
-  delete: async (id: string): Promise<void> => {
-    await send(ctx, {
-      op: "deleteDashboard",
-      params: { dashboardId: id },
-      once: false,
+      ifMatch: options?.ifMatch,
     });
-  },
-  copy: (id: string, body: CopyDashboardRequest): Promise<Dashboard> =>
-    send(ctx, {
-      op: "copyDashboard",
-      params: { dashboardId: id },
-      body,
-      once: true,
-    }),
-  listShares: (id: string): Promise<DashboardShares> =>
-    send(ctx, { op: "listDashboardShares", params: { dashboardId: id } }),
-  // Never repeated: a second PUT would find the shares already made.
-  replaceShares: (
-    id: string,
-    principals: SharePrincipal[]
-  ): Promise<DashboardShares> =>
-    send(ctx, {
-      op: "replaceDashboardShares",
-      params: { dashboardId: id },
-      body: { principals },
-      once: true,
-    }),
-  transfer: (id: string, body: TransferOwnerRequest): Promise<Dashboard> =>
-    send(ctx, {
-      op: "transferDashboard",
-      params: { dashboardId: id },
-      body,
-      once: true,
-    }),
-  addPanel: (id: string, panel: PanelInput): Promise<Panel> =>
-    send(ctx, {
-      op: "addDashboardPanel",
-      params: { dashboardId: id },
-      body: panel,
-      once: true,
-    }),
-  updatePanel: (
-    id: string,
-    panelId: string,
-    body: UpdatePanelRequest
-  ): Promise<Panel> =>
-    send(ctx, {
-      op: "updateDashboardPanel",
-      params: { dashboardId: id, panelId },
-      body,
-      once: true,
-    }),
-  removePanel: async (id: string, panelId: string): Promise<void> => {
-    await send(ctx, {
-      op: "removeDashboardPanel",
-      params: { dashboardId: id, panelId },
-      once: false,
-    });
-  },
-  /** Turns a linked panel into an own panel with the saved panel's settings. */
-  detachPanel: (id: string, panelId: string): Promise<Panel> =>
-    send(ctx, {
-      op: "detachDashboardPanel",
-      params: { dashboardId: id, panelId },
-      once: true,
-    }),
-  /** Makes a saved panel of the caller's own from an own panel. */
-  savePanel: (
-    id: string,
-    panelId: string,
-    body: SaveAsSavedPanelRequest
-  ): Promise<SavedPanel> =>
-    send(ctx, {
-      op: "saveDashboardPanel",
-      params: { dashboardId: id, panelId },
-      body,
-      once: true,
-    }),
-  /**
-   * Runs the dashboard's panels and yields a `PanelLine` per panel as it is
-   * ready (not in the dashboard's order), until its `{ done: true }` line.
-   * Never repeated after a failure: a run is long, and zeteo records each one.
-   */
-  run: (id: string, options?: RunDashboardOptions): AsyncIterable<PanelLine> =>
-    runLines(ctx, id, options),
-});
+  return {
+    list: (options?: ListDashboardsOptions): Promise<Page<DashboardSummary>> =>
+      send(ctx, { op: "listDashboards", query: listQuery(options) }),
+    create: (body: CreateDashboardRequest): Promise<Dashboard> =>
+      send(ctx, { op: "createDashboard", body, once: true }),
+    /**
+     * The dashboard with its `version`, to send back as `ifMatch`: to `update`
+     * and `delete`, and to `updatePanel` and `removePanel`, which a panel's
+     * change is checked against.
+     */
+    get,
+    update,
+    /** Reads, changes and writes under `If-Match`, again on a `412`. */
+    modify: (
+      id: string,
+      change: ChangeFn<Dashboard, UpdateDashboardRequest>,
+      options?: ModifyOptions
+    ): Promise<WithVersion<Dashboard>> =>
+      readModifyWrite(
+        { get: () => get(id), update: (b, o) => update(id, b, o) },
+        change,
+        options
+      ),
+    delete: async (id: string, options?: UpdateOptions): Promise<void> => {
+      await send(ctx, {
+        op: "deleteDashboard",
+        params: { dashboardId: id },
+        once: false,
+        ifMatch: options?.ifMatch,
+      });
+    },
+    copy: (id: string, body: CopyDashboardRequest): Promise<Dashboard> =>
+      send(ctx, {
+        op: "copyDashboard",
+        params: { dashboardId: id },
+        body,
+        once: true,
+      }),
+    /** The shares with their `version`, to send back as `ifMatch` to `replaceShares`. */
+    listShares: (id: string): Promise<WithVersion<DashboardShares>> =>
+      sendVersioned(ctx, {
+        op: "listDashboardShares",
+        params: { dashboardId: id },
+      }),
+    // Never repeated: a second PUT would find the shares already made.
+    replaceShares: (
+      id: string,
+      principals: SharePrincipal[],
+      options?: UpdateOptions
+    ): Promise<DashboardShares> =>
+      send(ctx, {
+        op: "replaceDashboardShares",
+        params: { dashboardId: id },
+        body: { principals },
+        once: true,
+        ifMatch: options?.ifMatch,
+      }),
+    transfer: (id: string, body: TransferOwnerRequest): Promise<Dashboard> =>
+      send(ctx, {
+        op: "transferDashboard",
+        params: { dashboardId: id },
+        body,
+        once: true,
+      }),
+    addPanel: (id: string, panel: PanelInput): Promise<Panel> =>
+      send(ctx, {
+        op: "addDashboardPanel",
+        params: { dashboardId: id },
+        body: panel,
+        once: true,
+      }),
+    /** `options.ifMatch` is the dashboard's `version`. */
+    updatePanel: (
+      id: string,
+      panelId: string,
+      body: UpdatePanelRequest,
+      options?: UpdateOptions
+    ): Promise<Panel> =>
+      send(ctx, {
+        op: "updateDashboardPanel",
+        params: { dashboardId: id, panelId },
+        body,
+        once: true,
+        ifMatch: options?.ifMatch,
+      }),
+    /** `options.ifMatch` is the dashboard's `version`. */
+    removePanel: async (
+      id: string,
+      panelId: string,
+      options?: UpdateOptions
+    ): Promise<void> => {
+      await send(ctx, {
+        op: "removeDashboardPanel",
+        params: { dashboardId: id, panelId },
+        once: false,
+        ifMatch: options?.ifMatch,
+      });
+    },
+    /** Turns a linked panel into an own panel with the saved panel's settings. */
+    detachPanel: (id: string, panelId: string): Promise<Panel> =>
+      send(ctx, {
+        op: "detachDashboardPanel",
+        params: { dashboardId: id, panelId },
+        once: true,
+      }),
+    /** Makes a saved panel of the caller's own from an own panel. */
+    savePanel: (
+      id: string,
+      panelId: string,
+      body: SaveAsSavedPanelRequest
+    ): Promise<SavedPanel> =>
+      send(ctx, {
+        op: "saveDashboardPanel",
+        params: { dashboardId: id, panelId },
+        body,
+        once: true,
+      }),
+    /**
+     * Runs the dashboard's panels and yields a `PanelLine` per panel as it is
+     * ready (not in the dashboard's order), until its `{ done: true }` line.
+     * Never repeated after a failure: a run is long, and zeteo records each one.
+     */
+    run: (
+      id: string,
+      options?: RunDashboardOptions
+    ): AsyncIterable<PanelLine> => runLines(ctx, id, options),
+  };
+};

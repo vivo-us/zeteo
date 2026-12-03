@@ -1,5 +1,6 @@
 import { sourceOfBodyTable, sourceOfListQuery } from "./middleware.js";
 import { allowOwnerOr } from "../../../middleware/uploadOwner.js";
+import { idempotent } from "../../../middleware/idempotency.js";
 import { ruleJson } from "../../../middleware/ruleJson.js";
 import { createGrant, listGrants } from "./controllers.js";
 import effectiveRouter from "./effective/index.js";
@@ -25,6 +26,7 @@ grantsRouter.post(
   allowOwnerOr(GRANTS_WRITE),
   json64k,
   allowOwnerOr(GRANTS_WRITE, sourceOfBodyTable),
+  idempotent,
   createGrant
 );
 

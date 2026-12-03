@@ -43,7 +43,7 @@
         "orgAssignable": false
       },
       {
-        "name": "zeteo.data.export",
+        "name": "zeteo.exports.read",
         "displayName": "Export data",
         "description": "Export query results over the tables and columns one is granted, from sources that allow it",
         "orgAssignable": false
@@ -55,7 +55,7 @@
         "orgAssignable": false
       },
       {
-        "name": "zeteo.mcp.use",
+        "name": "zeteo.mcp.read",
         "displayName": "Use over MCP",
         "description": "Use zeteo through an AI connected over MCP",
         "orgAssignable": false
@@ -114,9 +114,9 @@
           "zeteo.grants.read",
           "zeteo.grants.write",
           "zeteo.data.read",
-          "zeteo.data.export",
+          "zeteo.exports.read",
           "zeteo.runs.read",
-          "zeteo.mcp.use",
+          "zeteo.mcp.read",
           "zeteo.saved_queries.read",
           "zeteo.saved_queries.write",
           "zeteo.dashboards.read",
@@ -141,7 +141,7 @@
         "description": "Queries the data they are granted, also through an AI connected over MCP",
         "permissions": [
           "zeteo.data.read",
-          "zeteo.mcp.use"
+          "zeteo.mcp.read"
         ]
       }
     ],

@@ -12,10 +12,13 @@
       `403 saved_query_not_accessible`, also when the source's exports are off: never
       `export_not_enabled` to a caller without access.
 
-      **Required permissions:** `zeteo.data.export` (`403 forbidden` without).
+      **Required permissions:** `zeteo.exports.read` (`403 forbidden` without).
     operationId: exportSavedQuery
+    security:
+      - BearerAuth:
+          - zeteo.exports.read
     parameters:
-      - $ref: '../../components/parameters.yaml#/SavedQueryIdParam'
+      - $ref: "../../components/parameters.yaml#/SavedQueryIdParam"
       - name: format
         in: query
         required: false
@@ -26,40 +29,40 @@
       content:
         application/json:
           schema:
-            $ref: '../../components/saved-queries/schemas.yaml#/SavedQueryPaging'
+            $ref: "../../components/saved-queries/schemas.yaml#/SavedQueryPaging"
     responses:
-      '200':
+      "200":
         description: The stream, as `POST /v1/export`'s
         headers:
           Content-Disposition:
             description: '`attachment; filename="zeteo-export-<run id>.<format>"`'
             schema: { type: string }
           Cache-Control:
-            description: '`no-store`'
+            description: "`no-store`"
             schema: { type: string }
           X-Zeteo-Run-Id:
             description: The run's id in the run log
             schema: { type: string, format: uuid }
           X-Zeteo-Rows-Limited:
             description: "`true` when a row rule of the caller's limited the rows of a table the query reads; absent otherwise"
-            schema: { type: string, enum: ['true'] }
+            schema: { type: string, enum: ["true"] }
           Vary:
-            description: '`Accept-Encoding`'
+            description: "`Accept-Encoding`"
             schema: { type: string }
           Content-Encoding:
-            description: '`gzip` when the request accepts gzip; absent otherwise'
+            description: "`gzip` when the request accepts gzip; absent otherwise"
             schema: { type: string, enum: [gzip] }
           Trailer:
-            description: 'CSV only: `X-Zeteo-Export-Status, X-Zeteo-Export-Rows`'
+            description: "CSV only: `X-Zeteo-Export-Status, X-Zeteo-Export-Rows`"
             schema: { type: string }
           X-Zeteo-Warnings:
-            description: 'CSV only, when the query has warnings: their codes, comma separated'
+            description: "CSV only, when the query has warnings: their codes, comma separated"
             schema: { type: string }
           X-Zeteo-Export-Status:
-            description: 'CSV only, an HTTP trailer: `complete` or `truncated`'
+            description: "CSV only, an HTTP trailer: `complete` or `truncated`"
             schema: { type: string, enum: [complete, truncated] }
           X-Zeteo-Export-Rows:
-            description: 'CSV only, an HTTP trailer: the rows sent'
+            description: "CSV only, an HTTP trailer: the rows sent"
             schema: { type: integer }
         content:
           application/x-ndjson:
@@ -67,33 +70,38 @@
               type: string
               description: |
                 Lines of JSON, each ending in `\n`: first `{ "columns": [{ "name", "type" }],
-                "warnings": [...], "run_id": "<uuid>" }`, then one array per row, last
+                "warnings": [...], "runId": "<uuid>" }`, then one array per row, last
                 `{ "status": "complete" | "truncated", "rows": <count> }`. See `POST /v1/export`.
           text/csv:
             schema:
               type: string
               description: RFC 4180, UTF-8, CRLF line ends. See `POST /v1/export`.
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403':
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "403":
         description: |
-          Forbidden - `forbidden` (the token lacks `zeteo.data.export`), `saved_query_not_accessible`
+          Forbidden - `forbidden` (the token lacks `zeteo.exports.read`), `saved_query_not_accessible`
           (the caller may not run the saved query, whatever the cause) or `export_not_enabled` (the
           caller may run it, but the source's exports are off or capped at no rows)
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '404': { $ref: '../../components/responses.yaml#/NotFoundResponse' }
-      '409': { $ref: '../../components/responses.yaml#/RowRuleConflictResponse', description: "Conflict - `source_archived`, the source was archived as the export started, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response)" }
-      '413': { $ref: '../../components/responses.yaml#/PayloadTooLargeResponse' }
-      '422':
+              $ref: "../../components/responses.yaml#/Error"
+      "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "409":
+        {
+          $ref: "../../components/responses.yaml#/RowRuleConflictResponse",
+          description: "Conflict - `source_archived`, the source was archived as the export started, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response)",
+        }
+      "413":
+        { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
+      "422":
         description: The stored query cannot be exported with the given paging - for example `invalid_order` at path `["offset"]`
         content:
           application/json:
             schema:
-              $ref: '../../components/queries/schemas.yaml#/QueryError'
-      '429':
+              $ref: "../../components/queries/schemas.yaml#/QueryError"
+      "429":
         description: Too many exports - `too_many_exports` or `source_busy`; retry after `Retry-After`
         headers:
           Retry-After:
@@ -102,18 +110,19 @@
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '502':
+              $ref: "../../components/responses.yaml#/Error"
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "502":
         description: Bad gateway - `query_failed` or `source_unreachable`, before the stream starts
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '503': { $ref: '../../components/responses.yaml#/RowRuleUnavailableResponse' }
-      '504':
+              $ref: "../../components/responses.yaml#/Error"
+      "503":
+        { $ref: "../../components/responses.yaml#/RowRuleUnavailableResponse" }
+      "504":
         description: Gateway timeout - `query_timeout`, before the stream starts
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
+              $ref: "../../components/responses.yaml#/Error"

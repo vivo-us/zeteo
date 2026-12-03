@@ -14,7 +14,7 @@ const create = (fields: Record<string, unknown>) =>
 const panel = (fields: Record<string, unknown>) =>
   PanelInputSchema.safeParse({
     kind: "own",
-    saved_query_id: ID,
+    savedQueryId: ID,
     chart: CHART,
     ...fields,
   });
@@ -34,20 +34,20 @@ describe("CreateDashboardSchema", () => {
     ["a name with NUL", { name: "a\u0000b" }],
     ["a description of 2001 characters", { description: "a".repeat(2001) }],
     ["a description with NUL", { description: "a\u0000" }],
-    ["an unknown key", { owner_id: ID }],
-    ["an unknown time range", { time_range: "last_week" }],
+    ["an unknown key", { ownerId: ID }],
+    ["an unknown time range", { timeRange: "last_week" }],
     ["an unknown theme", { theme: "blue" }],
     [
       "a refresh below the minimum",
-      { refresh_seconds: env.DASHBOARD_MIN_REFRESH_SECONDS - 1 },
+      { refreshSeconds: env.DASHBOARD_MIN_REFRESH_SECONDS - 1 },
     ],
-    ["a fractional refresh", { refresh_seconds: 61.5 }],
+    ["a fractional refresh", { refreshSeconds: 61.5 }],
     [
       "more than 50 panels",
       {
         panels: Array.from({ length: 51 }, () => ({
           kind: "own",
-          saved_query_id: ID,
+          savedQueryId: ID,
           chart: CHART,
         })),
       },
@@ -59,14 +59,14 @@ describe("CreateDashboardSchema", () => {
   it("accepts the bounds and the nulls", () => {
     expect(create({ name: "a".repeat(100) }).success).toBe(true);
     expect(create({ description: "a".repeat(2000) }).success).toBe(true);
-    expect(create({ time_range: null, refresh_seconds: null }).success).toBe(
+    expect(create({ timeRange: null, refreshSeconds: null }).success).toBe(
       true
     );
     expect(
-      create({ refresh_seconds: env.DASHBOARD_MIN_REFRESH_SECONDS }).success
+      create({ refreshSeconds: env.DASHBOARD_MIN_REFRESH_SECONDS }).success
     ).toBe(true);
     expect(
-      create({ time_range: "previous_quarter", theme: "light" }).success
+      create({ timeRange: "previous_quarter", theme: "light" }).success
     ).toBe(true);
   });
 
@@ -88,7 +88,7 @@ describe("PanelInputSchema", () => {
   it("takes an own panel and a linked panel", () => {
     expect(panel({}).success).toBe(true);
     expect(
-      PanelInputSchema.safeParse({ kind: "linked", saved_panel_id: ID }).success
+      PanelInputSchema.safeParse({ kind: "linked", savedPanelId: ID }).success
     ).toBe(true);
   });
 
@@ -107,24 +107,24 @@ describe("PanelInputSchema", () => {
     ["a title with NUL", { title: "a\u0000" }],
     ["an empty title", { title: "" }],
     ["an unknown key", { extra: 1 }],
-    ["a saved panel id on an own panel", { saved_panel_id: ID }],
+    ["a saved panel id on an own panel", { savedPanelId: ID }],
     ["no chart", { chart: undefined }],
     ["an invalid chart", { chart: { type: "bar", version: 1 } }],
-    ["a time column of 201 characters", { time_column: "a".repeat(201) }],
+    ["a time column of 201 characters", { timeColumn: "a".repeat(201) }],
   ])("refuses an own panel with %s", (_, fields) => {
     expect(panel(fields).success).toBe(false);
   });
 
   it.each([
     ["a chart", { chart: CHART }],
-    ["a saved query id", { saved_query_id: ID }],
-    ["a time column", { time_column: "created_at" }],
+    ["a saved query id", { savedQueryId: ID }],
+    ["a time column", { timeColumn: "created_at" }],
     ["x + w over 12", { x: 10, y: 0, w: 4, h: 2 }],
   ])("refuses a linked panel with %s", (_, fields) => {
     expect(
       PanelInputSchema.safeParse({
         kind: "linked",
-        saved_panel_id: ID,
+        savedPanelId: ID,
         ...fields,
       }).success
     ).toBe(false);
@@ -158,7 +158,7 @@ describe("UpdateDashboardSchema panels by id", () => {
     expect(
       update([
         { id: ID, ...place },
-        { kind: "own", saved_query_id: ID, chart: CHART },
+        { kind: "own", savedQueryId: ID, chart: CHART },
       ]).success
     ).toBe(true);
   });

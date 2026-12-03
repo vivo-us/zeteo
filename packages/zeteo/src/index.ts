@@ -2,17 +2,23 @@ import "./preload.js";
 import { closeHttpServer, tuneServerKeepAlive } from "./utils/httpServer.js";
 import { closeRedisConnection, initializeRedis } from "./utils/redis.js";
 import { getTereo, initializeTereo, stopTereo } from "./utils/tereo.js";
-import { startRunsHousekeepingJob } from "./jobs/runsHousekeeping.js";
 import { checkJsonSourceText } from "./row-rules/numbers.js";
 import { checkUploadsSetup } from "./uploads/readerRole.js";
-import { startRefreshJob } from "./jobs/refreshSources.js";
-import { disconnectDatabase } from "./utils/db/prisma.js";
+import { disconnectDatabase } from "./utils/db/index.js";
 import { stopGoogleHandler } from "./google/handler.js";
+import { startWorker, stopWorker } from "./worker.js";
 import { stopSourcePools } from "./sources/pools.js";
+import { shutdownOtel } from "./telemetry/index.js";
 import { abortExports } from "./engine/export.js";
 import { createServer, type Server } from "http";
+import { setDraining } from "./utils/health.js";
 import { logger } from "./utils/logger.js";
 import env from "./env.js";
+import {
+  closeWorkerHealthServer,
+  setWorkerDraining,
+  startWorkerHealthServer,
+} from "./utils/workerHealth.js";
 
 // In-flight HTTP requests get this long before they are cut off. The rest of
 // the shutdown (Redis, the database) takes a moment more, so the default 25s
@@ -41,6 +47,8 @@ export const drainRequests = async (
   server: Server | null,
   drainMs: number
 ): Promise<void> => {
+  // Readiness drops first, so the load balancer stops sending requests.
+  setDraining(true);
   await step("exports", async () => abortExports());
   if (server) {
     await step("http", async () => {
@@ -57,21 +65,25 @@ export interface ServerInstance {
 }
 
 export interface AppServerOptions {
-  /** Runs the scheduled catalogue refresh and the runs housekeeping; off for the test suite's shared server, whose sweeps would touch other tests' sources. */
+  /** Runs the scheduled catalogue refresh and the runs housekeeping (in a process whose role runs a worker); off for the test suite's shared server, whose sweeps would touch other tests' sources. */
   refreshJob?: boolean;
+  /** Which parts run: `all` (default, from `ROLE`), `api` for HTTP only, `worker` for the jobs only. */
+  role?: "all" | "api" | "worker";
   /** Where MCP fetches tereo's authorization-server metadata, instead of TEREO_URL (tests). */
   mcpCoreUrl?: string;
 }
 
 export function createAppServer(
   port: number = env.PORT,
-  { refreshJob = true, mcpCoreUrl }: AppServerOptions = {}
+  { refreshJob = true, mcpCoreUrl, role = env.ROLE }: AppServerOptions = {}
 ): ServerInstance {
+  const runsApi = role === "all" || role === "api";
+  const runsWorker = role === "all" || role === "worker";
   let server: Server | null = null;
+  let healthServer: Server | null = null;
   let running = false;
   let stopping: Promise<void> | null = null;
-  let stopRefreshJob: (() => Promise<void>) | null = null;
-  let stopHousekeepingJob: (() => Promise<void>) | null = null;
+  let jobsStarted = false;
 
   return {
     start: async () => {
@@ -80,6 +92,7 @@ export function createAppServer(
       // (`markRounded`): refuse to start on a runtime that does not give it.
       checkJsonSourceText();
       running = true;
+      setWorkerDraining(false);
       // Uploads' data sits beside Zeteo's own: refuse to start with a
       // reader URL Zeteo cannot use, a database too old or where Zeteo cannot
       // create schemas, or a reader role that can read Zeteo's schemas.
@@ -88,6 +101,20 @@ export function createAppServer(
       await initializeTereo();
       // The request handler and the outbox reaper run in this process.
       await getTereo().start();
+
+      if (!runsApi) {
+        // A worker serves no API: its jobs run, and its health port answers.
+        if (refreshJob) {
+          startWorker();
+          jobsStarted = true;
+        }
+        healthServer = await startWorkerHealthServer(env.WORKER_HEALTH_PORT);
+        logger.info(
+          { role, healthPort: env.WORKER_HEALTH_PORT },
+          "zeteo worker started"
+        );
+        return;
+      }
 
       // Imported after Redis is up, as the modules behind it may resolve the
       // client when they load.
@@ -102,13 +129,13 @@ export function createAppServer(
         listening.once("error", reject);
         listening.listen(port, () => {
           listening.off("error", reject);
-          logger.info({ port }, "zeteo listening");
+          logger.info({ port, role }, "zeteo listening");
           resolve();
         });
       });
-      if (refreshJob) {
-        stopRefreshJob = startRefreshJob();
-        stopHousekeepingJob = startRunsHousekeepingJob();
+      if (runsWorker && refreshJob) {
+        startWorker();
+        jobsStarted = true;
       }
     },
 
@@ -117,6 +144,7 @@ export function createAppServer(
       // A second signal mid-shutdown waits on the first instead of closing
       // everything twice.
       stopping ??= (async () => {
+        setWorkerDraining(true);
         // Every step runs even if an earlier one fails, so a failed start
         // or a broken step still releases Redis and the database.
         const failures: unknown[] = [];
@@ -132,14 +160,16 @@ export function createAppServer(
         const closing = server;
         server = null;
         await drainRequests(step, closing, DRAIN_TIMEOUT_MS);
-        await step("refresh job", async () => {
-          await stopRefreshJob?.();
-          stopRefreshJob = null;
+        await step("jobs", async () => {
+          if (!jobsStarted) return;
+          jobsStarted = false;
+          await stopWorker();
         });
-        await step("runs housekeeping job", async () => {
-          await stopHousekeepingJob?.();
-          stopHousekeepingJob = null;
-        });
+        if (healthServer) {
+          const closingHealth = healthServer;
+          healthServer = null;
+          await step("health", () => closeWorkerHealthServer(closingHealth));
+        }
         await step("source pools", () => stopSourcePools(SOURCE_POOL_DRAIN_MS));
         await step("google", stopGoogleHandler);
         await step("tereo", stopTereo);
@@ -147,6 +177,7 @@ export function createAppServer(
         await step("database", disconnectDatabase);
         running = false;
         logger.info("Server closed");
+        await step("telemetry", shutdownOtel);
         if (failures.length > 0) {
           throw new AggregateError(failures, "Shutdown did not complete");
         }

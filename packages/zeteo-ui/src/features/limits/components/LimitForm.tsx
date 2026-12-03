@@ -11,7 +11,7 @@ import {
   PrincipalLabel,
   PrincipalPicker,
   type PrincipalRef,
-} from "@/features/principals";
+} from "@/components/principals";
 
 type Key = (typeof LIMIT_FIELDS)[number]["key"];
 
@@ -30,8 +30,8 @@ export const LimitForm = ({ limit, onClose, onConflict }: LimitFormProps) => {
   const update = useUpdateLimit();
   const [principal, setPrincipal] = useState<PrincipalRef | null>(null);
   const [values, setValues] = useState<Record<Key, string>>({
-    query_concurrency: String(limit?.query_concurrency ?? ""),
-    export_concurrency: String(limit?.export_concurrency ?? ""),
+    queryConcurrency: String(limit?.queryConcurrency ?? ""),
+    exportConcurrency: String(limit?.exportConcurrency ?? ""),
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState<ApiError | null>(null);
@@ -98,8 +98,8 @@ export const LimitForm = ({ limit, onClose, onConflict }: LimitFormProps) => {
       return;
     }
     const body = {
-      principal_type: principal!.type,
-      principal_id: principal!.id,
+      principalType: principal!.type,
+      principalId: principal!.id,
       ...Object.fromEntries(
         LIMIT_FIELDS.flatMap(({ key }) => {
           const n = parsed(key);
@@ -147,7 +147,7 @@ export const LimitForm = ({ limit, onClose, onConflict }: LimitFormProps) => {
         {limit ? (
           <p>
             <PrincipalLabel
-              refValue={{ type: limit.principal_type, id: limit.principal_id }}
+              refValue={{ type: limit.principalType, id: limit.principalId }}
             />
           </p>
         ) : (

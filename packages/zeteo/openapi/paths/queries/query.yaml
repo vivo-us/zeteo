@@ -16,17 +16,20 @@
       Limits: 1,000 rows unless `limit` says otherwise, at most 50,000 or the source's row cap;
       10 MB of rows; the source's time limit; per user `USER_QUERY_CONCURRENCY` queries at once
       (default 5) unless the user or one of their groups has its own limit
-      (`/v1/principal-limits`), and per source its `query_concurrency` (default 5). The response
+      (`/v1/principal-limits`), and per source its `queryConcurrency` (default 5). The response
       says when rows were left out. See `docs/querying.md`.
 
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: runQuery
+    security:
+      - BearerAuth:
+          - zeteo.data.read
     requestBody:
       required: true
       content:
         application/json:
           schema:
-            $ref: '../../components/queries/schemas.yaml#/Query'
+            $ref: "../../components/queries/schemas.yaml#/Query"
           example:
             source: sales-db
             from: orders
@@ -41,13 +44,13 @@
             orderBy: [{ revenue: desc }]
             limit: 1000
     responses:
-      '200':
+      "200":
         description: The rows
         content:
           application/json:
             schema:
-              $ref: '../../components/queries/schemas.yaml#/QueryResult'
-      '400':
+              $ref: "../../components/queries/schemas.yaml#/QueryResult"
+      "400":
         description: |
           Bad request - `invalid_request`, with `issues`: the body is not an object with a
           non-empty string `source`; a string or key anywhere in it holds NUL or ill-formed Unicode
@@ -55,24 +58,29 @@
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '404':
+              $ref: "../../components/responses.yaml#/Error"
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404":
         description: Not found - `uploads_not_configured`, an upload source (`upload`) queried while Uploads are turned off (`UPLOADS_READER_URL` unset)
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '409': { $ref: '../../components/responses.yaml#/RowRuleConflictResponse', description: "Conflict - `source_archived`, the source was archived while the query ran, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response)" }
-      '413': { $ref: '../../components/responses.yaml#/PayloadTooLargeResponse' }
-      '422':
+              $ref: "../../components/responses.yaml#/Error"
+      "409":
+        {
+          $ref: "../../components/responses.yaml#/RowRuleConflictResponse",
+          description: "Conflict - `source_archived`, the source was archived while the query ran, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response)",
+        }
+      "413":
+        { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
+      "422":
         description: |
           The query cannot be run as written - `not_found_or_not_accessible` (at path `["source"]`
           for a source), `missing_in_source`, `column_not_queryable`, `invalid_operator`,
           `invalid_value`, `invalid_grouping`, `invalid_order`, `invalid_having`,
           `duplicate_output_name`, `join_parent_missing`, `too_many_joins` (at path `["join"]`: more joins than the source's
-          `max_joins`); `too_many_parameters` (at path `[]`: the
+          `maxJoins`); `too_many_parameters` (at path `[]`: the
           compiled query binds more values than the source's engine takes). The measure codes, at the
           measure's path: `measure_needs_single_rows` (a query that joins a to-many relation uses a
           measure), `measure_reads_to_many`, `measure_cycle`, `measure_too_deep`,
@@ -82,12 +90,12 @@
         content:
           application/json:
             schema:
-              $ref: '../../components/queries/schemas.yaml#/QueryError'
-      '429':
+              $ref: "../../components/queries/schemas.yaml#/QueryError"
+      "429":
         description: |
           Too many queries - `too_many_queries` (the caller already runs as many as their limit)
-          or `source_busy` (the source already runs its `query_concurrency`); retry after
-          `Retry-After`. The body's `retry_after` repeats it, and the message states the limit.
+          or `source_busy` (the source already runs its `queryConcurrency`); retry after
+          `Retry-After`. The body's `retryAfter` repeats it, and the message states the limit.
         headers:
           Retry-After:
             description: Seconds to wait before retrying
@@ -95,20 +103,24 @@
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '502':
+              $ref: "../../components/responses.yaml#/Error"
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "502":
         description: |
           Bad gateway - `query_failed` (the source could not run the query) or
           `source_unreachable`. The database's own error text is never returned.
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '503': { $ref: '../../components/responses.yaml#/RowRuleUnavailableResponse', description: "Service unavailable - `temporarily_unavailable`, or `uploads_misconfigured` (an upload source while `UPLOADS_READER_URL` cannot be used; the operator's to fix), or `row_rule_unavailable` (reason `hierarchy_unavailable`; retry shortly, after `Retry-After` when given)" }
-      '504':
+              $ref: "../../components/responses.yaml#/Error"
+      "503":
+        {
+          $ref: "../../components/responses.yaml#/RowRuleUnavailableResponse",
+          description: "Service unavailable - `temporarily_unavailable`, or `uploads_misconfigured` (an upload source while `UPLOADS_READER_URL` cannot be used; the operator's to fix), or `row_rule_unavailable` (reason `hierarchy_unavailable`; retry shortly, after `Retry-After` when given)",
+        }
+      "504":
         description: Gateway timeout - `query_timeout`, the query ran past the source's time limit and was stopped
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
+              $ref: "../../components/responses.yaml#/Error"

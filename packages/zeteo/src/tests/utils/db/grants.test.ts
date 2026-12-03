@@ -2,7 +2,9 @@
 // @module-tag platform
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { removeSources } from "../../support/sources.js";
-import { db, prisma } from "../../../utils/db/index.js";
+import { prisma } from "../../../utils/db/prisma.js";
+import { windowOf } from "../../support/windows.js";
+import { db } from "../../../utils/db/index.js";
 import { randomUUID } from "crypto";
 
 const suffix = randomUUID().slice(0, 8);
@@ -110,7 +112,7 @@ describe("grants and query runs", () => {
     await newGrant("group", principal, tableA.id);
   });
 
-  it("refuses row_rule without row_access rule", async () => {
+  it("refuses rowRule without rowAccess rule", async () => {
     await expect(
       newGrant("user", randomUUID(), tableA.id, {
         rowAccess: "all",
@@ -119,7 +121,7 @@ describe("grants and query runs", () => {
     ).rejects.toThrow(/grants_row_rule_check/);
   });
 
-  it("refuses row_access rule without row_rule", async () => {
+  it("refuses rowAccess rule without rowRule", async () => {
     await expect(
       newGrant("user", randomUUID(), tableA.id, { rowAccess: "rule" })
     ).rejects.toThrow(/grants_row_rule_check/);
@@ -182,24 +184,21 @@ describe("grants and query runs", () => {
     expect(await db.grants.listForPrincipals([])).toEqual([]);
   });
 
-  it("pages grants by filter", async () => {
-    const page1 = await db.grants.listPage({ sourceId, limit: 2 });
-    expect(page1.rows).toHaveLength(2);
-    expect(page1.hasMore).toBe(true);
-    const page2 = await db.grants.listPage({
-      sourceId,
-      limit: 2,
-      cursor: page1.rows[1]!.id,
-    });
-    expect(page2.rows.every((r) => r.id > page1.rows[1]!.id)).toBe(true);
-    const one = await db.grants.listPage({
-      principalType: "user",
-      principalId: userId,
-      tableId: tableA.id,
-      limit: 10,
-    });
+  it("pages grants by window", async () => {
+    const page1 = await db.grants.listPage(
+      windowOf({ table: { sourceId } }, 2)
+    );
+    // One row past the page, to tell whether another follows.
+    expect(page1.rows).toHaveLength(3);
+    const one = await db.grants.listPage(
+      windowOf(
+        { principalType: "user", principalId: userId, tableId: tableA.id },
+        10
+      ),
+      true
+    );
     expect(one.rows).toHaveLength(1);
-    expect(one.hasMore).toBe(false);
+    expect(one.total).toBe(1);
     expect((await db.grants.findById(one.rows[0]!.id))?.principalId).toBe(
       userId
     );
@@ -222,23 +221,15 @@ describe("grants and query runs", () => {
     const older = await run("ok");
     const newer = await run("refused");
     await run("ok", randomUUID());
-    const mine = await db.queryRuns.listPage({ userId, limit: 10 });
+    const mine = await db.queryRuns.listPage(
+      windowOf({ userId }, 10, [{ id: "desc" }])
+    );
     // Newest first.
-    expect(mine.rows.map((r) => r.id)).toEqual([newer.id, older.id]);
-    const refused = await db.queryRuns.listPage({
-      sourceId,
-      outcome: "refused",
-      limit: 10,
-    });
-    expect(refused.rows).toHaveLength(1);
-    const first = await db.queryRuns.listPage({ sourceId, limit: 1 });
-    expect(first.hasMore).toBe(true);
-    const next = await db.queryRuns.listPage({
-      sourceId,
-      limit: 5,
-      cursor: first.rows[0]!.id,
-    });
-    expect(next.rows.map((r) => r.id)).toEqual([newer.id, older.id]);
-    expect(mine.rows[0]!.truncated).toBe(false);
+    expect(mine.map((r) => r.id)).toEqual([newer.id, older.id]);
+    const refused = await db.queryRuns.listPage(
+      windowOf({ sourceId, outcome: "refused" }, 10)
+    );
+    expect(refused).toHaveLength(1);
+    expect(mine[0]!.truncated).toBe(false);
   });
 });

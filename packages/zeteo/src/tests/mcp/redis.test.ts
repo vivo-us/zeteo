@@ -1,6 +1,6 @@
 // @module-tag int
 // @module-tag platform
-import { DATA_READ, MCP_USE } from "../../definitions/tereoDeclaration.js";
+import { DATA_READ, MCP_READ } from "../../definitions/tereoDeclaration.js";
 import { createTestClient, startStubCore } from "@tereo-io/mcp/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { callTool, mcpToken } from "../support/mcp.js";
@@ -45,7 +45,7 @@ describe("rateLimitRedis", () => {
       redis: rateLimitRedis(stuck),
     });
     const { client, close } = await createTestClient(mcp, {
-      token: mcpToken([MCP_USE, DATA_READ]),
+      token: mcpToken([MCP_READ, DATA_READ]),
     });
     try {
       const started = Date.now();

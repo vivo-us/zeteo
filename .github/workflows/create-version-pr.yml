@@ -62,8 +62,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         if: steps.check-plans.outputs.has_plans == 'true'
         with:
-          node-version: 22
-          # The runner's cached 22.x can lag; dependencies need >= 22.22.2.
+          node-version-file: .nvmrc
           check-latest: true
 
       # Nx release needs no install scripts, and skipping them keeps

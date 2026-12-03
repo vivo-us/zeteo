@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 
 /** What a panel's editor previews: a saved query as it is, or a saved panel. */
 export type PreviewTarget =
-  | { kind: "saved_query"; id: string }
+  | { kind: "savedQuery"; id: string }
   | { kind: "saved_panel"; id: string; timeRange?: TimeRangeKey };
 
 /** Runs the target as the caller (recorded like any run) for the editor's live preview. */
@@ -20,11 +20,11 @@ export const usePreview = (target: PreviewTarget | null) => {
       try {
         return (
           await api.post<RunResult>(
-            t.kind === "saved_query"
+            t.kind === "savedQuery"
               ? `/v1/saved-queries/${t.id}/run`
               : `/v1/saved-panels/${t.id}/preview`,
             t.kind === "saved_panel" && t.timeRange
-              ? { time_range: t.timeRange }
+              ? { timeRange: t.timeRange }
               : {},
             { signal }
           )

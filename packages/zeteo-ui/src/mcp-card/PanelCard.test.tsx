@@ -62,10 +62,10 @@ describe("PanelCard", () => {
       <PanelCard
         host={fake.host}
         input={{
-          saved_query_id: "q1",
+          savedQueryId: "q1",
           chart: line,
-          time_column: "month",
-          time_range: "last_7_days",
+          timeColumn: "month",
+          timeRange: "last_7_days",
           name: "Not passed on",
         }}
         result={{}}
@@ -74,10 +74,10 @@ describe("PanelCard", () => {
     expect(await screen.findByText("Revenue by month")).toBeInTheDocument();
     expect(fake.callsTo("card_panel_rows")).toEqual([
       {
-        saved_query_id: "q1",
+        savedQueryId: "q1",
         chart: line,
-        time_column: "month",
-        time_range: "last_7_days",
+        timeColumn: "month",
+        timeRange: "last_7_days",
       },
     ]);
     expect(echarts.init).toHaveBeenCalled();
@@ -99,8 +99,8 @@ describe("PanelCard", () => {
         input={{
           query,
           chart: line,
-          time_column: "created_at",
-          time_range: "last_30_days",
+          timeColumn: "createdAt",
+          timeRange: "last_30_days",
         }}
         result={{ columns: [], rows: [], problems: [] }}
       />
@@ -112,8 +112,8 @@ describe("PanelCard", () => {
       {
         query,
         chart: line,
-        time_column: "created_at",
-        time_range: "last_30_days",
+        timeColumn: "createdAt",
+        timeRange: "last_30_days",
       },
     ]);
   });
@@ -127,19 +127,19 @@ describe("PanelCard", () => {
     render(
       <PanelCard
         host={fake.host}
-        input={{ id: "p1", chart: line, saved_query_id: "q1" }}
+        input={{ id: "p1", chart: line, savedQueryId: "q1" }}
         result={{}}
       />
     );
     await screen.findByText("Revenue by month");
-    expect(fake.callsTo("card_panel_rows")).toEqual([{ saved_panel_id: "p1" }]);
+    expect(fake.callsTo("card_panel_rows")).toEqual([{ savedPanelId: "p1" }]);
   });
 
   it("reads a saved panel named by the result's id", async () => {
     const fake = fakeCardHost("panel", { card_panel_rows: () => rows() });
     render(<PanelCard host={fake.host} input={{}} result={{ id: "p2" }} />);
     await screen.findByText("Revenue by month");
-    expect(fake.callsTo("card_panel_rows")).toEqual([{ saved_panel_id: "p2" }]);
+    expect(fake.callsTo("card_panel_rows")).toEqual([{ savedPanelId: "p2" }]);
   });
 
   it("reads the saved panel a create made, under its name", async () => {
@@ -147,12 +147,12 @@ describe("PanelCard", () => {
     render(
       <PanelCard
         host={fake.host}
-        input={{ name: "Revenue", saved_query_id: "q1", chart: line }}
+        input={{ name: "Revenue", savedQueryId: "q1", chart: line }}
         result={{ id: "p9", name: "Revenue" }}
       />
     );
     await screen.findByText("Revenue by month");
-    expect(fake.callsTo("card_panel_rows")).toEqual([{ saved_panel_id: "p9" }]);
+    expect(fake.callsTo("card_panel_rows")).toEqual([{ savedPanelId: "p9" }]);
   });
 
   it("lists the chart's problems", async () => {

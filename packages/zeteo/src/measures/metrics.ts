@@ -10,9 +10,9 @@ import type { PreviewProfile } from "../engine/limits.js";
 import { checkMetricSet, usedBy } from "./dependents.js";
 import { toMetricRow } from "../utils/db/metrics.js";
 import type { Caller } from "../middleware/auth.js";
-import { withAudit } from "../utils/transaction.js";
 import type { Prisma } from "../utils/db/prisma.js";
 import { loadAccess } from "../grants/access.js";
+import { audit } from "../utils/transaction.js";
 import { db } from "../utils/db/index.js";
 import type {
   BUCKET_UNITS,
@@ -34,12 +34,12 @@ import {
 import {
   editableSource,
   lockedCatalogs,
-  loadCatalogBase,
   loadCatalogs,
   nameInUse,
   nameTaken,
   NOUN_TAKEN,
   type Catalogs,
+  type MeasureWrite,
 } from "./service.js";
 import {
   isMeasureEditor,
@@ -232,7 +232,7 @@ export const getMetric = async (
 };
 
 /** The view of a metric just written, for the editor who wrote it. */
-const writtenView = async (
+export const writtenMetricView = async (
   caller: Caller,
   source: Source,
   record: Metric
@@ -243,46 +243,29 @@ const writtenView = async (
     ...(seesAllMeasures(caller, source) && { broken: null }),
   });
 
-/** Creates a metric over measures the editor may use; its name is not a measure's or metric's of the source. */
+/** Creates a metric in `tx` over measures the editor may use; its name is not a measure's or metric's of the source. */
 export const createMetric = async (
+  tx: Prisma.TransactionClient,
   caller: Caller,
-  sourceId: string,
+  { source, access, base }: MeasureWrite,
   input: MetricInput
-): Promise<MetricView> => {
-  const source = await editableSource(caller, sourceId, "Source not found");
-  const [access, base] = await Promise.all([
-    loadAccess(caller),
-    loadCatalogBase(source),
-  ]);
-  const record = await withAudit(async (tx, audit) => {
-    const catalogs = await lockedCatalogs(tx, source, access, base);
-    if (nameInUse(catalogs, input.name)) throw nameTaken();
-    checkDraft(catalogs.mine, { id: "", sourceId: source.id, ...input });
-    const created = await mapUniqueViolation(
-      () =>
-        tx.metric.create({
-          data: {
-            sourceId: source.id,
-            name: input.name,
-            description: input.description,
-            formula: input.formula as Prisma.InputJsonValue,
-            createdBy: caller.userId,
-            updatedBy: caller.userId,
-          },
-        }),
-      NOUN_TAKEN,
-      "measure_name_taken"
-    );
-    audit({
-      action: AUDIT_EVENTS.metricCreated,
-      resourceType: "metric",
-      resourceId: created.id,
-      actorId: caller.userId,
-      metadata: { source_id: source.id, slug: source.slug, name: created.name },
-    });
-    return created;
+): Promise<Metric> => {
+  const catalogs = await lockedCatalogs(tx, source, access, base);
+  if (nameInUse(catalogs, input.name)) throw nameTaken();
+  checkDraft(catalogs.mine, { id: "", sourceId: source.id, ...input });
+  const created = await mapUniqueViolation(
+    () => db.metrics.create(source.id, input, caller.userId, tx),
+    NOUN_TAKEN,
+    "measure_name_taken"
+  );
+  audit(tx, {
+    action: AUDIT_EVENTS.metricCreated,
+    resourceType: "metric",
+    resourceId: created.id,
+    actorId: caller.userId,
+    metadata: { sourceId: source.id, slug: source.slug, name: created.name },
   });
-  return writtenView(caller, source, record);
+  return created;
 };
 
 /** The stored metric `id` for its editor, under the lock: the 404 a metric that does not exist gives unless the editor sees it in full. */
@@ -302,84 +285,62 @@ const fullySeen = (
   return record;
 };
 
-/** Changes a metric the editor sees in full. Saved queries using it do not block a rename. */
+/** Changes a metric in `tx` the editor sees in full. Saved queries using it do not block a rename. */
 export const updateMetric = async (
+  tx: Prisma.TransactionClient,
   caller: Caller,
-  sourceId: string,
+  { source, access, base }: MeasureWrite,
   id: string,
   patch: Partial<MetricInput>
-): Promise<MetricView> => {
-  const source = await editableSource(caller, sourceId, NOT_FOUND);
-  const [access, base] = await Promise.all([
-    loadAccess(caller),
-    loadCatalogBase(source),
-  ]);
-  const record = await withAudit(async (tx, audit) => {
-    const catalogs = await lockedCatalogs(tx, source, access, base);
-    const old = toMetricRow(fullySeen(caller, source, catalogs, id));
-    if (patch.name !== undefined && nameInUse(catalogs, patch.name, id)) {
-      throw nameTaken();
-    }
-    const draft: MetricRow = {
-      ...old,
-      name: patch.name ?? old.name,
-      description: patch.description ?? old.description,
-      formula: patch.formula ?? old.formula,
-    };
-    checkDraft(catalogs.mine, draft);
-    const updated = await mapUniqueViolation(
-      () =>
-        tx.metric.update({
-          where: { id },
-          data: {
-            name: draft.name,
-            description: draft.description,
-            formula: draft.formula as Prisma.InputJsonValue,
-            updatedBy: caller.userId,
-          },
-        }),
-      NOUN_TAKEN,
-      "measure_name_taken"
-    );
-    audit({
-      action: AUDIT_EVENTS.metricUpdated,
-      resourceType: "metric",
-      resourceId: id,
-      actorId: caller.userId,
-      metadata: {
-        source_id: source.id,
-        slug: source.slug,
-        name: updated.name,
-        changed: Object.keys(patch).sort(),
-      },
-    });
-    return updated;
+): Promise<Metric> => {
+  const catalogs = await lockedCatalogs(tx, source, access, base);
+  const old = toMetricRow(fullySeen(caller, source, catalogs, id));
+  if (patch.name !== undefined && nameInUse(catalogs, patch.name, id)) {
+    throw nameTaken();
+  }
+  const draft: MetricRow = {
+    ...old,
+    name: patch.name ?? old.name,
+    description: patch.description ?? old.description,
+    formula: patch.formula ?? old.formula,
+  };
+  checkDraft(catalogs.mine, draft);
+  const updated = await mapUniqueViolation(
+    () => db.metrics.update(id, draft, caller.userId, tx),
+    NOUN_TAKEN,
+    "measure_name_taken"
+  );
+  audit(tx, {
+    action: AUDIT_EVENTS.metricUpdated,
+    resourceType: "metric",
+    resourceId: id,
+    actorId: caller.userId,
+    metadata: {
+      sourceId: source.id,
+      slug: source.slug,
+      name: updated.name,
+      changed: Object.keys(patch).sort(),
+    },
   });
-  return writtenView(caller, source, record);
+  return updated;
 };
 
-/** Deletes a metric the editor sees in full. Saved queries using it do not block. */
+/** Deletes a metric in `tx` the editor sees in full. Saved queries using it do not block. */
 export const deleteMetric = async (
+  tx: Prisma.TransactionClient,
   caller: Caller,
-  sourceId: string,
+  { source, access, base }: MeasureWrite,
   id: string
 ): Promise<void> => {
-  const source = await editableSource(caller, sourceId, NOT_FOUND);
-  const [access, base] = await Promise.all([
-    loadAccess(caller),
-    loadCatalogBase(source),
-  ]);
-  await withAudit(async (tx, audit) => {
-    const catalogs = await lockedCatalogs(tx, source, access, base);
-    const record = fullySeen(caller, source, catalogs, id);
-    await tx.metric.delete({ where: { id } });
-    audit({
-      action: AUDIT_EVENTS.metricDeleted,
-      resourceType: "metric",
-      resourceId: id,
-      actorId: caller.userId,
-      metadata: { source_id: source.id, slug: source.slug, name: record.name },
-    });
+  const catalogs = await lockedCatalogs(tx, source, access, base);
+  const record = fullySeen(caller, source, catalogs, id);
+  await db.metrics.remove(id, tx);
+  audit(tx, {
+    action: AUDIT_EVENTS.metricDeleted,
+    resourceType: "metric",
+    resourceId: id,
+    actorId: caller.userId,
+    metadata: { sourceId: source.id, slug: source.slug, name: record.name },
   });
 };
 

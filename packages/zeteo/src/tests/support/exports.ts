@@ -1,4 +1,4 @@
-import { DATA_EXPORT, DATA_READ } from "../../definitions/tereoDeclaration.js";
+import { EXPORTS_READ, DATA_READ } from "../../definitions/tereoDeclaration.js";
 import type { IncomingHttpHeaders, IncomingMessage } from "node:http";
 import { fixtureAdminSettings, FIXTURE_ROLES } from "./fixtureDb.js";
 import { queryMssqlAdmin } from "./mssqlFixture.js";
@@ -16,7 +16,7 @@ export const newExportUser = () => {
   return {
     principal: { type: "user" as const, id },
     id,
-    token: tokenFor({ userId: id, permissions: [DATA_READ, DATA_EXPORT] }),
+    token: tokenFor({ userId: id, permissions: [DATA_READ, EXPORTS_READ] }),
   };
 };
 

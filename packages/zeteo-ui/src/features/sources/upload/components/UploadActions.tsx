@@ -1,15 +1,15 @@
 import { useRefreshSource } from "../../api/useRefreshSource";
 import type { SourceAccess } from "../../components/access";
-import { sourceHref } from "../../components/sourceLabels";
 import { ConfirmButton } from "@/components/ConfirmButton";
-import type { Source, SyncSummary } from "../../api/types";
+import type { Source, SyncSummary } from "@/types/sources";
+import { useAllTables } from "@/hooks/tables/useAllTables";
 import { SourceForm } from "../../components/SourceForm";
 import { useDeleteUploadSource } from "../api/uploads";
 import { ErrorNotice } from "@/components/ErrorNotice";
+import { sourceHref } from "@/utils/sourceLabels";
 import { TransferDialog } from "./TransferDialog";
 import { Alert, Button } from "@kosmeo-ui/react";
-import { useAllTables } from "@/features/tables";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import type { ApiError } from "@/lib/api";
 import { MY_DATA_HREF } from "./labels";
 import { useState } from "react";
@@ -33,16 +33,16 @@ export const useUploadActions = (source: Source, access: SourceAccess) => {
   const close = () => setDialog(null);
   const refresh = useRefreshSource(source.id);
   const { tables: all } = useAllTables(source.id);
-  const tables = all.filter((t) => t.missing_since === null);
+  const tables = all.filter((t) => t.missingSince === null);
   // The server syncs a source that has any Sheets table not removed, live or
   // missing (a restored tab revives its table); a removed table is missing
   // too, and `sync` is on the source exactly when one is not removed.
   const sheets = all.filter((t) => t.origin?.kind === "google-sheets");
   const hasSheets =
-    sheets.some((t) => t.missing_since === null) ||
+    sheets.some((t) => t.missingSince === null) ||
     (sheets.length > 0 && source.sync !== undefined);
   const canMerge =
-    !source.archived_at &&
+    !source.archivedAt &&
     tables.filter((t) => t.origin?.kind !== "merged").length >= 2;
   const [synced, setSynced] = useState<SyncSummary | null>(null);
   const [syncError, setSyncError] = useState<ApiError | null>(null);
@@ -53,7 +53,7 @@ export const useUploadActions = (source: Source, access: SourceAccess) => {
     setSyncError(null);
     refresh.mutate(undefined, {
       // For a source with Sheets tables the server answers with what it synced.
-      onSuccess: (result) => "synced_at" in result && setSynced(result),
+      onSuccess: (result) => "syncedAt" in result && setSynced(result),
       onError: setSyncError,
     });
   };

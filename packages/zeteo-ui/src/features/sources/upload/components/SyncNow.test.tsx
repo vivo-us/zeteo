@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
+import { SourceTestRoutes } from "@/test/sourceRoutes";
 import { renderWithProviders } from "@/test/render";
 import userEvent from "@testing-library/user-event";
-import { SourceTestRoutes } from "../testRoutes";
 import {
   FS_ID,
   makeSheetsSource,
@@ -10,7 +10,7 @@ import {
   ordersTable,
   sheetsOrders,
   uploadGet,
-} from "../testFixtures";
+} from "@/test/fixtures/upload";
 
 const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());
@@ -27,9 +27,9 @@ vi.mock("@tereo-io/react", async () =>
 
 const SYNCED = {
   data: {
-    synced_at: "2026-11-18T10:00:00.000Z",
+    syncedAt: "2026-11-18T10:00:00.000Z",
     tables: [
-      { id: "t1", name: "orders", row_count: 12, missing: false, error: null },
+      { id: "t1", name: "orders", rowCount: 12, missing: false, error: null },
     ],
   },
 };
@@ -64,7 +64,7 @@ describe("Sync now", () => {
     held.permissions = ["zeteo.data.read", "zeteo.sources.write"];
     get.mockImplementation(
       uploadGet(
-        () => makeSheetsSource({ owner_id: "someone-else" }),
+        () => makeSheetsSource({ ownerId: "someone-else" }),
         () => [sheetsOrders()]
       )
     );
@@ -143,7 +143,7 @@ describe("Sync now", () => {
   it("is not shown on an archived source", async () => {
     get.mockImplementation(
       uploadGet(
-        () => makeSheetsSource({ archived_at: "2026-11-17T00:00:00.000Z" }),
+        () => makeSheetsSource({ archivedAt: "2026-11-17T00:00:00.000Z" }),
         () => [sheetsOrders()]
       )
     );
@@ -166,17 +166,17 @@ describe("Sync now", () => {
     const user = userEvent.setup();
     post.mockResolvedValue({
       data: {
-        synced_at: "2026-11-18T10:00:00.000Z",
+        syncedAt: "2026-11-18T10:00:00.000Z",
         tables: [
-          { id: "t1", name: "a", row_count: 1, missing: false, error: null },
+          { id: "t1", name: "a", rowCount: 1, missing: false, error: null },
           {
             id: "t2",
             name: "b",
-            row_count: 0,
+            rowCount: 0,
             missing: false,
             error: { code: "sheet_not_accessible", message: "No access" },
           },
-          { id: "t3", name: "c", row_count: 3, missing: false, error: null },
+          { id: "t3", name: "c", rowCount: 3, missing: false, error: null },
         ],
       },
     });

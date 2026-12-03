@@ -12,39 +12,48 @@ const found = {
 describe("principals.search", () => {
   const t = useStubbedClient();
 
-  it("sends GET /v1/principals with type, q and limit", async () => {
+  it("sends GET /v1/principals with the type and name filters and limit", async () => {
     t.stub.respond(() => ({ body: found }));
     const result = await t.client.principals.search({
       type: "user",
-      q: "ad",
+      name: "ad",
       limit: 5,
     });
     expect(result).toEqual(found);
     const [request] = t.stub.requests;
     expect(request.method).toBe("GET");
     expect(request.path).toBe("/v1/principals");
-    expect(request.query).toEqual({ type: "user", q: "ad", limit: "5" });
+    expect(request.query).toEqual({
+      "filter[type]": "user",
+      "filter[name]": "ad",
+      "filter[name_op]": "contains",
+      limit: "5",
+    });
     expect(request.body).toBeUndefined();
   });
 
   it("leaves limit out when not given", async () => {
     t.stub.respond(() => ({ body: found }));
-    await t.client.principals.search({ type: "group", q: "eng" });
-    expect(t.stub.requests[0].query).toEqual({ type: "group", q: "eng" });
+    await t.client.principals.search({ type: "group", name: "eng" });
+    expect(t.stub.requests[0].query).toEqual({
+      "filter[type]": "group",
+      "filter[name]": "eng",
+      "filter[name_op]": "contains",
+    });
   });
 
   it("sends the person's token under withToken", async () => {
     t.stub.respond(() => ({ body: found }));
     await t.client
       .withToken("p-1")
-      .principals.search({ type: "user", q: "ad" });
+      .principals.search({ type: "user", name: "ad" });
     expect(t.stub.requests[0].headers.authorization).toBe("Bearer p-1");
   });
 
   it("throws a 404 rather than resolving null", async () => {
     t.stub.respond(() => ({ status: 404, body: { error: "not_found" } }));
     await expect(
-      t.client.principals.search({ type: "user", q: "ad" })
+      t.client.principals.search({ type: "user", name: "ad" })
     ).rejects.toMatchObject({ status: 404, code: "not_found" });
   });
 
@@ -55,7 +64,7 @@ describe("principals.search", () => {
       body: { error: "too_many_requests" },
     }));
     await expect(
-      t.client.principals.search({ type: "user", q: "ad" })
+      t.client.principals.search({ type: "user", name: "ad" })
     ).rejects.toMatchObject({
       name: "ZeteoError",
       status: 429,
@@ -148,7 +157,7 @@ describe("principals when tereo is unreachable", () => {
   const calls = [
     [
       "search",
-      (c: typeof t.client) => c.principals.search({ type: "user", q: "ad" }),
+      (c: typeof t.client) => c.principals.search({ type: "user", name: "ad" }),
     ],
     ["lookup", (c: typeof t.client) => c.principals.lookup(refs)],
     ["all", (c: typeof t.client) => c.principals.all()],

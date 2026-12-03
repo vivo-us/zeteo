@@ -6,7 +6,7 @@ import { ENGINES } from "../support/engines.js";
 import { BASE_URL } from "../support/http.js";
 import {
   DATA_READ,
-  MCP_USE,
+  MCP_READ,
   MEASURES_WRITE,
 } from "../../definitions/tereoDeclaration.js";
 import {
@@ -48,7 +48,7 @@ describe("MCP measure tools: who may change what", () => {
     sessions.push(session);
     return session;
   };
-  const WRITE = [MCP_USE, DATA_READ, MEASURES_WRITE];
+  const WRITE = [MCP_READ, DATA_READ, MEASURES_WRITE];
 
   beforeAll(async () => {
     source = await seedQuerySource(postgres, {}, "mcpmeasureleak");
@@ -67,7 +67,7 @@ describe("MCP measure tools: who may change what", () => {
   });
 
   it("refuses every change without zeteo.measures.write", async () => {
-    const session = await connect([MCP_USE, DATA_READ], reader.id);
+    const session = await connect([MCP_READ, DATA_READ], reader.id);
     for (const [tool, args] of [
       [
         "create_measure",
@@ -101,7 +101,7 @@ describe("MCP measure tools: who may change what", () => {
       source: source.slug,
     });
     expect(listed.isError, listed.text).toBe(false);
-    expect(listed.json.can_edit).toBe(false);
+    expect(listed.json.canEdit).toBe(false);
   });
 
   it("refuses a writer who is not one of the source's editors", async () => {

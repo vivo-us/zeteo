@@ -1,5 +1,6 @@
 import { createSavedPanel, listSavedPanels } from "./controllers.js";
 import { DATA_READ } from "../../../definitions/tereoDeclaration.js";
+import { idempotent } from "../../../middleware/idempotency.js";
 import { requirePermission } from "../../../middleware/auth.js";
 import savedPanelRouter from "./saved-panel/index.js";
 import express, { Router } from "express";
@@ -15,6 +16,7 @@ savedPanelsRouter.post(
   "/",
   requirePermission(DATA_READ),
   json256k,
+  idempotent,
   createSavedPanel
 );
 

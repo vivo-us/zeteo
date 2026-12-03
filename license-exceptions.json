@@ -1,0 +1,9 @@
+{
+  "$comment": "Production dependencies allowed despite a license outside the allowlist. Each needs a maintainer's approval and a NOTICE entry.",
+  "reasons": {
+    "buffers": "MIT/X11 in its README; package.json has no license field (exceljs > unzipper > binary)",
+    "chainsaw": "MIT/X11, an old spelling of MIT (exceljs > unzipper > binary)",
+    "pako": "(MIT AND Zlib), both permissive; the Zlib license is not on the allowlist (jszip)"
+  },
+  "packages": ["buffers", "chainsaw", "pako"]
+}

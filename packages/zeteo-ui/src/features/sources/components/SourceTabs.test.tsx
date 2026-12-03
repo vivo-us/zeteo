@@ -1,12 +1,12 @@
+import { makeMeasure } from "@/features/sources/measures/testFixtures";
 import { SourceMeasuresPage, SourceTablesPage } from "./SourceTabs";
-import { makeMeasure } from "@/features/measures/testFixtures";
+import { makeSource, SOURCE_ID } from "@/test/fixtures/sources";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makeTable } from "@/features/tables/testFixtures";
-import { makeSource, SOURCE_ID } from "../testFixtures";
 import { renderWithProviders } from "@/test/render";
-import { Route, Routes } from "react-router-dom";
+import { makeTable } from "@/test/fixtures/tables";
 import { screen } from "@testing-library/react";
 import { SourceLayout } from "./SourceLayout";
+import { Route, Routes } from "react-router";
 
 const get = vi.hoisted(() => vi.fn());
 vi.mock("@tereo-io/react", async () =>
@@ -34,14 +34,14 @@ describe("SourceTablesPage (database)", () => {
         ? {
             data: {
               data: [
-                makeTable({ row_count: 1234567 }),
+                makeTable({ rowCount: 1234567 }),
                 makeTable({
                   id: "a2222222-1c7a-4a53-9d0e-6a3b1f2c4d02",
                   name: "never_analyzed",
-                  row_count: null,
+                  rowCount: null,
                 }),
               ],
-              next_cursor: null,
+              nextCursor: null,
             },
           }
         : { data: makeSource() }
@@ -71,8 +71,8 @@ describe("SourceMeasuresPage", () => {
         ? {
             data: {
               data: [makeMeasure()],
-              can_edit: true,
-              can_manage_editors: false,
+              canEdit: true,
+              canManageEditors: false,
             },
           }
         : { data: makeSource() }

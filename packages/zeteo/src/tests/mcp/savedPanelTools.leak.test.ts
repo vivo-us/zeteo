@@ -1,7 +1,7 @@
 // @module-tag int
 // @module-tag platform
 // @module-tag security
-import { DATA_READ, MCP_USE } from "../../definitions/tereoDeclaration.js";
+import { DATA_READ, MCP_READ } from "../../definitions/tereoDeclaration.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { removeSources } from "../support/sources.js";
 import { TABLE } from "../support/dashboards.js";
@@ -44,7 +44,7 @@ describe("MCP preview_panel with a query: leaks", () => {
       "id",
       "status",
     ]);
-    session = await connectMcp(mcpToken([MCP_USE, DATA_READ], userId));
+    session = await connectMcp(mcpToken([MCP_READ, DATA_READ], userId));
   });
   afterAll(async () => {
     await session?.close();
@@ -70,13 +70,13 @@ describe("MCP preview_panel with a query: leaks", () => {
     }
   );
 
-  it("refuses an ungranted time_column as the query tool refuses it in where", async () => {
+  it("refuses an ungranted timeColumn as the query tool refuses it in where", async () => {
     const query = { source: source.slug, from: "orders", select: ["id"] };
     const preview = await callTool(session.client, "preview_panel", {
       query,
       chart: TABLE,
-      time_column: "created_at",
-      time_range: "last_30_days",
+      timeColumn: "created_at",
+      timeRange: "last_30_days",
     });
     expect(withoutRequestId(preview).error).toBe("not_found_or_not_accessible");
   });

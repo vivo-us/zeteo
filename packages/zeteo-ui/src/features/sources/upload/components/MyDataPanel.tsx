@@ -3,8 +3,8 @@ import { faTrash } from "@fortawesome/free-solid-svg-icons";
 import { SourcesList } from "../../components/SourcesList";
 import { MY_DATA_BACK } from "../../components/sourceBack";
 import { ConfirmButton } from "@/components/ConfirmButton";
-import { useNavigate } from "react-router-dom";
-import type { Source } from "../../api/types";
+import type { Source } from "@/types/sources";
+import { useNavigate } from "react-router";
 import { Button } from "@kosmeo-ui/react";
 import { ADD_DATA_HREF } from "./labels";
 import "./styles.css";
@@ -27,7 +27,7 @@ const DeleteSource = ({ source }: { source: Source }) => {
 
 /**
  * My Zeteo's "My sources": the Sources list of the person's own upload
- * sources (`owner_id=me&type=upload`). Kind and owner go without saying;
+ * sources (`ownerId=me&type=upload`). Kind and owner go without saying;
  * an upload is active until deleted and never refreshed.
  */
 export const MyDataPanel = () => {

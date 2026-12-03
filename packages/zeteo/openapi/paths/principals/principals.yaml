@@ -3,40 +3,66 @@
     tags: [Grants]
     summary: Search tereo's users or groups by name
     description: |
-      Finds users (human ones, by name or email) or groups (by name) whose text contains `q`, at
-      most `limit`, for choosing who a grant or limit is for. Each caller may search 60 times a
+      Finds users (human ones, by name or email) or groups (by name) whose text contains `filter[name]`, for choosing who a grant or limit is for. Each caller may search 60 times a
       minute; over it the answer is `429 too_many_requests` with `Retry-After`.
+
+      Paged like every list (`docs/lists.md`): tereo cannot page under zeteo's filter and order, so
+      each request reads up to 500 matches from tereo, sorts them by name then id and returns the page
+      the signed cursor asks for; `prevCursor` works. Matches past the 500th are not reachable, and
+      `includeTotal` is not offered.
 
       **Required permissions:** `zeteo.grants.read`, which `zeteo.grants.write` includes (`403 forbidden` without).
 
-      **Errors:** `400 invalid_request` (`q` not 2 to 100 characters, `limit` outside 1 to 25, an
-      unknown `type` or query key), `429 too_many_requests`, `502 tereo_unreachable`.
+      **Errors:** `400 invalid_request` (`filter[type]` or `filter[name]` missing, the name not 2 to 100 characters,
+      `limit` outside 1 to 200, an unknown filter or query key), `400 invalid_cursor`, `429 too_many_requests`, `502 tereo_unreachable`.
     operationId: searchPrincipals
+    security:
+      - BearerAuth:
+          - zeteo.grants.read
     parameters:
-      - name: type
-        in: query
-        required: true
-        schema: { $ref: '../../components/grants/schemas.yaml#/PrincipalType' }
-      - name: q
-        in: query
-        required: true
-        description: Text the name (or a user's email) contains, case-insensitively
-        schema: { type: string, minLength: 2, maxLength: 100 }
-      - name: limit
+      - $ref: "../../components/parameters.yaml#/LimitParam"
+      - $ref: "../../components/parameters.yaml#/CursorParam"
+      - name: sort
         in: query
         required: false
-        schema: { type: integer, minimum: 1, maximum: 25, default: 10 }
+        description: The field to order by, then by `id`
+        schema: { type: string, enum: [name], default: name }
+      - name: sortDir
+        in: query
+        required: false
+        description: A principal without a name is last ascending
+        schema: { type: string, enum: [asc, desc], default: asc }
+      - name: filter[type]
+        in: query
+        required: true
+        description: Users or groups
+        schema: { $ref: "../../components/grants/schemas.yaml#/PrincipalType" }
+      - name: filter[type_op]
+        in: query
+        required: false
+        description: How `filter[type]` compares
+        schema: { type: string, enum: [equals], default: equals }
+      - name: filter[name]
+        in: query
+        required: true
+        description: Text the name (a user's name or email) contains, case-insensitively; 2 to 100 characters
+        schema: { type: string, minLength: 2, maxLength: 100 }
+      - name: filter[name_op]
+        in: query
+        required: true
+        description: How `filter[name]` compares; only `contains`
+        schema: { type: string, enum: [contains] }
     responses:
-      '200':
+      "200":
         description: The matches
         content:
           application/json:
             schema:
-              $ref: '../../components/principals/schemas.yaml#/ListDirectoryPrincipalsResponse'
-      '400': { $ref: '../../components/responses.yaml#/BadRequestResponse' }
-      '401': { $ref: '../../components/responses.yaml#/UnauthorizedResponse' }
-      '403': { $ref: '../../components/responses.yaml#/ForbiddenResponse' }
-      '429':
+              $ref: "../../components/principals/schemas.yaml#/ListDirectoryPrincipalsResponse"
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "429":
         description: Too many requests - `too_many_requests`; retry after `Retry-After` seconds
         headers:
           Retry-After:
@@ -46,11 +72,11 @@
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
-      '500': { $ref: '../../components/responses.yaml#/ServerErrorResponse' }
-      '502':
+              $ref: "../../components/responses.yaml#/Error"
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "502":
         description: Bad gateway - `tereo_unreachable`, tereo did not answer
         content:
           application/json:
             schema:
-              $ref: '../../components/responses.yaml#/Error'
+              $ref: "../../components/responses.yaml#/Error"

@@ -14,10 +14,10 @@ export const metricView = (
   name: row.name,
   description: row.description,
   formula: row.formula,
-  created_at: row.createdAt.toISOString(),
-  updated_at: row.updatedAt.toISOString(),
+  createdAt: row.createdAt.toISOString(),
+  updatedAt: row.updatedAt.toISOString(),
   usable: extra.usable,
-  ...(extra.usedBy !== undefined && { used_by: extra.usedBy }),
+  ...(extra.usedBy !== undefined && { usedBy: extra.usedBy }),
   ...(extra.broken !== undefined && { broken: extra.broken }),
 });
 

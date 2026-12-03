@@ -1,6 +1,6 @@
-import { useOutletContext } from "react-router-dom";
+import { useOutletContext } from "react-router";
+import type { Source } from "@/types/sources";
 import type { SourceAccess } from "./access";
-import type { Source } from "../api/types";
 
 export interface SourceContext {
   source: Source;
