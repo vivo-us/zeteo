@@ -249,6 +249,7 @@ describe("MCP card tools", () => {
       y: expect.any(Number),
       w: expect.any(Number),
       h: expect.any(Number),
+      kind: "own",
       title: "Totals",
       state: "ok",
       chart: BAR,

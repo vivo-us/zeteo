@@ -221,7 +221,8 @@ export type PanelInput =
       timeColumn?: string;
       title?: string;
     } & Place)
-  | ({ kind: "linked"; savedPanelId: string; title?: string } & Place);
+  | ({ kind: "linked"; savedPanelId: string; title?: string } & Place)
+  | ({ kind: "section"; title: string; subtitle?: string } & Place);
 
 /** A panel of a replacement list that keeps its row: its place and title, and optionally new settings (checked as `updatePanel` checks them). */
 export interface ExistingPanelInput {
@@ -231,6 +232,7 @@ export interface ExistingPanelInput {
   w: number;
   h: number;
   title?: string | null;
+  subtitle?: string | null;
   savedQueryId?: string;
   chart?: ChartSettings;
   timeColumn?: string | null;
@@ -248,6 +250,32 @@ interface Checked {
 }
 
 const FALLBACK_SIZE = { w: 6, h: 4 };
+
+/** A section header's size when none is given: the whole width, one row. */
+const SECTION_SIZE = { w: GRID_COLUMNS, h: 1 };
+
+const NOT_FULL_WIDTH =
+  "A section header spans the grid: x is 0 and w is " + GRID_COLUMNS;
+
+const SECTION_SETTINGS =
+  "A section header has no saved query, chart or time column";
+
+const NO_SUBTITLE = "Only a section header has a subtitle";
+
+/** That a section header's place, as far as it is given, spans the grid. */
+const checkFullWidth = (place: Place): void => {
+  if (
+    (place.x !== undefined && place.x !== 0) ||
+    (place.w !== undefined && place.w !== GRID_COLUMNS)
+  ) {
+    throw new InvalidPanelError(NOT_FULL_WIDTH, [
+      {
+        setting: place.w !== undefined && place.w !== GRID_COLUMNS ? "w" : "x",
+        problem: "not_full_width",
+      },
+    ]);
+  }
+};
 
 const sizeOfChart = (chart: unknown) => {
   const type = (chart as { type?: unknown } | null)?.type;
@@ -364,7 +392,18 @@ const checkPanels = async (
   for (const input of inputs) {
     const { x, y, w, h, title } = input;
     const place = { x, y, w, h };
-    if (input.kind === "own") {
+    if (input.kind === "section") {
+      checkFullWidth(place);
+      checked.push({
+        place: { ...place, x: 0, w: GRID_COLUMNS },
+        size: SECTION_SIZE,
+        data: {
+          kind: "section",
+          title: input.title,
+          subtitle: input.subtitle ?? null,
+        },
+      });
+    } else if (input.kind === "own") {
       await checkOwnPanel(caller, access, timeRange, {
         savedQueryId: input.savedQueryId,
         chart: input.chart,
@@ -557,10 +596,8 @@ const checkReplacement = async (
       entry.savedQueryId !== undefined ||
       entry.chart !== undefined ||
       entry.timeColumn !== undefined;
+    checkKindChanges(panel, entry, settings);
     if (settings) {
-      if (panel.kind === "linked") {
-        throw new BadRequestError("invalid_panel", NO_OWN_SETTINGS);
-      }
       await checkOwnPanel(caller, access, timeRange, {
         savedQueryId: entry.savedQueryId ?? panel.savedQueryId,
         chart: entry.chart ?? panel.chart,
@@ -577,6 +614,7 @@ const checkReplacement = async (
         w: entry.w,
         h: entry.h,
         ...(entry.title !== undefined && { title: entry.title }),
+        ...(entry.subtitle !== undefined && { subtitle: entry.subtitle }),
         ...(entry.savedQueryId !== undefined && {
           savedQuery: { connect: { id: entry.savedQueryId } },
         }),
@@ -727,6 +765,7 @@ export const prepareCopyDashboard = async (
     w: p.w,
     h: p.h,
     title: p.title,
+    subtitle: p.subtitle,
     savedQueryId: p.savedQueryId,
     savedPanelId: p.savedPanelId,
     chart: p.chart === null ? null : (p.chart as Prisma.InputJsonValue),
@@ -782,7 +821,7 @@ const presentPanel = async (
   const panel = row?.panels.find((p) => p.id === panelId);
   if (!row || !panel) throw notFound();
   const decisions = await decidePanels(caller, row, timeRangeOf(row.timeRange));
-  return panelView(panel, decisions.get(panelId)!);
+  return panelView(panel, decisions.get(panelId));
 };
 
 type PanelOut = Awaited<ReturnType<typeof presentPanel>>;
@@ -838,6 +877,7 @@ export const prepareAddPanel = async (
 
 export interface UpdatePanelInput extends Place {
   title?: string | null;
+  subtitle?: string | null;
   savedQueryId?: string;
   chart?: ChartSettings;
   timeColumn?: string | null;
@@ -845,6 +885,36 @@ export interface UpdatePanelInput extends Place {
 
 const NO_OWN_SETTINGS =
   "A linked panel has no chart settings of its own; change the saved panel";
+
+/**
+ * What a change may not do for the panel's kind: a linked panel has no
+ * settings of its own and a section header none at all; a section header
+ * keeps its title and its full width, and only it has a subtitle.
+ */
+const checkKindChanges = (
+  panel: DashboardPanel,
+  patch: Place & { title?: string | null; subtitle?: string | null },
+  changesSettings: boolean
+): void => {
+  if (panel.kind === "section") {
+    if (changesSettings) {
+      throw new BadRequestError("invalid_panel", SECTION_SETTINGS);
+    }
+    if (patch.title === null) {
+      throw new InvalidPanelError("A section header needs a title", [
+        { setting: "title", problem: "required" },
+      ]);
+    }
+    checkFullWidth(patch);
+    return;
+  }
+  if (changesSettings && panel.kind === "linked") {
+    throw new BadRequestError("invalid_panel", NO_OWN_SETTINGS);
+  }
+  if (patch.subtitle !== undefined && patch.subtitle !== null) {
+    throw new BadRequestError("invalid_panel", NO_SUBTITLE);
+  }
+};
 
 /**
  * Changes a panel of the caller's own dashboard. A new saved query, chart or
@@ -866,9 +936,7 @@ export const prepareUpdatePanel = async (
     patch.savedQueryId !== undefined ||
     patch.chart !== undefined ||
     patch.timeColumn !== undefined;
-  if (changesSettings && panel.kind === "linked") {
-    throw new BadRequestError("invalid_panel", NO_OWN_SETTINGS);
-  }
+  checkKindChanges(panel, patch, changesSettings);
   const cell = {
     x: patch.x ?? panel.x,
     y: patch.y ?? panel.y,
@@ -910,6 +978,7 @@ export const prepareUpdatePanel = async (
         {
           ...cell,
           ...(patch.title !== undefined && { title: patch.title }),
+          ...(patch.subtitle !== undefined && { subtitle: patch.subtitle }),
           ...(patch.savedQueryId !== undefined && {
             savedQueryId: patch.savedQueryId,
           }),

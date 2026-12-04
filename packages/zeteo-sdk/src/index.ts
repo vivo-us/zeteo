@@ -191,6 +191,7 @@ export type {
   PanelPlace,
   OwnPanelInput,
   LinkedPanelInput,
+  SectionPanelInput,
   PanelInput,
   ExistingPanelInput,
   DashboardSummary,

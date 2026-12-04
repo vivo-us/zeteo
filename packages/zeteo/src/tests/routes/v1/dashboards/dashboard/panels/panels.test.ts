@@ -3,8 +3,10 @@
 import { removeDashboardsOf } from "../../../../../support/panelDecisions.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { removeSources } from "../../../../../support/sources.js";
+import { ndjsonLines } from "../../../../../support/exports.js";
 import { prisma } from "../../../../../../utils/db/prisma.js";
 import { ENGINES } from "../../../../../support/engines.js";
+import { BASE_URL } from "../../../../../support/http.js";
 import { db } from "../../../../../../utils/db/index.js";
 import {
   savedPanelRow,
@@ -327,5 +329,212 @@ describe("POST /v1/dashboards/:dashboardId/panels", () => {
     const id = await dashboardOf(none.token);
     const res = await addPanel(none.token, id, ownPanel(sq.id));
     expect(res.status).toBe(403);
+  });
+});
+
+const section = (fields: Record<string, unknown> = {}) => ({
+  kind: "section",
+  title: "Sales",
+  ...fields,
+});
+
+describe("section header panels", () => {
+  let source: SeededSource;
+  const users: string[] = [];
+  const user = async () => {
+    const u = await userWithOrders(source, "all");
+    users.push(u.id);
+    return u;
+  };
+  const savedQuery = (token: string) =>
+    savedQueryOf(token, source, { query: chartedQuery(source) });
+
+  beforeAll(async () => {
+    source = await seedQuerySource(ENGINES[0]!, {}, "dashsections");
+  });
+  afterAll(async () => {
+    await removeDashboardsOf(users);
+    await removeRunsOf(users);
+    await removeSources([source.id]);
+  });
+
+  it("adds a section header under everything, across the grid, with nothing to run", async () => {
+    const owner = await user();
+    const sq = await savedQuery(owner.token);
+    const id = await dashboardOf(owner.token);
+    await addPanel(owner.token, id, ownPanel(sq));
+    const res = await addPanel(
+      owner.token,
+      id,
+      section({ subtitle: "  By region  " })
+    );
+    expect(res.status).toBe(201);
+    expect(res.body).toEqual({
+      id: expect.any(String),
+      kind: "section",
+      x: 0,
+      y: 4,
+      w: 12,
+      h: 1,
+      title: "Sales",
+      subtitle: "By region",
+      state: "ok",
+    });
+    const placed = await addPanel(
+      owner.token,
+      id,
+      section({ title: "Top", x: 0, y: 0, h: 2 })
+    );
+    expect(placed.body).toMatchObject({ x: 0, y: 0, w: 12, h: 2 });
+    expect(placed.body).not.toHaveProperty("subtitle");
+  });
+
+  it("refuses a section header that does not span the grid, or has no title", async () => {
+    const owner = await user();
+    const id = await dashboardOf(owner.token);
+    const narrow = await addPanel(owner.token, id, section({ w: 6 }));
+    expect(narrow.status).toBe(400);
+    expect(narrow.body.error).toBe("invalid_panel");
+    expect(narrow.body.problems).toEqual([
+      { setting: "w", problem: "not_full_width" },
+    ]);
+    const untitled = await addPanel(owner.token, id, { kind: "section" });
+    expect(untitled.status).toBe(400);
+    const charted = await addPanel(
+      owner.token,
+      id,
+      section({ chart: { type: "table", version: 1 } })
+    );
+    expect(charted.status).toBe(400);
+  });
+
+  it("changes a section header's title, subtitle and row, and nothing else", async () => {
+    const owner = await user();
+    const sq = await savedQuery(owner.token);
+    const id = await dashboardOf(owner.token);
+    const added = await addPanel(owner.token, id, section());
+    const path = `/${id}/panels/${added.body.id}`;
+    const changed = await dashboardsCall("PATCH", path, owner.token, {
+      title: "Costs",
+      subtitle: "This year",
+      y: 7,
+    });
+    expect(changed.status).toBe(200);
+    expect(changed.body).toMatchObject({
+      title: "Costs",
+      subtitle: "This year",
+      x: 0,
+      y: 7,
+      w: 12,
+    });
+    const cleared = await dashboardsCall("PATCH", path, owner.token, {
+      subtitle: null,
+    });
+    expect(cleared.body).not.toHaveProperty("subtitle");
+
+    for (const body of [
+      { title: null },
+      { w: 6 },
+      { savedQueryId: sq },
+      { chart: { type: "table", version: 1 } },
+    ]) {
+      const res = await dashboardsCall("PATCH", path, owner.token, body);
+      expect(res.status, JSON.stringify(body)).toBe(400);
+      expect(res.body.error).toBe("invalid_panel");
+    }
+
+    const own = await addPanel(owner.token, id, ownPanel(sq));
+    const subtitled = await dashboardsCall(
+      "PATCH",
+      `/${id}/panels/${own.body.id}`,
+      owner.token,
+      { subtitle: "No" }
+    );
+    expect(subtitled.status).toBe(400);
+    expect(subtitled.body.error).toBe("invalid_panel");
+  });
+
+  it("keeps section headers through a replacement list and a copy", async () => {
+    const owner = await user();
+    const sq = await savedQuery(owner.token);
+    const id = await dashboardOf(owner.token, {
+      panels: [section({ subtitle: "Sub" }), ownPanel(sq)],
+    });
+    const read = await dashboardsCall("GET", `/${id}`, owner.token);
+    const [head, panel] = read.body.panels as Array<Record<string, number>>;
+    expect(head).toMatchObject({ kind: "section", y: 0, w: 12 });
+    expect(panel).toMatchObject({ kind: "own", y: 1 });
+
+    const replaced = await dashboardsCall("PATCH", `/${id}`, owner.token, {
+      panels: [
+        { id: panel!.id, x: 0, y: 0, w: 6, h: 4 },
+        { id: head!.id, x: 0, y: 4, w: 12, h: 1, subtitle: "Moved" },
+        section({ title: "End" }),
+      ],
+    });
+    expect(replaced.status).toBe(200);
+    const sections = (
+      replaced.body.panels as Array<Record<string, unknown>>
+    ).filter((p) => p.kind === "section");
+    expect(sections).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: head!.id, y: 4, subtitle: "Moved" }),
+        expect.objectContaining({ title: "End", x: 0, w: 12, y: 5 }),
+      ])
+    );
+
+    const narrowed = await dashboardsCall("PATCH", `/${id}`, owner.token, {
+      panels: [{ id: head!.id, x: 2, y: 4, w: 10, h: 1 }],
+    });
+    expect(narrowed.status).toBe(400);
+    expect(narrowed.body.error).toBe("invalid_panel");
+
+    const copy = await dashboardsCall("POST", `/${id}/copy`, owner.token, {
+      name: "Sections copy",
+    });
+    expect(copy.status).toBe(201);
+    expect(copy.body.panels).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ kind: "section", subtitle: "Moved" }),
+      ])
+    );
+  });
+
+  it("runs no section header and saves none as a saved panel", async () => {
+    const owner = await user();
+    const sq = await savedQuery(owner.token);
+    const id = await dashboardOf(owner.token, {
+      panels: [section(), ownPanel(sq)],
+    });
+    const read = await dashboardsCall("GET", `/${id}`, owner.token);
+    const [head, panel] = read.body.panels as Array<{ id: string }>;
+
+    const res = await fetch(`${BASE_URL}/v1/dashboards/${id}/run`, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${owner.token}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ panels: [head!.id, panel!.id] }),
+    });
+    expect(res.status).toBe(200);
+    const lines = ndjsonLines(await res.text()) as Array<{ panelId?: string }>;
+    expect(lines.map((l) => l.panelId)).toEqual([panel!.id, undefined]);
+
+    const saved = await dashboardsCall(
+      "POST",
+      `/${id}/panels/${head!.id}/save`,
+      owner.token,
+      { name: "Not a chart" }
+    );
+    expect(saved.status).toBe(400);
+    expect(saved.body.error).toBe("invalid_panel");
+
+    const removed = await dashboardsCall(
+      "DELETE",
+      `/${id}/panels/${head!.id}`,
+      owner.token
+    );
+    expect(removed.status).toBe(204);
   });
 });

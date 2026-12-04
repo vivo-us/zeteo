@@ -37,6 +37,7 @@ export interface PanelInput {
   w: number;
   h: number;
   title?: string | null;
+  subtitle?: string | null;
   savedQueryId?: string | null;
   savedPanelId?: string | null;
   chart?: Prisma.InputJsonValue | null;

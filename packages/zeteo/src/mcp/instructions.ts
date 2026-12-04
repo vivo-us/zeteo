@@ -9,7 +9,7 @@ export const MCP_INSTRUCTIONS = `Zeteo answers questions about your organization
 ## Tools at a glance
 - Discover, then query: \`list_sources\` (slugs), \`list_tables\`, \`describe_table\` (columns, relations, measures), then \`query\` (JSON, no raw SQL).
 - Saved queries: \`list_saved_queries\`, \`get_saved_query\`, \`run_saved_query\`, and create, update, delete.
-- Dashboards and saved panels: \`list_dashboards\`, \`get_dashboard\`, \`preview_panel\`, \`add_panel\`, \`remove_panel\`; \`list_saved_panels\`, \`get_saved_panel\`, \`link_saved_panel\`, \`detach_panel\`; and create, update, delete of each.
+- Dashboards and saved panels: \`list_dashboards\`, \`get_dashboard\`, \`preview_panel\`, \`add_panel\`, \`add_section\`, \`remove_panel\`; \`list_saved_panels\`, \`get_saved_panel\`, \`link_saved_panel\`, \`detach_panel\`; and create, update, delete of each.
 - Measures and metrics (editors): \`list_measures\`, \`list_metrics\`, \`preview_measure\`, \`preview_metric\`; create, update, delete.
 - \`query_guide\`: the full language and chart reference. Call it for calculations, dates, measures, metrics, grouping or charts, or after a planner error you cannot fix.
 

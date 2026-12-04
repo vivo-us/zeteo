@@ -177,11 +177,13 @@ export interface ChartProblem {
 
 /**
  * A panel as the viewer sees it. `chart`, `timeColumn`, `savedQueryId` and
- * `savedPanelId` are present only when `state` is `ok` (never null).
+ * `savedPanelId` are present only when `state` is `ok` (never null). A
+ * section header (`kind: "section"`) is always `ok`, spans the grid, and has
+ * its title and, when it has one, its subtitle.
  */
 export interface Panel {
   id: string;
-  kind: "own" | "linked";
+  kind: "own" | "linked" | "section";
   /** Column on a grid of 12. */
   x: number;
   y: number;
@@ -189,6 +191,8 @@ export interface Panel {
   h: number;
   /** Its own title, else its saved panel's or saved query's name; null when none is left. */
   title: string | null;
+  /** A section header's line under its title, when it has one. */
+  subtitle?: string;
   state: PanelState;
   /** What the viewer is told when the state is not `ok`. */
   message?: string;
@@ -230,13 +234,28 @@ export interface LinkedPanelInput extends PanelPlace {
   title?: string;
 }
 
-export type PanelInput = OwnPanelInput | LinkedPanelInput;
+/**
+ * A new section header: a title and an optional subtitle across the whole
+ * grid, with nothing to run. `x`, when given, is 0 and `w` 12; without a
+ * place it goes under everything, one row high.
+ */
+export interface SectionPanelInput extends PanelPlace {
+  kind: "section";
+  /** 1 to 100 characters. */
+  title: string;
+  /** 1 to 200 characters. */
+  subtitle?: string;
+}
+
+export type PanelInput = OwnPanelInput | LinkedPanelInput | SectionPanelInput;
 
 /** A panel kept by `update`'s list, with its place and optionally new own settings. */
 export interface ExistingPanelInput extends PanelPlace {
   id: string;
-  /** Null removes the panel's own title. */
+  /** Null removes the panel's own title (not a section header's). */
   title?: string | null;
+  /** A section header's only; null removes it. */
+  subtitle?: string | null;
   savedQueryId?: string;
   chart?: ChartSettings;
   /** Null removes the time column. */
@@ -309,8 +328,10 @@ export interface UpdateDashboardRequest {
 
 /** At least one field; the settings are for an own panel only. */
 export interface UpdatePanelRequest extends PanelPlace {
-  /** Null removes the panel's own title. */
+  /** Null removes the panel's own title (not a section header's). */
   title?: string | null;
+  /** A section header's only; null removes it. */
+  subtitle?: string | null;
   savedQueryId?: string;
   chart?: ChartSettings;
   /** Null removes the time column. */

@@ -280,7 +280,9 @@ export const prepareSaveFromPanel = async (
   if (panel.kind !== "own") {
     throw new BadRequestError(
       "invalid_panel",
-      "A linked panel is already a saved panel"
+      panel.kind === "linked"
+        ? "A linked panel is already a saved panel"
+        : "A section header has no query to save"
     );
   }
   const timeRange = dashboard.timeRange as Parameters<typeof checkOwnPanel>[2];

@@ -21,7 +21,8 @@
       a failure cuts the connection without the stream's last chunk. A stream with no `done` line did
       not end.
 
-      A line never carries a panel's chart or its saved query.
+      A line never carries a panel's chart or its saved query. A section header runs nothing and has
+      no line.
 
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: runDashboard

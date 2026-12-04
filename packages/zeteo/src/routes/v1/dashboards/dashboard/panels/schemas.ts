@@ -9,6 +9,9 @@ import { z } from "zod";
 /** A panel's own title: 1 to 100 characters, trimmed. */
 export const PanelTitleSchema = noNul(z.string().trim().min(1).max(100));
 
+/** A section header's line under its title: 1 to 200 characters, trimmed. */
+export const PanelSubtitleSchema = noNul(z.string().trim().min(1).max(200));
+
 export const TimeColumnSchema = z.string().min(1).max(200);
 
 /** The most rows tall a panel may be, and the lowest row it may start at. */
@@ -64,14 +67,23 @@ const linkedPanel = z.strictObject({
   ...PlaceFields,
 });
 
-/** A panel as the dashboard routes take it, own or linked, as the service takes it. */
+/** A section header: a title and an optional subtitle across the whole grid, with no query. */
+const sectionPanel = z.strictObject({
+  kind: z.literal("section"),
+  title: PanelTitleSchema,
+  subtitle: PanelSubtitleSchema.optional(),
+  ...PlaceFields,
+});
+
+/** A panel as the dashboard routes take it, own, linked or a section header, as the service takes it. */
 export const PanelInputSchema = z
-  .discriminatedUnion("kind", [ownPanel, linkedPanel])
+  .discriminatedUnion("kind", [ownPanel, linkedPanel, sectionPanel])
   .superRefine(placeIssues)
   .transform((p): PanelInput => {
     const { x, y, w, h, title } = p;
-    return p.kind === "own"
-      ? {
+    switch (p.kind) {
+      case "own":
+        return {
           kind: "own",
           savedQueryId: p.savedQueryId,
           chart: p.chart,
@@ -81,11 +93,31 @@ export const PanelInputSchema = z
           y,
           w,
           h,
-        }
-      : { kind: "linked", savedPanelId: p.savedPanelId, title, x, y, w, h };
+        };
+      case "linked":
+        return {
+          kind: "linked",
+          savedPanelId: p.savedPanelId,
+          title,
+          x,
+          y,
+          w,
+          h,
+        };
+      case "section":
+        return {
+          kind: "section",
+          title: p.title,
+          subtitle: p.subtitle,
+          x,
+          y,
+          w,
+          h,
+        };
+    }
   });
 
-/** A panel of a replacement list that keeps its row: its id and place, and optionally a new title, saved query, chart or time column. */
+/** A panel of a replacement list that keeps its row: its id and place, and optionally a new title, subtitle, saved query, chart or time column. */
 const existingPanel = z
   .strictObject({
     id: IdSchema,
@@ -94,6 +126,7 @@ const existingPanel = z
     w: PlaceFields.w.unwrap(),
     h: PlaceFields.h.unwrap(),
     title: PanelTitleSchema.nullable().optional(),
+    subtitle: PanelSubtitleSchema.nullable().optional(),
     savedQueryId: IdSchema.optional(),
     chart: chartSchema.optional(),
     timeColumn: TimeColumnSchema.nullable().optional(),
@@ -106,6 +139,7 @@ const existingPanel = z
     w: p.w,
     h: p.h,
     title: p.title,
+    subtitle: p.subtitle,
     savedQueryId: p.savedQueryId,
     chart: p.chart,
     timeColumn: p.timeColumn,

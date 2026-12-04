@@ -14,6 +14,7 @@ import { inToolCall } from "./errors.js";
 import { commit } from "./commit.js";
 import { z } from "zod";
 import {
+  PanelSubtitleSchema,
   PanelTitleSchema,
   PlaceFields,
   TimeColumnSchema,
@@ -90,7 +91,7 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
     description: withCardNote(
       cards,
       "dashboard",
-      "Read one dashboard by id, with its panels: each with its id, place, title, state and, when you can run it, its chart, timeColumn and savedQueryId (or savedPanelId). A panel whose state is not ok carries none of those, and a message that says what to do. Includes url when the dashboard has one."
+      "Read one dashboard by id, with its panels: each with its id, place, title, state and, when you can run it, its chart, timeColumn and savedQueryId (or savedPanelId). A panel whose state is not ok carries none of those, and a message that says what to do. A panel of kind section is a section header: a title and optional subtitle across the grid, with nothing to run. Includes url when the dashboard has one."
     ),
     permission: MCP_READ,
     readOnly: true,
@@ -231,7 +232,7 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
     description: withCardNote(
       cards,
       "dashboard",
-      "Change an own panel of a dashboard you own: its chart, timeColumn, title or place. Only what you give changes. A linked panel has no chart of its own: change the saved panel, or detach_panel first."
+      "Change an own panel of a dashboard you own: its chart, timeColumn, title or place. Only what you give changes. A linked panel has no chart of its own: change the saved panel, or detach_panel first. A section header takes title, subtitle, y and h only."
     ),
     permission: MCP_READ,
     readOnly: false,
@@ -244,6 +245,9 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
         chart: chartSchema.optional(),
         timeColumn: TimeColumnSchema.optional(),
         title: PanelTitleSchema.optional(),
+        subtitle: PanelSubtitleSchema.nullable()
+          .optional()
+          .describe("A section header's subtitle; null removes it"),
         ...PlaceFields,
       })
       .superRefine(placeIssues),
@@ -260,6 +264,40 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
         }
         return commit(
           await prepareUpdatePanel(caller, dashboardId, panelId, patch)
+        );
+      }),
+  });
+
+  mcp.define({
+    name: "add_section",
+    ...(cards && { ui: { resourceUri: DASHBOARD_CARD_URI } }),
+    title: "Add a section header",
+    description: withCardNote(
+      cards,
+      "dashboard",
+      "Add a section header to a dashboard you own: a title and an optional subtitle across the whole grid, above a group of panels. It runs nothing. Give y to put it at that row (move the panels below it with update_panel), or leave it out to add it under everything. h is its height in rows (1 when left out). Returns the panel, of kind section."
+    ),
+    permission: MCP_READ,
+    readOnly: false,
+    destructive: false,
+    input: z.strictObject({
+      dashboardId: Id("The dashboard's id"),
+      title: PanelTitleSchema,
+      subtitle: PanelSubtitleSchema.optional(),
+      y: PlaceFields.y,
+      h: PlaceFields.h,
+    }),
+    handler: (input, ctx) =>
+      inToolCall(ctx, async () => {
+        const caller = requireDataRead(ctx.auth);
+        return commit(
+          await prepareAddPanel(caller, input.dashboardId, {
+            kind: "section",
+            title: input.title,
+            subtitle: input.subtitle,
+            ...(input.y !== undefined && { x: 0, y: input.y }),
+            h: input.h,
+          })
         );
       }),
   });

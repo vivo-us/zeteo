@@ -53,6 +53,7 @@ const READ_TOOLS = [
 ];
 const WRITE_TOOLS = [
   "add_panel",
+  "add_section",
   "create_dashboard",
   "create_measure",
   "create_metric",
@@ -169,6 +170,7 @@ describe("MCP endpoint", () => {
           savedQueryId: "anything",
           chart: { type: "table", version: 1 },
         },
+        add_section: { dashboardId: "anything", title: "x" },
         update_panel: { dashboardId: "anything", panelId: "anything" },
         remove_panel: { dashboardId: "anything", panelId: "anything" },
         link_saved_panel: { dashboardId: "anything", savedPanelId: "x" },

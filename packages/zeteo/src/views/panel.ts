@@ -17,6 +17,8 @@ export interface PanelView {
   h: number;
   /** The panel's own title, else its saved panel's or saved query's name (not a third party's, for a `not_available` panel); null when none is left. */
   title: string | null;
+  /** A section header's line under its title, when it has one. */
+  subtitle?: string;
   state: PanelState;
   message?: string;
   chart?: ChartSettings;
@@ -26,13 +28,20 @@ export interface PanelView {
   problems?: ChartProblem[];
 }
 
-/**
- * A panel as a viewer sees it. What it shows and what it is built on (chart,
- * time column, saved query and saved panel ids) only when `ok`; the keys are
- * left out otherwise, never null. `problems` only when the decision carries
- * them, which is for the panel's editor alone.
- */
-export const panelView = (
+/** A section header as every viewer sees it: its place, title and subtitle; always `ok`, as it runs nothing. */
+const sectionView = (panel: DashboardPanel): PanelView => ({
+  id: panel.id,
+  kind: panel.kind,
+  x: panel.x,
+  y: panel.y,
+  w: panel.w,
+  h: panel.h,
+  title: panel.title,
+  ...(panel.subtitle !== null && { subtitle: panel.subtitle }),
+  state: "ok",
+});
+
+const queryPanelView = (
   panel: DashboardPanel,
   decision: PanelDecision
 ): PanelView => ({
@@ -59,3 +68,18 @@ export const panelView = (
   }),
   ...(decision.problems && { problems: decision.problems }),
 });
+
+/**
+ * A panel as a viewer sees it. What it shows and what it is built on (chart,
+ * time column, saved query and saved panel ids) only when `ok`; the keys are
+ * left out otherwise, never null. `problems` only when the decision carries
+ * them, which is for the panel's editor alone. A section header has no
+ * decision: it carries its subtitle and is always `ok`.
+ */
+export const panelView = (
+  panel: DashboardPanel,
+  decision: PanelDecision | undefined
+): PanelView =>
+  panel.kind === "section" || decision === undefined
+    ? sectionView(panel)
+    : queryPanelView(panel, decision);

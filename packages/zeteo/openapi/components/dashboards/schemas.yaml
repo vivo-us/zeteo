@@ -31,8 +31,8 @@ DashboardTheme:
 
 PanelKind:
   type: string
-  description: "`own` carries its own saved query, chart and time column; `linked` points to a saved panel that holds them"
-  enum: [own, linked]
+  description: "`own` carries its own saved query, chart and time column; `linked` points to a saved panel that holds them; `section` is a section header: a title and an optional subtitle across the whole grid, with nothing to run"
+  enum: [own, linked, section]
 
 PanelState:
   type: string
@@ -264,6 +264,12 @@ PanelTitle:
   maxLength: 100
   description: Trimmed
 
+PanelSubtitle:
+  type: string
+  minLength: 1
+  maxLength: 200
+  description: A section header's line under its title; trimmed
+
 PanelTimeColumn:
   type: string
   minLength: 1
@@ -280,7 +286,8 @@ Panel:
     A panel as the viewer sees it. What it shows and what it is built on (`chart`, `timeColumn`,
     `savedQueryId`, `savedPanelId`) are present only when `state` is `ok`, and left out (never
     null) otherwise. Of a saved query or saved panel it cannot run, a viewer is never told more than
-    the state and `message`.
+    the state and `message`. A section header (`kind: section`) is always `ok`, spans the grid
+    (`x` 0, `w` 12), has its `title` and, when it has one, its `subtitle`, and nothing else.
   required: [id, kind, x, y, w, h, title, state]
   properties:
     id: { type: string, format: uuid }
@@ -298,6 +305,7 @@ Panel:
     title:
       type: [string, "null"]
       description: The panel's own title, else its saved panel's or saved query's name (not that of someone else's for a `not_available` panel, which is `Untitled panel`); null when none is left
+    subtitle: { $ref: "#/PanelSubtitle" }
     state: { $ref: "#/PanelState" }
     message:
       {
@@ -444,24 +452,44 @@ LinkedPanelInput:
     w: { $ref: "#/PlaceW" }
     h: { $ref: "#/PlaceH" }
 
+SectionPanelInput:
+  type: object
+  additionalProperties: false
+  description: |
+    A new section header: a title and an optional subtitle across the whole grid, with nothing to
+    run. `x`, when given, is 0 and `w` 12 (else `400 invalid_panel`, problem `not_full_width`).
+    Without a place it goes under everything, one row high.
+  required: [kind, title]
+  properties:
+    kind: { type: string, const: section }
+    title: { $ref: "#/PanelTitle" }
+    subtitle: { $ref: "#/PanelSubtitle" }
+    x: { $ref: "#/PlaceX" }
+    y: { $ref: "#/PlaceY" }
+    w: { $ref: "#/PlaceW" }
+    h: { $ref: "#/PlaceH" }
+
 PanelInput:
-  description: A new panel, own or linked
+  description: A new panel, own, linked or a section header
   oneOf:
     - { $ref: "#/OwnPanelInput" }
     - { $ref: "#/LinkedPanelInput" }
+    - { $ref: "#/SectionPanelInput" }
   discriminator:
     propertyName: kind
     mapping:
       own: "#/OwnPanelInput"
       linked: "#/LinkedPanelInput"
+      section: "#/SectionPanelInput"
 
 ExistingPanelInput:
   type: object
   additionalProperties: false
   description: |
     An entry of a replacement list that keeps a panel by its `id`, with its place and optionally a
-    new title, saved query, chart or time column (a linked panel has none of the last three of its
-    own: `400 invalid_panel`).
+    new title, subtitle, saved query, chart or time column (a linked panel has none of the last three
+    of its own, and a section header none of them: `400 invalid_panel`). Only a section header has a
+    subtitle; it keeps its title and spans the grid (`x` 0, `w` 12).
   required: [id]
   properties:
     id: { type: string, format: uuid, description: A panel of this dashboard }
@@ -471,6 +499,13 @@ ExistingPanelInput:
         minLength: 1,
         maxLength: 100,
         description: Null removes the panel's own title,
+      }
+    subtitle:
+      {
+        type: [string, "null"],
+        minLength: 1,
+        maxLength: 200,
+        description: A section header's subtitle; null removes it,
       }
     savedQueryId: { type: string, format: uuid }
     chart: { $ref: "#/ChartSettings" }
@@ -492,6 +527,7 @@ ReplacementPanel:
     - { $ref: "#/ExistingPanelInput" }
     - { $ref: "#/OwnPanelInput" }
     - { $ref: "#/LinkedPanelInput" }
+    - { $ref: "#/SectionPanelInput" }
 
 CreateDashboardRequest:
   type: object
@@ -560,7 +596,10 @@ UpdatePanelRequest:
   type: object
   additionalProperties: false
   minProperties: 1
-  description: At least one field. `savedQueryId`, `chart` and `timeColumn` are for an own panel only (`400 invalid_panel` for a linked one).
+  description: |
+    At least one field. `savedQueryId`, `chart` and `timeColumn` are for an own panel only (`400
+    invalid_panel` for a linked one or a section header). `subtitle` is for a section header only,
+    which keeps its title (null is `400 invalid_panel`) and spans the grid (`x` 0, `w` 12).
   properties:
     title:
       {
@@ -568,6 +607,13 @@ UpdatePanelRequest:
         minLength: 1,
         maxLength: 100,
         description: Null removes the panel's own title,
+      }
+    subtitle:
+      {
+        type: [string, "null"],
+        minLength: 1,
+        maxLength: 200,
+        description: A section header's subtitle; null removes it,
       }
     savedQueryId: { type: string, format: uuid }
     chart: { $ref: "#/ChartSettings" }

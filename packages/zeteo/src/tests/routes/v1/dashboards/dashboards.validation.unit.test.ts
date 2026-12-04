@@ -130,6 +130,41 @@ describe("PanelInputSchema", () => {
     ).toBe(false);
   });
 
+  it("takes a section header with a title, trimming it and its subtitle", () => {
+    const parsed = PanelInputSchema.safeParse({
+      kind: "section",
+      title: " Sales ",
+      subtitle: " By region ",
+    });
+    expect(parsed.success && parsed.data).toEqual({
+      kind: "section",
+      title: "Sales",
+      subtitle: "By region",
+      x: undefined,
+      y: undefined,
+      w: undefined,
+      h: undefined,
+    });
+  });
+
+  it.each([
+    ["no title", { title: undefined }],
+    ["an empty subtitle", { subtitle: " " }],
+    ["a subtitle of 201 characters", { subtitle: "a".repeat(201) }],
+    ["a chart", { chart: CHART }],
+    ["a saved query id", { savedQueryId: ID }],
+    ["a saved panel id", { savedPanelId: ID }],
+    ["a time column", { timeColumn: "created_at" }],
+  ])("refuses a section header with %s", (_, fields) => {
+    expect(
+      PanelInputSchema.safeParse({
+        kind: "section",
+        title: "Sales",
+        ...fields,
+      }).success
+    ).toBe(false);
+  });
+
   it("accepts a place on the edge of the grid", () => {
     expect(panel({ x: 6, y: 0, w: 6, h: 1 }).success).toBe(true);
     expect(panel({ x: 0, y: 3, w: 12, h: 10 }).success).toBe(true);

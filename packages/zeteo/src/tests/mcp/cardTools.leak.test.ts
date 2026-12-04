@@ -91,6 +91,7 @@ describe("MCP card tools: a viewer without access", () => {
         y: 0,
         w: 6,
         h: 4,
+        kind: "own",
         title: cause,
         state: "not_accessible",
         message: NOTICE,

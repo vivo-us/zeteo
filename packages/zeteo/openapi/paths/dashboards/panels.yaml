@@ -10,8 +10,10 @@
       column of that result; what does not fit is `400 invalid_panel` with `problems`. A saved query the
       caller may not run is `403 saved_query_not_accessible`. A linked panel's saved panel must be the
       caller's or shared with them (else `404 not_found`), with its saved query reaching both the
-      caller and the saved panel's owner (else `400 invalid_panel`). Without a place the panel goes in
-      the first free one, in the chart type's default size. A `zeteo.dashboard.updated` audit entry is
+      caller and the saved panel's owner (else `400 invalid_panel`). A section header needs only its
+      title (and optionally a subtitle); it spans the grid and runs nothing. Without a place the panel
+      goes in the first free one, in the chart type's default size (a section header: under
+      everything, one row high). A `zeteo.dashboard.updated` audit entry is
       written.
 
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
