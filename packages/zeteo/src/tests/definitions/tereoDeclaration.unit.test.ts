@@ -296,6 +296,7 @@ describe("buildTereoDocument", () => {
       "zeteo.source.refreshed",
       "zeteo.source.table_removed",
       "zeteo.source.table_reuploaded",
+      "zeteo.source.table_synced",
       "zeteo.source.tables_added",
       "zeteo.source.transferred",
       "zeteo.source.updated",
