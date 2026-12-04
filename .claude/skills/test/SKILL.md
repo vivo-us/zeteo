@@ -219,9 +219,9 @@ For each package published to npm (standards 4.6):
 
 ## UI and End-to-End Tests
 
-<!-- project: Zeteo's UI helpers are in `packages/zeteo-ui/src/test/` (`render.tsx` with
-`renderWithProviders`, `authMock.ts`, `searchSelect.ts`, `uiConfig.ts`, `cardHost.ts`), not
-`src/testing/`. The end-to-end run is `npm run test:e2e` (CI's `e2e` job): a released Tereo image,
+<!-- project: Zeteo's UI helpers are in `packages/zeteo-ui/src/testing/` (`render.tsx` with
+`renderWithProviders`, `authMock.ts`, `searchSelect.ts`, `uiConfig.ts`, `cardHost.ts`,
+`fixtures/`). The end-to-end run is `npm run test:e2e` (CI's `e2e` job): a released Tereo image,
 Zeteo and its migrate image built from the checkout, and a TLS source Postgres; the Playwright test of
 the admin UI is in `packages/zeteo-e2e/browser/`, and `npm run test:e2e -- --browser` runs only it. It
 uses the compose project `zeteo-e2e`: run it only when told to, and never touch that project,

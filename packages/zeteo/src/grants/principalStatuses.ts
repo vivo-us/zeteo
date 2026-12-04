@@ -9,8 +9,7 @@ export interface PrincipalStatuses {
 
 /**
  * The status of each distinct principal, looked up once, concurrently, and
- * never inside a transaction (outside test mode each lookup is a call to
- * tereo). A lookup that fails is logged and shown as `unknown`: the grant
+ * never inside a transaction (each lookup is a call to Tereo). A lookup that fails is logged and shown as `unknown`: the grant
  * itself was read or changed, and a tereo outage must not hide that.
  */
 export const principalStatuses = async (

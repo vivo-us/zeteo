@@ -20,31 +20,34 @@ icons. The same rules apply to a service's UI and to a library's demo app.
 they say otherwise.
 
 `packages/zeteo-ui` is Zeteo's admin UI, in the release group `core` (its version is Zeteo's). Its
-Vite dev server runs on port 4200 (`npm run dev`, `strictPort`) and forwards `/v1` and
-`/ui-config.json` to Zeteo (`VITE_ZETEO_URL`, default `http://localhost:4201`), so the UI calls the
-API on its own origin in development too. In production Zeteo's image carries the build (the
+Vite dev server runs on port 4200 (`npm run dev`, `strictPort`) and forwards `/v1` to Zeteo
+(`VITE_ZETEO_URL`, default `http://localhost:4201`), so the UI calls the API on its own origin in
+development too. In production Zeteo's image carries the build (the
 Dockerfile's `ui` stage) and Zeteo serves it at `/` when `UI_CLIENT_ID` is set. Server side, screens
 and local setup: `packages/zeteo/docs/admin-ui.md`.
 
 <!-- project: Zeteo's UI differs from the layout and patterns below. Its layout: `app/` also holds
 `sections.tsx` (`SECTIONS`: path, label, permission, group; the top bar and Admin menu),
-`ZeteoAuthProvider.tsx`, `AuthGate.tsx` and `my/` (My Zeteo, composed from several features); the
-features are `auth`, `calendar`, `connections`, `dashboards`, `grants`, `identity`, `limits`,
-`runs`, `saved-queries` and `sources` (with `tables/`, `relations/`, `measures/`, `upload/`), and a
-feature may own sub-routes in `routes.tsx`; test helpers are in `src/test/` (`setup.ts`,
-`render.tsx` with `renderWithProviders`, `authMock.ts`, ...), not `src/testing/`; `mcp-card/` is the
+`ZeteoAuthProvider.tsx` (reads `GET /v1/ui-config` through `lib/config.ts`, then mounts Tereo's
+sign-in), `AuthGate.tsx` and `my/` (My Zeteo, composed from several features); the route table is
+`app/routes/index.tsx` (with `app/routes/sources.tsx` for a source's sub-pages), which
+`app/router.tsx` turns into the router; the features are `auth`, `calendar`, `connections`,
+`dashboards`, `grants`, `identity`, `limits`, `runs`, `saved-queries` and `sources` (with
+`tables/`, `relations/`, `measures/`, `upload/`); shared hooks, pure helpers and API types are
+grouped by area under `hooks/<area>/`, `utils/<area>/` and `types/`; `mcp-card/` is the
 MCP preview card, a second Vite build (`vite.mcp-card.config.ts`) to `dist-mcp/card.html`, which
 Zeteo reads from `MCP_CARD_PATH` and refuses when larger than its `maxResultBytes`, so keep it small.
 App classes are prefixed `z-`; shared rules are in `app/shared.css`; there is one stylesheet
 (`cssCodeSplit: false`). The authenticated axios instance is `useZeteoApi()` in
-`lib/api/client.ts`; lists page through `lib/api/useCursorList.ts`, URL filters through
+`lib/api/client.ts`; lists page through `lib/api/useCursorList.ts`, and a screen that shows a whole
+paged set (shares, measure editors, measures) reads every page with `lib/api/fetchAllPages.ts`; URL
+filters through
 `lib/useUrlFilters.ts`, route ids through `lib/useUuidParam.ts`; query keys start with the resource
 path (`["sources", id, "tables"]`) so a mutation invalidates by prefix. Errors become an `ApiError`
 (`lib/api/errors.ts`) shown by `components/ErrorNotice.tsx`; there is no toast library, so results
 and errors show in the page or dialog. A page route has no dot in a path segment (Zeteo takes
-`/sources/a.b` for a file). Known gaps, not to copy: a colour fallback in
-`features/grants/components/styles.css`, and the chart palette in
-`features/dashboards/charts/theme.ts`, which holds literal colours for ECharts. -->
+`/sources/a.b` for a file). Known gap, not to copy: the chart palette in
+`features/dashboards/components/charts/theme.ts`, which holds literal colours for ECharts. -->
 
 <!-- project: Zeteo has no realtime channel: data refreshes through react-query (invalidation, and
 intervals such as the dashboard `RefreshPicker`). `socket.io-client` is a dependency, but the app
@@ -190,14 +193,14 @@ and `features/activity/hooks/useLiveActivity.ts`, which subscribe through it.
   with `/health`, `/ws` and similar at the root. The UI's routes stay clear of the service's
   reserved prefixes, and a check in the UI's build enforces it.
 
-Zeteo reserves `/v1`, `/health`, `/mcp`, `/.well-known`, `/assets` and `/ui-config.json`
-(case-insensitive), listed in `RESERVED_PREFIXES` in `packages/zeteo/src/ui/reserved.ts`.
+Zeteo reserves `/v1`, `/health`, `/mcp`, `/.well-known` and `/assets` (case-insensitive), listed in `RESERVED_PREFIXES` in `packages/zeteo/src/ui/reserved.ts`.
 `scripts/check-routes.mjs` (part of the UI's `npm run check`) fails on a route path literal in
 `src/app` or `src/features`, or a `public/` file, under one of them; it keeps its own copy of the
 list, in step with `packages/zeteo/docs/admin-ui.md`.
 
-<!-- project: Zeteo's UI tests: `src/test/` holds the helpers (`render.tsx`, `authMock.ts`,
-`searchSelect.ts`, `uiConfig.ts`, `cardHost.ts`); `npm test` in `packages/zeteo-ui`, one file with
+<!-- project: Zeteo's UI tests: `src/testing/` holds the helpers (`setup.ts`, `render.tsx` with
+`renderWithProviders`, `authMock.ts`, `searchSelect.ts`, `uiConfig.ts`, `cardHost.ts`, `fixtures/`),
+and a feature may keep its own fixtures in `features/<feature>/testing/`; `npm test` in `packages/zeteo-ui`, one file with
 `npx vitest run <path>`. The browser test is Playwright in `packages/zeteo-e2e/browser/`
 (`admin.spec.ts`, `dashboards.spec.ts`, `uploads.spec.ts`); `npm run test:e2e -- --browser` from the
 root runs only it. In `packages/zeteo-ui`, `check` is `tsc --noEmit` plus `check-routes.mjs`, and

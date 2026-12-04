@@ -260,7 +260,7 @@ describe("loadTypedTable and swapIn", () => {
 });
 
 describe("the reader role", () => {
-  it("reader role cannot read zeteo, core or staging", async () => {
+  it("reader role cannot read Zeteo's own schemas, core or staging", async () => {
     const staging = await stage([["secret"]]);
     const client = await reader();
     for (const sql of [

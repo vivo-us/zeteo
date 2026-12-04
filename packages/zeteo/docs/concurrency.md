@@ -35,7 +35,7 @@ creates something or does something once.
   unaffected.
 
 **Which `POST`s.** Every one (standards 5.13 exempt only standard-protocol endpoints and
-unauthenticated `POST`s carrying a one-time secret, and zeteo has neither): creates, copies,
+unauthenticated `POST`s carrying a one-time secret, and Zeteo has neither): creates, copies,
 transfers, `archive`, `refresh`, `detach` and `save` of a panel, and the reads that are `POST`s for
 their body's sake (`/v1/query`, a saved query's `run`, the previews, `/v1/principals/lookup`,
 `/v1/sources/{id}/test`), whose repeat gets the kept answer instead of running again. Three kinds
