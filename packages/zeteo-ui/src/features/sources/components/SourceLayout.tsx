@@ -1,6 +1,6 @@
+import { useUploadActions } from "@/features/sources/upload/components/UploadActions";
 import { isUploadType, sourceHref, sourceTypeName } from "@/utils/sourceLabels";
-import { useUploadActions } from "../upload/components/UploadActions";
-import { useSourceAccess, type SourceAccess } from "./access";
+import type { SourceContext } from "@/features/sources/hooks/context";
 import { SourceFrame, type SourceTab } from "./SourceFrame";
 import { ErrorNotice } from "@/components/ErrorNotice";
 import { useSource } from "@/hooks/sources/useSource";
@@ -8,13 +8,19 @@ import { useSourceActions } from "./SourceActions";
 import { useUuidParam } from "@/lib/useUuidParam";
 import { Outlet, useParams } from "react-router";
 import { NotFound } from "@/components/NotFound";
-import type { SourceContext } from "./context";
 import { SourceStatus } from "./SourceStatus";
 import type { Source } from "@/types/sources";
 import { Spinner } from "@kosmeo-ui/react";
 import "./styles.css";
+import {
+  useSourceAccess,
+  type SourceAccess,
+} from "@/features/sources/hooks/access";
 
-export { useSourceContext, type SourceContext } from "./context";
+export {
+  useSourceContext,
+  type SourceContext,
+} from "@/features/sources/hooks/context";
 
 const TABS: (SourceTab & { uploadsOnly?: boolean })[] = [
   { to: "", label: "Overview" },

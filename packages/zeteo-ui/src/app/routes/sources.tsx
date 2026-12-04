@@ -1,89 +1,31 @@
 import { RequirePermission } from "@/components/RequirePermission";
 import { NoAccessSection } from "@/components/NoAccessSection";
-import { Suspense, lazy, type ReactNode } from "react";
 import { useUploadsEnabled } from "@/lib/useUiConfig";
-import { UPLOADS_WRITE } from "./components/access";
 import { NotFound } from "@/components/NotFound";
+import { Suspense, type ReactNode } from "react";
 import { Spinner } from "@kosmeo-ui/react";
 import { useAuth } from "@tereo-io/react";
-
-const SourceLayout = lazy(() =>
-  import("./components/SourceLayout").then((m) => ({ default: m.SourceLayout }))
-);
-const SourceDetailPage = lazy(() =>
-  import("./components/SourceDetailPage").then((m) => ({
-    default: m.SourceDetailPage,
-  }))
-);
-const SourceNewPage = lazy(() =>
-  import("./components/SourceFormPages").then((m) => ({
-    default: m.SourceNewPage,
-  }))
-);
-const TablesPage = lazy(() =>
-  import("./components/SourceTabs").then((m) => ({
-    default: m.SourceTablesPage,
-  }))
-);
-const TablePage = lazy(() =>
-  import("./components/SourceTabs").then((m) => ({
-    default: m.SourceTablePage,
-  }))
-);
-const RelationsPage = lazy(() =>
-  import("./components/SourceTabs").then((m) => ({
-    default: m.SourceRelationsPage,
-  }))
-);
-const MeasuresPage = lazy(() =>
-  import("./components/SourceTabs").then((m) => ({
-    default: m.SourceMeasuresPage,
-  }))
-);
-const MetricsPage = lazy(() =>
-  import("./components/SourceTabs").then((m) => ({
-    default: m.SourceMetricsPage,
-  }))
-);
-const measurePage = (
-  name:
-    "MeasureNewPage" | "MeasureEditPage" | "MetricNewPage" | "MetricEditPage"
-) => lazy(() => import("./measures").then((m) => ({ default: m[name] })));
-const MeasureNewPage = measurePage("MeasureNewPage");
-const MeasureEditPage = measurePage("MeasureEditPage");
-const MetricNewPage = measurePage("MetricNewPage");
-const MetricEditPage = measurePage("MetricEditPage");
-const UploadsPage = lazy(() =>
-  import("./components/SourceTabs").then((m) => ({
-    default: m.SourceUploadsPage,
-  }))
-);
-const AddDataPage = lazy(() =>
-  import("./upload/components/AddDataPage").then((m) => ({
-    default: m.AddDataPage,
-  }))
-);
-const AddTablesPage = lazy(() =>
-  import("./upload/components/AddDataPage").then((m) => ({
-    default: m.AddTablesPage,
-  }))
-);
-const ReuploadPage = lazy(() =>
-  import("./upload/components/AddDataPage").then((m) => ({
-    default: m.ReuploadPage,
-  }))
-);
-
-const MergedTableNewPage = lazy(() =>
-  import("./upload/components/MergedTablePage").then((m) => ({
-    default: m.MergedTableNewPage,
-  }))
-);
-const MergedTableEditPage = lazy(() =>
-  import("./upload/components/MergedTablePage").then((m) => ({
-    default: m.MergedTableEditPage,
-  }))
-);
+import {
+  AddDataPage,
+  AddTablesPage,
+  MeasureEditPage,
+  MeasureNewPage,
+  MergedTableEditPage,
+  MergedTableNewPage,
+  MetricEditPage,
+  MetricNewPage,
+  ReuploadPage,
+  SourceDetailPage,
+  SourceLayout,
+  SourceMeasuresPage,
+  SourceMetricsPage,
+  SourceNewPage,
+  SourceRelationsPage,
+  SourceTablePage,
+  SourceTablesPage,
+  SourceUploadsPage,
+  UPLOADS_WRITE,
+} from "@/features/sources";
 
 const READ = "zeteo.sources.read";
 const WRITE = "zeteo.sources.write";
@@ -141,8 +83,7 @@ const CHANGE_UPLOAD = [UPLOADS_WRITE, WRITE];
 
 /**
  * A source's pages, of every type, beside the `/sources` list route; and Add
- * data. Its Sharing tab lists grants, which another feature owns, so the app
- * passes that page in.
+ * data. `sharingPage` is the Sharing tab, a parameter so tests can stub it.
  */
 export const createSourceRoutes = (sharingPage: ReactNode) => [
   { path: "/sources/new", element: guarded(WRITE, <SourceNewPage />) },
@@ -155,12 +96,12 @@ export const createSourceRoutes = (sharingPage: ReactNode) => [
     ),
     children: [
       { index: true, element: loading(<SourceDetailPage />) },
-      { path: "tables", element: loading(<TablesPage />) },
-      { path: "tables/:tableId", element: loading(<TablePage />) },
-      { path: "uploads", element: loading(<UploadsPage />) },
-      { path: "relations", element: loading(<RelationsPage />) },
-      { path: "measures", element: loading(<MeasuresPage />) },
-      { path: "metrics", element: loading(<MetricsPage />) },
+      { path: "tables", element: loading(<SourceTablesPage />) },
+      { path: "tables/:tableId", element: loading(<SourceTablePage />) },
+      { path: "uploads", element: loading(<SourceUploadsPage />) },
+      { path: "relations", element: loading(<SourceRelationsPage />) },
+      { path: "measures", element: loading(<SourceMeasuresPage />) },
+      { path: "metrics", element: loading(<SourceMetricsPage />) },
       { path: "sharing", element: loading(sharingPage) },
     ],
   },

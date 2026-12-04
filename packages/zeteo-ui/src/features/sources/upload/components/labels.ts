@@ -1,4 +1,4 @@
-import type { FileColumnType } from "../api/types";
+import type { FileColumnType } from "@/features/sources/upload/api/types";
 
 const TYPE_NAMES: Record<FileColumnType, string> = {
   text: "Text",

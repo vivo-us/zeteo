@@ -1,8 +1,8 @@
-import { LIMIT_FIELDS, type PrincipalLimit } from "../api/types";
+import { LIMIT_FIELDS, type PrincipalLimit } from "@/features/limits/api/types";
+import { useUpdateLimit } from "@/features/limits/api/useUpdateLimit";
+import { useCreateLimit } from "@/features/limits/api/useCreateLimit";
 import { Alert, Button, Input, Modal } from "@kosmeo-ui/react";
 import { parseNumberField } from "@/utils/parseNumberField";
-import { useUpdateLimit } from "../api/useUpdateLimit";
-import { useCreateLimit } from "../api/useCreateLimit";
 import { ErrorNotice } from "@/components/ErrorNotice";
 import type { ApiError } from "@/lib/api";
 import { useState } from "react";

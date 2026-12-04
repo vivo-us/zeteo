@@ -4,6 +4,14 @@ import { columnTypeName } from "./labels";
 import { Link } from "react-router";
 import { useState } from "react";
 import {
+  FILE_COLUMN_TYPES,
+  type ColumnCorrection,
+  type FileColumnType,
+  type PreviewColumn,
+  type PreviewTable,
+  type TableCorrection,
+} from "@/features/sources/upload/api/types";
+import {
   Alert,
   Badge,
   BorderedSection,
@@ -13,14 +21,6 @@ import {
   Switch,
   Table,
 } from "@kosmeo-ui/react";
-import {
-  FILE_COLUMN_TYPES,
-  type ColumnCorrection,
-  type FileColumnType,
-  type PreviewColumn,
-  type PreviewTable,
-  type TableCorrection,
-} from "../api/types";
 
 /** What the person changed of one staged table; anything left out is as the preview proposed. */
 export interface TableEdit {

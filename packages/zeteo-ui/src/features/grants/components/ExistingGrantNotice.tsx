@@ -1,9 +1,9 @@
 import { toApiError, useZeteoApi, type ApiError } from "@/lib/api";
 import type { PrincipalRef } from "@/components/principals";
+import type { Grant } from "@/features/grants/api/types";
 import { ErrorNotice } from "@/components/ErrorNotice";
 import { Alert, Button } from "@kosmeo-ui/react";
 import { useQuery } from "@tanstack/react-query";
-import type { Grant } from "../api/types";
 
 interface ExistingGrantNoticeProps {
   principal: PrincipalRef;

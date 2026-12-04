@@ -1,9 +1,9 @@
+import { makePanel, makeResult } from "@/features/dashboards/testing/fixtures";
 import { render, screen } from "@testing-library/react";
-import { makePanel, makeResult } from "../testFixtures";
 import { describe, expect, it, vi } from "vitest";
 import { PanelFrame } from "./PanelFrame";
 
-vi.mock("../charts/Chart", () => ({
+vi.mock("./charts/Chart", () => ({
   Chart: ({ chart }: { chart: { type: string } }) => (
     <div data-testid="chart">{chart.type} chart</div>
   ),

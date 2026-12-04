@@ -1,4 +1,4 @@
-import { MAX_GRANT_COLUMNS } from "../api/types";
+import { MAX_GRANT_COLUMNS } from "@/features/grants/api/types";
 import "./styles.css";
 import {
   Alert,

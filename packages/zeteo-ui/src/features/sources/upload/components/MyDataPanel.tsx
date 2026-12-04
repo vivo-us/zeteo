@@ -1,13 +1,16 @@
-import { useDeleteUploadSource, useMyUploads } from "../api/uploads";
+import { SourcesList } from "@/features/sources/components/SourcesList";
+import { MY_DATA_BACK } from "@/features/sources/hooks/sourceBack";
 import { faTrash } from "@fortawesome/free-solid-svg-icons";
-import { SourcesList } from "../../components/SourcesList";
-import { MY_DATA_BACK } from "../../components/sourceBack";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import type { Source } from "@/types/sources";
 import { useNavigate } from "react-router";
 import { Button } from "@kosmeo-ui/react";
 import { ADD_DATA_HREF } from "./labels";
 import "./styles.css";
+import {
+  useDeleteUploadSource,
+  useMyUploads,
+} from "@/features/sources/upload/api/uploads";
 
 const DeleteSource = ({ source }: { source: Source }) => {
   const remove = useDeleteUploadSource();

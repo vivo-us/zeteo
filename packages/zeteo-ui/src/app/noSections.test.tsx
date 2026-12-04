@@ -1,19 +1,19 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { routes } from "./router";
+import { routes } from "./routes";
 import { App } from "@/app";
 
 // Pages wait on zeteo forever: these tests are about routing.
 const get = vi.hoisted(() => vi.fn(() => new Promise(() => {})));
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({
+  (await import("@/testing/authMock")).mockTereo({
     // Nothing that opens a section, My Zeteo included.
     permissions: ["zeteo.mcp.read"],
     api: { get },
   })
 );
 vi.mock("@/lib/config", async () =>
-  (await import("@/test/uiConfig")).mockConfig()
+  (await import("@/testing/uiConfig")).mockConfig()
 );
 
 describe("signed in with no section permission", () => {

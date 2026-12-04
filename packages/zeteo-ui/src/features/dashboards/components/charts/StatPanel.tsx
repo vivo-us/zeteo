@@ -1,4 +1,4 @@
-import type { RunResult, StatSettings } from "../api/types";
+import type { RunResult, StatSettings } from "@/features/dashboards/api/types";
 import { formatNumber } from "./toOption";
 import "./styles.css";
 

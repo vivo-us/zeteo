@@ -1,8 +1,8 @@
 import { useGoogleConnection } from "@/hooks/connections/useGoogleConnection";
 import { BorderedSection, Button, Input, Spinner } from "@kosmeo-ui/react";
+import type { SheetStaging } from "@/features/sources/upload/api/types";
+import { useStageSheet } from "@/features/sources/upload/api/uploads";
 import { ErrorNotice } from "@/components/ErrorNotice";
-import type { SheetStaging } from "../api/types";
-import { useStageSheet } from "../api/uploads";
 import { useAuth } from "@tereo-io/react";
 import { Link } from "react-router";
 import { useState } from "react";

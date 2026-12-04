@@ -1,9 +1,9 @@
-import type { ChartSettings } from "@/features/dashboards/api/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { stubResizeObserver } from "@/test/echartsMock";
+import type { ChartSettings } from "@/features/dashboards";
+import { stubResizeObserver } from "@/testing/echartsMock";
 import { render, screen } from "@testing-library/react";
 import { PanelCard, panelRowsArgs } from "./PanelCard";
-import { fakeCardHost } from "@/test/cardHost";
+import { fakeCardHost } from "@/testing/cardHost";
 import { CardToolError } from "./host";
 
 const echarts = vi.hoisted(() => ({

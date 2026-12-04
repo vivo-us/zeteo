@@ -1,4 +1,4 @@
-import { TEST_ME } from "@/test/authMock";
+import { TEST_ME } from "@/testing/authMock";
 
 export const ROBOT_EMAIL = "zeteo@proj.iam.gserviceaccount.com";
 

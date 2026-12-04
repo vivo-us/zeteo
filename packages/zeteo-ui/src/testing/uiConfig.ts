@@ -7,7 +7,7 @@ export const TEST_UI_CONFIG: UiConfig = {
   uploads: true,
 };
 
-/** A stand-in for `@/lib/config` whose `/ui-config.json` answers at once. */
+/** A stand-in for `@/lib/config` whose `/v1/ui-config` answers at once. */
 export const mockConfig = async () => ({
   ...(await vi.importActual<typeof import("@/lib/config")>("@/lib/config")),
   loadConfig: async () => TEST_UI_CONFIG,

@@ -1,11 +1,11 @@
-import { CUSTOMERS_ID, GONE_ID, makeTable } from "@/test/fixtures/tables";
-import { makeRelation } from "@/features/sources/relations/testFixtures";
+import { CUSTOMERS_ID, GONE_ID, makeTable } from "@/testing/fixtures/tables";
+import { makeRelation } from "@/features/sources/relations/testing/fixtures";
+import { makeSource, SOURCE_ID } from "@/testing/fixtures/sources";
 import { screen, waitFor, within } from "@testing-library/react";
-import { makeSource, SOURCE_ID } from "@/test/fixtures/sources";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/testing/render";
+import { optionTexts } from "@/testing/searchSelect";
 import userEvent from "@testing-library/user-event";
-import { optionTexts } from "@/test/searchSelect";
 import { RelationsPage } from "./RelationsPage";
 import { Route, Routes } from "react-router";
 import { AxiosError } from "axios";
@@ -15,7 +15,7 @@ const del = vi.hoisted(() => vi.fn());
 const held = vi.hoisted(() => ({ permissions: ["zeteo.sources.write"] }));
 const sourceOver = vi.hoisted(() => ({ archivedAt: null as string | null }));
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({
+  (await import("@/testing/authMock")).mockTereo({
     permissions: () => held.permissions,
     api: { get, delete: del },
   })

@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 
 const post = vi.hoisted(() => vi.fn());
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({ api: { post } })
+  (await import("@/testing/authMock")).mockTereo({ api: { post } })
 );
 
 const uuid = (n: number) =>

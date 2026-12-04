@@ -1,5 +1,5 @@
+import { fromPage, type SourceBack } from "@/features/sources/hooks/sourceBack";
 import { sourceHref, sourceTypeName } from "@/utils/sourceLabels";
-import { fromPage, type SourceBack } from "./sourceBack";
 import { PrincipalLabel } from "@/components/principals";
 import { formatRelative } from "@/utils/formatRelative";
 import { ErrorNotice } from "@/components/ErrorNotice";

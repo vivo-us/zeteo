@@ -1,4 +1,4 @@
-import type { Grant } from "@/features/grants/api/types";
+import type { Grant } from "@/types/grants";
 import { SOURCE_ID } from "./sources";
 import { ORDERS_ID } from "./tables";
 

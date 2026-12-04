@@ -1,4 +1,4 @@
-import type { TimeRangeKey } from "./api/types";
+import type { TimeRangeKey } from "@/features/dashboards/api/types";
 
 /** Each range's name, in the order a picker lists them. */
 export const TIME_RANGE_LABELS: Record<TimeRangeKey, string> = {

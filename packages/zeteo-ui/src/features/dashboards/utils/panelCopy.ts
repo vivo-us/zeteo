@@ -1,4 +1,4 @@
-import type { PanelState } from "./api/types";
+import type { PanelState } from "@/features/dashboards/api/types";
 
 /** What each state that is not `ok` tells the viewer. */
 export const PANEL_COPY: Record<Exclude<PanelState, "ok">, string> = {

@@ -1,4 +1,4 @@
-import type { Holiday } from "../api/types";
+import type { Holiday } from "@/features/calendar/api/types";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 

@@ -59,7 +59,7 @@ type Boot =
 const messageOf = (err: unknown) =>
   err instanceof Error ? err.message : String(err);
 
-/** Reads /ui-config.json, then mounts Tereo's sign-in with it. */
+/** Reads /v1/ui-config, then mounts Tereo's sign-in with it. */
 export const ZeteoAuthProvider = ({ children }: { children: ReactNode }) => {
   const [boot, setBoot] = useState<Boot>(() =>
     // PKCE needs WebCrypto, which browsers give only to secure contexts.

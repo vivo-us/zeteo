@@ -1,4 +1,4 @@
-import { CUSTOMERS_ID, ORDERS_ID } from "@/test/fixtures/tables";
+import { CUSTOMERS_ID, ORDERS_ID } from "@/testing/fixtures/tables";
 import type { Relation } from "@/types/relations";
 
 export const makeRelation = (over: Partial<Relation> = {}): Relation => ({

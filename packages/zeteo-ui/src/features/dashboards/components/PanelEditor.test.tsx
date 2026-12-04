@@ -1,21 +1,21 @@
-import { makeSavedQuery, SAVED_ID } from "@/test/fixtures/savedQueries";
+import { makeSavedQuery, SAVED_ID } from "@/testing/fixtures/savedQueries";
+import { problemText } from "@/features/dashboards/utils/editing";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/testing/render";
 import userEvent from "@testing-library/user-event";
-import { pickOption } from "@/test/searchSelect";
+import { pickOption } from "@/testing/searchSelect";
 import { PanelEditor } from "./PanelEditor";
-import { problemText } from "../editing";
 
 const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({
+  (await import("@/testing/authMock")).mockTereo({
     permissions: ["zeteo.data.read"],
     api: { get, post },
   })
 );
-vi.mock("../charts/Chart", () => ({
+vi.mock("./charts/Chart", () => ({
   Chart: ({ chart }: { chart: { type: string } }) => (
     <div data-testid="chart">{chart.type} chart</div>
   ),

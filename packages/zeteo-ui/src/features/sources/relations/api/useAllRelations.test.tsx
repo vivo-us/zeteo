@@ -1,5 +1,5 @@
+import { makeRelation } from "@/features/sources/relations/testing/fixtures";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { makeRelation } from "@/features/sources/relations/testFixtures";
 import { MAX_PAGES, useAllRelations } from "./useAllRelations";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
@@ -8,7 +8,7 @@ import { AxiosError } from "axios";
 
 const get = vi.hoisted(() => vi.fn());
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({ api: { get } })
+  (await import("@/testing/authMock")).mockTereo({ api: { get } })
 );
 
 const makeWrapper = () => {

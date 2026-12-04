@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { ZeteoAuthProvider } from "./ZeteoAuthProvider";
 import type { TereoAuthConfig } from "@tereo-io/react";
-import { TEST_UI_CONFIG } from "@/test/uiConfig";
+import { TEST_UI_CONFIG } from "@/testing/uiConfig";
 import type { AxiosInstance } from "axios";
 import type { ReactNode } from "react";
 
@@ -39,7 +39,7 @@ describe("ZeteoAuthProvider", () => {
     vi.unstubAllGlobals();
   });
 
-  it("mounts Tereo's sign-in with /ui-config.json's values", async () => {
+  it("mounts Tereo's sign-in with /v1/ui-config's values", async () => {
     render(<ZeteoAuthProvider>inside</ZeteoAuthProvider>);
 
     expect(await screen.findByText("inside")).toBeInTheDocument();
@@ -76,19 +76,15 @@ describe("ZeteoAuthProvider", () => {
     ).rejects.toThrow("unexpected body");
   });
 
-  it("shows the startup error when /ui-config.json fails, without mounting sign-in", async () => {
+  it("shows the startup error when /v1/ui-config fails, without mounting sign-in", async () => {
     const { ConfigError } = await import("@/lib/config");
-    loadConfig.mockRejectedValue(
-      new ConfigError("/ui-config.json answered 404")
-    );
+    loadConfig.mockRejectedValue(new ConfigError("/v1/ui-config answered 404"));
     render(<ZeteoAuthProvider>inside</ZeteoAuthProvider>);
 
     expect(
       await screen.findByText("zeteo's admin UI is not available")
     ).toBeInTheDocument();
-    expect(
-      screen.getByText("/ui-config.json answered 404")
-    ).toBeInTheDocument();
+    expect(screen.getByText("/v1/ui-config answered 404")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
     expect(mounted.configs).toEqual([]);
   });

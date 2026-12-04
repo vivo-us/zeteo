@@ -3,10 +3,7 @@ export {
   MeasureNewPage,
   MetricEditPage,
   MetricNewPage,
-} from "@/features/sources/measures/components/FormPages";
-export { MeasuresTab } from "@/features/sources/measures/components/MeasuresTab";
-export { MetricsTab } from "@/features/sources/measures/components/MetricsTab";
-export type {
-  Measure,
-  MeasureListItem,
-} from "@/features/sources/measures/api/types";
+} from "./components/FormPages";
+export { MeasuresTab } from "./components/MeasuresTab";
+export { MetricsTab } from "./components/MetricsTab";
+export type { Measure, MeasureListItem } from "./api/types";

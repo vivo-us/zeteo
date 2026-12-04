@@ -1,4 +1,4 @@
-import type { ChartSettings, RunResult } from "../api/types";
+import type { ChartSettings, RunResult } from "@/features/dashboards/api/types";
 import { useEffect, useMemo, useRef } from "react";
 import { TablePanel } from "./TablePanel";
 import { StatPanel } from "./StatPanel";

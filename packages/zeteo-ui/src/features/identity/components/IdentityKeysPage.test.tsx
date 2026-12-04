@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
+import { renderWithProviders } from "@/testing/render";
 import { IdentityKeysPage } from "./IdentityKeysPage";
-import { renderWithProviders } from "@/test/render";
 import userEvent from "@testing-library/user-event";
 
 const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({
+  (await import("@/testing/authMock")).mockTereo({
     permissions: ["zeteo.grants.write"],
     api: { get, post },
   })

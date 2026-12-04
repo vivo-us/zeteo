@@ -1,5 +1,10 @@
-import type { Dashboard, Panel, PanelLine, PanelResult } from "./api/types";
-import { TEST_ME } from "@/test/authMock";
+import { TEST_ME } from "@/testing/authMock";
+import type {
+  Dashboard,
+  Panel,
+  PanelLine,
+  PanelResult,
+} from "@/features/dashboards/api/types";
 
 export const DASHBOARD_ID = "a1111111-1c7a-4a53-9d0e-6a3b1f2c4d01";
 export const PANEL_A = "b1111111-1c7a-4a53-9d0e-6a3b1f2c4d01";

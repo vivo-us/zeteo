@@ -8,7 +8,7 @@ import { App } from "@/app";
 // The real @tereo-io/react runs here: only zeteo's and Tereo's answers (an
 // axios adapter) and core's socket are replaced.
 vi.mock("@/lib/config", async () =>
-  (await import("@/test/uiConfig")).mockConfig()
+  (await import("@/testing/uiConfig")).mockConfig()
 );
 const socket = vi.hoisted(() => {
   const listeners = new Map<string, (payload: unknown) => void>();

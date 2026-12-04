@@ -1,17 +1,18 @@
-import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
-import { SourcesPage, createSourceRoutes } from "@/features/sources";
 import { RequirePermission } from "@/components/RequirePermission";
-import { Suspense, createElement, lazy, useState } from "react";
 import { NoAccessSection } from "@/components/NoAccessSection";
 import { DisplaySignedOut } from "@/features/dashboards";
+import { Suspense, createElement, lazy } from "react";
 import { Callback, SignedOut } from "@/features/auth";
+import { RootLayout } from "@/app/layouts/RootLayout";
 import { RouteError } from "@/components/RouteError";
-import { RootLayout } from "./layouts/RootLayout";
+import { SourcesPage } from "@/features/sources";
 import { NotFound } from "@/components/NotFound";
+import { createSourceRoutes } from "./sources";
 import { Spinner } from "@kosmeo-ui/react";
 import { useAuth } from "@tereo-io/react";
-import { AuthGate } from "./AuthGate";
-import { SECTIONS } from "./sections";
+import { AuthGate } from "@/app/AuthGate";
+import { SECTIONS } from "@/app/sections";
+import { Navigate } from "react-router";
 
 const pages = {
   "/sources": SourcesPage,
@@ -52,7 +53,7 @@ const pages = {
       default: m.AdminSavedPanelsPage,
     }))
   ),
-  "/my": lazy(() => import("./my").then((m) => ({ default: m.MyPage }))),
+  "/my": lazy(() => import("@/app/my").then((m) => ({ default: m.MyPage }))),
   "/dashboards": lazy(() =>
     import("@/features/dashboards").then((m) => ({
       default: m.DashboardsPage,
@@ -80,7 +81,7 @@ const DefaultSection = () => {
 };
 
 const savedQueryPage = lazy(() =>
-  import("./my").then((m) => ({ default: m.SavedQueryPage }))
+  import("@/app/my").then((m) => ({ default: m.SavedQueryPage }))
 );
 
 /** One saved query: anyone who can see it, so the same permission as My Zeteo. */
@@ -198,11 +199,3 @@ export const routes = [
     ],
   },
 ];
-
-/** Made at first render, so tests that set the address first start there. */
-export const AppRouter = () => {
-  const [router] = useState(() =>
-    createBrowserRouter(routes, { basename: "/" })
-  );
-  return <RouterProvider router={router} />;
-};

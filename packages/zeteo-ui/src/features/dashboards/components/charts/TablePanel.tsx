@@ -1,4 +1,4 @@
-import type { RunResult, TableSettings } from "../api/types";
+import type { RunResult, TableSettings } from "@/features/dashboards/api/types";
 import { formatNumber } from "./toOption";
 import { Table } from "@kosmeo-ui/react";
 import "./styles.css";

@@ -1,5 +1,5 @@
+import type { ChartSettings, RunResult } from "@/features/dashboards/api/types";
 import { formatAxisNumber, MAX_SERIES, toOption } from "./toOption";
-import type { ChartSettings, RunResult } from "../api/types";
 import { DARK_PALETTE, LIGHT_PALETTE } from "./theme";
 import { describe, expect, it } from "vitest";
 import type { ChartTheme } from "./theme";
@@ -18,9 +18,42 @@ const result = (columns: [string, string][], rows: unknown[][]): RunResult => ({
   truncated: false,
 });
 
-// The option's pieces are read as plain data here.
-/* eslint-disable @typescript-eslint/no-explicit-any */
-const opt = (o: unknown): any => o;
+/** The parts of an ECharts option these tests read. */
+interface Point {
+  name?: string;
+  value?: number;
+  itemStyle: { color?: string };
+}
+interface Series {
+  name?: string;
+  type?: string;
+  stack?: string;
+  color?: string;
+  min?: number;
+  max?: number;
+  data: Point[];
+  areaStyle?: object;
+  radius?: unknown;
+  itemStyle?: object;
+  progress: { show?: boolean };
+  detail: { formatter: (value: number) => string };
+}
+interface Axis {
+  type?: string;
+  data?: unknown[];
+  inverse?: boolean;
+  axisLabel: { formatter: (value: number) => string };
+}
+interface Option {
+  series: Series[];
+  xAxis: Axis;
+  yAxis: Axis;
+  color?: string[];
+  useUTC?: boolean;
+  tooltip: { valueFormatter: (value: number) => string };
+  legend: { show?: boolean };
+}
+const opt = (o: unknown) => o as Option;
 
 describe("toOption", () => {
   const sales = result(
@@ -46,7 +79,7 @@ describe("toOption", () => {
         theme
       )
     );
-    expect(o.series.map((s: any) => s.name)).toEqual(["revenue", "cost"]);
+    expect(o.series.map((s) => s.name)).toEqual(["revenue", "cost"]);
     expect(o.series[0].type).toBe("line");
     expect(o.series[0].data).toEqual([
       ["jan", 10],
@@ -72,7 +105,7 @@ describe("toOption", () => {
         theme
       )
     );
-    expect(o.series.map((s: any) => s.name)).toEqual(["eu", "us"]);
+    expect(o.series.map((s) => s.name)).toEqual(["eu", "us"]);
     expect(o.series[1].data).toEqual([
       ["jan", 20],
       ["feb", 40],
@@ -93,7 +126,7 @@ describe("toOption", () => {
         theme
       )
     );
-    expect(o.series.map((s: any) => s.name)).toEqual([
+    expect(o.series.map((s) => s.name)).toEqual([
       "eu · revenue",
       "eu · cost",
       "us · revenue",
@@ -128,7 +161,7 @@ describe("toOption", () => {
         theme
       )
     );
-    const ids = new Set(o.series.map((s: any) => s.stack));
+    const ids = new Set(o.series.map((s) => s.stack));
     expect(ids.size).toBe(1);
     expect([...ids][0]).toBeTruthy();
   });
@@ -398,10 +431,10 @@ describe("toOption", () => {
 
     it("gives series 1-9 the palette's colours in order, none twice", () => {
       const o = opt(toOption(bars, split(9), theme));
-      const colours = o.series.map((s: any) => s.color);
+      const colours = o.series.map((s) => s.color);
       expect(colours).toEqual(LIGHT_PALETTE);
       expect(new Set(colours).size).toBe(9);
-      expect(o.series.map((s: any) => s.name)).toEqual(
+      expect(o.series.map((s) => s.name)).toEqual(
         Array.from({ length: 9 }, (_, i) => `s${i}`)
       );
     });
@@ -410,7 +443,7 @@ describe("toOption", () => {
       const o = opt(
         toOption(bars, split(9), { ...theme, palette: DARK_PALETTE })
       );
-      expect(o.series.map((s: any) => s.color)).toEqual(DARK_PALETTE);
+      expect(o.series.map((s) => s.color)).toEqual(DARK_PALETTE);
     });
 
     it("uses ECharts' default palettes, nine distinct colours per theme", () => {
@@ -444,7 +477,7 @@ describe("toOption", () => {
       )
     );
     expect(MAX_SERIES).toBe(9);
-    expect(o.series.map((s: any) => s.name)).toEqual([
+    expect(o.series.map((s) => s.name)).toEqual([
       "s10",
       "s9",
       "s8",
@@ -455,7 +488,7 @@ describe("toOption", () => {
       "s3",
       "Other",
     ]);
-    expect(o.series.slice(0, 8).map((s: any) => s.color)).toEqual(
+    expect(o.series.slice(0, 8).map((s) => s.color)).toEqual(
       LIGHT_PALETTE.slice(0, 8)
     );
     expect(o.series[8].color).toBe(theme.textSecondary);
@@ -478,7 +511,7 @@ describe("toOption", () => {
       toOption({ version: 1, type: "pie", label: "l", value: "v" }, r, theme)
     );
     const data = o.series[0].data;
-    expect(data.map((d: any) => d.name)).toEqual([
+    expect(data.map((d) => d.name)).toEqual([
       "s9",
       "s8",
       "s7",
@@ -489,9 +522,9 @@ describe("toOption", () => {
       "s2",
       "Other",
     ]);
-    expect(data[8].value).toBe(1 + 2);
-    expect(data[8].itemStyle.color).toBe(theme.textSecondary);
-    expect(data.slice(0, 8).map((d: any) => d.itemStyle.color)).toEqual(
+    expect(data[8]!.value).toBe(1 + 2);
+    expect(data[8]!.itemStyle.color).toBe(theme.textSecondary);
+    expect(data.slice(0, 8).map((d) => d.itemStyle.color)).toEqual(
       LIGHT_PALETTE.slice(0, 8)
     );
   });
@@ -534,13 +567,13 @@ describe("toOption", () => {
         "May 11, 2026",
         "May 18, 2026",
       ]);
-      expect(o.series.map((s: any) => s.data)).toEqual([
+      expect(o.series.map((s) => s.data)).toEqual([
         [1, 0, 5],
         [0, 7, 0],
         [3, 0, 2],
       ]);
       const totals = [0, 1, 2].map((i) =>
-        o.series.reduce((sum: number, s: any) => sum + s.data[i], 0)
+        o.series.reduce((sum: number, s) => sum + Number(s.data[i]), 0)
       );
       expect(totals).toEqual([4, 7, 7]);
       expect(o.series[0].itemStyle).toEqual({

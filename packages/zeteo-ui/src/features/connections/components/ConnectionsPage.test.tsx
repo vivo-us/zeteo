@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { GOOGLE_CONNECTION } from "@/test/fixtures/google";
+import { GOOGLE_CONNECTION } from "@/testing/fixtures/google";
 import { screen, waitFor } from "@testing-library/react";
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/testing/render";
 import { ConnectionsPage } from "./ConnectionsPage";
 import userEvent from "@testing-library/user-event";
 
@@ -11,7 +11,7 @@ const held = vi.hoisted(() => ({
   permissions: ["zeteo.sources.write"] as string[],
 }));
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({
+  (await import("@/testing/authMock")).mockTereo({
     permissions: () => held.permissions,
     api: { get, put },
   })

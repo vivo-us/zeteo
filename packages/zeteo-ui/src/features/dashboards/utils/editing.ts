@@ -1,4 +1,8 @@
-import type { ChartSettings, ChartType, ResultColumn } from "./api/types";
+import type {
+  ChartSettings,
+  ChartType,
+  ResultColumn,
+} from "@/features/dashboards/api/types";
 
 // What the panel editor works out from a saved query and its result: the
 // chart type to suggest, its first settings, and the time columns it can use.

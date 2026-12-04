@@ -1,5 +1,8 @@
-import { REFRESH_CHOICES, intervalLabel } from "../refreshOptions";
 import { SearchSelect } from "@kosmeo-ui/react";
+import {
+  REFRESH_CHOICES,
+  intervalLabel,
+} from "@/features/dashboards/utils/refreshOptions";
 
 interface Option {
   value: number | null;

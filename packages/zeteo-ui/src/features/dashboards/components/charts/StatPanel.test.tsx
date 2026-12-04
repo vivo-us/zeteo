@@ -1,4 +1,4 @@
-import type { RunResult, StatSettings } from "../api/types";
+import type { RunResult, StatSettings } from "@/features/dashboards/api/types";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { StatPanel } from "./StatPanel";

@@ -1,4 +1,4 @@
-import type { PrincipalLimit } from "./api/types";
+import type { PrincipalLimit } from "@/features/limits/api/types";
 
 export const LIMIT_ID = "f1111111-1c7a-4a53-9d0e-6a3b1f2c4d01";
 export const LIMIT_USER_ID = "b1111111-1c7a-4a53-9d0e-6a3b1f2c4d01";

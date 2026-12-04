@@ -1,7 +1,7 @@
+import type { RunResult } from "@/features/dashboards/api/types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { TablePanel, cell } from "./TablePanel";
-import type { RunResult } from "../api/types";
 
 describe("TablePanel", () => {
   afterEach(() => vi.unstubAllEnvs());

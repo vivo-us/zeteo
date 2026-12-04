@@ -1,5 +1,5 @@
-import type { PanelRun } from "../api/useRunDashboard";
-import type { Dashboard } from "../api/types";
+import type { PanelRun } from "@/features/dashboards/api/useRunDashboard";
+import type { Dashboard } from "@/features/dashboards/api/types";
 
 /**
  * The panels whose last line disagrees with the dashboard as loaded: a state

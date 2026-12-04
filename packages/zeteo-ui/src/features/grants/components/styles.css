@@ -89,7 +89,7 @@
 }
 
 .z-grant-columns-note {
-  color: var(--k-warning-color, #e0a526);
+  color: var(--k-warning-color);
   font-size: var(--k-text-size-sm);
 }
 

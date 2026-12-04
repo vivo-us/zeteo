@@ -1,14 +1,18 @@
-import { PERSON_ID, SAVED_ID, makeShare } from "@/test/fixtures/savedQueries";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, screen, waitFor } from "@testing-library/react";
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/testing/render";
 import userEvent from "@testing-library/user-event";
 import { ShareDialog } from "./ShareDialog";
+import {
+  PERSON_ID,
+  SAVED_ID,
+  makeShare,
+} from "@/testing/fixtures/savedQueries";
 
 const get = vi.hoisted(() => vi.fn());
 const put = vi.hoisted(() => vi.fn());
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({
+  (await import("@/testing/authMock")).mockTereo({
     permissions: ["zeteo.data.read"],
     api: { get, put },
   })

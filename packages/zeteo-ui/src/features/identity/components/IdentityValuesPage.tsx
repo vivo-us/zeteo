@@ -15,7 +15,7 @@ import {
   useDeleteIdentityValue,
   useIdentityValues,
   useMissingValues,
-} from "../api/useIdentityValues";
+} from "@/features/identity/api/useIdentityValues";
 import {
   Button,
   EmptyState,

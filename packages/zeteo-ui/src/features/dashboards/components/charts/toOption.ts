@@ -1,4 +1,4 @@
-import type { ChartSettings, RunResult } from "../api/types";
+import type { ChartSettings, RunResult } from "@/features/dashboards/api/types";
 import { LIGHT_PALETTE, type ChartTheme } from "./theme";
 import type { EChartsOption } from "echarts";
 

@@ -48,17 +48,13 @@ function isDark(): boolean {
 export function chartTheme(): ChartTheme {
   const style = getComputedStyle(document.documentElement);
   const dark = isDark();
-  const read = (name: string, fallback: string) =>
-    style.getPropertyValue(name).trim() || fallback;
+  const read = (name: string) => style.getPropertyValue(name).trim();
   return {
     palette: dark ? DARK_PALETTE : LIGHT_PALETTE,
-    text: read("--k-text-color", dark ? "#e8e8e8" : "#1a1a1a"),
-    textSecondary: read(
-      "--k-text-color-secondary",
-      dark ? "#a0a0a0" : "#5c5c5c"
-    ),
-    border: read("--k-border-color", dark ? "#3a3a3a" : "#dddddd"),
-    background: read("--k-background-color", dark ? "#1a1a1a" : "#ffffff"),
+    text: read("--k-text-color"),
+    textSecondary: read("--k-text-color-secondary"),
+    border: read("--k-border-color"),
+    background: read("--k-background-color"),
   };
 }
 

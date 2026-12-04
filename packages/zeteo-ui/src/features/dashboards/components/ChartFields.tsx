@@ -1,7 +1,11 @@
-import type { ChartSettings, ChartType, ResultColumn } from "../api/types";
+import { fieldOf, problemText } from "@/features/dashboards/utils/editing";
 import { Checkbox, Input, SearchSelect, Switch } from "@kosmeo-ui/react";
-import { fieldOf, problemText } from "../editing";
 import type { ReactNode } from "react";
+import type {
+  ChartSettings,
+  ChartType,
+  ResultColumn,
+} from "@/features/dashboards/api/types";
 
 export const CHART_TYPES: { value: ChartType; label: string }[] = [
   { value: "stat", label: "Stat" },

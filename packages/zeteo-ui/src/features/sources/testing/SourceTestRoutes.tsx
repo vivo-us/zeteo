@@ -1,6 +1,5 @@
 import { SourceDetailPage } from "@/features/sources/components/SourceDetailPage";
 import { SourceLayout } from "@/features/sources/components/SourceLayout";
-import { SourceSharingPage } from "@/app/SourceSharingPage";
 import { Route, Routes } from "react-router";
 import {
   SourceRelationsPage,
@@ -9,7 +8,10 @@ import {
   SourceUploadsPage,
 } from "@/features/sources/components/SourceTabs";
 
-/** A source's routes as `routes.tsx` nests them, plus the pages tests navigate to. */
+/**
+ * A source's routes as `app/routes/sources.tsx` nests them, plus the pages
+ * tests navigate to. The Sharing tab is composed in the app and tested there.
+ */
 export const SourceTestRoutes = () => (
   <Routes>
     <Route path="/sources/:sourceId" element={<SourceLayout />}>
@@ -18,7 +20,7 @@ export const SourceTestRoutes = () => (
       <Route path="tables/:tableId" element={<SourceTablePage />} />
       <Route path="uploads" element={<SourceUploadsPage />} />
       <Route path="relations" element={<SourceRelationsPage />} />
-      <Route path="sharing" element={<SourceSharingPage />} />
+      <Route path="sharing" element={<p>Sharing page</p>} />
     </Route>
     <Route path="/my" element={<p>My Zeteo</p>} />
     <Route path="/sources" element={<p>Sources list</p>} />

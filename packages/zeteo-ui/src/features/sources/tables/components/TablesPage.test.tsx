@@ -1,7 +1,7 @@
-import { makeSource, SOURCE_ID } from "@/test/fixtures/sources";
+import { makeSource, SOURCE_ID } from "@/testing/fixtures/sources";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/testing/render";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router";
 import { TablesPage } from "./TablesPage";
@@ -10,12 +10,12 @@ import {
   GONE_ID,
   makeTable,
   ORDERS_ID,
-} from "@/test/fixtures/tables";
+} from "@/testing/fixtures/tables";
 
 const get = vi.hoisted(() => vi.fn());
 const held = vi.hoisted(() => ({ permissions: ["zeteo.sources.write"] }));
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({
+  (await import("@/testing/authMock")).mockTereo({
     permissions: () => held.permissions,
     api: { get },
   })

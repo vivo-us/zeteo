@@ -1,6 +1,6 @@
 import { AppTopBar, AppTopBarLink } from "@kosmeo-ui/react";
+import { USER_SECTIONS, isListed } from "@/app/sections";
 import { ThemeToggleButton } from "./ThemeToggleButton";
-import { USER_SECTIONS, isListed } from "../sections";
 import { useAuth } from "@tereo-io/react";
 import { AdminMenu } from "./AdminMenu";
 import { NavLink } from "react-router";

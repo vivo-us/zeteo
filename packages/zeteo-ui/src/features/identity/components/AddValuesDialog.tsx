@@ -1,14 +1,14 @@
 import { useDirectory, type Principal } from "@/components/principals";
 import { faPlus, faTrash } from "@fortawesome/free-solid-svg-icons";
+import { parsePasted } from "@/features/identity/utils/bulkPaste";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { ErrorNotice } from "@/components/ErrorNotice";
-import { parsePasted } from "../bulkPaste";
 import type { ApiError } from "@/lib/api";
 import { useState } from "react";
 import {
   useAddIdentityValues,
   type NearDuplicate,
-} from "../api/useIdentityValues";
+} from "@/features/identity/api/useIdentityValues";
 import {
   Alert,
   Button,

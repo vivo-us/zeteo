@@ -29,7 +29,7 @@ export type ApiMock = Partial<
  *
  *   const get = vi.hoisted(() => vi.fn());
  *   vi.mock("@tereo-io/react", async () =>
- *     (await import("@/test/authMock")).mockTereo({
+ *     (await import("./authMock")).mockTereo({
  *       permissions: ["zeteo.sources.read"],
  *       api: { get },
  *     })

@@ -1,11 +1,11 @@
+import { useDeleteGrant } from "@/features/grants/api/useDeleteGrant";
 import { GrantDialog, type ShareableTable } from "./GrantDialog";
 import { faTrash } from "@fortawesome/free-solid-svg-icons";
+import { useGrants } from "@/features/grants/api/useGrants";
 import { ConfirmButton } from "@/components/ConfirmButton";
+import type { Grant } from "@/features/grants/api/types";
 import { ErrorNotice } from "@/components/ErrorNotice";
-import { useDeleteGrant } from "../api/useDeleteGrant";
 import { EditButton } from "@/components/EditButton";
-import { useGrants } from "../api/useGrants";
-import type { Grant } from "../api/types";
 import { useMemo, useState } from "react";
 import { useAuth } from "@tereo-io/react";
 import "./styles.css";

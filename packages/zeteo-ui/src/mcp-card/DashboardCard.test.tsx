@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen, waitFor } from "@testing-library/react";
-import type { ChartSettings } from "@/features/dashboards/api/types";
 import { CANNOT_PREVIEW, DashboardCard } from "./DashboardCard";
-import { stubResizeObserver } from "@/test/echartsMock";
+import type { ChartSettings } from "@/features/dashboards";
+import { stubResizeObserver } from "@/testing/echartsMock";
 import userEvent from "@testing-library/user-event";
-import { fakeCardHost } from "@/test/cardHost";
+import { fakeCardHost } from "@/testing/cardHost";
 import { CardToolError } from "./host";
 
 const echarts = vi.hoisted(() => ({

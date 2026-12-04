@@ -5,13 +5,13 @@ import { App } from "@/app";
 // Pages wait on zeteo forever: these tests are about routing.
 const get = vi.hoisted(() => vi.fn(() => new Promise(() => {})));
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({
+  (await import("@/testing/authMock")).mockTereo({
     permissions: ["zeteo.data.read"],
     api: { get },
   })
 );
 vi.mock("@/lib/config", async () =>
-  (await import("@/test/uiConfig")).mockConfig()
+  (await import("@/testing/uiConfig")).mockConfig()
 );
 
 describe("the Dashboards section", () => {

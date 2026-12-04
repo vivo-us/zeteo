@@ -1,8 +1,8 @@
 import "./styles.css";
+import { useUpdateSavedQuery } from "@/features/saved-queries/api/useUpdateSavedQuery";
+import { useCreateSavedQuery } from "@/features/saved-queries/api/useCreateSavedQuery";
+import { useCopySavedQuery } from "@/features/saved-queries/api/useCopySavedQuery";
 import { Alert, Button, Input, Modal, TextArea } from "@kosmeo-ui/react";
-import { useUpdateSavedQuery } from "../api/useUpdateSavedQuery";
-import { useCreateSavedQuery } from "../api/useCreateSavedQuery";
-import { useCopySavedQuery } from "../api/useCopySavedQuery";
 import { ErrorNotice } from "@/components/ErrorNotice";
 import type { SavedQuery } from "@/types/savedQueries";
 import { useState, type ReactNode } from "react";

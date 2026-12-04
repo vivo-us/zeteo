@@ -1,29 +1,30 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const jsonResponse = (status: number, body: unknown) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json" },
-  });
+const get = vi.hoisted(() => vi.fn());
+vi.mock("axios", () => ({ default: { get } }));
+
+/** What axios resolves with: the raw text, as config.ts asks for it. */
+interface RawResponse {
+  status: number;
+  data: string;
+}
+
+const jsonResponse = (status: number, body: unknown): RawResponse => ({
+  status,
+  data: JSON.stringify(body),
+});
 
 // loadConfig caches its answer for the page's life: a fresh module per test.
 const load = async () => import("./config");
 
 describe("loadConfig", () => {
-  const fetchMock = vi.fn();
-
   beforeEach(() => {
     vi.resetModules();
-    fetchMock.mockReset();
-    vi.stubGlobal("fetch", fetchMock);
+    get.mockReset();
   });
 
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  it("reads /ui-config.json from the page's origin", async () => {
-    fetchMock.mockResolvedValue(
+  it("reads /v1/ui-config from the page's origin", async () => {
+    get.mockResolvedValue(
       jsonResponse(200, {
         tereoUrl: "https://tereo.example.com/",
         clientId: "zeteo-ui",
@@ -36,9 +37,9 @@ describe("loadConfig", () => {
       clientId: "zeteo-ui",
       uploads: false,
     });
-    expect(fetchMock).toHaveBeenCalledWith(
-      "/ui-config.json",
-      expect.objectContaining({ credentials: "same-origin" })
+    expect(get).toHaveBeenCalledWith(
+      "/v1/ui-config",
+      expect.objectContaining({ headers: { Accept: "application/json" } })
     );
   });
 
@@ -50,7 +51,7 @@ describe("loadConfig", () => {
   ])(
     "keeps %s as %s (origin and path, no trailing slash)",
     async (raw, kept) => {
-      fetchMock.mockResolvedValue(
+      get.mockResolvedValue(
         jsonResponse(200, { tereoUrl: raw, clientId: "c" })
       );
       const { loadConfig } = await load();
@@ -64,7 +65,7 @@ describe("loadConfig", () => {
     ["true", false],
     [undefined, false],
   ])("reads uploads %s as %s", async (raw, on) => {
-    fetchMock.mockResolvedValue(
+    get.mockResolvedValue(
       jsonResponse(200, {
         tereoUrl: "https://t.example",
         clientId: "c",
@@ -76,7 +77,7 @@ describe("loadConfig", () => {
   });
 
   it("fetches once however often it is asked", async () => {
-    fetchMock.mockResolvedValue(
+    get.mockResolvedValue(
       jsonResponse(200, { tereoUrl: "https://t.example", clientId: "c" })
     );
     const { loadConfig } = await load();
@@ -84,11 +85,11 @@ describe("loadConfig", () => {
     const [a, b] = await Promise.all([loadConfig(), loadConfig()]);
     await loadConfig();
     expect(a).toEqual(b);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(get).toHaveBeenCalledTimes(1);
   });
 
   it("rejects with a ConfigError naming the status when the answer is not 200", async () => {
-    fetchMock.mockResolvedValue(jsonResponse(404, { error: "not_found" }));
+    get.mockResolvedValue(jsonResponse(404, { error: "not_found" }));
     const { loadConfig, ConfigError } = await load();
 
     const err = await loadConfig().catch((e: unknown) => e);
@@ -97,14 +98,14 @@ describe("loadConfig", () => {
   });
 
   it("rejects with a ConfigError when the request fails", async () => {
-    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
+    get.mockRejectedValue(new TypeError("Failed to fetch"));
     const { loadConfig, ConfigError } = await load();
 
     await expect(loadConfig()).rejects.toBeInstanceOf(ConfigError);
   });
 
-  it.each<[string, Response]>([
-    ["not JSON", new Response("<html>", { status: 200 })],
+  it.each<[string, RawResponse]>([
+    ["not JSON", { status: 200, data: "<html>" }],
     ["no clientId", jsonResponse(200, { tereoUrl: "https://t.example" })],
     [
       "an empty clientId",
@@ -131,12 +132,12 @@ describe("loadConfig", () => {
         ["a tereoUrl with a fragment", "https://tereo.example/#x"],
         ["a tereoUrl with a bare #", "https://tereo.example#"],
       ] as const
-    ).map(([name, tereoUrl]): [string, Response] => [
+    ).map(([name, tereoUrl]): [string, RawResponse] => [
       name,
       jsonResponse(200, { tereoUrl, clientId: "c" }),
     ]),
   ])("rejects with a ConfigError on %s", async (_name, response) => {
-    fetchMock.mockResolvedValue(response);
+    get.mockResolvedValue(response);
     const { loadConfig, ConfigError } = await load();
 
     await expect(loadConfig()).rejects.toBeInstanceOf(ConfigError);

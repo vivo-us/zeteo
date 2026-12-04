@@ -1,15 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MeasureEditorsDialog } from "./MeasureEditorsDialog";
 import { screen, waitFor } from "@testing-library/react";
-import { SOURCE_ID } from "@/test/fixtures/sources";
-import { renderWithProviders } from "@/test/render";
+import { SOURCE_ID } from "@/testing/fixtures/sources";
+import { renderWithProviders } from "@/testing/render";
 import userEvent from "@testing-library/user-event";
 
 const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());
 const put = vi.hoisted(() => vi.fn());
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({ api: { get, post, put } })
+  (await import("@/testing/authMock")).mockTereo({ api: { get, post, put } })
 );
 
 const USER = "u1111111-1c7a-4a53-9d0e-6a3b1f2c4d01";

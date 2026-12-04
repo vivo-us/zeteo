@@ -1,10 +1,9 @@
+import { SourceTestRoutes } from "@/features/sources/testing/SourceTestRoutes";
 import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { SourceTestRoutes } from "@/test/sourceRoutes";
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/testing/render";
 import userEvent from "@testing-library/user-event";
-import { makeGrant } from "@/test/fixtures/grants";
-import { pickOption } from "@/test/searchSelect";
+import { pickOption } from "@/testing/searchSelect";
 import { formatDate } from "@/utils/formatDate";
 import { RETYPE_WARNING } from "./labels";
 import {
@@ -14,7 +13,7 @@ import {
   TABLE_ID,
   uploadGet,
   makeUploadSource,
-} from "@/test/fixtures/upload";
+} from "@/testing/fixtures/upload";
 
 const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());
@@ -24,46 +23,11 @@ const held = vi.hoisted(() => ({
   permissions: ["zeteo.data.read", "zeteo.uploads.write"],
 }));
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({
+  (await import("@/testing/authMock")).mockTereo({
     permissions: () => held.permissions,
     api: { get, post, patch, delete: del },
   })
 );
-
-const ownerGrant = makeGrant({
-  id: "e2222222-1c7a-4a53-9d0e-6a3b1f2c4d02",
-  principalId: "0b6c3c1e-8a52-4f7e-9b1d-2f4f8f0e9a11",
-  source: { id: FS_ID, slug: "q3-sales" },
-  table: { id: TABLE_ID, schemaName: "zu_x", name: "orders", missing: false },
-  ownerGrant: true,
-});
-const shared = makeGrant({
-  source: { id: FS_ID, slug: "q3-sales" },
-  table: { id: TABLE_ID, schemaName: "zu_x", name: "orders", missing: false },
-  allColumns: false,
-  columns: [{ id: AMOUNT_ID, name: "amount", missing: false }],
-});
-
-const NOBODY = "c9999999-1c7a-4a53-9d0e-6a3b1f2c4d10";
-/** Everyone the owner may share with: the Shared with tab's Who choices. */
-const directory = {
-  data: [
-    {
-      type: "user",
-      id: shared.principalId,
-      name: "Sam Shared",
-      status: "active",
-    },
-    {
-      type: "user",
-      id: ownerGrant.principalId,
-      name: "Olive Owner",
-      status: "active",
-    },
-    { type: "user", id: NOBODY, name: "Nina Nobody", status: "active" },
-  ],
-  truncated: false,
-};
 
 /** Someone other than the signed-in user. */
 const OTHER_OWNER = "c9999999-1c7a-4a53-9d0e-6a3b1f2c4d09";
@@ -74,22 +38,11 @@ const renderAt = (route = `/sources/${FS_ID}`) =>
   renderWithProviders(<SourceTestRoutes />, { route });
 
 const TABLES_PAGE = `/sources/${FS_ID}/tables`;
-const SHARING_PAGE = `/sources/${FS_ID}/sharing`;
 
 describe("an upload source's page", () => {
   beforeEach(() => {
     held.permissions = ["zeteo.data.read", "zeteo.uploads.write"];
-    get
-      .mockReset()
-      .mockImplementation(
-        uploadGet(makeUploadSource, undefined, (url) =>
-          url === "/v1/grants"
-            ? { data: { data: [ownerGrant, shared], nextCursor: null } }
-            : url === "/v1/me/principals/all"
-              ? { data: directory }
-              : undefined
-        )
-      );
+    get.mockReset().mockImplementation(uploadGet());
     post.mockReset().mockResolvedValue({ data: { data: [] } });
     patch.mockReset().mockResolvedValue({ data: makeUploadSource() });
     del.mockReset().mockResolvedValue({});
@@ -301,113 +254,6 @@ describe("an upload source's page", () => {
     });
   });
 
-  it("filters by who it is shared with, chosen by name from everyone the owner may share with, and by table, through the API", async () => {
-    const user = userEvent.setup();
-    renderAt(SHARING_PAGE);
-    await screen.findByText("Owner");
-    await user.click(await screen.findByRole("button", { name: /Who/ }));
-    await user.click(
-      await screen.findByRole("checkbox", { name: "Sam Shared" })
-    );
-    await waitFor(() =>
-      expect(get).toHaveBeenCalledWith(
-        "/v1/grants",
-        expect.objectContaining({
-          params: expect.objectContaining({
-            "filter[sourceId]": FS_ID,
-            "filter[principalType]": "user",
-            "filter[principalId]": shared.principalId,
-          }),
-        })
-      )
-    );
-    await user.click(screen.getByRole("button", { name: /Table/ }));
-    await user.click(await screen.findByRole("checkbox", { name: "orders" }));
-    await waitFor(() =>
-      expect(get).toHaveBeenCalledWith(
-        "/v1/grants",
-        expect.objectContaining({
-          params: expect.objectContaining({
-            "filter[principalId]": shared.principalId,
-            "filter[tableId]": TABLE_ID,
-          }),
-        })
-      )
-    );
-  });
-
-  it("offers anyone the owner may share with, shared with or not", async () => {
-    const user = userEvent.setup();
-    renderAt(SHARING_PAGE);
-    await screen.findByText("Owner");
-    expect(get).not.toHaveBeenCalledWith(
-      "/v1/principals/all",
-      expect.anything()
-    );
-    await user.click(await screen.findByRole("button", { name: /Who/ }));
-    await user.click(
-      await screen.findByRole("checkbox", { name: "Nina Nobody" })
-    );
-    await waitFor(() =>
-      expect(get).toHaveBeenCalledWith(
-        "/v1/grants",
-        expect.objectContaining({
-          params: expect.objectContaining({
-            "filter[principalType]": "user",
-            "filter[principalId]": NOBODY,
-          }),
-        })
-      )
-    );
-  });
-
-  it("has no actions column while it is shared with no one but its owner", async () => {
-    get.mockImplementation(
-      uploadGet(makeUploadSource, undefined, (url) =>
-        url === "/v1/grants"
-          ? { data: { data: [ownerGrant], nextCursor: null } }
-          : undefined
-      )
-    );
-    renderAt(SHARING_PAGE);
-    await screen.findByText("Owner");
-    expect(
-      screen.getAllByRole("columnheader").map((h) => h.textContent)
-    ).toEqual(["Who", "Table", "Columns"]);
-  });
-
-  it("lists who it is shared with, the owner's grant locked", async () => {
-    const user = userEvent.setup();
-    renderAt(SHARING_PAGE);
-    await waitFor(() =>
-      expect(get).toHaveBeenCalledWith(
-        "/v1/grants",
-        expect.objectContaining({
-          params: expect.objectContaining({ "filter[sourceId]": FS_ID }),
-        })
-      )
-    );
-    const owner = (await screen.findByText("Owner")).closest("tr")!;
-    expect(within(owner).queryByRole("button", { name: "Edit" })).toBeNull();
-    const other = screen.getByText("amount").closest("tr")!;
-    expect(
-      within(other).getByRole("button", { name: "Edit" })
-    ).toBeInTheDocument();
-
-    await user.click(
-      within(other).getByRole("button", { name: "Stop sharing" })
-    );
-    await user.click(
-      within(await screen.findByRole("dialog")).getByRole("button", {
-        name: "Stop sharing",
-      })
-    );
-    await waitFor(() =>
-      expect(del).toHaveBeenCalledWith(`/v1/grants/${shared.id}`)
-    );
-    expect(screen.getByRole("button", { name: "Share" })).toBeInTheDocument();
-  });
-
   it("transfers to another user, and goes back to My sources", async () => {
     const user = userEvent.setup();
     get.mockImplementation(
@@ -606,100 +452,5 @@ describe("an upload source's page", () => {
     renderAt();
     await user.click(await screen.findByRole("button", { name: "Add tables" }));
     expect(await screen.findByText("Add tables page")).toBeInTheDocument();
-  });
-
-  it("hides Shared with from a sources admin who may not read grants", async () => {
-    held.permissions = ["zeteo.data.read", "zeteo.sources.write"];
-    get.mockImplementation(
-      uploadGet(() => makeUploadSource({ ownerId: OTHER_OWNER }))
-    );
-    renderAt(SHARING_PAGE);
-    await screen.findByRole("button", { name: "Edit" });
-    expect(screen.queryByRole("link", { name: "Shared with" })).toBeNull();
-    // The page is not found, and no grants were asked for.
-    expect(await screen.findByText(/not found/i)).toBeInTheDocument();
-    expect(get).not.toHaveBeenCalledWith("/v1/grants", expect.anything());
-  });
-
-  it("lists grants read-only for an admin who may read but not change them", async () => {
-    held.permissions = [
-      "zeteo.data.read",
-      "zeteo.sources.write",
-      "zeteo.grants.read",
-    ];
-    get.mockImplementation(
-      uploadGet(
-        () => makeUploadSource({ ownerId: OTHER_OWNER }),
-        undefined,
-        (url) =>
-          url === "/v1/grants"
-            ? { data: { data: [ownerGrant, shared], nextCursor: null } }
-            : undefined
-      )
-    );
-    renderAt(SHARING_PAGE);
-    const other = (await screen.findByText("amount")).closest("tr")!;
-    expect(within(other).queryByRole("button", { name: "Edit" })).toBeNull();
-    expect(
-      within(other).queryByRole("button", { name: "Stop sharing" })
-    ).toBeNull();
-    expect(screen.queryByRole("button", { name: "Share" })).toBeNull();
-  });
-
-  it("lets a grants admin share and change grants on someone else's source", async () => {
-    held.permissions = ["zeteo.data.read", "zeteo.grants.write"];
-    get.mockImplementation(
-      uploadGet(
-        () => makeUploadSource({ ownerId: OTHER_OWNER }),
-        undefined,
-        (url) =>
-          url === "/v1/grants"
-            ? { data: { data: [ownerGrant, shared], nextCursor: null } }
-            : undefined
-      )
-    );
-    renderAt(SHARING_PAGE);
-    const other = (await screen.findByText("amount")).closest("tr")!;
-    expect(
-      within(other).getByRole("button", { name: "Edit" })
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Share" })).toBeInTheDocument();
-    // Not a sources admin: the source itself is not theirs to change.
-    expect(screen.queryByRole("button", { name: "Rename" })).toBeNull();
-  });
-
-  it("lets a grants admin remove the former owner grant of a deleted source, and nothing else", async () => {
-    const user = userEvent.setup();
-    held.permissions = ["zeteo.data.read", "zeteo.grants.write"];
-    const former = { ...ownerGrant, ownerGrant: false };
-    get.mockImplementation(
-      uploadGet(
-        () =>
-          makeUploadSource({
-            ownerId: OTHER_OWNER,
-            archivedAt: "2026-11-16T10:00:00.000Z",
-          }),
-        undefined,
-        (url) =>
-          url === "/v1/grants"
-            ? { data: { data: [former], nextCursor: null } }
-            : undefined
-      )
-    );
-    renderAt(SHARING_PAGE);
-    const row = (
-      await screen.findByText("orders", { selector: "td *, td" })
-    ).closest("tr")!;
-    expect(within(row).queryByRole("button", { name: "Edit" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Share" })).toBeNull();
-    await user.click(within(row).getByRole("button", { name: "Stop sharing" }));
-    await user.click(
-      within(await screen.findByRole("dialog")).getByRole("button", {
-        name: "Stop sharing",
-      })
-    );
-    await waitFor(() =>
-      expect(del).toHaveBeenCalledWith(`/v1/grants/${former.id}`)
-    );
   });
 });

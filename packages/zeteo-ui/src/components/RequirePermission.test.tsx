@@ -3,7 +3,7 @@ import { RequirePermission } from "./RequirePermission";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({
+  (await import("@/testing/authMock")).mockTereo({
     permissions: ["zeteo.grants.write"],
   })
 );

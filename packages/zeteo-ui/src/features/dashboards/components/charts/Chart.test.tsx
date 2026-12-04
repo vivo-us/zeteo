@@ -1,5 +1,5 @@
+import type { ChartSettings, RunResult } from "@/features/dashboards/api/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ChartSettings, RunResult } from "../api/types";
 import { act, render, screen } from "@testing-library/react";
 import { DARK_PALETTE, LIGHT_PALETTE } from "./theme";
 import { Chart } from "./Chart";
@@ -132,11 +132,15 @@ describe("Chart", () => {
 
 describe("Chart theme", () => {
   it("sets the option again with the new colours when data-theme changes", async () => {
-    document.documentElement.setAttribute("data-theme", "light");
+    // Stand-ins for the text colour kosmeo's stylesheet gives each theme.
+    const root = document.documentElement;
+    root.setAttribute("data-theme", "light");
+    root.style.setProperty("--k-text-color", "#1a1a1a");
     render(<Chart chart={line} result={result} />);
     const first = instance.setOption.mock.calls.at(-1)![0];
     await act(async () => {
-      document.documentElement.setAttribute("data-theme", "dark");
+      root.style.setProperty("--k-text-color", "#e8e8e8");
+      root.setAttribute("data-theme", "dark");
       await Promise.resolve();
     });
     const last = instance.setOption.mock.calls.at(-1)![0];
@@ -145,6 +149,7 @@ describe("Chart theme", () => {
     expect(first.color).toEqual(LIGHT_PALETTE);
     expect(last.color).toEqual(DARK_PALETTE);
     expect(last.series[0].color).toBe(DARK_PALETTE[0]);
-    document.documentElement.removeAttribute("data-theme");
+    root.removeAttribute("data-theme");
+    root.style.removeProperty("--k-text-color");
   });
 });

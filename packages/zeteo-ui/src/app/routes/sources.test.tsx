@@ -1,11 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { makeSource, SOURCE_ID } from "@/testing/fixtures/sources";
 import { RouterProvider, createMemoryRouter } from "react-router";
-import { makeSource, SOURCE_ID } from "@/test/fixtures/sources";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { FS_ID, uploadGet } from "@/test/fixtures/upload";
+import { FS_ID, uploadGet } from "@/testing/fixtures/upload";
 import { render, screen } from "@testing-library/react";
-import { TEST_UI_CONFIG } from "@/test/uiConfig";
-import { createSourceRoutes } from "./routes";
+import { TEST_UI_CONFIG } from "@/testing/uiConfig";
+import { createSourceRoutes } from "./sources";
 
 const get = vi.hoisted(() => vi.fn());
 const state = vi.hoisted(() => ({
@@ -13,7 +13,7 @@ const state = vi.hoisted(() => ({
   uploads: true,
 }));
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({
+  (await import("@/testing/authMock")).mockTereo({
     permissions: () => state.permissions,
     api: { get, post: vi.fn() },
   })
