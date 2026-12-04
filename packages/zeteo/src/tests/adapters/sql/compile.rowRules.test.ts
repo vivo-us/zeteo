@@ -214,6 +214,7 @@ for (const engine of ENGINES) {
           sealedSettings: sealSettings(engine.settings(), sourceId) as object,
           schemas: ["sales"],
           createdBy: randomUUID(),
+          updatedBy: randomUUID(),
         },
       });
       await refreshSource(sourceId, randomUUID());

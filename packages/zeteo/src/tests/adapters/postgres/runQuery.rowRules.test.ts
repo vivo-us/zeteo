@@ -61,6 +61,7 @@ describe("row rules on Postgres: the plan", () => {
         sealedSettings: sealSettings(sourceSettings("ro"), sourceId) as object,
         schemas: ["sales"],
         createdBy: randomUUID(),
+        updatedBy: randomUUID(),
       },
     });
     await refreshSource(sourceId, randomUUID());

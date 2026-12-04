@@ -178,6 +178,7 @@ describeEachEngine("row rules", (engine) => {
         name: `order_${randomUUID().slice(0, 8)}`,
         label: "Order",
         createdBy: admin.id,
+        updatedBy: admin.id,
       },
     });
     keyIds.push(key.id);
@@ -200,6 +201,7 @@ describeEachEngine("row rules", (engine) => {
         name: `status_${randomUUID().slice(0, 8)}`,
         label: "Status",
         createdBy: admin.id,
+        updatedBy: admin.id,
       },
     });
     keyIds.push(textKey.id);

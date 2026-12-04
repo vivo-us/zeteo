@@ -86,7 +86,12 @@ describe("GET /v1/grants/effective", () => {
     columnId = (name) => columns.find((c) => c.name === name)!.id;
     keyId = (
       await prisma.identityKey.create({
-        data: { name: keyName, label: "Rep", createdBy: randomUUID() },
+        data: {
+          name: keyName,
+          label: "Rep",
+          createdBy: randomUUID(),
+          updatedBy: randomUUID(),
+        },
       })
     ).id;
   });
@@ -401,6 +406,7 @@ describe("GET /v1/grants/effective", () => {
           tableId: merged.id,
           allColumns: true,
           createdBy: ownerId,
+          updatedBy: ownerId,
         },
         {
           principalType: "user",
@@ -410,6 +416,7 @@ describe("GET /v1/grants/effective", () => {
           rowAccess: "rule",
           rowRule: { [east.columns.sku!]: { eq: "x" } },
           createdBy: ownerId,
+          updatedBy: ownerId,
         },
         {
           principalType: "user",
@@ -417,6 +424,7 @@ describe("GET /v1/grants/effective", () => {
           tableId: west.id,
           allColumns: true,
           createdBy: ownerId,
+          updatedBy: ownerId,
         },
       ],
     });
@@ -441,6 +449,7 @@ describe("GET /v1/grants/effective", () => {
           rowAccess: "rule",
           rowRule: { [mergedSku]: { in: ["x", "y"] } },
           createdBy: ownerId,
+          updatedBy: ownerId,
         },
         {
           principalType: "user",
@@ -450,6 +459,7 @@ describe("GET /v1/grants/effective", () => {
           rowAccess: "rule",
           rowRule: { [east.columns.sku!]: { eq: "x" } },
           createdBy: ownerId,
+          updatedBy: ownerId,
         },
         {
           principalType: "user",
@@ -459,6 +469,7 @@ describe("GET /v1/grants/effective", () => {
           rowAccess: "rule",
           rowRule: { [west.columns.sku!]: { in: ["x", "y"] } },
           createdBy: ownerId,
+          updatedBy: ownerId,
         },
       ],
     });
@@ -489,6 +500,7 @@ describe("GET /v1/grants/effective", () => {
               : west.columns.sku!]: { eq: "x" },
         },
         createdBy: ownerId,
+        updatedBy: ownerId,
       })),
     });
     const res = await effective(userId, merged.id);

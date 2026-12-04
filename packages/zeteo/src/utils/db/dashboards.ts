@@ -16,6 +16,8 @@ type Db = Prisma.TransactionClient | typeof prisma;
 
 export interface DashboardInput {
   ownerId: string;
+  createdBy: string;
+  updatedBy: string;
   name: string;
   description: string;
   timeRange?: string | null;
@@ -23,7 +25,9 @@ export interface DashboardInput {
   theme?: DashboardTheme;
 }
 
-export type DashboardChanges = Partial<Omit<DashboardInput, "ownerId">>;
+export type DashboardChanges = Partial<
+  Omit<DashboardInput, "ownerId" | "createdBy" | "updatedBy">
+> & { updatedBy: string };
 
 /** A panel as written: its place in the grid and what it shows. */
 export interface PanelInput {
@@ -147,6 +151,15 @@ export const update = (
   data: DashboardChanges,
   tx: Db = prisma
 ): Promise<Dashboard> => tx.dashboard.update({ where: { id }, data });
+
+/** Records `updatedBy` as the dashboard's last editor, for a change to its panels. */
+export const touch = async (
+  id: string,
+  updatedBy: string,
+  tx: Db = prisma
+): Promise<void> => {
+  await tx.dashboard.update({ where: { id }, data: { updatedBy } });
+};
 
 /** Deletes the dashboard; its panels and shares go with it, and the runs that came from it keep their record with no link. */
 export const remove = (id: string, tx: Db = prisma): Promise<Dashboard> =>
@@ -291,11 +304,12 @@ export const transfer = async (
   tx: Db,
   id: string,
   newOwnerId: string,
-  keepAccessFor: string | null
+  keepAccessFor: string | null,
+  actorId: string
 ): Promise<Dashboard> => {
   const updated = await tx.dashboard.update({
     where: { id },
-    data: { ownerId: newOwnerId },
+    data: { ownerId: newOwnerId, updatedBy: actorId },
   });
   await tx.dashboardShare.deleteMany({
     where: { dashboardId: id, principalType: "user", principalId: newOwnerId },

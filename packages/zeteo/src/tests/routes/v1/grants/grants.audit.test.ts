@@ -91,6 +91,9 @@ describe("grant audit entries", () => {
     expect([...afterReplace[1]!.payload.metadata.columnIds].sort()).toEqual(
       [...ids].sort()
     );
+    // The grant names who created it and who last changed it.
+    expect(made.body.updatedBy).toBe(made.body.createdBy);
+    expect(replaced.body.updatedBy).toBe(afterReplace[1]!.payload.userId);
 
     expect((await call("DELETE", `/${id}`)).status).toBe(204);
     const afterDelete = await auditRows(id);

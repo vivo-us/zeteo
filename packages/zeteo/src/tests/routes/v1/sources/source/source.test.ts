@@ -335,6 +335,12 @@ describe("/v1/sources/:sourceId", () => {
       action: "ARCHIVE",
       metadata: { event: "zeteo.source.archived" },
     });
+    // The row names who archived it: the entry's actor.
+    const row = await prisma.source.findUniqueOrThrow({
+      where: { id: source.id },
+    });
+    expect(row.archivedBy).toBe(entries.at(-1)!.payload.userId);
+    expect(row.updatedBy).toBe(row.archivedBy);
   });
 
   it("GET shows the size the refresh after creating measured", async () => {
@@ -422,7 +428,12 @@ describe("/v1/sources/:sourceId", () => {
             principalId: group,
             tableId: tables[0]!.id,
           },
-        ].map((g) => ({ ...g, allColumns: true, createdBy: user })),
+        ].map((g) => ({
+          ...g,
+          allColumns: true,
+          createdBy: user,
+          updatedBy: user,
+        })),
       });
       try {
         expect((await call("GET", `/${source.id}`)).body.shareCount).toBe(2);

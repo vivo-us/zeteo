@@ -66,9 +66,15 @@ describe("GET /v1/identity-keys/:keyId/missing", () => {
     groupId = (await createGroup()).id;
     sourceId = await registerSource(app.url);
     orders = await tableOf(sourceId, "orders");
+    const actorKey = randomUUID();
     keyId = (
       await prisma.identityKey.create({
-        data: { name: keyName, label: "Rep", createdBy: randomUUID() },
+        data: {
+          name: keyName,
+          label: "Rep",
+          createdBy: actorKey,
+          updatedBy: actorKey,
+        },
       })
     ).id;
   });
@@ -158,6 +164,7 @@ describe("GET /v1/identity-keys/:keyId/missing", () => {
         },
         identityKeyIds: [keyId],
         createdBy: noColumns,
+        updatedBy: noColumns,
       },
     });
 

@@ -98,6 +98,7 @@ describeEachEngine("row rules, errors on hidden rows", (engine) => {
         name: `st_${randomUUID().slice(0, 8)}`,
         label: "Status",
         createdBy: one.id,
+        updatedBy: one.id,
       },
     });
     keyIds.push(key.id);

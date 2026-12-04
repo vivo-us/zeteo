@@ -182,6 +182,8 @@ describe("/v1/sources/:sourceId/metrics", () => {
     await prisma.savedQuery.create({
       data: {
         ownerId: editor.id,
+        createdBy: editor.id,
+        updatedBy: editor.id,
         sourceId: source.id,
         name: `uses ${randomUUID().slice(0, 8)}`,
         query: {
@@ -201,6 +203,8 @@ describe("/v1/sources/:sourceId/metrics", () => {
     await prisma.savedQuery.create({
       data: {
         ownerId: editor.id,
+        createdBy: editor.id,
+        updatedBy: editor.id,
         sourceId: source.id,
         name: `uses ${randomUUID().slice(0, 8)}`,
         query: { source: source.slug, metrics: ["spend"] },

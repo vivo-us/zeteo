@@ -239,8 +239,11 @@ outbox); a move between schemas is a hand-written `ALTER TABLE ... SET SCHEMA` m
 Prisma's drop and create. Catalogue ids are stable: grants reference table, column and relation
 ids, so a refresh marks `missingSince` and never deletes or renumbers (`docs/catalog.md`). Sources
 are archived, except upload sources, which have an explicit delete. The actor is recorded in each
-mutation's audit entry (`SYSTEM_USER_ID` in `definitions/systemUser.ts` for background work).
-Zeteo has no partitioned tables. -->
+mutation's audit entry (`SYSTEM_USER_ID` in `definitions/systemUser.ts` for background work)
+and in `created_by`/`updated_by` columns (`archived_by` on sources). `runs.query_runs` is
+range-partitioned by month on `created_at` (raw SQL in its migration; the primary key is `(id,
+created_at)`); `jobs/runsHousekeeping.ts` creates the coming months' partitions and drops those
+older than `QUERY_RUNS_RETENTION_DAYS`. -->
 
 ## Outbound HTTP (5.9, 5.16)
 

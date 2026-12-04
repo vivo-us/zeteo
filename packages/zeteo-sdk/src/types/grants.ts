@@ -84,6 +84,8 @@ export interface Grant {
   rowRuleProblems: string[];
   createdBy: string;
   createdAt: string;
+  /** Who last changed it; its creator until someone does. */
+  updatedBy: string;
   updatedAt: string;
 }
 
@@ -126,6 +128,8 @@ export interface IdentityKey {
   valueCount: number;
   createdBy: string;
   createdAt: string;
+  /** Who last changed it; its creator until someone does. */
+  updatedBy: string;
   updatedAt: string;
 }
 

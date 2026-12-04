@@ -55,6 +55,7 @@ describe("refreshSource: the tables' estimated rows", () => {
         ) as object,
         schemas: ["sales"],
         createdBy: randomUUID(),
+        updatedBy: randomUUID(),
       },
     });
   });

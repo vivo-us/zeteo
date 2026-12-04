@@ -149,6 +149,8 @@ describeEachEngine("runQuery: measures", (engine) => {
     const saved = await prisma.savedQuery.create({
       data: {
         ownerId: user.id,
+        createdBy: user.id,
+        updatedBy: user.id,
         sourceId: source.id,
         name: `measures ${randomUUID().slice(0, 8)}`,
         query,

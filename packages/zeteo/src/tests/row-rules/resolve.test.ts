@@ -117,7 +117,12 @@ describeEachEngine("row rules with below", (engine) => {
     keyName = `order_${randomUUID().slice(0, 8)}`;
     keyId = (
       await prisma.identityKey.create({
-        data: { name: keyName, label: "Order", createdBy: director.id },
+        data: {
+          name: keyName,
+          label: "Order",
+          createdBy: director.id,
+          updatedBy: director.id,
+        },
       })
     ).id;
     // A value means one person within its key: each order id held by one user.

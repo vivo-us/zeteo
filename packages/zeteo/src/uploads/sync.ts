@@ -406,7 +406,7 @@ const recordRun = async (sourceId: string, outcomes: Outcome[], now: Date) => {
     ? null
     : new Date(Math.min(...synced.map((d) => d!.getTime())));
   await db.uploadSources
-    .updateSource(sourceId, {
+    .recordSync(sourceId, {
       lastSyncAttemptAt: now,
       lastSyncError:
         failing.length > 0 ? { tables: failing } : PrismaRuntime.DbNull,

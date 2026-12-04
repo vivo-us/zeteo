@@ -297,7 +297,7 @@ export const create = (
 
 export const update = (
   id: string,
-  data: Prisma.GrantUncheckedUpdateInput,
+  data: Prisma.GrantUncheckedUpdateInput & { updatedBy: string },
   tx: Prisma.TransactionClient
 ): Promise<Grant> => tx.grant.update({ where: { id }, data });
 

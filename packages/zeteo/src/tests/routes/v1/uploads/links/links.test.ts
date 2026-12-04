@@ -142,6 +142,7 @@ const makeSource = async (
       sealedSettings: {},
       schemas: [],
       createdBy: owner,
+      updatedBy: owner,
       ...(fields.archivedAt && { archivedAt: fields.archivedAt }),
     },
   });
@@ -372,6 +373,7 @@ describe("POST /v1/uploads/links", () => {
         sealedSettings: {},
         schemas: ["public"],
         createdBy: owner,
+        updatedBy: owner,
       },
     });
     const res = await post(adminCaller.token, {

@@ -16,6 +16,8 @@ const chart = { type: "line", x: "a" };
 const newPanel = (ownerId: string, name: string) =>
   db.savedPanels.create({
     ownerId,
+    createdBy: ownerId,
+    updatedBy: ownerId,
     name,
     description: "",
     savedQueryId: null,
@@ -70,9 +72,10 @@ describe("saved panels repository", () => {
   it("transfers to a new owner, keeping access for the old one", async () => {
     const p = await newPanel(owner, `transfer ${suffix}`);
     await prisma.$transaction((tx) =>
-      db.savedPanels.transfer(tx, p.id, other, owner)
+      db.savedPanels.transfer(tx, p.id, other, owner, owner)
     );
     expect((await db.savedPanels.findById(p.id))?.ownerId).toBe(other);
+    expect((await db.savedPanels.findById(p.id))?.updatedBy).toBe(owner);
     expect(await db.savedPanels.listShares(p.id)).toMatchObject([
       { principalType: "user", principalId: owner },
     ]);

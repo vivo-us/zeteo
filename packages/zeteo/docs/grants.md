@@ -24,8 +24,8 @@ organization.
 
 `{ id, principalType, principalId, principalStatus, source: { id, slug }, table: { id,
 schemaName, name, missing }, allColumns, columns: [{ id, name, missing }], ownerGrant,
-rowAccess, rowRule, rowRuleDescription, rowRuleProblems, createdBy, createdAt,
-updatedAt }`. The row fields say which rows the grant reaches ([row-rules.md](row-rules.md)).
+rowAccess, rowRule, rowRuleDescription, rowRuleProblems, createdBy, createdAt, updatedBy,
+updatedAt }`; `updatedBy` is who last changed it (its creator until someone does). The row fields say which rows the grant reaches ([row-rules.md](row-rules.md)).
 
 - `principalType` is `user` or `group`; `principalId` is the Tereo id. A grant does not need its
   principal to exist when it is created, and a user's id and a group's id with the same value are
@@ -117,7 +117,7 @@ or a group its own limits instead, under the same permissions as grants:
 | `DELETE /v1/principal-limits/:principalLimitId`                                                                      | `zeteo.grants.write` | `204`            |
 
 The row: `{ id, principalType, principalId, principalStatus, queryConcurrency,
-exportConcurrency, createdBy, createdAt, updatedAt }`, with `principalStatus` as for a grant
+exportConcurrency, createdBy, createdAt, updatedBy, updatedAt }`, with `principalStatus` as for a grant
 ([above](#principal-statuses)) and a limit the row does not set shown as `null`.
 
 - Create takes `{ principalType, principalId, queryConcurrency?, exportConcurrency? }` with at

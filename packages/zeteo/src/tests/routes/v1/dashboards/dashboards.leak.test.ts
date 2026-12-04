@@ -82,6 +82,8 @@ describe("a recipient's GET of a dashboard: causes of no access look the same", 
     await grantTo(noTime.principal, sources.source.tables.customers!, "all");
     const own = await db.savedQueries.create({
       ownerId: sources.owner.id,
+      createdBy: sources.owner.id,
+      updatedBy: sources.owner.id,
       sourceId: sources.source.id,
       name: "time leak",
       description: "",

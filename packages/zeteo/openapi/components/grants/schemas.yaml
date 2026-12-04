@@ -31,6 +31,7 @@ Grant:
       rowRuleProblems,
       createdBy,
       createdAt,
+      updatedBy,
       updatedAt,
     ]
   properties:
@@ -96,6 +97,12 @@ Grant:
       description: "What keeps the rule from applying, for an admin: `column_missing:<name>` (a column the rule reads is gone from the table), `column_unknown:<id>`, `identity_key_unknown:<id>`. Empty when the rule can be applied or there is none"
     createdBy: { type: string, format: uuid }
     createdAt: { type: string, format: date-time }
+    updatedBy:
+      {
+        type: string,
+        format: uuid,
+        description: Who last changed it; its creator until someone does,
+      }
     updatedAt: { type: string, format: date-time }
 
 RowAccess:
@@ -231,6 +238,7 @@ PrincipalLimit:
       exportConcurrency,
       createdBy,
       createdAt,
+      updatedBy,
       updatedAt,
     ]
   properties:
@@ -255,6 +263,12 @@ PrincipalLimit:
       description: Exports the principal may run at once; null when this row does not set it
     createdBy: { type: string, format: uuid }
     createdAt: { type: string, format: date-time }
+    updatedBy:
+      {
+        type: string,
+        format: uuid,
+        description: Who last changed it; its creator until someone does,
+      }
     updatedAt: { type: string, format: date-time }
 
 ListPrincipalLimitsResponse:
@@ -297,7 +311,17 @@ IdentityKey:
   type: object
   description: A named key under which users hold identity values, for row rules
   required:
-    [id, name, label, description, valueCount, createdBy, createdAt, updatedAt]
+    [
+      id,
+      name,
+      label,
+      description,
+      valueCount,
+      createdBy,
+      createdAt,
+      updatedBy,
+      updatedAt,
+    ]
   properties:
     id: { type: string, format: uuid }
     name:
@@ -321,6 +345,12 @@ IdentityKey:
       }
     createdBy: { type: string, format: uuid }
     createdAt: { type: string, format: date-time }
+    updatedBy:
+      {
+        type: string,
+        format: uuid,
+        description: Who last changed it; its creator until someone does,
+      }
     updatedAt: { type: string, format: date-time }
 
 IdentityKeyName:

@@ -32,6 +32,7 @@ const newGrant = (
       tableId,
       allColumns: false,
       createdBy: actor,
+      updatedBy: actor,
       ...extra,
     },
   });
@@ -46,6 +47,7 @@ describe("grants and query runs", () => {
         sealedSettings: {},
         schemas: ["public"],
         createdBy: actor,
+        updatedBy: actor,
       },
     });
     sourceId = source.id;
@@ -138,7 +140,12 @@ describe("grants and query runs", () => {
 
   it("refuses a duplicate identity value under one key", async () => {
     const key = await prisma.identityKey.create({
-      data: { name: `k_${suffix}`, label: "Key", createdBy: actor },
+      data: {
+        name: `k_${suffix}`,
+        label: "Key",
+        createdBy: actor,
+        updatedBy: actor,
+      },
     });
     try {
       await prisma.identityValue.create({

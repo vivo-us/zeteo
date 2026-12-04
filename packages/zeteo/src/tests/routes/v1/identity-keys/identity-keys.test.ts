@@ -273,6 +273,7 @@ describe("/v1/identity-keys", () => {
         allColumns: true,
         identityKeyIds: [key.id],
         createdBy: randomUUID(),
+        updatedBy: randomUUID(),
       },
     });
     const res = await call("DELETE", `/${key.id}`);

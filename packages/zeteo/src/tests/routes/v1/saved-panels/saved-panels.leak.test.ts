@@ -86,6 +86,8 @@ describe("a recipient's GET of a saved panel: causes of no access look the same"
     await grantTo(noTime.principal, sources.source.tables.customers!, "all");
     const own = await db.savedQueries.create({
       ownerId: sources.owner.id,
+      createdBy: sources.owner.id,
+      updatedBy: sources.owner.id,
       sourceId: sources.source.id,
       name: "time leak",
       description: "",
@@ -147,6 +149,8 @@ describe("a recipient's GET of a saved panel: causes of no access look the same"
     users.push(viewer.id);
     const query = await db.savedQueries.create({
       ownerId: sources.owner.id,
+      createdBy: sources.owner.id,
+      updatedBy: sources.owner.id,
       sourceId: sources.source.id,
       name: "Third party query name",
       description: "",

@@ -177,7 +177,8 @@ and changes write audit entries to Tereo's outbox.
   using metrics, and business hours.
   ([docs/measures.md](packages/zeteo/docs/measures.md), [docs/calendar.md](packages/zeteo/docs/calendar.md))
 - **Run log.** Every query and export is recorded, with an audit entry in Tereo; a job closes
-  exports whose process died and deletes runs older than `QUERY_RUNS_RETENTION_DAYS` (90).
+  exports whose process died and drops the run log's monthly partitions older than
+  `QUERY_RUNS_RETENTION_DAYS` (90).
 - **MCP.** With `MCP_ALLOWED_CLIENTS` set, `/mcp` serves these tools to an AI signed in through
   Tereo: `list_sources`, `list_tables` and `describe_table` to discover what it may
   query, and `query`, which runs the same engine as `POST /v1/query` (100 rows by default, at most

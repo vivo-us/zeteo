@@ -22,7 +22,7 @@ export const create = (
 /** Changes an unarchived source; resolves how many rows changed (0 when it was archived meanwhile). */
 export const updateActive = async (
   id: string,
-  data: Prisma.SourceUncheckedUpdateManyInput,
+  data: Prisma.SourceUncheckedUpdateManyInput & { updatedBy: string },
   tx: Prisma.TransactionClient
 ): Promise<number> => {
   const { count } = await tx.source.updateMany({
@@ -36,8 +36,14 @@ export const updateActive = async (
 export const archive = (
   id: string,
   at: Date,
+  actorId: string,
   tx: Prisma.TransactionClient
-): Promise<number> => updateActive(id, { archivedAt: at }, tx);
+): Promise<number> =>
+  updateActive(
+    id,
+    { archivedAt: at, archivedBy: actorId, updatedBy: actorId },
+    tx
+  );
 
 export const findBySlug = (slug: string): Promise<Source | null> =>
   prisma.source.findUnique({ where: { slug } });

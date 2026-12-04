@@ -1,5 +1,6 @@
 import { withinRedisTimeout } from "../utils/redisTimeout.js";
 import { recordInterruptedExport } from "../engine/record.js";
+import { withTransaction } from "../utils/transaction.js";
 import { EXPORT_TIMEOUT_MS } from "../engine/limits.js";
 import { logger } from "../utils/logger.js";
 import { redis } from "../utils/redis.js";
@@ -18,6 +19,8 @@ export const HOUSEKEEPING_LOCK_SECONDS = 10 * 60;
 /** The first sweep comes this long after start, plus up to `FIRST_SWEEP_JITTER_MS`, so replicas started together spread out. */
 export const FIRST_SWEEP_DELAY_MS = 60_000;
 export const FIRST_SWEEP_JITTER_MS = 60_000;
+/** Months of `query_runs` partitions kept ready past this one, so a run always has one while the job is down for less than that. */
+export const PARTITION_MONTHS_AHEAD = 3;
 const BATCH_SIZE = 1000;
 const STOP_WAIT_MS = 10_000;
 const DAY_MS = 24 * 60 * 60_000;
@@ -64,26 +67,76 @@ export const closeInterruptedExports = async (
   }
 };
 
+/** The first instant of `date`'s UTC month, `offset` months on. */
+export const monthStart = (date: Date, offset = 0): Date =>
+  new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + offset, 1));
+
+/** `query_runs_YYYY_MM`, the partition of the UTC month starting at `month`. */
+export const partitionName = (month: Date): string =>
+  `query_runs_${month.toISOString().slice(0, 7).replace("-", "_")}`;
+
+export interface PartitionRun {
+  created: string[];
+  dropped: string[];
+}
+
 /**
- * Deletes runs older than `days`, 1,000 at a time, never one still `running`.
- * 0 deletes nothing. Writes no audit entries: Tereo's audit log is the
- * lasting record. Returns how many it deleted.
+ * Keeps `query_runs`' monthly partitions: creates those from this month
+ * through `PARTITION_MONTHS_AHEAD` ahead that are missing, and drops each one
+ * that ended `days` or more before `now` (0 drops none), with its runs. One
+ * holding an export still `running` is kept until it is closed. Each change is
+ * its own transaction; one that fails is logged and the rest go on. Writes no
+ * audit entries: Tereo's audit log is the lasting record.
  */
-export const deleteOldRuns = async (
+export const maintainRunPartitions = async (
   days: number,
   now: Date = new Date()
-): Promise<number> => {
-  if (days <= 0) return 0;
-  const cutoff = new Date(now.getTime() - days * DAY_MS);
-  let deleted = 0;
-  for (;;) {
-    const count = await db.queryRuns.deleteFinishedBefore(cutoff, BATCH_SIZE);
-    deleted += count;
-    if (count === 0) return deleted;
+): Promise<PartitionRun> => {
+  const existing = await db.queryRuns.listPartitions();
+  const names = new Set(existing.map((p) => p.name));
+  const created: string[] = [];
+  for (let i = 0; i <= PARTITION_MONTHS_AHEAD; i++) {
+    const from = monthStart(now, i);
+    const name = partitionName(from);
+    if (names.has(name)) continue;
+    try {
+      await withTransaction((tx) =>
+        db.queryRuns.createPartition(name, from, monthStart(now, i + 1), tx)
+      );
+      created.push(name);
+    } catch (err) {
+      logger.error(
+        { err, partition: name },
+        "creating a runs partition failed"
+      );
+    }
   }
+  const dropped: string[] = [];
+  if (days <= 0) return { created, dropped };
+  const cutoff = now.getTime() - days * DAY_MS;
+  for (const partition of existing) {
+    if (partition.to.getTime() > cutoff) continue;
+    if (!db.queryRuns.PARTITION_NAME.test(partition.name)) continue;
+    try {
+      const gone = await withTransaction(async (tx) => {
+        if (await db.queryRuns.partitionHasRunning(partition.name, tx)) {
+          return false;
+        }
+        await db.queryRuns.dropPartition(partition.name, tx);
+        return true;
+      });
+      if (gone) dropped.push(partition.name);
+    } catch (err) {
+      logger.error(
+        { err, partition: partition.name },
+        "dropping a runs partition failed"
+      );
+    }
+  }
+  return { created, dropped };
 };
 
-/** One tick: its steps (exports, old runs, expired file stagings), under the lock. A Redis failure skips the tick. */
+/** One tick: its steps (exports, run partitions, expired file stagings), under the lock. A Redis failure skips the tick. */
 export const runHousekeeping = async (
   now: Date = new Date(),
   shouldStop: () => boolean = () => false
@@ -102,8 +155,13 @@ export const runHousekeeping = async (
     const closed = await closeInterruptedExports(now);
     if (closed > 0) logger.info({ closed }, "closed interrupted exports");
     if (shouldStop()) return;
-    const deleted = await deleteOldRuns(env.QUERY_RUNS_RETENTION_DAYS, now);
-    if (deleted > 0) logger.info({ deleted }, "deleted old query runs");
+    const partitions = await maintainRunPartitions(
+      env.QUERY_RUNS_RETENTION_DAYS,
+      now
+    );
+    if (partitions.created.length > 0 || partitions.dropped.length > 0) {
+      logger.info(partitions, "maintained query run partitions");
+    }
     if (shouldStop()) return;
     const stagings = await deleteExpiredStagings(now);
     if (stagings > 0)

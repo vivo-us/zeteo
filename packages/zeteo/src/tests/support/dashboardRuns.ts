@@ -23,11 +23,23 @@ export const seedDashboardQuery = async (
 ) => {
   const query = { source: source.slug, from, select };
   const saved = await prisma.savedQuery.create({
-    data: { ownerId, sourceId: source.id, name: uniqueName(), query },
+    data: {
+      ownerId,
+      createdBy: ownerId,
+      updatedBy: ownerId,
+      sourceId: source.id,
+      name: uniqueName(),
+      query,
+    },
     select: { id: true },
   });
   const dashboard = await prisma.dashboard.create({
-    data: { ownerId, name: uniqueName("dashboard") },
+    data: {
+      ownerId,
+      createdBy: ownerId,
+      updatedBy: ownerId,
+      name: uniqueName("dashboard"),
+    },
     select: { id: true },
   });
   return {

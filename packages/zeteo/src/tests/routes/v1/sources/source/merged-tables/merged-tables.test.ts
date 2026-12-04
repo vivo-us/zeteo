@@ -242,6 +242,7 @@ describe("merged tables", () => {
         tableId: made.id,
         allColumns: true,
         createdBy: ownerId,
+        updatedBy: ownerId,
       },
     });
     const res = await postQuery(

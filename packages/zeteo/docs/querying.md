@@ -712,8 +712,16 @@ take the lock, Redis being away, is skipped. Each sweep:
 1. closes every export still `running` 15 minutes after it started (its 10-minute limit and a
    margin, so its process has died) as `failed` with `interrupted`, each with its
    `zeteo.export.run` audit entry; one that fails to close is logged and the rest go on;
-2. deletes runs older than `QUERY_RUNS_RETENTION_DAYS` (default 90, 0 keeps them all), 1,000 at a
-   time, never one still `running`. The deletion writes no audit entry: Tereo's audit log, where
-   every run's `zeteo.query.run` or `zeteo.export.run` entry stays, is the lasting record.
+2. keeps the run log's monthly partitions. `runs.query_runs` is range-partitioned by UTC month on
+   `created_at` (`query_runs_YYYY_MM`); the sweep creates any missing partition of this month and
+   the three ahead, and drops each partition whose month ended `QUERY_RUNS_RETENTION_DAYS` (default
+   90, 0 keeps them all) or more ago, with its runs, keeping one that still holds a `running`
+   export until it is closed. A run is therefore kept at least `QUERY_RUNS_RETENTION_DAYS`, and up
+   to a month longer. Each partition is created or dropped in its own transaction; one that fails
+   is logged and tried again the next hour. There is no default partition: a run whose month had
+   no partition could not be recorded, which would need the job to have stopped for three months
+   (or the clock to jump), and a default partition holding rows would in turn stop that month's
+   partition from being created. Dropping writes no audit entry: Tereo's audit log, where every
+   run's `zeteo.query.run` or `zeteo.export.run` entry stays, is the lasting record.
 
 The job is not started in the test suite's shared server.

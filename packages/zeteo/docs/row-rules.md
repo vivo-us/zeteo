@@ -161,7 +161,7 @@ user's that way.
 | `GET /v1/identity-keys/:keyId/missing`                                                            | `zeteo.grants.read`                           | `{ users: [{ userId, viaGrantIds }] }`: users a rule using the key reaches who hold no value                                                                                                                                                                                              |
 
 A key has an `id`, `name`, `label` (what callers read: "your NetSuite employee ID"), `description`,
-`valueCount` and timestamps. Identity values are access configuration, so no new permission exists.
+`valueCount`, `createdBy`, `updatedBy` (who last changed it) and timestamps. Identity values are access configuration, so no new permission exists.
 Upload source owners (`zeteo.uploads.write`) may read key names and labels, never any value, and
 may not use identity values in the rules they write. Every change is audited (`zeteo.identity_key.created`,
 `.updated`, `.removed`; `zeteo.identity_value.added`, `.removed`) in the same transaction.
