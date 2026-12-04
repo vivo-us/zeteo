@@ -123,15 +123,17 @@ export interface ChartProblem {
   problem: string;
 }
 
-/** A panel as a viewer sees it: settings and ids only when `ok`. */
+/** A panel as a viewer sees it: settings and ids only when `ok`. A section header runs nothing and is always `ok`. */
 export interface Panel {
   id: string;
-  kind: "own" | "linked";
+  kind: "own" | "linked" | "section";
   x: number;
   y: number;
   w: number;
   h: number;
   title: string | null;
+  /** A section header's line under its title. */
+  subtitle?: string;
   state: PanelState;
   message?: string;
   chart?: ChartSettings;

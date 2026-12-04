@@ -20,7 +20,6 @@ describe("PanelFrame", () => {
           chart: undefined,
         })}
         run={{ state: "ok", result: makeResult(), loading: false }}
-        now={Date.now()}
       />
     );
     expect(screen.queryByRole("status")).toBeNull();
@@ -35,7 +34,6 @@ describe("PanelFrame", () => {
       <PanelFrame
         panel={makePanel()}
         run={{ state: "ok", result: makeResult(), loading: false }}
-        now={Date.now()}
       />
     );
     expect(screen.getByTestId("chart")).toBeInTheDocument();
@@ -51,7 +49,6 @@ describe("PanelFrame", () => {
           rowsLimited: true,
           loading: false,
         }}
-        now={Date.now()}
       />
     );
     expect(screen.getByText("Rows limited")).toBeInTheDocument();
@@ -59,7 +56,6 @@ describe("PanelFrame", () => {
       <PanelFrame
         panel={makePanel()}
         run={{ state: "ok", result: makeResult(), loading: false }}
-        now={Date.now()}
       />
     );
     expect(screen.queryByText("Rows limited")).toBeNull();
@@ -95,7 +91,6 @@ describe("PanelFrame", () => {
         <PanelFrame
           panel={makePanel()}
           run={{ state: "ok", result: makeResult(), loading: false }}
-          now={Date.now()}
           actions={
             <>
               <button type="button">Save as saved panel</button>
@@ -136,37 +131,39 @@ describe("PanelFrame", () => {
       expect(screen.queryByRole("group", { name: "Panel actions" })).toBeNull();
     });
 
-    it("keeps the buttons in their own group, beside the title and the status, and drops Updated when narrow", () => {
+    it("shows no time of its own when in step, a mark beside the title when not", () => {
       stubResizes();
-      const updatedAt = new Date(Date.now() - 5 * 60_000).toISOString();
-      const { container } = render(
+      const updatedAt = "2026-12-04T09:00:00.000Z";
+      const panelOf = (outOfStep: boolean) => (
         <PanelFrame
           panel={makePanel()}
-          run={{
-            state: "ok",
-            result: makeResult(),
-            loading: false,
-            updatedAt,
-          }}
-          now={Date.now()}
+          run={{ state: "ok", result: makeResult(), loading: false, updatedAt }}
+          outOfStep={outOfStep}
           onRefresh={() => {}}
           actions={<button type="button">Remove panel</button>}
         />
       );
+      const { container, rerender } = render(panelOf(false));
       act(() => resize(800));
-      const head = container.querySelector(".z-panel-head")!;
-      // The status sits outside the button group, which never shrinks.
-      expect(head.querySelector(".z-panel-status")).toHaveTextContent(
-        /^Updated/
+      const head = () => container.querySelector(".z-panel-head")!;
+      expect(head().querySelector(".z-panel-status")).toBeNull();
+      expect(head()).not.toHaveTextContent(/Updated/);
+
+      rerender(panelOf(true));
+      // The mark sits outside the button group, which never shrinks.
+      const mark = head().querySelector(".z-panel-mark")!;
+      expect(mark).toHaveTextContent(/^Updated \d\d:\d\d$/);
+      expect(mark.getAttribute("title")).toMatch(
+        /^Updated \d\d:\d\d, before the rest of the dashboard$/
       );
-      const meta = head.querySelector(".z-panel-meta")!;
-      expect(meta.querySelector(".z-panel-status")).toBeNull();
-      expect(
-        within(meta as HTMLElement).getByRole("button", { name: "Refresh" })
-      ).toBeInTheDocument();
+      const meta = head().querySelector(".z-panel-meta")!;
+      expect(meta.querySelector(".z-panel-mark")).toBeNull();
 
       act(() => resize(200));
-      expect(head.querySelector(".z-panel-status")).toBeNull();
+      // Narrow: the time alone, still with its tooltip, and the buttons kept.
+      expect(head().querySelector(".z-panel-mark")).toHaveTextContent(
+        /^\d\d:\d\d$/
+      );
       expect(
         within(meta as HTMLElement).getByRole("button", { name: "Refresh" })
       ).toBeInTheDocument();
@@ -177,9 +174,8 @@ describe("PanelFrame", () => {
       ).toBeInTheDocument();
     });
 
-    it("shortens Stale since to Stale when narrow, the time in its tooltip", () => {
+    it("marks a failed refresh as stale, wide and narrow, with the time and error in its tooltip", () => {
       stubResizes();
-      const staleSince = "2026-12-04T09:05:00.000Z";
       render(
         <PanelFrame
           panel={makePanel()}
@@ -187,16 +183,25 @@ describe("PanelFrame", () => {
             state: "ok",
             result: makeResult(),
             loading: false,
-            staleSince,
+            updatedAt: "2026-12-04T09:00:00.000Z",
+            staleSince: "2026-12-04T09:05:00.000Z",
+            error: {
+              error: "source_unreachable",
+              error_description: "The source did not answer.",
+            },
           }}
-          now={Date.now()}
         />
       );
       act(() => resize(800));
-      expect(screen.getByText(/^Stale since /)).toBeInTheDocument();
+      const wide = screen.getByText(/^Stale since \d\d:\d\d$/);
+      expect(wide.closest(".z-panel-mark")!.getAttribute("title")).toMatch(
+        /^Stale since \d\d:\d\d, last updated \d\d:\d\d: The source did not answer\.$/
+      );
       act(() => resize(200));
-      const stale = screen.getByText("Stale");
-      expect(stale.getAttribute("title")).toMatch(/^Stale since /);
+      const narrow = screen.getByText("Stale");
+      expect(narrow.closest(".z-panel-mark")!.getAttribute("title")).toMatch(
+        /^Stale since /
+      );
     });
 
     it("unfolds them again when the panel is widened", () => {

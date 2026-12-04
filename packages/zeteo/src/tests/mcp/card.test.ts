@@ -25,6 +25,7 @@ const PANEL_TOOLS = [
 ];
 const DASHBOARD_TOOLS = [
   "add_panel",
+  "add_section",
   "card_dashboard",
   "detach_panel",
   "get_dashboard",

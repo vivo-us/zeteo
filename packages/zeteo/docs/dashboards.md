@@ -12,9 +12,15 @@ reference is `openapi/openapi.yaml`; the SDK has the same calls under `zeteo.das
 - **Dashboard**: a name, a description, an owner, a default time range, an auto-refresh interval
   (`refreshSeconds`), a theme (`light`, `dark`, `auto`) and up to 50 panels on a 12-column grid.
   Names are unique per owner whatever the case.
-- **Panel**: a position and size (`x`, `y`, `w`, `h`), an optional title and one of two kinds.
+- **Panel**: a position and size (`x`, `y`, `w`, `h`), an optional title and one of three kinds.
   An **own** panel holds a saved query and its chart settings (and, optionally, a time column). A
-  **linked** panel points at a saved panel and shows whatever that saved panel shows.
+  **linked** panel points at a saved panel and shows whatever that saved panel shows. A **section**
+  panel is a section header: a title (required) and an optional `subtitle` (1 to 200 characters)
+  across the whole grid (`x` 0, `w` 12; anything else is `400 invalid_panel`, problem
+  `not_full_width`), at most 3 rows tall (problem `section_too_tall`), above a group of panels. It has no saved query, chart or time column, is always
+  `ok`, never runs and gets no line in a run; it is placed, moved, resized in height and removed as
+  any panel, and is not a saved panel's to have (`.../save` refuses it). Added without a place, it
+  goes under everything, one row high.
 - **Saved panel**: a saved query with chart settings under a name, owned by one user, that many
   dashboards can link. Changing it changes every dashboard that links it. **Save as saved panel**
   turns an own panel into one (`POST /v1/dashboards/{id}/panels/{panelId}/save`) and
@@ -121,7 +127,8 @@ A panel that is not `ok` is sent at once and never run. `cachedAt` is present wh
 from the cache. `result.notice` says so when rows were left out at the row cap (a dashboard's
 profile is 1,000 rows by default, at most 5,000 or 2 MB). The last line is `{ "done": true }`.
 A panel whose run failed is `ok` with an `error`, and the other panels carry on. A refusal found
-while running is the same `not_accessible` line.
+while running is the same `not_accessible` line. A section header has no line, even when named in
+`panels`.
 
 Panels whose runs are the same (saved query, time column and range) run once and every one of
 them gets its line. At most the lower of the viewer's query concurrency and
@@ -176,16 +183,23 @@ The dashboard page has an **Auto-refresh** picker beside the time range: Off, 1 
 not saved to the dashboard: it is remembered per dashboard in the viewer's browser
 (`localStorage`). While on, the page shows "Live · every N min" and each interval reloads the
 dashboard and re-runs all panels with the viewer's time range; a tick never cuts a run still going,
-and a failed refresh keeps the last chart with "Stale since". A background tab does not refresh;
+and a failed refresh keeps the last chart. A background tab does not refresh;
 when it is shown again it refreshes once if an interval has passed. Results are cached for
 `DASHBOARD_CACHE_TTL_SECONDS`, so the intervals are minutes, not seconds.
+
+The page shows one **Updated** time for the whole dashboard, at the end of its toolbar (and beside
+the name in display mode): the oldest result among the panels in step. A panel shows no time of its
+own unless it is out of step with the rest: its last refresh failed (a "Stale since" mark), or its
+result is more than 5 minutes older than the newest on the page (a mark with its own time, as after
+refreshing one panel alone). The mark's tooltip has the times and the error; a narrow panel shows
+it shortened. Results served from the cache are at most its lifetime apart, so they stay in step.
 
 ## Display mode
 
 `/dashboards/<id>/display` in the admin UI shows one dashboard alone, without the top bar, in the
 dashboard's theme, refreshing itself every `refreshSeconds` (never faster than
-`DASHBOARD_MIN_REFRESH_SECONDS`) and keeping a panel's last result with "Stale since" when a run
-fails. Each refresh also reloads the dashboard, and so does a run whose panel has another state
+`DASHBOARD_MIN_REFRESH_SECONDS`), with the dashboard's one "Updated" time beside its name, and
+keeping a panel's last result with a "Stale since" mark when a run fails. Each refresh also reloads the dashboard, and so does a run whose panel has another state
 than the dashboard as loaded, so the owner's changes appear on the screen. A load that fails is
 retried with back-off (1 second, doubling up to a minute) unless it was a 401 or a 404. It does
 not redirect to Tereo on a lost session: it shows

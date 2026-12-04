@@ -98,7 +98,9 @@ test("a dashboard renders a chart of the viewer's own query", async ({
   await expect(panel).toBeVisible();
   // ECharts draws the bars on a canvas once the run's line for the panel arrives.
   await expect(panel.locator("canvas")).toBeVisible({ timeout: 30_000 });
-  await expect(panel.getByText(/Updated/)).toBeVisible();
+  // One "Updated" time for the dashboard, none on a panel in step with it.
+  await expect(page.getByText(/^Updated /)).toBeVisible();
+  await expect(panel.getByText(/Updated/)).toHaveCount(0);
 
   await context.close();
   expectCleanRun(seen);
@@ -219,8 +221,8 @@ test("a gauge panel shows a measure's value for the viewer", async ({
   const panel = page.getByRole("region", { name: "Paid against gross" });
   await expect(panel).toBeVisible();
   await expect(panel.locator("canvas")).toBeVisible({ timeout: 30_000 });
-  // A gauge's default width makes it a narrow panel, which shows no "Updated"
-  // time; its Refresh button appears only for a successful run.
+  // A gauge's default width makes it a narrow panel; its Refresh button
+  // appears only for a successful run, and it carries no mark while in step.
   await expect(panel.getByRole("button", { name: "Refresh" })).toBeVisible();
   await expect(panel.getByText(/Stale/)).toHaveCount(0);
 

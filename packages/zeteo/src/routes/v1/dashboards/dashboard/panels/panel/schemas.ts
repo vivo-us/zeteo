@@ -1,17 +1,23 @@
-import { PanelTitleSchema, PlaceFields, TimeColumnSchema } from "../schemas.js";
 import { chartSchema } from "../../../../../../dashboards/chart.js";
 import { IdSchema } from "../../../../../../utils/idSchema.js";
 import { z } from "zod";
+import {
+  PanelSubtitleSchema,
+  PanelTitleSchema,
+  PlaceFields,
+  TimeColumnSchema,
+} from "../schemas.js";
 
 export const PanelParamsSchema = z.object({
   dashboardId: IdSchema,
   panelId: IdSchema,
 });
 
-/** What of a panel may change: its title, place, saved query, chart and time column. Whether they fit is for the service to judge. */
+/** What of a panel may change: its title, subtitle, place, saved query, chart and time column. Whether they fit is for the service to judge. */
 export const UpdatePanelSchema = z
   .strictObject({
     title: PanelTitleSchema.nullable().optional(),
+    subtitle: PanelSubtitleSchema.nullable().optional(),
     savedQueryId: IdSchema.optional(),
     chart: chartSchema.optional(),
     timeColumn: TimeColumnSchema.nullable().optional(),

@@ -9,6 +9,9 @@ import {
   MAX_PANEL_HEIGHT,
 } from "@/features/dashboards/utils/grid";
 
+/** A section header is a heading, not a panel to read: a few rows at most. */
+const MAX_SECTION_HEIGHT = 3;
+
 export interface Place {
   x: number;
   y: number;
@@ -35,14 +38,27 @@ export const DashboardGrid = ({
   renderPanel,
 }: DashboardGridProps) => {
   const { width, containerRef } = useContainerWidth();
-  const layout: Layout = panels.map((p) => ({
-    i: p.id,
-    ...(places[p.id] ?? { x: p.x, y: p.y, w: p.w, h: p.h }),
-    minW: 2,
-    minH: 2,
-    // The server refuses a panel taller than 24 rows.
-    maxH: MAX_PANEL_HEIGHT,
-  }));
+  const layout: Layout = panels.map((p) =>
+    p.kind === "section"
+      ? {
+          i: p.id,
+          ...(places[p.id] ?? { x: p.x, y: p.y, w: p.w, h: p.h }),
+          // A section header spans the grid: only its row and height change.
+          minW: GRID_COLUMNS,
+          maxW: GRID_COLUMNS,
+          minH: 1,
+          maxH: MAX_SECTION_HEIGHT,
+          resizeHandles: ["s"],
+        }
+      : {
+          i: p.id,
+          ...(places[p.id] ?? { x: p.x, y: p.y, w: p.w, h: p.h }),
+          minW: 2,
+          minH: 2,
+          // The server refuses a panel taller than 24 rows.
+          maxH: MAX_PANEL_HEIGHT,
+        }
+  );
 
   return (
     <div ref={containerRef} className="z-dashboard-grid">

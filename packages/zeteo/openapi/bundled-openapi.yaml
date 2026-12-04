@@ -7950,7 +7950,8 @@ paths:
         a failure cuts the connection without the stream's last chunk. A stream with no `done` line did
         not end.
 
-        A line never carries a panel's chart or its saved query.
+        A line never carries a panel's chart or its saved query. A section header runs nothing and has
+        no line.
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: runDashboard
@@ -8264,8 +8265,10 @@ paths:
         column of that result; what does not fit is `400 invalid_panel` with `problems`. A saved query the
         caller may not run is `403 saved_query_not_accessible`. A linked panel's saved panel must be the
         caller's or shared with them (else `404 not_found`), with its saved query reaching both the
-        caller and the saved panel's owner (else `400 invalid_panel`). Without a place the panel goes in
-        the first free one, in the chart type's default size. A `zeteo.dashboard.updated` audit entry is
+        caller and the saved panel's owner (else `400 invalid_panel`). A section header needs only its
+        title (and optionally a subtitle); it spans the grid and runs nothing. Without a place the panel
+        goes in the first free one, in the chart type's default size (a section header: under
+        everything, one row high). A `zeteo.dashboard.updated` audit entry is
         written.
 
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
@@ -12951,10 +12954,11 @@ components:
         - auto
     PanelKind:
       type: string
-      description: '`own` carries its own saved query, chart and time column; `linked` points to a saved panel that holds them'
+      description: '`own` carries its own saved query, chart and time column; `linked` points to a saved panel that holds them; `section` is a section header: a title and an optional subtitle across the whole grid, with nothing to run'
       enum:
         - own
         - linked
+        - section
     PanelState:
       type: string
       description: |
@@ -13202,7 +13206,8 @@ components:
         A panel as the viewer sees it. What it shows and what it is built on (`chart`, `timeColumn`,
         `savedQueryId`, `savedPanelId`) are present only when `state` is `ok`, and left out (never
         null) otherwise. Of a saved query or saved panel it cannot run, a viewer is never told more than
-        the state and `message`.
+        the state and `message`. A section header (`kind: section`) is always `ok`, spans the grid
+        (`x` 0, `w` 12), is at most 3 rows tall, has its `title` and, when it has one, its `subtitle`, and nothing else.
       required:
         - id
         - kind
@@ -13242,6 +13247,8 @@ components:
             - string
             - 'null'
           description: The panel's own title, else its saved panel's or saved query's name (not that of someone else's for a `not_available` panel, which is `Untitled panel`); null when none is left
+        subtitle:
+          $ref: '#/components/schemas/PanelSubtitle'
         state:
           $ref: '#/components/schemas/PanelState'
         message:
@@ -13419,22 +13426,25 @@ components:
         h:
           $ref: '#/components/schemas/PlaceH'
     PanelInput:
-      description: A new panel, own or linked
+      description: A new panel, own, linked or a section header
       oneOf:
         - $ref: '#/components/schemas/OwnPanelInput'
         - $ref: '#/components/schemas/LinkedPanelInput'
+        - $ref: '#/components/schemas/SectionPanelInput'
       discriminator:
         propertyName: kind
         mapping:
           own: '#/components/schemas/OwnPanelInput'
           linked: '#/components/schemas/LinkedPanelInput'
+          section: '#/components/schemas/SectionPanelInput'
     ExistingPanelInput:
       type: object
       additionalProperties: false
       description: |
         An entry of a replacement list that keeps a panel by its `id`, with its place and optionally a
-        new title, saved query, chart or time column (a linked panel has none of the last three of its
-        own: `400 invalid_panel`).
+        new title, subtitle, saved query, chart or time column (a linked panel has none of the last three
+        of its own, and a section header none of them: `400 invalid_panel`). Only a section header has a
+        subtitle; it keeps its title, spans the grid (`x` 0, `w` 12) and is at most 3 rows tall.
       required:
         - id
       properties:
@@ -13449,6 +13459,13 @@ components:
           minLength: 1
           maxLength: 100
           description: Null removes the panel's own title
+        subtitle:
+          type:
+            - string
+            - 'null'
+          minLength: 1
+          maxLength: 200
+          description: A section header's subtitle; null removes it
         savedQueryId:
           type: string
           format: uuid
@@ -13475,6 +13492,7 @@ components:
         - $ref: '#/components/schemas/ExistingPanelInput'
         - $ref: '#/components/schemas/OwnPanelInput'
         - $ref: '#/components/schemas/LinkedPanelInput'
+        - $ref: '#/components/schemas/SectionPanelInput'
     CreateDashboardRequest:
       type: object
       additionalProperties: false
@@ -13548,7 +13566,11 @@ components:
       type: object
       additionalProperties: false
       minProperties: 1
-      description: At least one field. `savedQueryId`, `chart` and `timeColumn` are for an own panel only (`400 invalid_panel` for a linked one).
+      description: |
+        At least one field. `savedQueryId`, `chart` and `timeColumn` are for an own panel only (`400
+        invalid_panel` for a linked one or a section header). `subtitle` is for a section header only,
+        which keeps its title (null is `400 invalid_panel`), spans the grid (`x` 0, `w` 12; problem
+        `not_full_width`) and is at most 3 rows tall (problem `section_too_tall`).
       properties:
         title:
           type:
@@ -13557,6 +13579,13 @@ components:
           minLength: 1
           maxLength: 100
           description: Null removes the panel's own title
+        subtitle:
+          type:
+            - string
+            - 'null'
+          minLength: 1
+          maxLength: 200
+          description: A section header's subtitle; null removes it
         savedQueryId:
           type: string
           format: uuid
@@ -15427,6 +15456,41 @@ components:
       minimum: 1
       maximum: 24
       description: Height in rows
+    PanelSubtitle:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: A section header's line under its title; trimmed
+    SectionPanelInput:
+      type: object
+      additionalProperties: false
+      description: |
+        A new section header: a title and an optional subtitle across the whole grid, with nothing to
+        run. `x`, when given, is 0 and `w` 12 (else `400 invalid_panel`, problem `not_full_width`), and
+        `h` at most 3 (else problem `section_too_tall`). Without a place it goes under everything, one
+        row high.
+      required:
+        - kind
+        - title
+      properties:
+        kind:
+          type: string
+          const: section
+        title:
+          $ref: '#/components/schemas/PanelTitle'
+        subtitle:
+          $ref: '#/components/schemas/PanelSubtitle'
+        x:
+          $ref: '#/components/schemas/PlaceX'
+        'y':
+          $ref: '#/components/schemas/PlaceY'
+        w:
+          $ref: '#/components/schemas/PlaceW'
+        h:
+          type: integer
+          minimum: 1
+          maximum: 3
+          description: Height in rows; a section header is at most 3
 x-tagGroups:
   - name: Sources
     tags:

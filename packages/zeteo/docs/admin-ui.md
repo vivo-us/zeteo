@@ -166,8 +166,9 @@ page and no sections.
 - **Dashboards** (`/dashboards`, `zeteo.data.read`), for everyone who may query, after My Zeteo.
   Its tabs list the person's own dashboards and those shared with them, and their saved panels
   (`/saved-panels` goes to the Saved panels tab). A dashboard (`/dashboards/<id>`) shows its panels
-  on a 12-column grid, runs them as the viewer with a time range picker, a refresh and an **Auto-refresh** picker ([dashboards.md](dashboards.md#auto-refresh-on-the-dashboard-page)), and the
-  owner edits it: add, move, resize and remove panels, a panel editor with a chart form that
+  on a 12-column grid, runs them as the viewer with a time range picker, a refresh and an **Auto-refresh** picker ([dashboards.md](dashboards.md#auto-refresh-on-the-dashboard-page)) and one **Updated** time for the dashboard, a panel marking itself only when it is out of step, and the
+  owner edits it: add, move, resize and remove panels and section headers (**Add panel**, then
+  **Section header**: a title and an optional subtitle across the grid), a panel editor with a chart form that
   checks the chart against the query's columns, **Save as saved panel**, **Detach**, **Share**,
   **Transfer** and **Copy**. A panel that cannot be shown carries the copy of
   [dashboards.md](dashboards.md#panel-states-and-their-copy) and nothing of the query. A saved query's

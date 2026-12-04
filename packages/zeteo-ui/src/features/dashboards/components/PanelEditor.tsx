@@ -9,6 +9,7 @@ import { ErrorNotice } from "@/components/ErrorNotice";
 import { type SavedQuery } from "@/types/savedQueries";
 import { toApiError, type ApiError } from "@/lib/api";
 import { useEffect, useMemo, useState } from "react";
+import { SectionHeader } from "./SectionHeader";
 import { Chart } from "./charts/Chart";
 import "./styles.css";
 import {
@@ -37,7 +38,7 @@ import {
   problemsByField,
 } from "./ChartFields";
 
-/** What the editor hands back: an own panel's settings, or a saved panel to link. */
+/** What the editor hands back: an own panel's settings, a saved panel to link, or a section header's text. */
 export type EditorValue =
   | {
       kind: "own";
@@ -48,15 +49,25 @@ export type EditorValue =
       name?: string;
       description?: string;
     }
-  | { kind: "linked"; savedPanelId: string; title?: string };
+  | { kind: "linked"; savedPanelId: string; title?: string }
+  | { kind: "section"; title: string; subtitle?: string };
+
+type Kind = EditorValue["kind"];
+
+const KIND_LABELS: Record<Kind, string> = {
+  own: "Saved query",
+  linked: "Saved panel",
+  section: "Section header",
+};
 
 export interface EditorInitial {
-  kind?: "own" | "linked";
+  kind?: Kind;
   savedQueryId?: string;
   savedPanelId?: string;
   chart?: ChartSettings;
   timeColumn?: string;
   title?: string;
+  subtitle?: string;
   name?: string;
   description?: string;
 }
@@ -68,6 +79,8 @@ interface PanelEditorProps {
   purpose: "dashboard" | "saved_panel";
   /** A new panel may link a saved panel instead. */
   allowLinked?: boolean;
+  /** A new panel may be a section header instead. */
+  allowSection?: boolean;
   initial?: EditorInitial;
   /** Saves; a rejection (an `ApiError`) stays in the editor, its problems beside their fields. */
   onSubmit: (value: EditorValue) => Promise<unknown>;
@@ -101,11 +114,12 @@ export const PanelEditor = ({
   submitLabel,
   purpose,
   allowLinked = false,
+  allowSection = false,
   initial = {},
   onSubmit,
   onClose,
 }: PanelEditorProps) => {
-  const [kind, setKind] = useState<"own" | "linked">(initial.kind ?? "own");
+  const [kind, setKind] = useState<Kind>(initial.kind ?? "own");
   const [queryId, setQueryId] = useState(initial.savedQueryId ?? null);
   const [panelId, setPanelId] = useState(initial.savedPanelId ?? null);
   const [chart, setChart] = useState<ChartSettings | null>(
@@ -117,12 +131,14 @@ export const PanelEditor = ({
       : undefined
   );
   const [title, setTitle] = useState(initial.title ?? "");
+  const [subtitle, setSubtitle] = useState(initial.subtitle ?? "");
   const [name, setName] = useState(initial.name ?? "");
   const [description, setDescription] = useState(initial.description ?? "");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<ApiError | null>(null);
 
   const linking = kind === "linked";
+  const sectioning = kind === "section";
   const mine = useMySavedQueries();
   const available = useAvailableSavedQueries();
   const myPanels = useSavedPanels("mine");
@@ -157,13 +173,15 @@ export const PanelEditor = ({
   const linkedPanel = panelOptions.find((p) => p.id === panelId) ?? null;
 
   const preview = usePreview(
-    linking
-      ? panelId
-        ? { kind: "saved_panel", id: panelId }
-        : null
-      : queryId
-        ? { kind: "savedQuery", id: queryId }
-        : null
+    sectioning
+      ? null
+      : linking
+        ? panelId
+          ? { kind: "saved_panel", id: panelId }
+          : null
+        : queryId
+          ? { kind: "savedQuery", id: queryId }
+          : null
   );
   const columns = useMemo(() => preview.data?.columns ?? [], [preview.data]);
 
@@ -204,29 +222,40 @@ export const PanelEditor = ({
   const linkedChart = linking ? linkedPanel?.chart : undefined;
   const shown = linking ? linkedChart : chart;
 
-  const ready = linking ? panelId !== null : queryId !== null && chart !== null;
+  const ready = sectioning
+    ? title.trim() !== ""
+    : linking
+      ? panelId !== null
+      : queryId !== null && chart !== null;
   const named = purpose === "dashboard" || name.trim() !== "";
 
   const submit = async () => {
     const trimmedTitle = title.trim();
-    const value: EditorValue = linking
+    const trimmedSubtitle = subtitle.trim();
+    const value: EditorValue = sectioning
       ? {
-          kind: "linked",
-          savedPanelId: panelId!,
-          ...(trimmedTitle && { title: trimmedTitle }),
+          kind: "section",
+          title: trimmedTitle,
+          ...(trimmedSubtitle && { subtitle: trimmedSubtitle }),
         }
-      : {
-          kind: "own",
-          savedQueryId: queryId!,
-          chart: cleanChart(chart!),
-          ...(timeColumn && { timeColumn: timeColumn }),
-          ...(purpose === "dashboard" &&
-            trimmedTitle && { title: trimmedTitle }),
-          ...(purpose === "saved_panel" && {
-            name: name.trim(),
-            description,
-          }),
-        };
+      : linking
+        ? {
+            kind: "linked",
+            savedPanelId: panelId!,
+            ...(trimmedTitle && { title: trimmedTitle }),
+          }
+        : {
+            kind: "own",
+            savedQueryId: queryId!,
+            chart: cleanChart(chart!),
+            ...(timeColumn && { timeColumn: timeColumn }),
+            ...(purpose === "dashboard" &&
+              trimmedTitle && { title: trimmedTitle }),
+            ...(purpose === "saved_panel" && {
+              name: name.trim(),
+              description,
+            }),
+          };
     setBusy(true);
     setFailure(null);
     try {
@@ -301,7 +330,13 @@ export const PanelEditor = ({
               role="group"
               aria-label="What the panel shows"
             >
-              {(["own", "linked"] as const).map((k) => (
+              {(
+                [
+                  "own",
+                  "linked",
+                  ...(allowSection ? ["section"] : []),
+                ] as Kind[]
+              ).map((k) => (
                 <Button
                   key={k}
                   size="sm"
@@ -313,12 +348,31 @@ export const PanelEditor = ({
                     setFailure(null);
                   }}
                 >
-                  {k === "own" ? "Saved query" : "Saved panel"}
+                  {KIND_LABELS[k]}
                 </Button>
               ))}
             </div>
           )}
-          {linking ? (
+          {sectioning ? (
+            <>
+              <Setting name="title" problems={problems}>
+                <Input
+                  label="Title"
+                  value={title}
+                  max={100}
+                  onChange={(e) => setTitle(e.target.value)}
+                />
+              </Setting>
+              <Setting name="subtitle" problems={problems}>
+                <Input
+                  label="Subtitle (optional)"
+                  value={subtitle}
+                  max={200}
+                  onChange={(e) => setSubtitle(e.target.value)}
+                />
+              </Setting>
+            </>
+          ) : linking ? (
             <Setting name="saved_panel" problems={problems}>
               <SearchSelect<SavedPanel>
                 label="Saved panel"
@@ -367,7 +421,7 @@ export const PanelEditor = ({
               />
             </Setting>
           )}
-          {purpose === "dashboard" && (
+          {purpose === "dashboard" && !sectioning && (
             <Setting name="title" problems={problems}>
               <Input
                 label="Title (optional)"
@@ -377,7 +431,7 @@ export const PanelEditor = ({
               />
             </Setting>
           )}
-          {!linking && chart && (
+          {!linking && !sectioning && chart && (
             <>
               <Setting name="type" problems={problems}>
                 <SearchSelect<{ value: ChartType; label: string }>
@@ -417,6 +471,23 @@ export const PanelEditor = ({
           ) : null}
         </div>
         <div className="z-pe-preview" aria-label="Preview">
+          {sectioning && (
+            <div className="z-pe-section">
+              <SectionHeader
+                panel={{
+                  id: "preview",
+                  kind: "section",
+                  x: 0,
+                  y: 0,
+                  w: 12,
+                  h: 1,
+                  title: title.trim() || "Section title",
+                  ...(subtitle.trim() && { subtitle: subtitle.trim() }),
+                  state: "ok",
+                }}
+              />
+            </div>
+          )}
           {preview.isFetching && <Spinner size="sm" />}
           <ErrorNotice error={preview.error} />
           {preview.data?.rowsLimited && <RowsLimitedPill />}
@@ -425,13 +496,16 @@ export const PanelEditor = ({
               <Chart chart={shown} result={preview.data} />
             </div>
           )}
-          {!preview.data && !preview.isFetching && !preview.error && (
-            <p className="z-note">
-              {linking
-                ? "Pick a saved panel to see it here."
-                : "Pick a saved query to see it here."}
-            </p>
-          )}
+          {!sectioning &&
+            !preview.data &&
+            !preview.isFetching &&
+            !preview.error && (
+              <p className="z-note">
+                {linking
+                  ? "Pick a saved panel to see it here."
+                  : "Pick a saved query to see it here."}
+              </p>
+            )}
         </div>
       </div>
     </Modal>

@@ -100,9 +100,10 @@ export const runDashboard = async (
         ? dashboard.timeRange
         : null;
   const wanted = opts.panels && new Set(opts.panels);
-  const panels = wanted
-    ? dashboard.panels.filter((p) => wanted.has(p.id))
-    : dashboard.panels;
+  // A section header runs nothing and gets no line.
+  const panels = dashboard.panels.filter(
+    (p) => p.kind !== "section" && (!wanted || wanted.has(p.id))
+  );
   const decisions = await decidePanels(
     caller,
     { ...dashboard, panels },

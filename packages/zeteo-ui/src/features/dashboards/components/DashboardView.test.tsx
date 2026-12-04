@@ -104,14 +104,16 @@ describe("DashboardView", () => {
     expect(loads).toBe(2);
   });
 
-  it("draws each panel from the run, with its title and when it was updated", async () => {
+  it("draws each panel from the run, with its title, and the dashboard's one Updated time", async () => {
     renderView();
     expect(
       await screen.findByRole("heading", { name: "Sales" })
     ).toBeInTheDocument();
     expect(await screen.findByTestId("chart")).toHaveTextContent("table chart");
     expect(screen.getByText("Revenue")).toBeInTheDocument();
-    expect(screen.getByText(/^Updated /)).toBeInTheDocument();
+    const updated = screen.getByText(/^Updated /);
+    expect(updated.closest(".z-panel")).toBeNull();
+    expect(updated).toHaveClass("z-dashboard-updated");
     expect(post).toHaveBeenCalledWith(runUrl, {}, expect.anything());
   });
 

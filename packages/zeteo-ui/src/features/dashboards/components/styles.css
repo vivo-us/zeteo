@@ -57,6 +57,11 @@
   gap: 0.5rem;
 }
 
+/* A section header's preview: as tall as one grid row. */
+.z-pe-section {
+  height: 80px;
+}
+
 .z-pe-chart {
   flex: 1;
   min-height: 22rem;
@@ -84,6 +89,12 @@
 @media (max-width: 900px) {
   .z-pe {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Stacked, the preview's height comes from its content: a table fills the
+     preview's minimum and scrolls inside it. */
+  .z-pe-chart .z-table-panel {
+    min-height: 22rem;
   }
 }
 
@@ -251,7 +262,61 @@
   display: none;
 }
 
-.z-panel-stale {
+/* A section header: a heading and its subtitle across the grid, over a rule
+   that divides it from the panels above. No card: it is not a panel to read. */
+.z-section {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+}
+
+.z-section-head.z-panel-head {
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  padding: 0 0.25rem 0.375rem;
+  border-bottom: 2px solid var(--k-border-color);
+}
+
+.z-section-text {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.z-section-title {
+  margin: 0;
+  font-size: var(--k-text-size-xl, 1.25rem);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.z-section-subtitle {
+  margin: 0.125rem 0 0;
+  font-size: var(--k-text-size-sm);
+  color: var(--k-text-color-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A panel out of step with the dashboard's time: an icon and a short note,
+   the details in its tooltip. */
+.z-panel-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--k-text-color-secondary);
+  cursor: help;
+}
+
+.z-panel-mark svg {
+  flex-shrink: 0;
+}
+
+.z-panel-mark[data-mark="stale"] {
   color: var(--k-warning-color-text, var(--k-warning-color));
 }
 
@@ -369,9 +434,29 @@
   color: var(--k-text-color);
 }
 
-.z-display-title {
+.z-display-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
   margin: 0 0 0.75rem;
+}
+
+.z-display-title {
+  margin: 0;
   font-size: var(--k-text-size-lg);
+}
+
+/* The dashboard's one "Updated" time, at the end of the toolbar. */
+.z-dashboard-updated-box {
+  display: flex;
+  align-items: center;
+  height: 39px;
+  margin-left: auto;
+}
+
+.z-dashboard-updated {
+  font-size: var(--k-text-size-sm);
+  white-space: nowrap;
 }
 
 .z-display-controls {

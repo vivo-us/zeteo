@@ -49,9 +49,33 @@
   color: var(--k-danger-color);
 }
 
+/* The table scrolls inside the panel's own box, both ways, so both scroll
+   bars stay in view however tall or wide the result is, and the header row
+   stays at the top. Its scroll box is laid over the panel's box rather than
+   sized by the table: where the box has no definite height (a parent sized by
+   its content) the table would otherwise grow to its full height and push its
+   horizontal scroll bar out of view. Without a height from its parent it
+   keeps a readable minimum. */
 .z-table-panel {
+  position: relative;
+  flex: 1 1 auto;
   height: 100%;
+  min-height: 10rem;
+}
+
+.z-table-panel > .k-table-scroll-container {
+  position: absolute;
+  inset: 0;
   overflow: auto;
+}
+
+/* Sticky cells, not the row: the header stays put as the table scrolls in
+   both directions, over the striped rows. */
+.z-table-panel thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--k-background-color-light);
 }
 
 /* One line per row; a wide table scrolls. */

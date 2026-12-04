@@ -526,6 +526,7 @@ enum DashboardTheme {
 enum PanelKind {
   own
   linked
+  section
 
   @@map("panel_kind")
   @@schema("dashboards")
@@ -563,6 +564,8 @@ model DashboardPanel {
   w            Int
   h            Int
   title        String?
+  // A section header's line under its title; null for every other kind.
+  subtitle     String?
   savedQueryId String?   @map("saved_query_id") @db.Uuid
   savedPanelId String?   @map("saved_panel_id") @db.Uuid
   chart        Json?

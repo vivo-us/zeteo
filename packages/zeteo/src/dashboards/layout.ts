@@ -6,6 +6,9 @@ export const GRID_COLUMNS = 12;
 /** The most panels a dashboard holds. */
 export const MAX_PANELS = 50;
 
+/** The tallest a section header may be, in rows: a heading, not a panel to read. */
+export const MAX_SECTION_HEIGHT = 3;
+
 export interface Cell {
   x: number;
   y: number;

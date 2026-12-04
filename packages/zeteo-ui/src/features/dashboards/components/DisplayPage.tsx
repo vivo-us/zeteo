@@ -4,9 +4,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { DashboardTheme } from "@/features/dashboards/api/types";
 import { useDashboard } from "@/features/dashboards/api/useDashboard";
 import { faExpand, faXmark } from "@fortawesome/free-solid-svg-icons";
+import { freshnessOf } from "@/features/dashboards/utils/freshness";
 import { Alert, Button, Centered, Spinner } from "@kosmeo-ui/react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { ErrorNotice } from "@/components/ErrorNotice";
+import { DashboardUpdated } from "./DashboardUpdated";
 import { useUuidParam } from "@/lib/useUuidParam";
 import { NotFound } from "@/components/NotFound";
 import { DashboardGrid } from "./DashboardGrid";
@@ -169,8 +171,11 @@ const Display = ({ dashboardId }: { dashboardId: string }) => {
     isLoading,
     refetch,
   } = useDashboard(dashboardId, { retryUntilLoaded: true });
+  // A section header runs nothing.
   const panelIds = useMemo(
-    () => dashboard?.panels.map((p) => p.id) ?? [],
+    () =>
+      dashboard?.panels.filter((p) => p.kind !== "section").map((p) => p.id) ??
+      [],
     [dashboard]
   );
   const runner = useRunDashboard(dashboardId, panelIds);
@@ -249,10 +254,15 @@ const Display = ({ dashboardId }: { dashboardId: string }) => {
     );
   }
 
+  const freshness = freshnessOf(runner.panels, panelIds);
+
   return (
     <div className="z-display">
       <DisplayControls dashboardId={dashboardId} />
-      <h1 className="z-display-title">{dashboard.name}</h1>
+      <div className="z-display-head">
+        <h1 className="z-display-title">{dashboard.name}</h1>
+        <DashboardUpdated updatedAt={freshness.updatedAt} now={now} />
+      </div>
       {dashboard.panels.length === 0 ? (
         <p className="z-note">This dashboard has no panels yet.</p>
       ) : (
@@ -260,7 +270,11 @@ const Display = ({ dashboardId }: { dashboardId: string }) => {
           panels={dashboard.panels}
           editing={false}
           renderPanel={(panel) => (
-            <PanelFrame panel={panel} run={runner.panels[panel.id]} now={now} />
+            <PanelFrame
+              panel={panel}
+              run={runner.panels[panel.id]}
+              outOfStep={freshness.outOfStep.has(panel.id)}
+            />
           )}
         />
       )}

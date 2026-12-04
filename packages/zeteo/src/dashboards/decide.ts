@@ -275,7 +275,8 @@ const ownerGroupIds = (
       });
 
 /**
- * Every panel of the dashboard decided for `caller`, by panel id. One read
+ * Every panel of the dashboard but its section headers decided for `caller`,
+ * by panel id. One read
  * each of the viewer's access, the saved panels, the saved queries and the
  * saved panel shares of the dashboard's owner, and each source's catalogue
  * once, all before any panel is planned. Then, per panel:
@@ -416,7 +417,12 @@ export const decidePanels = async (
     });
   };
 
-  return new Map(dashboard.panels.map((p) => [p.id, decide(p)]));
+  // A section header has nothing to run, so nothing to decide.
+  return new Map(
+    dashboard.panels
+      .filter((p) => p.kind !== "section")
+      .map((p) => [p.id, decide(p)])
+  );
 };
 
 /**

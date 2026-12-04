@@ -60,7 +60,7 @@ export const dashboardView = (
   options: DashboardViewOptions
 ) => ({
   ...dashboardSummary(row, options),
-  panels: row.panels.map((p) => panelView(p, decisions.get(p.id)!)),
+  panels: row.panels.map((p) => panelView(p, decisions.get(p.id))),
 });
 
 export type DashboardView = ReturnType<typeof dashboardView>;

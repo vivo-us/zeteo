@@ -216,6 +216,69 @@ describe("MCP dashboard tools", () => {
     for (const run of previews) expect(run.entryPoint).toBe("mcp");
   });
 
+  it("adds a section header, changes its subtitle and reads it back", async () => {
+    const made = await callTool(session.client, "create_dashboard", {
+      name: uniqueName("mcpdash"),
+    });
+    const dashboardId = made.json.id as string;
+    const added = await callTool(session.client, "add_section", {
+      dashboardId,
+      title: "Revenue",
+      subtitle: "Last 30 days",
+      y: 0,
+    });
+    expect(added.isError, added.text).toBe(false);
+    expect(added.json).toMatchObject({
+      kind: "section",
+      x: 0,
+      y: 0,
+      w: 12,
+      h: 1,
+      title: "Revenue",
+      subtitle: "Last 30 days",
+      state: "ok",
+    });
+    const changed = await callTool(session.client, "update_panel", {
+      dashboardId,
+      panelId: added.json.id,
+      subtitle: null,
+    });
+    expect(changed.isError, changed.text).toBe(false);
+    expect(changed.json).not.toHaveProperty("subtitle");
+    const tall = await callTool(session.client, "add_section", {
+      dashboardId,
+      title: "Too tall",
+      h: 4,
+    });
+    expect(tall.isError).toBe(true);
+    expect(tall.json.error).toBe("invalid_panel");
+    expect(tall.json.problems).toEqual([
+      { setting: "h", problem: "section_too_tall" },
+    ]);
+    const heightened = await callTool(session.client, "update_panel", {
+      dashboardId,
+      panelId: added.json.id,
+      h: 4,
+    });
+    expect(heightened.isError).toBe(true);
+    expect(heightened.json.problems).toEqual([
+      { setting: "h", problem: "section_too_tall" },
+    ]);
+    const charted = await callTool(session.client, "update_panel", {
+      dashboardId,
+      panelId: added.json.id,
+      chart: TABLE,
+    });
+    expect(charted.isError).toBe(true);
+    expect(charted.json.error).toBe("invalid_panel");
+    const read = await callTool(session.client, "get_dashboard", {
+      id: dashboardId,
+    });
+    expect(read.json.panels).toEqual([
+      expect.objectContaining({ kind: "section", title: "Revenue" }),
+    ]);
+  });
+
   it("deletes only the caller's own dashboards", async () => {
     const other = await connectMcp(await mcpToken([MCP_READ, DATA_READ]));
     try {

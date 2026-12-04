@@ -1,17 +1,21 @@
 import type { PanelRun } from "@/features/dashboards/api/useRunDashboard";
 import { PANEL_COPY } from "@/features/dashboards/utils/panelCopy";
-import { faRotateRight } from "@fortawesome/free-solid-svg-icons";
 import { problemText } from "@/features/dashboards/utils/editing";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { RowsLimitedPill } from "@/components/RowsLimitedPill";
 import type { Panel } from "@/features/dashboards/api/types";
-import { formatRelative } from "@/utils/formatRelative";
 import { PanelActionsMenu } from "./PanelActionsMenu";
 import { IconAction } from "@/components/IconAction";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
-import { formatDate } from "@/utils/formatDate";
+import { SectionHeader } from "./SectionHeader";
 import { Spinner } from "@kosmeo-ui/react";
 import { Chart } from "./charts/Chart";
+import {
+  faClock,
+  faRotateRight,
+  faTriangleExclamation,
+} from "@fortawesome/free-solid-svg-icons";
 
 /** HH:MM, 24-hour, in the viewer's zone. */
 const clock = (iso: string) =>
@@ -41,21 +45,61 @@ const useNarrow = (ref: RefObject<HTMLElement | null>) => {
   return narrow;
 };
 
+/**
+ * The small mark of a panel out of step with its dashboard's "Updated" time:
+ * its last refresh failed, or its result is older than the rest. The time,
+ * and the error of a failed refresh, are in its tooltip; a narrow panel shows
+ * the short form.
+ */
+const OutOfStepMark = ({ run, narrow }: { run: PanelRun; narrow: boolean }) => {
+  const updated = `Updated ${clock(run.updatedAt!)}`;
+  const stale = run.staleSince && `Stale since ${clock(run.staleSince)}`;
+  const tooltip = stale
+    ? `${stale}, last updated ${clock(run.updatedAt!)}` +
+      (run.error ? `: ${run.error.error_description}` : "")
+    : `${updated}, before the rest of the dashboard`;
+  const short = stale ? "Stale" : clock(run.updatedAt!);
+  return (
+    <span
+      className="z-panel-status z-panel-mark"
+      data-mark={stale ? "stale" : "older"}
+      title={tooltip}
+    >
+      <FontAwesomeIcon
+        icon={stale ? faTriangleExclamation : faClock}
+        aria-hidden
+      />
+      <span>{narrow ? short : (stale ?? updated)}</span>
+    </span>
+  );
+};
+
 interface PanelFrameProps {
   panel: Panel;
   run?: PanelRun;
-  /** Re-renders "updated n min ago" as time passes. */
-  now: number;
+  /** Out of step with the dashboard's "Updated" time: it shows its own mark. */
+  outOfStep?: boolean;
   onRefresh?: () => void;
   /** The editor's own actions, shown in edit mode. */
   actions?: ReactNode;
 }
 
-/** One panel: its title, how fresh it is, a refresh button, and its chart or its state's message. */
-export const PanelFrame = ({
+/**
+ * One panel: its title, a mark when it is out of step with the rest of the
+ * dashboard, a refresh button, and its chart or its state's message. A
+ * section header is its own frame.
+ */
+export const PanelFrame = (props: PanelFrameProps) =>
+  props.panel.kind === "section" ? (
+    <SectionHeader panel={props.panel} actions={props.actions} />
+  ) : (
+    <QueryPanelFrame {...props} />
+  );
+
+const QueryPanelFrame = ({
   panel,
   run,
-  now,
+  outOfStep = false,
   onRefresh,
   actions,
 }: PanelFrameProps) => {
@@ -80,30 +124,8 @@ export const PanelFrame = ({
     >
       <header className="z-panel-head">
         <h3 className="z-panel-title">{panel.title ?? "Untitled panel"}</h3>
-        {run?.staleSince ? (
-          <span
-            className="z-panel-status z-panel-stale"
-            title={[
-              `Stale since ${clock(run.staleSince)}`,
-              run.error?.error_description,
-            ]
-              .filter(Boolean)
-              .join(": ")}
-          >
-            {narrow ? "Stale" : `Stale since ${clock(run.staleSince)}`}
-          </span>
-        ) : (
-          // A narrow panel keeps its width for the title and the buttons.
-          run?.updatedAt &&
-          !narrow && (
-            <time
-              className="z-muted z-panel-status"
-              dateTime={run.updatedAt}
-              title={formatDate(run.updatedAt)}
-            >
-              Updated {formatRelative(run.updatedAt, now)}
-            </time>
-          )
+        {(outOfStep || run?.staleSince) && run?.updatedAt && (
+          <OutOfStepMark run={run} narrow={narrow} />
         )}
         <div className="z-panel-meta">
           {state === "ok" && run?.rowsLimited && <RowsLimitedPill />}
