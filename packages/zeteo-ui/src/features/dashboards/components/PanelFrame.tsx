@@ -5,11 +5,13 @@ import { problemText } from "@/features/dashboards/utils/editing";
 import { RowsLimitedPill } from "@/components/RowsLimitedPill";
 import type { Panel } from "@/features/dashboards/api/types";
 import { formatRelative } from "@/utils/formatRelative";
+import { PanelActionsMenu } from "./PanelActionsMenu";
 import { IconAction } from "@/components/IconAction";
+import { useEffect, useRef, useState } from "react";
+import type { ReactNode, RefObject } from "react";
 import { formatDate } from "@/utils/formatDate";
 import { Spinner } from "@kosmeo-ui/react";
 import { Chart } from "./charts/Chart";
-import type { ReactNode } from "react";
 
 /** HH:MM, 24-hour, in the viewer's zone. */
 const clock = (iso: string) =>
@@ -18,6 +20,26 @@ const clock = (iso: string) =>
     minute: "2-digit",
     hourCycle: "h23",
   });
+
+/** Narrower than this, a panel's actions fold into its "Panel actions" menu. */
+const NARROW_PANEL_PX = 480;
+
+/** Whether the element is narrower than `NARROW_PANEL_PX`, as it is resized. */
+const useNarrow = (ref: RefObject<HTMLElement | null>) => {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => {
+      const width = entry?.contentRect.width ?? 0;
+      // A panel not laid out yet measures 0: its actions stay inline.
+      if (width > 0) setNarrow(width < NARROW_PANEL_PX);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref]);
+  return narrow;
+};
 
 interface PanelFrameProps {
   panel: Panel;
@@ -46,9 +68,12 @@ export const PanelFrame = ({
   // Only the server knows whether the dashboard's cap or the saved query's own
   // limit cut the rows, so its notice is shown as given and never made up here.
   const notice = result?.notice;
+  const sectionRef = useRef<HTMLElement>(null);
+  const narrow = useNarrow(sectionRef);
 
   return (
     <section
+      ref={sectionRef}
       className="z-panel"
       data-panel={panel.id}
       aria-label={panel.title ?? "Untitled panel"}
@@ -66,7 +91,7 @@ export const PanelFrame = ({
           ) : (
             run?.updatedAt && (
               <time
-                className="z-muted"
+                className="z-muted z-panel-updated"
                 dateTime={run.updatedAt}
                 title={formatDate(run.updatedAt)}
               >
@@ -83,7 +108,8 @@ export const PanelFrame = ({
               onClick={onRefresh}
             />
           )}
-          {actions}
+          {actions &&
+            (narrow ? <PanelActionsMenu>{actions}</PanelActionsMenu> : actions)}
         </div>
       </header>
       <div className="z-panel-body">

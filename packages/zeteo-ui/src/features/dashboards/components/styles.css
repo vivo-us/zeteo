@@ -146,18 +146,51 @@
 
 .z-panel-title {
   margin: 0;
+  min-width: 2rem;
   font-size: var(--k-text-size-md, 1rem);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+/* The title and the "Updated" note give way; the buttons never do. */
 .z-panel-meta {
   display: flex;
   align-items: center;
   gap: 0.375rem;
-  flex-shrink: 0;
+  min-width: 0;
   font-size: var(--k-text-size-sm);
+}
+
+.z-panel-meta > * {
+  flex-shrink: 0;
+}
+
+.z-panel-meta > .z-panel-updated {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A narrow panel's actions, in a row under its "Panel actions" button. */
+.z-panel-actions-popover {
+  position: fixed;
+  z-index: 200;
+  display: flex;
+  gap: 0.375rem;
+  padding: 0.375rem;
+  background-color: var(--k-background-color);
+  border: 1px solid var(--k-border-color);
+  border-radius: 0.5rem;
+  box-shadow:
+    0 0.5rem 1.5rem var(--k-shadow-color-hover),
+    0 0.25rem 0.5rem var(--k-shadow-color);
+}
+
+.z-panel-actions-popover[hidden] {
+  display: none;
 }
 
 .z-panel-stale {
