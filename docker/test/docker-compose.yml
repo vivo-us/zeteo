@@ -80,6 +80,9 @@ services:
       # This stack's Tereo; the client secret and the rest come from
       # tests/setup/testEnv.ts (the fixtures' tereo-test.env).
       TEREO_URL: http://tereo:4001
+      # Tests only: this stack's Tereo issues as http://tereo:4001, which
+      # @tereo-io/mcp otherwise refuses (https unless the host is loopback).
+      MCP_DANGEROUSLY_ALLOW_INSECURE_ISSUER_URL: "true"
       # Tests only: 32 bytes of 0x07.
       ZETEO_MASTER_KEY: BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc
       # Tests only: the keys tests/setup/testEnv.ts names (32 bytes of 11 and 12).
