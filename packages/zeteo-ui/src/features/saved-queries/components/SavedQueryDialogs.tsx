@@ -159,9 +159,12 @@ export const CopyDialog = ({
 export const SaveQueryDialog = ({
   query,
   onClose,
+  onSaved,
 }: {
   query?: unknown;
   onClose: () => void;
+  /** Called with the new saved query, after the dialog closes. */
+  onSaved?: (saved: SavedQuery) => void;
 }) => {
   const create = useCreateSavedQuery();
   const [name, setName] = useState("");
@@ -182,7 +185,12 @@ export const SaveQueryDialog = ({
     setProblem(null);
     create.mutate(
       { name: name.trim(), description, query: parsed },
-      { onSuccess: onClose }
+      {
+        onSuccess: (saved) => {
+          onClose();
+          onSaved?.(saved);
+        },
+      }
     );
   };
 

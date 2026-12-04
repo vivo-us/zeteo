@@ -11,7 +11,10 @@
 # ---------------------------------------------------------------------------
 # Build: the service, compiled with dev dependencies.
 # ---------------------------------------------------------------------------
-FROM node:26-alpine AS build
+# On the build host, not the target: its output (JS, and a Prisma client with
+# a wasm query compiler, no native engine) is the same on every platform, and
+# `prisma generate` under QEMU's arm64 emulation fails on a valid schema.
+FROM --platform=$BUILDPLATFORM node:26-alpine AS build
 
 WORKDIR /app
 
@@ -35,7 +38,8 @@ RUN npx tsc -p packages/zeteo
 # ---------------------------------------------------------------------------
 # UI: the admin UI's static build. Only its dist/ reaches the runtime image.
 # ---------------------------------------------------------------------------
-FROM node:26-alpine AS ui
+# On the build host too: only its static files leave this stage.
+FROM --platform=$BUILDPLATFORM node:26-alpine AS ui
 
 WORKDIR /app
 

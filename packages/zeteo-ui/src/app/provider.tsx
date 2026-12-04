@@ -3,6 +3,7 @@ import { ZeteoAuthProvider } from "./ZeteoAuthProvider";
 import { setStaleHandler } from "@/lib/api/conditional";
 import { ThemeProvider } from "@/lib/theme";
 import type { ReactNode } from "react";
+import { Toasts } from "./Toasts";
 
 export const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
@@ -19,6 +20,7 @@ export const AppProvider = ({ children }: AppProviderProps) => (
   <QueryClientProvider client={queryClient}>
     <ThemeProvider>
       <ZeteoAuthProvider>{children}</ZeteoAuthProvider>
+      <Toasts />
     </ThemeProvider>
   </QueryClientProvider>
 );

@@ -72,6 +72,21 @@ describe("chartSchema", () => {
         decimals: 0,
       },
       { type: "table", version: 1 },
+      {
+        type: "line",
+        version: 1,
+        x: "month",
+        y: ["revenue", "orders"],
+        rightAxis: ["orders"],
+      },
+      {
+        type: "bar",
+        version: 1,
+        x: "region",
+        y: ["revenue", "orders"],
+        rightAxis: ["orders"],
+        stacked: true,
+      },
     ];
     for (const chart of charts) {
       expect(chartSchema.safeParse(chart).success, JSON.stringify(chart)).toBe(
@@ -117,6 +132,61 @@ describe("chartSchema", () => {
         label: "region",
         value: "revenue",
         legend: "left",
+      },
+    ],
+    [
+      "a right axis value that is not a y",
+      {
+        type: "line",
+        version: 1,
+        x: "month",
+        y: ["revenue", "orders"],
+        rightAxis: ["region"],
+      },
+    ],
+    [
+      "a right axis value named twice",
+      {
+        type: "area",
+        version: 1,
+        x: "month",
+        y: ["revenue", "orders", "paid"],
+        rightAxis: ["orders", "orders"],
+      },
+    ],
+    [
+      "every y on the right axis",
+      {
+        type: "line",
+        version: 1,
+        x: "month",
+        y: ["revenue", "orders"],
+        rightAxis: ["orders", "revenue"],
+      },
+    ],
+    [
+      "an empty right axis",
+      { type: "line", version: 1, x: "month", y: ["revenue"], rightAxis: [] },
+    ],
+    [
+      "a right axis on a horizontal bar chart",
+      {
+        type: "bar",
+        version: 1,
+        x: "region",
+        y: ["revenue", "orders"],
+        rightAxis: ["orders"],
+        horizontal: true,
+      },
+    ],
+    [
+      "a right axis on a pie chart",
+      {
+        type: "pie",
+        version: 1,
+        label: "region",
+        value: "revenue",
+        rightAxis: ["revenue"],
       },
     ],
   ])("refuses %s", (_, chart) => {

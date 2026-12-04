@@ -1,7 +1,7 @@
+import { screen, within } from "@testing-library/react";
 import { renderWithProviders } from "@/testing/render";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
 import { CatalogList } from "./CatalogPanel";
 
 const get = vi.hoisted(() => vi.fn());
@@ -71,5 +71,66 @@ describe("CatalogList metrics", () => {
       "title",
       "region is one of your regions"
     );
+  });
+});
+
+describe("CatalogList tables", () => {
+  it("groups a database source's tables by schema, each name whole with its tooltip", async () => {
+    get.mockResolvedValue({
+      data: {
+        sources: [
+          source({
+            tables: [
+              { name: "employee", schemaName: "humanresources", kind: "table" },
+              {
+                name: "employeedepartmenthistory",
+                schemaName: "humanresources",
+                kind: "table",
+              },
+              { name: "employee", schemaName: "person", kind: "view" },
+            ],
+          }),
+        ],
+      },
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<CatalogList />);
+    await user.click(await screen.findByRole("button", { name: /Sales/ }));
+
+    expect(
+      screen.getByRole("heading", { name: "humanresources" })
+    ).toBeInTheDocument();
+    const hr = screen.getByRole("list", { name: "Tables in humanresources" });
+    const person = screen.getByRole("list", { name: "Tables in person" });
+    expect(hr).toHaveTextContent("employeedepartmenthistory");
+    expect(person).toHaveTextContent("employee");
+    expect(person).not.toHaveTextContent("employeedepartmenthistory");
+    const name = within(hr).getByText("employeedepartmenthistory");
+    expect(name).toHaveAttribute("title", "employeedepartmenthistory");
+    expect(name).toHaveClass("z-catalog-table-name");
+    // Sized to the longest name in the group.
+    expect(hr.style.getPropertyValue("--z-catalog-col")).toBe(
+      `${(25 * 0.62 + 1).toFixed(1)}em`
+    );
+  });
+
+  it("lists an upload source's tables without its storage schema", async () => {
+    get.mockResolvedValue({
+      data: {
+        sources: [
+          source({
+            type: "upload",
+            tables: [{ name: "budget", schemaName: "zu_0123", kind: "table" }],
+          }),
+        ],
+      },
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<CatalogList />);
+    await user.click(await screen.findByRole("button", { name: /Sales/ }));
+    expect(screen.queryByRole("heading", { name: "zu_0123" })).toBeNull();
+    expect(
+      screen.getByRole("list", { name: "Tables in Sales" })
+    ).toHaveTextContent("budget");
   });
 });

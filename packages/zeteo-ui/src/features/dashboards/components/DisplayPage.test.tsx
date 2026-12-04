@@ -39,6 +39,10 @@ const renderDisplay = () =>
         path="/dashboards/:dashboardId/display"
         element={<DisplayPage />}
       />
+      <Route
+        path="/dashboards/:dashboardId"
+        element={<p>The dashboard&apos;s page</p>}
+      />
     </Routes>,
     { route: `/dashboards/${DASHBOARD_ID}/display` }
   );
@@ -269,7 +273,7 @@ describe("DisplayPage", () => {
   });
 });
 
-describe("DisplayPage full screen button", () => {
+describe("DisplayPage controls", () => {
   let enabled: boolean;
   let element: Element | null;
   let request: ReturnType<typeof vi.fn>;
@@ -308,7 +312,7 @@ describe("DisplayPage full screen button", () => {
   const shown = () =>
     screen
       .getByRole("button", { name: /full screen/i })
-      .closest(".z-display-fullscreen")!
+      .closest(".z-display-controls")!
       .getAttribute("data-visible");
 
   it("shows on load and requests full screen when clicked", async () => {
@@ -365,5 +369,48 @@ describe("DisplayPage full screen button", () => {
     renderDisplay();
     await settle();
     expect(screen.queryByRole("button", { name: /full screen/i })).toBeNull();
+    expect(
+      screen.getByRole("button", { name: /exit display/i })
+    ).toBeInTheDocument();
+  });
+
+  it("leaves for the dashboard's page with Exit display, shown and hidden with Full screen", async () => {
+    renderDisplay();
+    await settle();
+    const exit = screen.getByRole("button", { name: /exit display/i });
+    expect(exit.closest(".z-display-controls")).toHaveAttribute(
+      "data-visible",
+      "true"
+    );
+    await act(async () => vi.advanceTimersByTimeAsync(3000));
+    expect(exit.closest(".z-display-controls")).toHaveAttribute(
+      "data-visible",
+      "false"
+    );
+    await act(async () => exit.click());
+    expect(screen.getByText("The dashboard's page")).toBeInTheDocument();
+  });
+
+  it("leaves with Esc when not full screen", async () => {
+    renderDisplay();
+    await settle();
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    });
+    expect(screen.getByText("The dashboard's page")).toBeInTheDocument();
+  });
+
+  it("stays on Esc while full screen, where the browser takes it", async () => {
+    renderDisplay();
+    await settle();
+    element = document.documentElement;
+    await act(async () => {
+      document.dispatchEvent(new Event("fullscreenchange"));
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    });
+    expect(screen.queryByText("The dashboard's page")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: /exit display/i })
+    ).toBeInTheDocument();
   });
 });

@@ -68,6 +68,7 @@ const ColumnSelect = ({
   return (
     <SearchSelect<Option>
       label={label}
+      longDropDown
       value={chosen}
       options={options}
       getOptionLabel={(o) => o.label}
@@ -86,6 +87,18 @@ export const problemsByField = (
     (out[fieldOf(p.setting)] ??= []).push(p.problem);
   }
   return out;
+};
+
+/**
+ * The right axis kept to values still in `y`, with one left on the left
+ * axis; undefined when none remain.
+ */
+export const rightAxisWithin = (
+  y: string[],
+  rightAxis: string[] | undefined
+): string[] | undefined => {
+  const kept = (rightAxis ?? []).filter((name) => y.includes(name));
+  return kept.length === 0 || kept.length >= y.length ? undefined : kept;
 };
 
 interface ChartFieldsProps {
@@ -218,17 +231,53 @@ export const ChartFields = ({
                     label={c.name}
                     labelLocation="right"
                     checked={chart.y.includes(c.name)}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      const y = e.target.checked
+                        ? [...chart.y, c.name].slice(0, 10)
+                        : chart.y.filter((y) => y !== c.name);
                       set({
-                        y: e.target.checked
-                          ? [...chart.y, c.name].slice(0, 10)
-                          : chart.y.filter((y) => y !== c.name),
-                      })
-                    }
+                        y,
+                        rightAxis: rightAxisWithin(y, chart.rightAxis),
+                      });
+                    }}
                   />
                 ))}
             </fieldset>
           )}
+          {chart.y.length > 1 &&
+            !(chart.type === "bar" && chart.horizontal) &&
+            at(
+              "rightAxis",
+              <fieldset className="z-pe-checks">
+                <legend>Right axis</legend>
+                {chart.y.map((name) => {
+                  const right = chart.rightAxis?.includes(name) === true;
+                  // One value always stays on the left axis.
+                  const lastLeft =
+                    !right &&
+                    (chart.rightAxis?.length ?? 0) === chart.y.length - 1;
+                  return (
+                    <Checkbox
+                      key={name}
+                      label={name}
+                      labelLocation="right"
+                      checked={right}
+                      disabled={lastLeft}
+                      onChange={(e) =>
+                        set({
+                          rightAxis: e.target.checked
+                            ? [...(chart.rightAxis ?? []), name]
+                            : rightAxisWithin(
+                                chart.y,
+                                chart.rightAxis?.filter((r) => r !== name)
+                              ),
+                        })
+                      }
+                    />
+                  );
+                })}
+              </fieldset>
+            )}
           {decimals}
           {chart.type !== "line" &&
             at(
@@ -250,7 +299,11 @@ export const ChartFields = ({
                 size="sm"
                 checked={chart.horizontal === true}
                 onChange={(e) =>
-                  set({ horizontal: e.target.checked || undefined })
+                  set({
+                    horizontal: e.target.checked || undefined,
+                    // A horizontal bar chart has no right axis.
+                    ...(e.target.checked && { rightAxis: undefined }),
+                  })
                 }
               />
             )}

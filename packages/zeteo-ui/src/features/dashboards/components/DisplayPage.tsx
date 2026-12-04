@@ -3,14 +3,15 @@ import { useAutoRefresh } from "@/features/dashboards/hooks/useAutoRefresh";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { DashboardTheme } from "@/features/dashboards/api/types";
 import { useDashboard } from "@/features/dashboards/api/useDashboard";
+import { faExpand, faXmark } from "@fortawesome/free-solid-svg-icons";
 import { Alert, Button, Centered, Spinner } from "@kosmeo-ui/react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faExpand } from "@fortawesome/free-solid-svg-icons";
 import { ErrorNotice } from "@/components/ErrorNotice";
 import { useUuidParam } from "@/lib/useUuidParam";
 import { NotFound } from "@/components/NotFound";
 import { DashboardGrid } from "./DashboardGrid";
 import { disagreement } from "./disagreement";
+import { useNavigate } from "react-router";
 import { useAuth } from "@tereo-io/react";
 import { PanelFrame } from "./PanelFrame";
 import "./styles.css";
@@ -44,13 +45,18 @@ const useDisplayTheme = (theme: DashboardTheme | undefined) => {
 
 const HIDE_AFTER_MS = 3000;
 
+/** The dashboard's own page, which display mode leaves for. */
+const dashboardHref = (dashboardId: string) => `/dashboards/${dashboardId}`;
+
 /**
- * A "Full screen" button in the top-right corner: shown on load and while the
- * mouse moves, hidden after 3 seconds without movement (an unattended screen
- * stays clean) and while the document is full screen. Not rendered where the
- * browser has no Fullscreen API. A refused request is ignored.
+ * The display's controls in the top-right corner: "Exit display", back to the
+ * dashboard, and "Full screen". Shown on load and while the mouse moves,
+ * hidden after 3 seconds without movement (an unattended screen stays clean).
+ * "Full screen" is not shown while the document is full screen, nor where the
+ * browser has no Fullscreen API; a refused request is ignored.
  */
-export const FullScreenButton = () => {
+export const DisplayControls = ({ dashboardId }: { dashboardId: string }) => {
+  const navigate = useNavigate();
   const [visible, setVisible] = useState(true);
   const [fullscreen, setFullscreen] = useState(
     () => document.fullscreenElement != null
@@ -74,24 +80,59 @@ export const FullScreenButton = () => {
     };
   }, []);
 
-  if (!document.fullscreenEnabled || fullscreen) return null;
   return (
-    <div className="z-display-fullscreen" data-visible={visible}>
+    <div className="z-display-controls" data-visible={visible}>
+      {document.fullscreenEnabled && !fullscreen && (
+        <Button
+          size="sm"
+          variant="secondary"
+          fullWidth={false}
+          onClick={() => {
+            // A refusal (browser policy, an iframe without allowfullscreen) leaves the page as it is.
+            void Promise.resolve(
+              document.documentElement.requestFullscreen()
+            ).catch(() => undefined);
+          }}
+        >
+          <FontAwesomeIcon icon={faExpand} /> Full screen
+        </Button>
+      )}
       <Button
         size="sm"
         variant="secondary"
         fullWidth={false}
+        title="Exit display (Esc)"
         onClick={() => {
-          // A refusal (browser policy, an iframe without allowfullscreen) leaves the page as it is.
-          void Promise.resolve(
-            document.documentElement.requestFullscreen()
-          ).catch(() => undefined);
+          // Leaving the page leaves full screen too.
+          if (document.fullscreenElement)
+            void Promise.resolve(document.exitFullscreen?.()).catch(
+              () => undefined
+            );
+          navigate(dashboardHref(dashboardId));
         }}
       >
-        <FontAwesomeIcon icon={faExpand} /> Full screen
+        <FontAwesomeIcon icon={faXmark} /> Exit display
       </Button>
     </div>
   );
+};
+
+/**
+ * Esc leaves display mode for the dashboard's page. In full screen the
+ * browser takes Esc to leave full screen first; a second Esc leaves the
+ * display.
+ */
+const useEscapeToExit = (dashboardId: string) => {
+  const navigate = useNavigate();
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (document.fullscreenElement) return;
+      navigate(dashboardHref(dashboardId));
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [dashboardId, navigate]);
 };
 
 /** A wall screen must not bounce into a sign-in loop: it says so and waits to be signed in again. */
@@ -138,6 +179,7 @@ const Display = ({ dashboardId }: { dashboardId: string }) => {
   const loaded = dashboard !== undefined;
   const refreshSeconds = dashboard?.refreshSeconds ?? null;
   useDisplayTheme(dashboard?.theme);
+  useEscapeToExit(dashboardId);
 
   // Once a 401 is seen the screen stays signed out until the person signs in.
   const [signedOut, setSignedOut] = useState(false);
@@ -209,7 +251,7 @@ const Display = ({ dashboardId }: { dashboardId: string }) => {
 
   return (
     <div className="z-display">
-      <FullScreenButton />
+      <DisplayControls dashboardId={dashboardId} />
       <h1 className="z-display-title">{dashboard.name}</h1>
       {dashboard.panels.length === 0 ? (
         <p className="z-note">This dashboard has no panels yet.</p>

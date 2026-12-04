@@ -9,16 +9,24 @@ import type { EChartsOption } from "echarts";
 export const MAX_SERIES = LIGHT_PALETTE.length;
 const OTHER = "Other";
 
-/** A number with `decimals` places (fixed when set), grouped for reading. */
+/** Decimal places a value that is not a whole number gets when none are set. */
+export const DEFAULT_DECIMALS = 2;
+
+/**
+ * A number with `decimals` places, grouped for reading. Without `decimals`, a
+ * whole number has none and any other `DEFAULT_DECIMALS`.
+ */
 export function formatNumber(value: unknown, decimals?: number): string {
   if (value === null || value === undefined || value === "") return "-";
   const n = Number(value);
   if (!Number.isFinite(n)) return String(value);
+  const places =
+    decimals ?? (Number.isInteger(n) ? undefined : DEFAULT_DECIMALS);
   return n.toLocaleString(
     undefined,
-    decimals === undefined
+    places === undefined
       ? undefined
-      : { minimumFractionDigits: decimals, maximumFractionDigits: decimals }
+      : { minimumFractionDigits: places, maximumFractionDigits: places }
   );
 }
 
@@ -28,7 +36,11 @@ export function formatNumber(value: unknown, decimals?: number): string {
  * the exact value.
  */
 export function formatAxisNumber(value: number, decimals?: number): string {
-  if (Math.abs(value) < 10_000) return formatNumber(value, decimals);
+  if (Math.abs(value) < 10_000)
+    // Ticks are round already: no default places forced onto them.
+    return decimals === undefined
+      ? value.toLocaleString()
+      : formatNumber(value, decimals);
   return new Intl.NumberFormat(undefined, {
     notation: "compact",
     maximumFractionDigits: 1,
@@ -114,6 +126,8 @@ interface BuiltSeries {
   name: string;
   /** Whether this is the folded "Other" series. */
   other: boolean;
+  /** Whether it is drawn against the right axis. */
+  right: boolean;
   points: Point[];
 }
 
@@ -144,6 +158,7 @@ function buildSeries(
     group.push(row);
   }
 
+  const right = new Set(chart.rightAxis ?? []);
   const name = (key: string, y: string) =>
     si < 0 ? y : chart.y.length > 1 ? `${key} · ${y}` : key;
   const all: BuiltSeries[] = [];
@@ -152,6 +167,7 @@ function buildSeries(
       all.push({
         name: name(key, y),
         other: false,
+        right: right.has(y),
         points: groups.get(key)!.map((r) => [r[xi], toNumber(r[yis[j]])]),
       });
     });
@@ -165,7 +181,8 @@ function buildSeries(
       .sort((a, b) => b.total - a.total)
       .map(({ s }) => s);
     const sums = new Map<string, Point>();
-    for (const s of ranked.slice(MAX_SERIES - 1))
+    const folded = ranked.slice(MAX_SERIES - 1);
+    for (const s of folded)
       for (const [x, y] of s.points) {
         const k = xKeyOf(x, axis);
         const at = sums.get(k);
@@ -174,7 +191,13 @@ function buildSeries(
       }
     out = [
       ...ranked.slice(0, MAX_SERIES - 1),
-      { name: OTHER, other: true, points: [...sums.values()] },
+      {
+        name: OTHER,
+        other: true,
+        // On the right only when everything folded into it is.
+        right: folded.every((s) => s.right),
+        points: [...sums.values()],
+      },
     ];
   }
   return out.map((s) => ({ ...s, points: inOrder(s.points, axis) }));
@@ -394,8 +417,7 @@ export function toOption(
   const axis = xAxisTypeOf(result.columns[xi].type);
   const bar = chart.type === "bar";
   const horizontal = bar && chart.horizontal === true;
-  const stack =
-    (chart.type === "area" || bar) && chart.stacked ? "total" : undefined;
+  const stacked = (chart.type === "area" || bar) && chart.stacked === true;
 
   const built = buildSeries(chart, result, axis);
   let slot = 0;
@@ -405,7 +427,9 @@ export function toOption(
 
   // Bars always sit on a category axis, aligned by x; so do stacked areas
   // (on their own axis), so every stack is summed at the right x.
-  const aligned = bar || stack !== undefined;
+  const aligned = bar || stacked;
+  // Each axis stacks its own series: a sum across two scales means nothing.
+  const twoAxes = !horizontal && built.some((s) => s.right);
   const { xs, values } = aligned
     ? alignSeries(built, axis)
     : { xs: [], values: [] };
@@ -414,10 +438,11 @@ export function toOption(
     name: s.name,
     type: bar ? ("bar" as const) : ("line" as const),
     color,
+    ...(twoAxes && { yAxisIndex: s.right ? 1 : 0 }),
     ...(chart.type === "area" ? { areaStyle: {} } : {}),
-    ...(stack ? { stack } : {}),
+    ...(stacked ? { stack: s.right ? "right" : "total" } : {}),
     ...(bar
-      ? stack
+      ? stacked
         ? { itemStyle: { borderColor: theme.background, borderWidth: 1 } }
         : {}
       : { showSymbol: false }),
@@ -464,7 +489,15 @@ export function toOption(
       textStyle,
     },
     xAxis: horizontal ? valueAxis : categoryAxis,
-    yAxis: horizontal ? categoryAxis : valueAxis,
+    yAxis: horizontal
+      ? categoryAxis
+      : twoAxes
+        ? [
+            valueAxis,
+            // Its own scale; the left axis's grid lines are enough.
+            { ...valueAxis, position: "right", splitLine: { show: false } },
+          ]
+        : valueAxis,
     series,
   } as EChartsOption;
 }

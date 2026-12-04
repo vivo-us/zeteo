@@ -219,7 +219,10 @@ test("a gauge panel shows a measure's value for the viewer", async ({
   const panel = page.getByRole("region", { name: "Paid against gross" });
   await expect(panel).toBeVisible();
   await expect(panel.locator("canvas")).toBeVisible({ timeout: 30_000 });
-  await expect(panel.getByText(/Updated/)).toBeVisible();
+  // A gauge's default width makes it a narrow panel, which shows no "Updated"
+  // time; its Refresh button appears only for a successful run.
+  await expect(panel.getByRole("button", { name: "Refresh" })).toBeVisible();
+  await expect(panel.getByText(/Stale/)).toHaveCount(0);
 
   await context.close();
   expectCleanRun(seen);

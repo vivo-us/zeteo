@@ -39,6 +39,23 @@ describe("SourcesPage", () => {
       );
   });
 
+  it("offers Reset, in the filter bar's buttons, only once something is filtered", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<SourcesPage />);
+    await screen.findByRole("link", { name: "Orders DB" });
+    const reset = screen.getByRole("button", { name: "Reset" });
+    // shared.css gives the filter bar's buttons the neutral style.
+    expect(reset.closest(".k-menu-filters-buttons")).not.toBeNull();
+    expect(reset).toBeDisabled();
+    await user.type(
+      screen.getAllByRole("textbox", { name: /search/i })[0],
+      "ord"
+    );
+    await waitFor(() => expect(reset).toBeEnabled());
+    await user.click(reset);
+    await waitFor(() => expect(reset).toBeDisabled());
+  });
+
   it("lists name, slug, database, status and last refresh, linking to the source", async () => {
     renderWithProviders(<SourcesPage />);
     const link = await screen.findByRole("link", { name: "Orders DB" });

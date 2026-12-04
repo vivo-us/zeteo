@@ -9,6 +9,7 @@ import { formatCount } from "@/utils/sourceLabels";
 import { Button, Spinner } from "@kosmeo-ui/react";
 import { useMyRuns } from "@/app/my/api/useMyRuns";
 import { formatDate } from "@/utils/formatDate";
+import { useOpenSaved } from "./useOpenSaved";
 import { useState } from "react";
 import {
   faBookmark,
@@ -124,6 +125,7 @@ export const RunsList = ({
     useMyRuns(savedQueryId);
   const [shown, setShown] = useState(limit ?? RUNS_STEP);
   const [saving, setSaving] = useState<{ query: unknown } | null>(null);
+  const openSaved = useOpenSaved();
   const visible = items.slice(0, shown);
   const more = limit === undefined && (items.length > shown || hasMore);
 
@@ -164,7 +166,11 @@ export const RunsList = ({
         </div>
       )}
       {saving && (
-        <SaveQueryDialog query={saving.query} onClose={() => setSaving(null)} />
+        <SaveQueryDialog
+          query={saving.query}
+          onClose={() => setSaving(null)}
+          onSaved={openSaved}
+        />
       )}
     </>
   );

@@ -44,8 +44,9 @@ paged set (shares, measure editors, measures) reads every page with `lib/api/fet
 filters through
 `lib/useUrlFilters.ts`, route ids through `lib/useUuidParam.ts`; query keys start with the resource
 path (`["sources", id, "tables"]`) so a mutation invalidates by prefix. Errors become an `ApiError`
-(`lib/api/errors.ts`) shown by `components/ErrorNotice.tsx`; there is no toast library, so results
-and errors show in the page or dialog. A page route has no dot in a path segment (Zeteo takes
+(`lib/api/errors.ts`) shown by `components/ErrorNotice.tsx`; results and errors show in the page or
+dialog, and a toast (`react-toastify`, one container in `app/Toasts.tsx`) only confirms an action
+whose result opens elsewhere, such as a new saved query. A page route has no dot in a path segment (Zeteo takes
 `/sources/a.b` for a file). Known gap, not to copy: the chart palette in
 `features/dashboards/components/charts/theme.ts`, which holds literal colours for ECharts. -->
 

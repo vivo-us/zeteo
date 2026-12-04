@@ -39,4 +39,28 @@ describe("TablePanel", () => {
     expect(screen.getByText("2026-05-18 08:25")).toBeInTheDocument();
     expect(screen.getByText("2026-05-18")).toBeInTheDocument();
   });
+
+  it("right-aligns number columns, with two decimals for a non-integer by default", () => {
+    const result: RunResult = {
+      columns: [
+        { name: "month", type: "date" },
+        { name: "total", type: "number" },
+      ],
+      rows: [["2026-05-01", "3452924.454"]],
+      truncated: false,
+    };
+    render(
+      <TablePanel chart={{ version: 1, type: "table" }} result={result} />
+    );
+    const total = screen.getByText(
+      (3452924.45).toLocaleString(undefined, {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })
+    );
+    expect(total.closest("td")).toHaveClass("k-data-table-align-right");
+    expect(screen.getByText("2026-05-01").closest("td")).not.toHaveClass(
+      "k-data-table-align-right"
+    );
+  });
 });

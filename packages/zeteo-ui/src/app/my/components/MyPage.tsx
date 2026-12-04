@@ -9,6 +9,7 @@ import { useUploadsEnabled } from "@/lib/useUiConfig";
 import { Link, useSearchParams } from "react-router";
 import { PageHeader } from "@/components/PageHeader";
 import { SavedQueryCard } from "./SavedQueryCard";
+import { useOpenSaved } from "./useOpenSaved";
 import { CatalogList } from "./CatalogPanel";
 import { Suspense, useState } from "react";
 import type { ApiError } from "@/lib/api";
@@ -85,6 +86,7 @@ export const MyPage = () => {
   const mine = useMySavedQueries();
   const shared = useSharedSavedQueries();
   const [creating, setCreating] = useState(false);
+  const openSaved = useOpenSaved();
   const firstName = user?.name?.split(" ")[0];
 
   const newButton = (
@@ -158,12 +160,13 @@ export const MyPage = () => {
           <RunsList />
         </div>
       )}
-      {tab === "catalog" && (
-        <div className="z-my-narrow">
-          <CatalogList />
-        </div>
+      {tab === "catalog" && <CatalogList />}
+      {creating && (
+        <SaveQueryDialog
+          onClose={() => setCreating(false)}
+          onSaved={openSaved}
+        />
       )}
-      {creating && <SaveQueryDialog onClose={() => setCreating(false)} />}
     </>
   );
 };

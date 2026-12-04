@@ -18,6 +18,14 @@
   gap: 0.5rem;
 }
 
+/* kosmeo's SearchSelect marks a long list "large" but styles only
+   "k-search-list-dropdown-large", so its list stays at 20rem and cuts off the
+   seventh chart type. Its lists are in a portal, so this reaches them; kept
+   within half the window so a field low in the form still shows its list. */
+.k-search-list-dropdown-portal.large {
+  max-height: min(30rem, 50vh);
+}
+
 .z-pe-checks {
   border: 0;
   margin: 0;
@@ -120,6 +128,34 @@
   margin: 0 -12px;
 }
 
+/* A panel's resize handle in Edit layout (react-grid-layout hides it with
+   react-resizable-hide otherwise): always shown, its corner mark in the
+   theme's secondary text colour, which shows on light and dark. */
+.z-dashboard-grid
+  .react-grid-item:not(.react-resizable-hide)
+  > .react-resizable-handle {
+  width: 24px;
+  height: 24px;
+  opacity: 0.7;
+}
+
+.z-dashboard-grid
+  .react-grid-item:not(.react-resizable-hide):hover
+  > .react-resizable-handle {
+  opacity: 1;
+}
+
+.z-dashboard-grid
+  .react-grid-item:not(.react-resizable-hide)
+  > .react-resizable-handle::after {
+  right: 5px;
+  bottom: 5px;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--k-text-color-secondary);
+  border-bottom: 2px solid var(--k-text-color-secondary);
+}
+
 /* One panel: a bordered card filling its grid cell. */
 .z-panel {
   height: 100%;
@@ -131,11 +167,13 @@
   overflow: hidden;
 }
 
+/* Only the title and the status note give way; the buttons never shrink,
+   and on a panel too narrow even for them they wrap to a second line. */
 .z-panel-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.375rem 0.5rem;
   padding: 0.5rem 0.75rem;
   border-bottom: 1px solid var(--k-border-color);
 }
@@ -144,20 +182,73 @@
   cursor: move;
 }
 
+/* A zero basis: a long title is cut rather than pushing the buttons onto
+   another line. */
 .z-panel-title {
+  flex: 1 1 0;
   margin: 0;
+  min-width: 2rem;
   font-size: var(--k-text-size-md, 1rem);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.z-panel-status {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--k-text-size-sm);
+}
+
 .z-panel-meta {
   display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 0.375rem;
-  flex-shrink: 0;
+  max-width: 100%;
+  margin-left: auto;
   font-size: var(--k-text-size-sm);
+}
+
+/* Square icon buttons, as the dashboard's Refresh all: a text button's
+   padding would make each half as wide again. */
+.z-panel-meta .k-button,
+.z-panel-actions-popover .k-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.875rem;
+  height: 1.875rem;
+  padding: 0;
+}
+
+.z-panel-meta .k-button svg,
+.z-panel-actions-popover .k-button svg {
+  flex-shrink: 0;
+}
+
+/* A narrow panel's actions, in a row under its "Panel actions" button. */
+.z-panel-actions-popover {
+  position: fixed;
+  z-index: 200;
+  display: flex;
+  gap: 0.375rem;
+  padding: 0.375rem;
+  background-color: var(--k-background-color);
+  border: 1px solid var(--k-border-color);
+  border-radius: 0.5rem;
+  box-shadow:
+    0 0.5rem 1.5rem var(--k-shadow-color-hover),
+    0 0.25rem 0.5rem var(--k-shadow-color);
+}
+
+.z-panel-actions-popover[hidden] {
+  display: none;
 }
 
 .z-panel-stale {
@@ -283,15 +374,17 @@
   font-size: var(--k-text-size-lg);
 }
 
-.z-display-fullscreen {
+.z-display-controls {
   position: fixed;
   top: 0.75rem;
   right: 0.75rem;
   z-index: 10;
+  display: flex;
+  gap: 0.5rem;
   transition: opacity 0.3s;
 }
 
-.z-display-fullscreen[data-visible="false"] {
+.z-display-controls[data-visible="false"] {
   opacity: 0;
   pointer-events: none;
 }

@@ -1,8 +1,13 @@
 import type { ChartSettings, RunResult } from "@/features/dashboards/api/types";
-import { formatAxisNumber, MAX_SERIES, toOption } from "./toOption";
 import { DARK_PALETTE, LIGHT_PALETTE } from "./theme";
 import { describe, expect, it } from "vitest";
 import type { ChartTheme } from "./theme";
+import {
+  formatAxisNumber,
+  formatNumber,
+  MAX_SERIES,
+  toOption,
+} from "./toOption";
 
 const theme: ChartTheme = {
   palette: LIGHT_PALETTE,
@@ -26,6 +31,7 @@ interface Point {
 }
 interface Series {
   name?: string;
+  yAxisIndex?: number;
   type?: string;
   stack?: string;
   color?: string;
@@ -40,6 +46,7 @@ interface Series {
 }
 interface Axis {
   type?: string;
+  position?: string;
   data?: unknown[];
   inverse?: boolean;
   axisLabel: { formatter: (value: number) => string };
@@ -47,13 +54,14 @@ interface Axis {
 interface Option {
   series: Series[];
   xAxis: Axis;
-  yAxis: Axis;
+  yAxis: Axis | Axis[];
   color?: string[];
   useUTC?: boolean;
   tooltip: { valueFormatter: (value: number) => string };
   legend: { show?: boolean };
 }
-const opt = (o: unknown) => o as Option;
+const opt = (o: unknown) => o as Option & { yAxis: Axis };
+const optTwoAxes = (o: unknown) => o as Option & { yAxis: Axis[] };
 
 describe("toOption", () => {
   const sales = result(
@@ -349,6 +357,105 @@ describe("toOption", () => {
         maximumFractionDigits: 1,
       })
     );
+  });
+
+  it("formats non-integers in the tooltip with two decimals when none are set", () => {
+    const o = opt(
+      toOption(
+        { version: 1, type: "line", x: "month", y: ["revenue"] },
+        sales,
+        theme
+      )
+    );
+    expect(o.tooltip.valueFormatter(3452924.454)).toBe(
+      (3452924.45).toLocaleString(undefined, {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })
+    );
+    expect(o.tooltip.valueFormatter(1200)).toBe((1200).toLocaleString());
+    expect(o.yAxis.axisLabel.formatter(2.5)).toBe((2.5).toLocaleString());
+  });
+
+  describe("right axis", () => {
+    it("draws the chosen values against a second axis on the right", () => {
+      const o = optTwoAxes(
+        toOption(
+          {
+            version: 1,
+            type: "line",
+            x: "month",
+            y: ["revenue", "cost"],
+            rightAxis: ["cost"],
+          },
+          sales,
+          theme
+        )
+      );
+      expect(o.yAxis).toHaveLength(2);
+      expect(o.yAxis[1].position).toBe("right");
+      expect(o.series.map((s) => [s.name, s.yAxisIndex])).toEqual([
+        ["revenue", 0],
+        ["cost", 1],
+      ]);
+    });
+
+    it("puts every series of a right-axis value on the right when split", () => {
+      const o = optTwoAxes(
+        toOption(
+          {
+            version: 1,
+            type: "bar",
+            x: "month",
+            y: ["revenue", "cost"],
+            series: "region",
+            rightAxis: ["cost"],
+          },
+          sales,
+          theme
+        )
+      );
+      expect(
+        o.series.filter((s) => s.yAxisIndex === 1).map((s) => s.name)
+      ).toEqual(["eu · cost", "us · cost"]);
+    });
+
+    it("stacks each axis apart", () => {
+      const o = optTwoAxes(
+        toOption(
+          {
+            version: 1,
+            type: "area",
+            x: "month",
+            y: ["revenue", "cost"],
+            series: "region",
+            stacked: true,
+            rightAxis: ["cost"],
+          },
+          sales,
+          theme
+        )
+      );
+      const stackOf = (axis: number) =>
+        new Set(
+          o.series.filter((s) => s.yAxisIndex === axis).map((s) => s.stack)
+        );
+      expect(stackOf(0).size).toBe(1);
+      expect(stackOf(1).size).toBe(1);
+      expect([...stackOf(0)][0]).not.toBe([...stackOf(1)][0]);
+    });
+
+    it("has one axis, as before, without a right axis", () => {
+      const o = opt(
+        toOption(
+          { version: 1, type: "line", x: "month", y: ["revenue", "cost"] },
+          sales,
+          theme
+        )
+      );
+      expect(Array.isArray(o.yAxis)).toBe(false);
+      expect(o.series.every((s) => s.yAxisIndex === undefined)).toBe(true);
+    });
   });
 
   it("hides the legend for legend none and for one series", () => {
@@ -670,6 +777,25 @@ describe("toOption", () => {
         theme
       )
     ).toThrow(/nope/);
+  });
+});
+
+describe("formatNumber", () => {
+  const fixed = (n: number, places: number) =>
+    n.toLocaleString(undefined, {
+      minimumFractionDigits: places,
+      maximumFractionDigits: places,
+    });
+
+  it("gives a non-integer two decimals when none are set, and a whole number none", () => {
+    expect(formatNumber("3452924.454")).toBe(fixed(3452924.45, 2));
+    expect(formatNumber(1.5)).toBe(fixed(1.5, 2));
+    expect(formatNumber("42")).toBe((42).toLocaleString());
+  });
+
+  it("uses the decimals set, also 0", () => {
+    expect(formatNumber(3.14159, 3)).toBe(fixed(3.14159, 3));
+    expect(formatNumber(2.5, 0)).toBe(fixed(2.5, 0));
   });
 });
 

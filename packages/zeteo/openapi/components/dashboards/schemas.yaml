@@ -118,9 +118,20 @@ LineChart:
       maxItems: 10
       description: Number columns
       items: { $ref: "#/ChartColumn" }
+    rightAxis: { $ref: "#/ChartRightAxis" }
     series: { $ref: "#/ChartColumn", description: A text column }
     decimals: { $ref: "#/ChartDecimals" }
     legend: { $ref: "#/ChartLegend" }
+
+ChartRightAxis:
+  type: array
+  minItems: 1
+  maxItems: 9
+  description: >-
+    Values of `y` drawn against a second axis on the right, for values of a
+    different size than the rest. Each names a `y` column, once, and at least
+    one `y` column stays on the left. Not on a horizontal bar chart.
+  items: { $ref: "#/ChartColumn" }
 
 AreaChart:
   type: object
@@ -137,6 +148,7 @@ AreaChart:
       maxItems: 10
       description: Number columns
       items: { $ref: "#/ChartColumn" }
+    rightAxis: { $ref: "#/ChartRightAxis" }
     series: { $ref: "#/ChartColumn", description: A text column }
     stacked: { type: boolean }
     decimals: { $ref: "#/ChartDecimals" }
@@ -156,6 +168,7 @@ BarChart:
       maxItems: 10
       description: Number columns
       items: { $ref: "#/ChartColumn" }
+    rightAxis: { $ref: "#/ChartRightAxis" }
     series: { $ref: "#/ChartColumn", description: A text column }
     stacked: { type: boolean }
     horizontal: { type: boolean }
