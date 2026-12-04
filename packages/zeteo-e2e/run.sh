@@ -12,8 +12,8 @@
 #   PLAYWRIGHT=0 packages/zeteo-e2e/run.sh        # only the Vitest files
 #
 # Tereo is a released image, TEREO_IMAGE (default
-# ghcr.io/vivo-us/tereo:0.9) with its migrate image, TEREO_MIGRATE_IMAGE
-# (default ghcr.io/vivo-us/tereo-migrate:0.9), pulled every run. zeteo's image is built
+# ghcr.io/vivo-us/tereo:0.9.2) with its migrate image, TEREO_MIGRATE_IMAGE
+# (default ghcr.io/vivo-us/tereo-migrate:0.9.2), pulled when missing. zeteo's image is built
 # from this checkout as zeteo:e2e (ZETEO_IMAGE).
 #
 # Everything runs in the compose project zeteo-e2e (E2E_PROJECT, so a second
@@ -156,13 +156,10 @@ log "Building @zeteo-io/sdk for the SDK's cases"
 (cd "$ROOT" && npx nx run @zeteo-io/sdk:build) >&2
 
 # --- Images --------------------------------------------------------------
-TEREO_IMAGE="${TEREO_IMAGE:-ghcr.io/vivo-us/tereo:0.9}"
-# Pulled every run: the default tag follows Tereo's 0.9 patch releases.
-log "Pulling $TEREO_IMAGE"
-if ! docker pull "$TEREO_IMAGE" >&2; then
-  if docker image inspect "$TEREO_IMAGE" >/dev/null 2>&1; then
-    log "Could not pull $TEREO_IMAGE; using the local copy"
-  else
+TEREO_IMAGE="${TEREO_IMAGE:-ghcr.io/vivo-us/tereo:0.9.2}"
+if ! docker image inspect "$TEREO_IMAGE" >/dev/null 2>&1; then
+  log "Pulling $TEREO_IMAGE"
+  if ! docker pull "$TEREO_IMAGE" >&2; then
     echo "The run needs the Tereo image $TEREO_IMAGE, which could not be pulled." >&2
     echo "Check the tag and your access to its registry, or set TEREO_IMAGE to a released image you have." >&2
     exit 1
@@ -170,13 +167,10 @@ if ! docker pull "$TEREO_IMAGE" >&2; then
 fi
 log "Tereo image: $TEREO_IMAGE"
 
-TEREO_MIGRATE_IMAGE="${TEREO_MIGRATE_IMAGE:-ghcr.io/vivo-us/tereo-migrate:0.9}"
-# Pulled every run: the default tag follows Tereo's 0.9 patch releases.
-log "Pulling $TEREO_MIGRATE_IMAGE"
-if ! docker pull "$TEREO_MIGRATE_IMAGE" >&2; then
-  if docker image inspect "$TEREO_MIGRATE_IMAGE" >/dev/null 2>&1; then
-    log "Could not pull $TEREO_MIGRATE_IMAGE; using the local copy"
-  else
+TEREO_MIGRATE_IMAGE="${TEREO_MIGRATE_IMAGE:-ghcr.io/vivo-us/tereo-migrate:0.9.2}"
+if ! docker image inspect "$TEREO_MIGRATE_IMAGE" >/dev/null 2>&1; then
+  log "Pulling $TEREO_MIGRATE_IMAGE"
+  if ! docker pull "$TEREO_MIGRATE_IMAGE" >&2; then
     echo "The run needs the Tereo migrate image $TEREO_MIGRATE_IMAGE, which could not be pulled." >&2
     echo "Check the tag and your access to its registry, or set TEREO_MIGRATE_IMAGE to a released image you have." >&2
     exit 1
