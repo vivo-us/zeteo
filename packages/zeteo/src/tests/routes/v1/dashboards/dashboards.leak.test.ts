@@ -42,7 +42,16 @@ const FIXTURE_NAMES = [
 ];
 
 const strippedPanel = (panel: Record<string, unknown>) => {
-  const { id: _i, title: _t, x: _x, y: _y, w: _w, h: _h, ...rest } = panel;
+  const {
+    id: _i,
+    tabId: _tab,
+    title: _t,
+    x: _x,
+    y: _y,
+    w: _w,
+    h: _h,
+    ...rest
+  } = panel;
   return rest;
 };
 

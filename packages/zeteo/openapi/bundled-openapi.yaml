@@ -145,8 +145,8 @@ info:
 
     ## Dashboards
 
-    A dashboard (`/v1/dashboards`) is a grid of panels over saved queries, with an optional time
-    range, auto-refresh and theme. It is shared with users and groups, copied and handed to another
+    A dashboard (`/v1/dashboards`) is one or more tabs (`/v1/dashboards/{dashboardId}/tabs`), each
+    a grid of panels over saved queries, with an optional time range, auto-refresh and theme. It is shared with users and groups, copied and handed to another
     owner as a saved query is. A panel is `own` (a saved query, a chart and an optional time column)
     or `linked` to a saved panel (`/v1/saved-panels`: a chart on a saved query, owned and shared on
     its own, so one change reaches every dashboard that links it). A saved query is offered to
@@ -154,8 +154,8 @@ info:
     lists what a caller may build on. Sharing a dashboard never widens anyone's access: every panel
     is decided for its viewer against their own grants, and one they cannot run says only that
     (`state: not_accessible`), never why and never what it reads. `POST
-    /v1/dashboards/{dashboardId}/run` streams the panels' results as NDJSON, a line per panel as it
-    is ready. `GET /v1/dashboards`, `GET /v1/saved-panels` and everything on them need
+    /v1/dashboards/{dashboardId}/run` streams one tab's panels' results as NDJSON, a line per panel
+    as it is ready. `GET /v1/dashboards`, `GET /v1/saved-panels` and everything on them need
     `zeteo.data.read`; `zeteo.dashboards.read` lets an administrator see every dashboard and saved
     panel, their shares and what uses a saved query, and `zeteo.dashboards.write` change shares,
     transfer and delete them.
@@ -7932,7 +7932,7 @@ paths:
         - Dashboards
       summary: Run a dashboard
       description: |
-        Runs the dashboard's panels as the caller and streams a line of NDJSON per panel as soon as it is
+        Runs one tab's panels of the dashboard as the caller and streams a line of NDJSON per panel as soon as it is
         ready, then `{ "done": true }`. Every panel is decided first: one that is not `ok` is answered at
         once with its `state` and `message` and never run (a `not_accessible` one is recorded as a
         refused run of its saved query). The `ok` panels run as entry point `dashboard`, against one
@@ -7943,8 +7943,10 @@ paths:
         `DASHBOARD_PARALLELISM` (default 4) panels run at a time. A run that fails at run time is a
         line with `error` (and a refusal is the same `not_accessible` line); it never ends the stream.
 
-        The body is optional: `panels` runs only those panels, and `timeRange` replaces the dashboard's
-        own for this run (null for none). The stream is gzipped when `Accept-Encoding` accepts gzip.
+        The body is optional: `tabId` runs that tab's panels (`404 not_found` for a tab not on the
+        dashboard), `panels` runs only those panels (of any tab, or of `tabId` when both are given),
+        and with neither the first tab's panels run; `timeRange` replaces the dashboard's own for this
+        run (null for none). The stream is gzipped when `Accept-Encoding` accepts gzip.
         Everything before the first line is a plain error (`404 not_found` for a dashboard the caller
         may not see, `400 invalid_request`); once the status line is sent no error body can follow, and
         a failure cuts the connection without the stream's last chunk. A stream with no `done` line did
@@ -8252,13 +8254,176 @@ paths:
                 $ref: '#/components/schemas/Error'
         '503':
           $ref: '#/components/responses/ServiceUnavailableResponse'
+  /v1/dashboards/{dashboardId}/tabs:
+    post:
+      tags:
+        - Dashboards
+      summary: Add a tab
+      description: |
+        Adds an empty tab, a page with its own grid of panels, to the caller's own dashboard, at
+        `position` among its tabs (from 0) or at the end. A dashboard has at most 20 tabs (`400
+        too_many_tabs`), and a tab's name is unique on its dashboard whatever the case (`409
+        tab_name_taken`). A `zeteo.dashboard.updated` audit entry is written (`changed: ["tabs"]`).
+
+        **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
+      operationId: addDashboardTab
+      security:
+        - BearerAuth:
+            - zeteo.data.read
+      parameters:
+        - $ref: '#/components/parameters/DashboardIdParam'
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddTabRequest'
+      responses:
+        '201':
+          description: The tab
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardTab'
+        '400':
+          description: Bad request - `invalid_request`, with `issues`; `too_many_tabs`, the dashboard has 20 tabs already
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundResponse'
+        '409':
+          description: Conflict - `tab_name_taken`, the dashboard has a tab of this name whatever the case; or, with an `Idempotency-Key`, `idempotency_key_reused`, `idempotency_key_in_progress` or `idempotency_response_not_stored`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
+        '500':
+          $ref: '#/components/responses/ServerErrorResponse'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableResponse'
+  /v1/dashboards/{dashboardId}/tabs/{tabId}:
+    patch:
+      tags:
+        - Dashboards
+      summary: Rename or move a tab
+      description: |
+        A tab of the caller's own dashboard: a new `name` (unique on the dashboard whatever the case,
+        else `409 tab_name_taken`) or a new `position` among its tabs (from 0; past the end is the
+        end), the others keeping their order. A `zeteo.dashboard.updated` audit entry is written
+        (`changed: ["tabs"]`). `If-Match` names the dashboard's `ETag`.
+
+        **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
+      operationId: updateDashboardTab
+      security:
+        - BearerAuth:
+            - zeteo.data.read
+      parameters:
+        - $ref: '#/components/parameters/DashboardIdParam'
+        - $ref: '#/components/parameters/TabIdParam'
+        - $ref: '#/components/parameters/IfMatchParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTabRequest'
+      responses:
+        '200':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
+          description: The tab
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardTab'
+        '400':
+          $ref: '#/components/responses/BadRequestResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundResponse'
+        '409':
+          description: Conflict - `tab_name_taken`, the dashboard has another tab of this name whatever the case; `update_in_progress`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
+        '500':
+          $ref: '#/components/responses/ServerErrorResponse'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableResponse'
+    delete:
+      tags:
+        - Dashboards
+      summary: Remove a tab
+      description: |
+        A tab of the caller's own dashboard, with every panel on it; the other tabs keep their order.
+        A dashboard keeps at least one tab (`409 last_tab`). A `zeteo.dashboard.updated` audit entry is
+        written (`changed: ["tabs"]`, with how many panels went). `If-Match` names the dashboard's
+        `ETag`.
+
+        **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
+      operationId: removeDashboardTab
+      security:
+        - BearerAuth:
+            - zeteo.data.read
+      parameters:
+        - $ref: '#/components/parameters/DashboardIdParam'
+        - $ref: '#/components/parameters/TabIdParam'
+        - $ref: '#/components/parameters/IfMatchParam'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContentResponse'
+        '400':
+          $ref: '#/components/responses/BadRequestResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundResponse'
+        '409':
+          description: Conflict - `last_tab`, it is the dashboard's only tab; `update_in_progress`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
+        '500':
+          $ref: '#/components/responses/ServerErrorResponse'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableResponse'
   /v1/dashboards/{dashboardId}/panels:
     post:
       tags:
         - Dashboards
       summary: Add a panel
       description: |
-        Adds a panel to the caller's own dashboard (at most 50). An own panel's saved query must be one
+        Adds a panel to the caller's own dashboard (at most 50, over all its tabs), on `tabId` (one of
+        the dashboard's, else `400 invalid_panel` with problem `unknown_tab`) or its first tab. An own panel's saved query must be one
         the caller may see (their own, shared with them, or marked `availableForDashboards` in their
         signed-in organization; anything else is `404 not_found`) and that is available for dashboards,
         its chart must fit the saved query's result, and its time column must be a date or timestamp
@@ -8267,7 +8432,7 @@ paths:
         caller's or shared with them (else `404 not_found`), with its saved query reaching both the
         caller and the saved panel's owner (else `400 invalid_panel`). A section header needs only its
         title (and optionally a subtitle); it spans the grid and runs nothing. Without a place the panel
-        goes in the first free one, in the chart type's default size (a section header: under
+        goes in the first free one of its tab, in the chart type's default size (a section header: under
         everything, one row high). A `zeteo.dashboard.updated` audit entry is
         written.
 
@@ -8317,7 +8482,8 @@ paths:
       summary: Change a panel
       description: |
         A panel of the caller's own dashboard. Give at least one of `title`, the place (`x`, `y`, `w`,
-        `h`) and, for an own panel, `savedQueryId`, `chart` and `timeColumn`; a linked panel has no
+        `h`), `tabId` (moving it to that tab, to the first free cell there unless `x` and `y` are given)
+        and, for an own panel, `savedQueryId`, `chart` and `timeColumn`; a linked panel has no
         settings of its own, so changing those is `400 invalid_panel` (change the saved panel, or detach
         the panel). A new saved query, chart or time column is checked as `POST .../panels` checks them
         (`400 invalid_panel` with `problems`; `403 saved_query_not_accessible` for a saved query the
@@ -9471,6 +9637,14 @@ components:
       in: path
       required: true
       description: The identity value's id, under the key named by the path. A value that is not a UUID is `400 invalid_request`.
+      schema:
+        type: string
+        format: uuid
+    TabIdParam:
+      name: tabId
+      in: path
+      required: true
+      description: The tab's id, on the dashboard named by the path. A tab of another dashboard is `404 not_found`; a value that is not a UUID is `400 invalid_request`.
       schema:
         type: string
         format: uuid
@@ -13355,6 +13529,7 @@ components:
         (`x` 0, `w` 12), is at most 3 rows tall, has its `title` and, when it has one, its `subtitle`, and nothing else.
       required:
         - id
+        - tabId
         - kind
         - x
         - 'y'
@@ -13366,6 +13541,10 @@ components:
         id:
           type: string
           format: uuid
+        tabId:
+          type: string
+          format: uuid
+          description: The tab it is on; its place is on that tab's grid
         kind:
           $ref: '#/components/schemas/PanelKind'
         x:
@@ -13415,6 +13594,45 @@ components:
           description: What no longer fits, for `needs_update` and only for the panel's editor
           items:
             $ref: '#/components/schemas/ChartProblem'
+    DashboardTab:
+      type: object
+      description: A page of a dashboard, with its own grid of panels
+      required:
+        - id
+        - name
+        - position
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          $ref: '#/components/schemas/TabName'
+        position:
+          type: integer
+          minimum: 0
+          description: Its place among the dashboard's tabs, from 0
+    AddTabRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+      properties:
+        name:
+          $ref: '#/components/schemas/TabName'
+        position:
+          allOf:
+            - $ref: '#/components/schemas/TabPosition'
+          description: Where among the tabs; at the end when left out
+    UpdateTabRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      description: At least one of `name` and `position`
+      properties:
+        name:
+          $ref: '#/components/schemas/TabName'
+        position:
+          $ref: '#/components/schemas/TabPosition'
     DashboardSummary:
       type: object
       description: A dashboard as a list shows it, without its panels
@@ -13483,13 +13701,22 @@ components:
           type: string
           description: Where the admin UI shows it; present only when the admin UI is served (`UI_CLIENT_ID` and `PUBLIC_URL` are set)
     Dashboard:
-      description: A dashboard with its panels, each decided for the viewer
+      description: |
+        A dashboard with its tabs, in order, and its panels of every tab, each decided for the viewer.
+        It always has at least one tab.
       allOf:
         - $ref: '#/components/schemas/DashboardSummary'
         - type: object
           required:
+            - tabs
             - panels
           properties:
+            tabs:
+              type: array
+              minItems: 1
+              maxItems: 20
+              items:
+                $ref: '#/components/schemas/DashboardTab'
             panels:
               type: array
               items:
@@ -13529,6 +13756,8 @@ components:
         kind:
           type: string
           const: own
+        tabId:
+          $ref: '#/components/schemas/PanelTabId'
         savedQueryId:
           type: string
           format: uuid
@@ -13557,6 +13786,8 @@ components:
         kind:
           type: string
           const: linked
+        tabId:
+          $ref: '#/components/schemas/PanelTabId'
         savedPanelId:
           type: string
           format: uuid
@@ -13597,6 +13828,10 @@ components:
           type: string
           format: uuid
           description: A panel of this dashboard
+        tabId:
+          type: string
+          format: uuid
+          description: Moves it to this tab of the dashboard (else `400 invalid_panel`, problem `unknown_tab`); it stays on its own when left out
         title:
           type:
             - string
@@ -13670,6 +13905,7 @@ components:
         panels:
           type: array
           maxItems: 50
+          description: The panels of the new dashboard's one tab, named Overview; a `tabId` is `400 invalid_panel` (problem `unknown_tab`)
           items:
             $ref: '#/components/schemas/PanelInput'
     UpdateDashboardRequest:
@@ -13702,9 +13938,10 @@ components:
           type: array
           maxItems: 50
           description: |
-            The whole panel list: a panel named by `id` is kept (and changed as given), a panel without
-            one is added, and a panel of the dashboard not listed is removed. An `id` not on this
-            dashboard, or named twice, is `400 invalid_panel`.
+            The whole panel list, of every tab: a panel named by `id` is kept (and changed as given, its
+            tab included), a panel without one is added (to its `tabId`, else the first tab), and a
+            panel of the dashboard not listed is removed. An `id` not on this dashboard, or named twice,
+            is `400 invalid_panel`.
           items:
             $ref: '#/components/schemas/ReplacementPanel'
     UpdatePanelRequest:
@@ -13715,8 +13952,13 @@ components:
         At least one field. `savedQueryId`, `chart` and `timeColumn` are for an own panel only (`400
         invalid_panel` for a linked one or a section header). `subtitle` is for a section header only,
         which keeps its title (null is `400 invalid_panel`), spans the grid (`x` 0, `w` 12; problem
-        `not_full_width`) and is at most 3 rows tall (problem `section_too_tall`).
+        `not_full_width`) and is at most 3 rows tall (problem `section_too_tall`). `tabId` moves the panel
+        to another tab of the dashboard: to the first free cell there unless `x` and `y` are given.
       properties:
+        tabId:
+          type: string
+          format: uuid
+          description: The tab to move it to, one of the dashboard's (else `400 invalid_panel`, problem `unknown_tab`)
         title:
           type:
             - string
@@ -13779,7 +14021,14 @@ components:
     RunDashboardRequest:
       type: object
       additionalProperties: false
+      description: |
+        Which panels run: `tabId`'s, or `panels` (of any tab; of `tabId` when both are given); with
+        neither, the first tab's.
       properties:
+        tabId:
+          type: string
+          format: uuid
+          description: Run this tab's panels; one not on the dashboard is `404 not_found`
         panels:
           type: array
           minItems: 1
@@ -15503,6 +15752,10 @@ components:
           $ref: '#/components/schemas/PrevCursor'
         total:
           $ref: '#/components/schemas/Total'
+    PanelTabId:
+      type: string
+      format: uuid
+      description: The tab it goes on, one of the dashboard's (else `400 invalid_panel`, problem `unknown_tab`); the first tab when left out
     ChartColumn:
       type: string
       minLength: 1
@@ -15634,6 +15887,8 @@ components:
         kind:
           type: string
           const: section
+        tabId:
+          $ref: '#/components/schemas/PanelTabId'
         title:
           $ref: '#/components/schemas/PanelTitle'
         subtitle:
@@ -15649,6 +15904,16 @@ components:
           minimum: 1
           maximum: 3
           description: Height in rows; a section header is at most 3
+    TabName:
+      type: string
+      minLength: 1
+      maxLength: 60
+      description: Trimmed; unique on its dashboard, whatever the case
+    TabPosition:
+      type: integer
+      minimum: 0
+      maximum: 1000
+      description: A place among the dashboard's tabs, from 0; past the end is the end
 x-tagGroups:
   - name: Sources
     tags:

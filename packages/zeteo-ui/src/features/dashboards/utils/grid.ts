@@ -9,3 +9,5 @@ export const MAX_PANEL_HEIGHT = 24;
 export const GRID_ROW_HEIGHT = 80;
 /** The gap between panels, in pixels. */
 export const GRID_GAP = 12;
+/** The most tabs a dashboard has, as the server allows. */
+export const MAX_TABS = 20;

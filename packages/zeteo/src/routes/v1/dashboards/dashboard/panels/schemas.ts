@@ -51,8 +51,12 @@ export const placeIssues = (p: Place, ctx: z.RefinementCtx) => {
   }
 };
 
+/** The tab a panel goes on, by id; the dashboard's first when left out. */
+export const PanelTabSchema = IdSchema;
+
 const ownPanel = z.strictObject({
   kind: z.literal("own"),
+  tabId: PanelTabSchema.optional(),
   savedQueryId: IdSchema,
   chart: chartSchema,
   timeColumn: TimeColumnSchema.optional(),
@@ -62,6 +66,7 @@ const ownPanel = z.strictObject({
 
 const linkedPanel = z.strictObject({
   kind: z.literal("linked"),
+  tabId: PanelTabSchema.optional(),
   savedPanelId: IdSchema,
   title: PanelTitleSchema.optional(),
   ...PlaceFields,
@@ -70,6 +75,7 @@ const linkedPanel = z.strictObject({
 /** A section header: a title and an optional subtitle across the whole grid, with no query. */
 const sectionPanel = z.strictObject({
   kind: z.literal("section"),
+  tabId: PanelTabSchema.optional(),
   title: PanelTitleSchema,
   subtitle: PanelSubtitleSchema.optional(),
   ...PlaceFields,
@@ -80,7 +86,7 @@ export const PanelInputSchema = z
   .discriminatedUnion("kind", [ownPanel, linkedPanel, sectionPanel])
   .superRefine(placeIssues)
   .transform((p): PanelInput => {
-    const { x, y, w, h, title } = p;
+    const { x, y, w, h, title, tabId } = p;
     switch (p.kind) {
       case "own":
         return {
@@ -89,6 +95,7 @@ export const PanelInputSchema = z
           chart: p.chart,
           timeColumn: p.timeColumn,
           title,
+          tabId,
           x,
           y,
           w,
@@ -99,6 +106,7 @@ export const PanelInputSchema = z
           kind: "linked",
           savedPanelId: p.savedPanelId,
           title,
+          tabId,
           x,
           y,
           w,
@@ -109,6 +117,7 @@ export const PanelInputSchema = z
           kind: "section",
           title: p.title,
           subtitle: p.subtitle,
+          tabId,
           x,
           y,
           w,
@@ -117,10 +126,11 @@ export const PanelInputSchema = z
     }
   });
 
-/** A panel of a replacement list that keeps its row: its id and place, and optionally a new title, subtitle, saved query, chart or time column. */
+/** A panel of a replacement list that keeps its row: its id and place, and optionally a new tab, title, subtitle, saved query, chart or time column. */
 const existingPanel = z
   .strictObject({
     id: IdSchema,
+    tabId: PanelTabSchema.optional(),
     x: PlaceFields.x.unwrap(),
     y: PlaceFields.y.unwrap(),
     w: PlaceFields.w.unwrap(),
@@ -134,6 +144,7 @@ const existingPanel = z
   .superRefine(placeIssues)
   .transform((p): PanelReplacement => ({
     id: p.id,
+    tabId: p.tabId,
     x: p.x,
     y: p.y,
     w: p.w,

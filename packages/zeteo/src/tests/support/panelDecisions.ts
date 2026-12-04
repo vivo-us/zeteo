@@ -71,9 +71,14 @@ export const dashboardWith = async (
     name: uniqueName("dashboard"),
     description: "",
   });
+  const tab = await db.dashboards.addTab(dashboard.id, {
+    name: "Overview",
+    position: 0,
+  });
   let y = 0;
   for (const panel of panels) {
     await db.dashboards.addPanel(dashboard.id, {
+      tabId: tab.id,
       x: 0,
       y: y++,
       w: 6,

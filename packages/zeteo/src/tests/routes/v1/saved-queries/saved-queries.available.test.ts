@@ -170,11 +170,14 @@ describe("saved queries available for dashboards", () => {
         updatedBy: owner.id,
         name: uniqueName("d"),
         description: "",
+        tabs: { create: [{ name: "Overview", position: 0 }] },
       },
+      include: { tabs: true },
     });
     await prisma.dashboardPanel.create({
       data: {
         dashboardId: dash.id,
+        tabId: dash.tabs[0]!.id,
         kind: "own",
         x: 0,
         y: 0,

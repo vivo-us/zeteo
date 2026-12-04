@@ -8,6 +8,7 @@ import { startV1Routes } from "../../../../../support/v1App.js";
 import { prisma } from "../../../../../../utils/db/prisma.js";
 import { TABLE } from "../../../../../support/dashboards.js";
 import { ENGINES } from "../../../../../support/engines.js";
+import { db } from "../../../../../../utils/db/index.js";
 import type { IncomingMessage } from "node:http";
 import {
   dashboardWith,
@@ -230,6 +231,41 @@ describe("POST /v1/dashboards/:dashboardId/run", () => {
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatchObject({ panelId: timed, state: "ok" });
     expect(opened.count).toBe(1);
+  });
+
+  it("runs one tab's panels: the one asked for, else the first", async () => {
+    const { dash, same1, same2, timed, big } = await fourPanels();
+    const second = await db.dashboards.addTab(dash.id, {
+      name: "Second",
+      position: 1,
+    });
+    for (const id of [timed, big]) {
+      await db.dashboards.updatePanel(id, { tabId: second.id });
+    }
+    const first = await run(dash.id);
+    expect(first.map((l) => l.panelId).sort()).toEqual([same1, same2].sort());
+    const asked = await run(dash.id, { tabId: second.id });
+    expect(asked.map((l) => l.panelId).sort()).toEqual([timed, big].sort());
+    // Named panels run whichever tab they are on, within the tab when given.
+    const named = await run(dash.id, { panels: [same1, timed] });
+    expect(named.map((l) => l.panelId).sort()).toEqual([same1, timed].sort());
+    const both = await run(dash.id, {
+      tabId: second.id,
+      panels: [same1, timed],
+    });
+    expect(both.map((l) => l.panelId)).toEqual([timed]);
+  });
+
+  it("answers 404 before the stream for a tab not on the dashboard", async () => {
+    const { dash } = await fourPanels();
+    const res = await postExport({
+      token: owner.token,
+      body: { tabId: "11111111-1111-4111-8111-111111111111" },
+      baseUrl: app.url,
+      path: `/v1/dashboards/${dash.id}/run`,
+    });
+    expect(res.status).toBe(404);
+    expect(JSON.parse(res.text).error).toBe("not_found");
   });
 
   it("gzips the stream when the client accepts it", async () => {

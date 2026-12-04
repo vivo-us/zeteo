@@ -52,13 +52,34 @@ describe("GET /v1/saved-queries/:savedQueryId/dashboards", () => {
         createdBy: owner.id,
         updatedBy: owner.id,
         name: uniqueName("dash"),
-        panels: {
-          create: [
-            { kind: "own", x: 0, y: 0, w: 4, h: 3, savedQueryId: id },
-            { kind: "own", x: 4, y: 0, w: 4, h: 3, savedQueryId: id },
-          ],
-        },
+        tabs: { create: [{ name: "Overview", position: 0 }] },
       },
+      include: { tabs: true },
+    });
+    const tabId = dashboard.tabs[0]!.id;
+    await prisma.dashboardPanel.createMany({
+      data: [
+        {
+          dashboardId: dashboard.id,
+          tabId,
+          kind: "own",
+          x: 0,
+          y: 0,
+          w: 4,
+          h: 3,
+          savedQueryId: id,
+        },
+        {
+          dashboardId: dashboard.id,
+          tabId,
+          kind: "own",
+          x: 4,
+          y: 0,
+          w: 4,
+          h: 3,
+          savedQueryId: id,
+        },
+      ],
     });
     dashboardIds.push(dashboard.id);
     const panel = await prisma.savedPanel.create({

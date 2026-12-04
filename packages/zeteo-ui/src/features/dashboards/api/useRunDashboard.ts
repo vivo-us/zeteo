@@ -24,7 +24,9 @@ export interface PanelRun {
 }
 
 export interface RunOptions {
-  /** Only these panels (a panel's refresh button); all when left out. */
+  /** Only this tab's panels; the first tab's when neither it nor `panels` is given. */
+  tabId?: string;
+  /** Only these panels (a panel's refresh button). */
   panels?: string[];
   /** The range for this run: null for none, left out for the dashboard's own. */
   timeRange?: TimeRangeKey | null;
@@ -73,7 +75,7 @@ const applyLine = (prev: PanelRun | undefined, line: PanelLine): PanelRun => {
  */
 export const useRunDashboard = (
   dashboardId: string,
-  /** The dashboard's panels, so a full run that fails before any line marks each of them. */
+  /** The panels a full run is about (the tab's shown), so one that fails before any line marks each of them. */
   panelIds: readonly string[] = []
 ) => {
   const api = useZeteoApi();
@@ -83,8 +85,10 @@ export const useRunDashboard = (
   const fullRun = useRef<AbortController | null>(null);
   const controllers = useRef(new Set<AbortController>());
   const known = useRef<string[]>([]);
+  const shown = useRef<readonly string[]>([]);
   useEffect(() => {
     known.current = [...new Set([...panelIds, ...Object.keys(panels)])];
+    shown.current = panelIds;
   }, [panelIds, panels]);
 
   useEffect(() => {
@@ -95,15 +99,18 @@ export const useRunDashboard = (
   }, []);
 
   const run = useCallback(
-    async ({ panels: only, timeRange }: RunOptions = {}) => {
+    async ({ tabId, panels: only, timeRange }: RunOptions = {}) => {
       const controller = new AbortController();
       if (!only) {
         fullRun.current?.abort();
         fullRun.current = controller;
       }
       controllers.current.add(controller);
-      // The panels this run is about: those named, else every one seen so far.
-      const waiting = new Set<string>(only ?? known.current);
+      // The panels this run is about: those named, else the tab's shown, else
+      // every one seen so far.
+      const waiting = new Set<string>(
+        only ?? (tabId !== undefined ? shown.current : known.current)
+      );
       setRunning((n) => n + 1);
       setError(null);
       setPanels((prev) => {
@@ -116,6 +123,7 @@ export const useRunDashboard = (
         const res = await api.post<ReadableStream<Uint8Array>>(
           `/v1/dashboards/${dashboardId}/run`,
           {
+            ...(tabId !== undefined && { tabId }),
             ...(only && { panels: only }),
             ...(timeRange !== undefined && { timeRange: timeRange }),
           },

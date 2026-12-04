@@ -115,6 +115,7 @@ describe("decidePanels", () => {
     expect(decision.state).toBe("ok");
     expect(view).toEqual({
       id: dash.panels[0]!.id,
+      tabId: dash.tabs[0]!.id,
       kind: "own",
       x: 0,
       y: 0,

@@ -233,6 +233,8 @@ export interface ChartProblem {
  */
 export interface Panel {
   id: string;
+  /** The tab it is on; its place is on that tab's grid. */
+  tabId: string;
   kind: "own" | "linked" | "section";
   /** Column on a grid of 12. */
   x: number;
@@ -266,8 +268,13 @@ export interface PanelPlace {
   h?: number;
 }
 
+/** The tab a new panel goes on: one of the dashboard's; its first when left out. */
+export interface PanelTab {
+  tabId?: string;
+}
+
 /** A new panel with its own saved query, chart and time column. */
-export interface OwnPanelInput extends PanelPlace {
+export interface OwnPanelInput extends PanelPlace, PanelTab {
   kind: "own";
   savedQueryId: string;
   chart: ChartSettings;
@@ -278,7 +285,7 @@ export interface OwnPanelInput extends PanelPlace {
 }
 
 /** A new panel linked to a saved panel. */
-export interface LinkedPanelInput extends PanelPlace {
+export interface LinkedPanelInput extends PanelPlace, PanelTab {
   kind: "linked";
   savedPanelId: string;
   title?: string;
@@ -289,7 +296,7 @@ export interface LinkedPanelInput extends PanelPlace {
  * grid, with nothing to run. `x`, when given, is 0, `w` 12 and `h` at most
  * 3; without a place it goes under everything, one row high.
  */
-export interface SectionPanelInput extends PanelPlace {
+export interface SectionPanelInput extends PanelPlace, PanelTab {
   kind: "section";
   /** 1 to 100 characters. */
   title: string;
@@ -302,6 +309,8 @@ export type PanelInput = OwnPanelInput | LinkedPanelInput | SectionPanelInput;
 /** A panel kept by `update`'s list, with its place and optionally new own settings. */
 export interface ExistingPanelInput extends PanelPlace {
   id: string;
+  /** Moves it to this tab of the dashboard; it stays on its own when left out. */
+  tabId?: string;
   /** Null removes the panel's own title (not a section header's). */
   title?: string | null;
   /** A section header's only; null removes it. */
@@ -330,8 +339,33 @@ export interface DashboardSummary {
   url?: string;
 }
 
+/** A page of a dashboard, with its own grid of panels. */
+export interface DashboardTab {
+  id: string;
+  /** 1 to 60 characters; unique on its dashboard, whatever the case. */
+  name: string;
+  /** Its place among the dashboard's tabs, from 0. */
+  position: number;
+}
+
+/** A dashboard with its tabs (at least one, in order) and the panels of every tab. */
 export interface Dashboard extends DashboardSummary {
+  tabs: DashboardTab[];
   panels: Panel[];
+}
+
+export interface AddTabRequest {
+  /** 1 to 60 characters, trimmed; unique on the dashboard, whatever the case. */
+  name: string;
+  /** Where among the tabs, from 0; at the end when left out (or past it). */
+  position?: number;
+}
+
+/** At least one field. */
+export interface UpdateTabRequest {
+  name?: string;
+  /** Its new place among the tabs, from 0; past the end is the end. */
+  position?: number;
 }
 
 export interface ListDashboardsOptions extends ListOptions<
@@ -358,7 +392,7 @@ export interface CreateDashboardRequest {
   /** At least the deploy's `DASHBOARD_MIN_REFRESH_SECONDS` (default 60), at most 86400. */
   refreshSeconds?: number | null;
   theme?: DashboardTheme;
-  /** At most 50. */
+  /** At most 50, all on the new dashboard's one tab (no `tabId`). */
   panels?: PanelInput[];
 }
 
@@ -370,14 +404,17 @@ export interface UpdateDashboardRequest {
   refreshSeconds?: number | null;
   theme?: DashboardTheme;
   /**
-   * The whole list: a panel with an `id` is kept (and changed as given), one
-   * without is added, and one of the dashboard not listed is removed.
+   * The whole list, of every tab: a panel with an `id` is kept (and changed
+   * as given), one without is added (to its `tabId`, else the first tab), and
+   * one of the dashboard not listed is removed.
    */
   panels?: (ExistingPanelInput | PanelInput)[];
 }
 
 /** At least one field; the settings are for an own panel only. */
 export interface UpdatePanelRequest extends PanelPlace {
+  /** Moves it to this tab: to the first free cell there unless `x` and `y` are given. */
+  tabId?: string;
   /** Null removes the panel's own title (not a section header's). */
   title?: string | null;
   /** A section header's only; null removes it. */
@@ -403,7 +440,9 @@ export type DashboardShares = SavedQueryShares;
 export type { SharePrincipal };
 
 export interface RunDashboardOptions {
-  /** Run only these panels (1 to 100 ids, each once); an id not on the dashboard is ignored. */
+  /** Run this tab's panels; with neither it nor `panels`, the first tab's run. */
+  tabId?: string;
+  /** Run only these panels (1 to 100 ids, each once, of any tab or of `tabId`); an id not on the dashboard is ignored. */
   panels?: string[];
   /** The range for this run; null for none; left out for the dashboard's own. */
   timeRange?: TimeRangeKey | null;

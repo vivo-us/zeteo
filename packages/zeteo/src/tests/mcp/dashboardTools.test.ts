@@ -294,4 +294,69 @@ describe("MCP dashboard tools", () => {
       await other.close();
     }
   });
+  it("adds, renames, moves and removes tabs, and puts panels on a tab by id", async () => {
+    const query = await savedQuery(["id", "status", "total"]);
+    const created = await callTool(session.client, "create_dashboard", {
+      name: uniqueName("mcptabs"),
+    });
+    const id = created.json.id as string;
+    const got = await callTool(session.client, "get_dashboard", { id });
+    expect(got.json.tabs).toEqual([
+      { id: expect.any(String), name: "Overview", position: 0 },
+    ]);
+    const added = await callTool(session.client, "add_tab", {
+      dashboardId: id,
+      name: "Costs",
+    });
+    expect(added.isError, added.text).toBe(false);
+    expect(added.json).toMatchObject({ name: "Costs", position: 1 });
+    const tabId = added.json.id as string;
+
+    const panel = await callTool(session.client, "add_panel", {
+      dashboardId: id,
+      tabId,
+      savedQueryId: query,
+      chart: BAR,
+    });
+    expect(panel.isError, panel.text).toBe(false);
+    expect(panel.json).toMatchObject({ tabId, tabName: "Costs", x: 0, y: 0 });
+    const section = await callTool(session.client, "add_section", {
+      dashboardId: id,
+      title: "Top",
+    });
+    expect(section.json).toMatchObject({ tabName: "Overview" });
+
+    const moved = await callTool(session.client, "update_panel", {
+      dashboardId: id,
+      panelId: section.json.id,
+      tabId,
+    });
+    expect(moved.isError, moved.text).toBe(false);
+    expect(moved.json).toMatchObject({ tabId, tabName: "Costs" });
+
+    const renamed = await callTool(session.client, "update_tab", {
+      dashboardId: id,
+      tabId,
+      name: "Spend",
+      position: 0,
+    });
+    expect(renamed.json).toEqual({ id: tabId, name: "Spend", position: 0 });
+
+    const removed = await callTool(session.client, "remove_tab", {
+      dashboardId: id,
+      tabId,
+    });
+    expect(removed.json).toEqual({ removed: true });
+    const after = await dashboardsCall("GET", `/${id}`, userToken);
+    expect(after.body.tabs.map((t: { name: string }) => t.name)).toEqual([
+      "Overview",
+    ]);
+    expect(after.body.panels).toEqual([]);
+    const last = await callTool(session.client, "remove_tab", {
+      dashboardId: id,
+      tabId: after.body.tabs[0].id,
+    });
+    expect(last.isError).toBe(true);
+    expect(last.json.error).toBe("last_tab");
+  });
 });

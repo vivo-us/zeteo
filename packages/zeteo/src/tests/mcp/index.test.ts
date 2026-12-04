@@ -54,6 +54,7 @@ const READ_TOOLS = [
 const WRITE_TOOLS = [
   "add_panel",
   "add_section",
+  "add_tab",
   "create_dashboard",
   "create_measure",
   "create_metric",
@@ -67,12 +68,14 @@ const WRITE_TOOLS = [
   "detach_panel",
   "link_saved_panel",
   "remove_panel",
+  "remove_tab",
   "update_dashboard",
   "update_measure",
   "update_metric",
   "update_panel",
   "update_saved_panel",
   "update_saved_query",
+  "update_tab",
 ];
 const TOOLS = [...READ_TOOLS, ...WRITE_TOOLS].sort();
 const RESOURCE_METADATA = `${BASE_URL}/.well-known/oauth-protected-resource/mcp`;
@@ -171,6 +174,9 @@ describe("MCP endpoint", () => {
           chart: { type: "table", version: 1 },
         },
         add_section: { dashboardId: "anything", title: "x" },
+        add_tab: { dashboardId: "anything", name: "x" },
+        update_tab: { dashboardId: "anything", tabId: "anything", name: "x" },
+        remove_tab: { dashboardId: "anything", tabId: "anything" },
         update_panel: { dashboardId: "anything", panelId: "anything" },
         remove_panel: { dashboardId: "anything", panelId: "anything" },
         link_saved_panel: { dashboardId: "anything", savedPanelId: "x" },

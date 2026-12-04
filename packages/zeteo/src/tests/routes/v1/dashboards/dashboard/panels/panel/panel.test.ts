@@ -11,11 +11,13 @@ import {
 import {
   TABLE,
   addPanel,
+  addTab,
   chartedQuery,
   dashboardOf,
   dashboardsCall,
   ownPanel,
   shareDashboardDirectly,
+  tabsOf,
 } from "../../../../../../support/dashboards.js";
 import {
   removeRunsOf,
@@ -109,6 +111,36 @@ describe("/v1/dashboards/:dashboardId/panels/:panelId", () => {
     );
     expect(stale.body.problems).toEqual([
       { setting: "timeColumn", problem: "missing_column" },
+    ]);
+  });
+
+  it("moves a panel to another tab, to its first free cell unless placed, and refuses a tab not on the dashboard", async () => {
+    const { owner, sq, id, panel } = await withPanel();
+    const costs = (await addTab(owner.token, id, { name: "Costs" })).body;
+    await addPanel(owner.token, id, ownPanel(sq, { tabId: costs.id }));
+    const moved = await dashboardsCall(
+      "PATCH",
+      path(id, panel.id),
+      owner.token,
+      { tabId: costs.id }
+    );
+    expect(moved.status).toBe(200);
+    expect(moved.body).toMatchObject({ tabId: costs.id, x: 6, y: 0, w: 6 });
+    const placed = await dashboardsCall(
+      "PATCH",
+      path(id, panel.id),
+      owner.token,
+      { tabId: (await tabsOf(owner.token, id)).tabs[0]!.id, x: 2, y: 7 }
+    );
+    expect(placed.body).toMatchObject({ x: 2, y: 7 });
+    const other = await withPanel();
+    const foreign = (await tabsOf(other.owner.token, other.id)).tabs[0]!.id;
+    const bad = await dashboardsCall("PATCH", path(id, panel.id), owner.token, {
+      tabId: foreign,
+    });
+    expect(bad.status).toBe(400);
+    expect(bad.body.problems).toEqual([
+      { setting: "tabId", problem: "unknown_tab" },
     ]);
   });
 

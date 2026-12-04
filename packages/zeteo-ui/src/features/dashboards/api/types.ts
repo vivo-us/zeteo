@@ -162,6 +162,8 @@ export interface ChartProblem {
 /** A panel as a viewer sees it: settings and ids only when `ok`. A section header runs nothing and is always `ok`. */
 export interface Panel {
   id: string;
+  /** The tab it is on; its place is on that tab's grid. */
+  tabId: string;
   kind: "own" | "linked" | "section";
   x: number;
   y: number;
@@ -197,7 +199,17 @@ export interface DashboardSummary {
   url?: string;
 }
 
+/** A page of a dashboard, with its own grid of panels. */
+export interface DashboardTab {
+  id: string;
+  name: string;
+  /** Its place among the dashboard's tabs, from 0. */
+  position: number;
+}
+
+/** A dashboard with its tabs (at least one, in order) and the panels of every tab. */
 export interface Dashboard extends DashboardSummary {
+  tabs: DashboardTab[];
   panels: Panel[];
 }
 

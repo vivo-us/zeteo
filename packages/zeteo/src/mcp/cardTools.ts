@@ -122,12 +122,13 @@ export const defineCardTools = (mcp: TereoMcp): void => {
     name: "card_dashboard",
     ui: { resourceUri: DASHBOARD_CARD_URI, visibility: ["app"] },
     title: "A dashboard for the preview card",
-    description: `${CARD_ONLY} Without panelIds, returns the dashboard's layout { id, name, url, timeRange, panels } and runs nothing. With panelIds (1-${CARD_PANELS_PER_CALL} of its panels), runs them and returns { panels } with one line each.`,
+    description: `${CARD_ONLY} Without panelIds, returns the layout of one tab of the dashboard (tabId, else its first) { id, name, url, timeRange, tab, tabs, panels } and runs nothing. With panelIds (1-${CARD_PANELS_PER_CALL} of its panels), runs them and returns { panels } with one line each.`,
     permission: MCP_READ,
     readOnly: true,
     timeoutMs: QUERY_TOOL_TIMEOUT_MS,
     input: z.strictObject({
       dashboardId: Id("The dashboard's id"),
+      tabId: Id("The tab to lay out; the first when left out").optional(),
       panelIds: z
         .array(Id("A panel's id"))
         .optional()
@@ -139,24 +140,31 @@ export const defineCardTools = (mcp: TereoMcp): void => {
         const ids = input.panelIds;
         if (ids === undefined) {
           const view = await getDashboard(caller, input.dashboardId);
+          // A tab no longer there (removed since the call it previews) shows the first.
+          const tab =
+            view.tabs.find((t) => t.id === input.tabId) ?? view.tabs[0]!;
           return {
             id: view.id,
             name: view.name,
             url: view.url ?? null,
             timeRange: view.timeRange,
-            panels: view.panels.map((p) => ({
-              id: p.id,
-              x: p.x,
-              y: p.y,
-              w: p.w,
-              h: p.h,
-              kind: p.kind,
-              title: p.title,
-              ...(p.subtitle !== undefined && { subtitle: p.subtitle }),
-              state: p.state,
-              ...(p.chart && { chart: p.chart }),
-              ...(p.message !== undefined && { message: p.message }),
-            })),
+            tab,
+            tabs: view.tabs,
+            panels: view.panels
+              .filter((p) => p.tabId === tab.id)
+              .map((p) => ({
+                id: p.id,
+                x: p.x,
+                y: p.y,
+                w: p.w,
+                h: p.h,
+                kind: p.kind,
+                title: p.title,
+                ...(p.subtitle !== undefined && { subtitle: p.subtitle }),
+                state: p.state,
+                ...(p.chart && { chart: p.chart }),
+                ...(p.message !== undefined && { message: p.message }),
+              })),
           };
         }
         if (ids.length < 1 || ids.length > CARD_PANELS_PER_CALL) {

@@ -26,13 +26,16 @@ const PANEL_TOOLS = [
 const DASHBOARD_TOOLS = [
   "add_panel",
   "add_section",
+  "add_tab",
   "card_dashboard",
   "detach_panel",
   "get_dashboard",
   "link_saved_panel",
   "remove_panel",
+  "remove_tab",
   "update_dashboard",
   "update_panel",
+  "update_tab",
 ];
 
 describe("MCP preview cards", () => {

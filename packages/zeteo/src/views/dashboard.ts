@@ -3,6 +3,7 @@ import { panelView } from "./panel.js";
 import type {
   Dashboard,
   DashboardPanel,
+  DashboardTab,
 } from "../../prisma/generated/client/index.js";
 
 export interface DashboardViewOptions {
@@ -49,17 +50,28 @@ export const dashboardSummary = (
 
 export type DashboardSummaryView = ReturnType<typeof dashboardSummary>;
 
+/** A tab of a dashboard: its id, name and place among the tabs, from 0. */
+export const tabView = (tab: DashboardTab) => ({
+  id: tab.id,
+  name: tab.name,
+  position: tab.position,
+});
+
+export type TabView = ReturnType<typeof tabView>;
+
 /**
- * A dashboard as a viewer sees it, each panel as `panelView` shows it
- * decided for them. `shareCount` is left out unless given, and `url` unless
- * the admin UI is served.
+ * A dashboard as a viewer sees it: its tabs in order, and each panel (of
+ * every tab, each naming its tab) as `panelView` shows it decided for them.
+ * `shareCount` is left out unless given, and `url` unless the admin UI is
+ * served.
  */
 export const dashboardView = (
-  row: Dashboard & { panels: DashboardPanel[] },
+  row: Dashboard & { tabs: DashboardTab[]; panels: DashboardPanel[] },
   decisions: ReadonlyMap<string, PanelDecision>,
   options: DashboardViewOptions
 ) => ({
   ...dashboardSummary(row, options),
+  tabs: row.tabs.map(tabView),
   panels: row.panels.map((p) => panelView(p, decisions.get(p.id))),
 });
 

@@ -13,11 +13,13 @@ import type {
   SaveAsSavedPanelRequest,
 } from "../types/savedPanels.js";
 import type {
+  AddTabRequest,
   CopyDashboardRequest,
   CreateDashboardRequest,
   Dashboard,
   DashboardShares,
   DashboardSummary,
+  DashboardTab,
   ListDashboardsOptions,
   Panel,
   PanelInput,
@@ -27,6 +29,7 @@ import type {
   TransferOwnerRequest,
   UpdateDashboardRequest,
   UpdatePanelRequest,
+  UpdateTabRequest,
 } from "../types/dashboards.js";
 import {
   readModifyWrite,
@@ -66,11 +69,12 @@ async function* runLines(
   id: string,
   options: RunDashboardOptions | undefined
 ): AsyncGenerator<PanelLine> {
-  const { panels, timeRange: timeRange, signal } = options ?? {};
+  const { tabId, panels, timeRange: timeRange, signal } = options ?? {};
   const body =
-    panels === undefined && timeRange === undefined
+    tabId === undefined && panels === undefined && timeRange === undefined
       ? undefined
       : {
+          ...(tabId !== undefined && { tabId }),
           ...(panels !== undefined && { panels }),
           ...(timeRange !== undefined && { timeRange: timeRange }),
         };
@@ -202,6 +206,41 @@ export const dashboardsCalls = (ctx: CallContext) => {
         body,
         once: true,
       }),
+    /** Adds an empty tab (at most 20 a dashboard). */
+    addTab: (id: string, body: AddTabRequest): Promise<DashboardTab> =>
+      send(ctx, {
+        op: "addDashboardTab",
+        params: { dashboardId: id },
+        body,
+        once: true,
+      }),
+    /** Renames or moves a tab. `options.ifMatch` is the dashboard's `version`. */
+    updateTab: (
+      id: string,
+      tabId: string,
+      body: UpdateTabRequest,
+      options?: UpdateOptions
+    ): Promise<DashboardTab> =>
+      send(ctx, {
+        op: "updateDashboardTab",
+        params: { dashboardId: id, tabId },
+        body,
+        once: true,
+        ifMatch: options?.ifMatch,
+      }),
+    /** Removes a tab with its panels; never the last. `options.ifMatch` is the dashboard's `version`. */
+    removeTab: async (
+      id: string,
+      tabId: string,
+      options?: UpdateOptions
+    ): Promise<void> => {
+      await send(ctx, {
+        op: "removeDashboardTab",
+        params: { dashboardId: id, tabId },
+        once: false,
+        ifMatch: options?.ifMatch,
+      });
+    },
     addPanel: (id: string, panel: PanelInput): Promise<Panel> =>
       send(ctx, {
         op: "addDashboardPanel",
@@ -256,8 +295,8 @@ export const dashboardsCalls = (ctx: CallContext) => {
         once: true,
       }),
     /**
-     * Runs the dashboard's panels and yields a `PanelLine` per panel as it is
-     * ready (not in the dashboard's order), until its `{ done: true }` line.
+     * Runs one tab's panels (`tabId`, else the first) or those named, and
+     * yields a `PanelLine` per panel as it is ready (not in the dashboard's order), until its `{ done: true }` line.
      * Never repeated after a failure: a run is long, and zeteo records each one.
      */
     run: (

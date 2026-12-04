@@ -10,9 +10,12 @@ export const DASHBOARD_ID = "a1111111-1c7a-4a53-9d0e-6a3b1f2c4d01";
 export const PANEL_A = "b1111111-1c7a-4a53-9d0e-6a3b1f2c4d01";
 export const PANEL_B = "b2222222-1c7a-4a53-9d0e-6a3b1f2c4d01";
 export const QUERY_ID = "c1111111-1c7a-4a53-9d0e-6a3b1f2c4d01";
+export const TAB_ID = "d1111111-1c7a-4a53-9d0e-6a3b1f2c4d01";
+export const TAB_B = "d2222222-1c7a-4a53-9d0e-6a3b1f2c4d01";
 
 export const makePanel = (over: Partial<Panel> = {}): Panel => ({
   id: PANEL_A,
+  tabId: TAB_ID,
   kind: "own",
   x: 0,
   y: 0,
@@ -37,6 +40,7 @@ export const makeDashboard = (over: Partial<Dashboard> = {}): Dashboard => ({
   createdAt: "2026-11-01T10:00:00.000Z",
   updatedAt: "2026-11-02T10:00:00.000Z",
   shareCount: 0,
+  tabs: [{ id: TAB_ID, name: "Overview", position: 0 }],
   panels: [makePanel()],
   ...over,
 });

@@ -3,8 +3,14 @@
 
 export const GRID_COLUMNS = 12;
 
-/** The most panels a dashboard holds. */
+/** The most panels a dashboard holds, over all its tabs. */
 export const MAX_PANELS = 50;
+
+/** The most tabs a dashboard has; it always has at least one. */
+export const MAX_TABS = 20;
+
+/** The name of a new dashboard's one tab (and of every dashboard's from before tabs). */
+export const DEFAULT_TAB_NAME = "Overview";
 
 /** The tallest a section header may be, in rows: a heading, not a panel to read. */
 export const MAX_SECTION_HEIGHT = 3;
@@ -37,4 +43,20 @@ export const placePanel = (
     }
   }
   return { x: 0, y: bottom };
+};
+
+/**
+ * `ids` with `id` moved to `position` (counted from 0; one past the end is
+ * the end), the others keeping their order. An id not in `ids` leaves them
+ * as they are.
+ */
+export const moveTo = (
+  ids: readonly string[],
+  id: string,
+  position: number
+): string[] => {
+  if (!ids.includes(id)) return [...ids];
+  const rest = ids.filter((other) => other !== id);
+  const at = Math.max(0, Math.min(position, rest.length));
+  return [...rest.slice(0, at), id, ...rest.slice(at)];
 };

@@ -3,6 +3,7 @@ import { TimeRangeSchema } from "../../schemas.js";
 import { z } from "zod";
 
 export const RunDashboardSchema = z.strictObject({
+  tabId: IdSchema.optional(),
   panels: z
     .array(IdSchema)
     .min(1)

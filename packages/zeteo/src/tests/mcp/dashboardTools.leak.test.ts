@@ -148,7 +148,7 @@ describe("MCP dashboard tools: seven causes of no access", () => {
       ]) {
         expect(panel, `${cause} ${key}`).not.toHaveProperty(key);
       }
-      const { id: _i, title: _t, ...rest } = panel;
+      const { id: _i, tabId: _tab, title: _t, ...rest } = panel;
       dashboards.push(rest);
 
       expect(p.isError, cause).toBe(false);

@@ -9,6 +9,7 @@ import type {
   Dashboard,
   DashboardPanel,
   DashboardShare,
+  DashboardTab,
 } from "../../../prisma/generated/client/index.js";
 
 /** The client or the open transaction a repository function runs on. */
@@ -29,8 +30,9 @@ export type DashboardChanges = Partial<
   Omit<DashboardInput, "ownerId" | "createdBy" | "updatedBy">
 > & { updatedBy: string };
 
-/** A panel as written: its place in the grid and what it shows. */
+/** A panel as written: its tab, its place in the tab's grid and what it shows. */
 export interface PanelInput {
+  tabId: string;
   kind: PanelKind;
   x: number;
   y: number;
@@ -46,7 +48,11 @@ export interface PanelInput {
 
 export type PanelChanges = Partial<PanelInput>;
 
-export type DashboardWithPanels = Dashboard & { panels: DashboardPanel[] };
+/** A dashboard with its tabs in order and its panels (of every tab) in reading order. */
+export type DashboardWithPanels = Dashboard & {
+  tabs: DashboardTab[];
+  panels: DashboardPanel[];
+};
 
 const chartData = (chart: Prisma.InputJsonValue | null | undefined) =>
   chart === undefined
@@ -126,20 +132,25 @@ export const listAll = async (
   return { rows, total };
 };
 
+const TAB_ORDER = [{ position: "asc" as const }, { id: "asc" as const }];
+
 const PANEL_ORDER = [
   { y: "asc" as const },
   { x: "asc" as const },
   { id: "asc" as const },
 ];
 
-/** The dashboard with its panels in reading order (top to bottom, left to right). */
+/** The dashboard with its tabs in order and its panels in reading order (top to bottom, left to right). */
 export const findWithPanels = (
   id: string,
   tx: Db = prisma
 ): Promise<DashboardWithPanels | null> =>
   tx.dashboard.findUnique({
     where: { id },
-    include: { panels: { orderBy: PANEL_ORDER } },
+    include: {
+      tabs: { orderBy: TAB_ORDER },
+      panels: { orderBy: PANEL_ORDER },
+    },
   });
 
 export const create = (
@@ -204,6 +215,39 @@ export const updatePanelData = (
   data: Prisma.DashboardPanelUpdateInput,
   tx: Db = prisma
 ): Promise<DashboardPanel> => tx.dashboardPanel.update({ where: { id }, data });
+
+/** Adds a tab to the dashboard at `position` (the caller shifts the others first). */
+export const addTab = (
+  dashboardId: string,
+  tab: { name: string; position: number },
+  tx: Db = prisma
+): Promise<DashboardTab> =>
+  tx.dashboardTab.create({ data: { dashboardId, ...tab } });
+
+export const renameTab = (
+  id: string,
+  name: string,
+  tx: Db = prisma
+): Promise<DashboardTab> =>
+  tx.dashboardTab.update({ where: { id }, data: { name } });
+
+/** Gives the dashboard's tabs the positions of their order in `ids`, writing only those that change. */
+export const orderTabs = async (
+  current: readonly DashboardTab[],
+  ids: readonly string[],
+  tx: Db = prisma
+): Promise<void> => {
+  const at = new Map(current.map((t) => [t.id, t.position]));
+  for (const [position, id] of ids.entries()) {
+    if (at.get(id) !== position) {
+      await tx.dashboardTab.update({ where: { id }, data: { position } });
+    }
+  }
+};
+
+/** Deletes a tab; its panels go with it. */
+export const removeTab = (id: string, tx: Db = prisma): Promise<DashboardTab> =>
+  tx.dashboardTab.delete({ where: { id } });
 
 /** Locks the dashboard's row until the transaction ends. */
 export const lockRow = async (

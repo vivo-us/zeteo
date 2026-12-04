@@ -77,3 +77,34 @@ export const shareDashboardDirectly = (
       createdBy,
     },
   });
+
+/** `POST /v1/dashboards/:id/tabs` as `token`. */
+export const addTab = (
+  token: string,
+  dashboardId: string,
+  body: unknown,
+  baseUrl = BASE_URL
+): Promise<JsonResponse> =>
+  dashboardsCall("POST", `/${dashboardId}/tabs`, token, body, baseUrl);
+
+/** The dashboard's tabs in order, and its panels, as `token` reads them; the read must succeed. */
+export const tabsOf = async (
+  token: string,
+  dashboardId: string
+): Promise<{
+  tabs: Array<{ id: string; name: string; position: number }>;
+  panels: Array<{
+    id: string;
+    tabId: string;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+  }>;
+}> => {
+  const res = await dashboardsCall("GET", `/${dashboardId}`, token);
+  if (res.status !== 200) {
+    throw new Error(`dashboard not read: ${res.status} ${res.body?.error}`);
+  }
+  return { tabs: res.body.tabs, panels: res.body.panels };
+};
