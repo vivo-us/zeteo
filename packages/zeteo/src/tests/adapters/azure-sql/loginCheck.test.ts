@@ -43,6 +43,8 @@ const LOGINS = {
   appRoleAlterer: "zeteo_app_role_alterer",
   loginImpersonator: "zeteo_login_impersonator",
   serverViewDenied: "zeteo_server_view_denied",
+  historyWriter: "zeteo_history_writer",
+  historyAlterer: "zeteo_history_alterer",
 } as const;
 
 const connectAs = async (settings: ReturnType<typeof mssqlFixtureSettings>) => {
@@ -64,6 +66,13 @@ const as = (login: keyof typeof LOGINS) =>
 // cannot be dropped.
 const cleanDatabase = [
   "DROP PROCEDURE IF EXISTS sales.touch_order",
+  // A system-versioned table cannot be dropped while versioning is on.
+  `IF OBJECT_ID(N'sales.prices') IS NOT NULL
+   BEGIN
+     ALTER TABLE sales.prices SET (SYSTEM_VERSIONING = OFF);
+     DROP TABLE sales.prices;
+   END`,
+  "DROP TABLE IF EXISTS sales.prices_history",
   "DROP SCHEMA IF EXISTS scratch",
   "IF DATABASE_PRINCIPAL_ID('zeteo_owned_role') IS NOT NULL DROP ROLE zeteo_owned_role",
   ...Object.values(LOGINS).map((user) => `DROP USER IF EXISTS [${user}]`),
@@ -98,6 +107,16 @@ beforeAll(async () => {
     ...Object.values(LOGINS).map(
       (user) => `CREATE USER [${user}] FOR LOGIN [${user}]`
     ),
+    `CREATE TABLE sales.prices (
+       id int NOT NULL PRIMARY KEY,
+       price decimal(10, 2) NOT NULL,
+       valid_from datetime2 GENERATED ALWAYS AS ROW START NOT NULL,
+       valid_to datetime2 GENERATED ALWAYS AS ROW END NOT NULL,
+       PERIOD FOR SYSTEM_TIME (valid_from, valid_to)
+     ) WITH (SYSTEM_VERSIONING = ON (HISTORY_TABLE = sales.prices_history))`,
+    `GRANT INSERT, UPDATE, DELETE ON sales.prices_history TO ${LOGINS.historyWriter}`,
+    `GRANT UPDATE (price) ON sales.prices_history TO ${LOGINS.historyWriter}`,
+    `GRANT ALTER ON sales.prices_history TO ${LOGINS.historyAlterer}`,
     `CREATE PROCEDURE sales.touch_order @id int AS UPDATE sales.orders SET notes = notes WHERE id = @id`,
     `CREATE SCHEMA scratch AUTHORIZATION ${LOGINS.schemaOwner}`,
     `CREATE ROLE zeteo_inner_writer`,
@@ -128,6 +147,8 @@ beforeAll(async () => {
       LOGINS.appRoleAlterer,
       LOGINS.loginImpersonator,
       LOGINS.serverViewDenied,
+      LOGINS.historyWriter,
+      LOGINS.historyAlterer,
     ].map((user) => `ALTER ROLE db_datareader ADD MEMBER ${user}`),
     ...[
       LOGINS.securityAdmin,
@@ -251,6 +272,19 @@ describe("azure-sql checkLogin", () => {
   it("finds UPDATE granted on one column", async () => {
     const findings = await findingsOf(await as("columnUpdate"));
     expect(has(findings, "can_write_tables", "sales.orders")).toBe(true);
+  });
+
+  it("finds no write on a temporal history table, which refuses every write", async () => {
+    expect(await findingsOf(await as("historyWriter"))).toEqual([]);
+  });
+
+  it("still finds ALTER on a temporal history table", async () => {
+    expect(await findingsOf(await as("historyAlterer"))).toEqual([
+      {
+        code: "can_write_tables",
+        detail: "The login can ALTER on sales.prices_history",
+      },
+    ]);
   });
 
   it("finds a login that can write only in a schema no source lists", async () => {
