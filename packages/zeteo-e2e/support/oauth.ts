@@ -191,8 +191,7 @@ const loginClient = (clientId: string): LoginClient => {
 export interface TokenResponse {
   status: number;
   headers: Headers;
-  // Each test asserts the shape it expects.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each test asserts the shape it expects
   body: any;
 }
 
