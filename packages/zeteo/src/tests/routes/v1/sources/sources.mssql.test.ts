@@ -190,7 +190,7 @@ describe("/v1/sources with azure-sql", () => {
 
   // A standalone SQL Server ignores the intent, so the session lands on the
   // primary and the test says so; on Azure with read scale-out it says
-  // READ_ONLY.
+  // read_only.
   it("registers a source with a read-only intent, which connects, reads its catalogue and says where the session landed", async () => {
     const res = await create("ro", {
       settings: {
@@ -208,7 +208,7 @@ describe("/v1/sources with azure-sql", () => {
     expect(tested.body).toEqual({
       ok: true,
       findings: [],
-      updateability: "READ_WRITE",
+      updateability: "read_write",
     });
   });
 });

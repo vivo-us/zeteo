@@ -536,7 +536,7 @@ describe("azure-sql openQuery: the row stream", () => {
       Array.from({ length: 12 }, (_, i) => [i + 1])
     );
     await stream.close();
-    expect(await replica.readUpdateability?.()).toBe("READ_WRITE");
+    expect(await replica.readUpdateability?.()).toBe("read_write");
   });
 
   it("knows its columns once open and returns [] after the end, however often asked", async () => {

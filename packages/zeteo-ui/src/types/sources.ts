@@ -114,7 +114,7 @@ export interface TestResult {
   findings: LoginFinding[];
   truncated?: true;
   /** An Azure SQL source only: whether the session reached a read-only replica. */
-  updateability?: "READ_ONLY" | "READ_WRITE";
+  updateability?: "read_only" | "read_write";
 }
 
 /** What a refresh answers for a source with Google Sheets tables: what it synced, and which tables failed. */

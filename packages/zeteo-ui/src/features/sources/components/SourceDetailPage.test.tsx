@@ -284,7 +284,7 @@ describe("SourceDetailPage", () => {
       }),
     });
     post.mockResolvedValue({
-      data: { ok: true, findings: [], updateability: "READ_ONLY" },
+      data: { ok: true, findings: [], updateability: "read_only" },
     });
     renderDetail();
     expect(await screen.findByText("Read-only replica")).toBeInTheDocument();
@@ -299,7 +299,7 @@ describe("SourceDetailPage", () => {
   it("says when Test reached the primary", async () => {
     const user = userEvent.setup();
     post.mockResolvedValue({
-      data: { ok: true, findings: [], updateability: "READ_WRITE" },
+      data: { ok: true, findings: [], updateability: "read_write" },
     });
     renderDetail();
     await user.click(

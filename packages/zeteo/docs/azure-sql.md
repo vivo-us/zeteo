@@ -56,8 +56,9 @@ The host does not change, so neither do the network rules.
   intent and the session goes to the primary.
 - It works with the `Proxy` connection policy Zeteo already requires (below).
 - The replica can be a few seconds behind the primary.
-- `POST /v1/sources/{id}/test` reports the connected database's `updateability`: `READ_ONLY` on the
-  replica, `READ_WRITE` on the primary. The login check and catalogue reads find the same on
+- `POST /v1/sources/{id}/test` reports the connected database's `updateability`: `read_only` on
+  the replica, `read_write` on the primary (the database's `Updateability`, `READ_ONLY` or
+  `READ_WRITE`; left out if the server answers anything else). The login check and catalogue reads find the same on
   either.
 - Settings are replaced whole: move a source with a `PATCH` of every setting (the password again)
   plus `applicationIntent`, and `allowWritableLogin: true` again if the source relies on it.

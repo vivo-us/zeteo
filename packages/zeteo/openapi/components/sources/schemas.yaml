@@ -378,8 +378,8 @@ TestSourceResponse:
       description: Present when the check found more than the 20 listed
     updateability:
       type: string
-      enum: [READ_ONLY, READ_WRITE]
+      enum: [read_only, read_write]
       description: |
-        An `azure-sql` source only: the connected database's `Updateability`. `READ_ONLY` when the
+        An `azure-sql` source only: the connected database's `Updateability`. `read_only` when the
         session reached a read-only replica (`applicationIntent: read-only` on a tier with read
-        scale-out), `READ_WRITE` on the primary. Left out when the server answers neither.
+        scale-out), `read_write` on the primary. Left out when the server answers neither.

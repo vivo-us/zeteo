@@ -115,7 +115,7 @@ export const useSourceActions = (source: Source) => {
             )}
             {testResult.updateability && (
               <p>
-                {testResult.updateability === "READ_ONLY"
+                {testResult.updateability === "read_only"
                   ? "The session reached a read-only replica."
                   : "The session reached the primary, which takes writes."}
               </p>

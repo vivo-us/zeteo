@@ -99,8 +99,8 @@ describe("azure-sql on a READ_ONLY database", () => {
     );
     const readOnly = await inspect();
 
-    expect(writable.updateability).toBe("READ_WRITE");
-    expect(readOnly.updateability).toBe("READ_ONLY");
+    expect(writable.updateability).toBe("read_write");
+    expect(readOnly.updateability).toBe("read_only");
 
     expect(writable.readerFindings).toEqual([]);
     expect(writable.writerFindings.map((f) => f.code)).toEqual([

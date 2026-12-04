@@ -22,7 +22,7 @@ export interface LoginFinding {
 }
 
 /** Whether the connected database takes writes, as the server reports it. */
-export type Updateability = "READ_ONLY" | "READ_WRITE";
+export type Updateability = "read_only" | "read_write";
 
 export interface SnapshotColumn {
   name: string;

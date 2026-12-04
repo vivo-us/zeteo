@@ -171,10 +171,10 @@ export interface TestSourceResponse {
   findings: LoginFinding[];
   truncated?: true;
   /**
-   * An `azure-sql` source only: `READ_ONLY` when the session reached a
-   * read-only replica, `READ_WRITE` on the primary.
+   * An `azure-sql` source only: `read_only` when the session reached a
+   * read-only replica, `read_write` on the primary.
    */
-  updateability?: "READ_ONLY" | "READ_WRITE";
+  updateability?: "read_only" | "read_write";
 }
 
 export interface RefreshCounts {
