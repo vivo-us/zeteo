@@ -168,6 +168,39 @@ describe("PanelEditor", () => {
     );
   });
 
+  it("adds a section header with its title and subtitle, and runs nothing", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue({});
+    renderWithProviders(
+      <PanelEditor
+        heading="Add panel"
+        submitLabel="Add panel"
+        purpose="dashboard"
+        allowLinked
+        allowSection
+        onSubmit={onSubmit}
+        onClose={vi.fn()}
+      />
+    );
+    await user.click(screen.getByRole("button", { name: "Section header" }));
+    const add = screen.getByRole("button", { name: "Add panel" });
+    expect(add).toBeDisabled();
+    await user.type(field("Title"), " Revenue ");
+    await user.type(field("Subtitle (optional)"), "This quarter");
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Revenue" })
+    ).toBeInTheDocument();
+    await user.click(add);
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith({
+        kind: "section",
+        title: "Revenue",
+        subtitle: "This quarter",
+      })
+    );
+    expect(post).not.toHaveBeenCalled();
+  });
+
   it("shows a server invalid_panel problem next to its setting", async () => {
     const onSubmit = vi.fn().mockRejectedValue({
       status: 400,

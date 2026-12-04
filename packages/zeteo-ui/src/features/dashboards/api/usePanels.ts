@@ -1,7 +1,7 @@
 import type { ChartSettings, Panel, SavedPanel } from "./types";
 import { useApiMutation } from "./mutation";
 
-/** A new panel: own (a saved query and its chart) or linked (a saved panel); placed by the server. */
+/** A new panel: own (a saved query and its chart), linked (a saved panel) or a section header; placed by the server. */
 export type NewPanel =
   | {
       kind: "own";
@@ -10,10 +10,13 @@ export type NewPanel =
       timeColumn?: string;
       title?: string;
     }
-  | { kind: "linked"; savedPanelId: string; title?: string };
+  | { kind: "linked"; savedPanelId: string; title?: string }
+  | { kind: "section"; title: string; subtitle?: string };
 
 export interface PanelChanges {
   title?: string | null;
+  /** A section header's only; null removes it. */
+  subtitle?: string | null;
   savedQueryId?: string;
   chart?: ChartSettings;
   timeColumn?: string | null;

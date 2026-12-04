@@ -131,6 +131,31 @@ describe("DashboardCard", () => {
     );
   });
 
+  it("shows a section header's title and subtitle and never runs it", async () => {
+    const section = {
+      id: "s",
+      kind: "section",
+      x: 0,
+      y: 0,
+      w: 12,
+      h: 1,
+      title: "Revenue",
+      subtitle: "This quarter",
+      state: "ok",
+    };
+    const fake = fakeCardHost("dashboard", {
+      card_dashboard: cardDashboard(
+        layout({ panels: [section, okPanel("a", 1)] })
+      ),
+    });
+    render(<DashboardCard host={fake.host} input={{ id: "d1" }} result={{}} />);
+    await waitFor(() => expect(fake.callsTo("card_dashboard")).toHaveLength(2));
+    expect(fake.callsTo("card_dashboard")[1]!.panelIds).toEqual(["a"]);
+    const header = screen.getByRole("region", { name: "Revenue" });
+    expect(header).toHaveTextContent("This quarter");
+    expect(header).not.toHaveTextContent("could not be loaded");
+  });
+
   it("shows a panel's state message from its run", async () => {
     const fake = fakeCardHost("dashboard", {
       card_dashboard: cardDashboard(layout(), (id) => ({

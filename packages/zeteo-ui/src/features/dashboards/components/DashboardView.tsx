@@ -4,6 +4,7 @@ import type { Panel, TimeRangeKey } from "@/features/dashboards/api/types";
 import { DashboardDetailsDialog, NameDialog } from "./DashboardDialogs";
 import { useDashboard } from "@/features/dashboards/api/useDashboard";
 import { TransferDialog } from "@/components/sharing/TransferDialog";
+import { freshnessOf } from "@/features/dashboards/utils/freshness";
 import { usePanels } from "@/features/dashboards/api/usePanels";
 import { ShareDialog } from "@/components/sharing/ShareDialog";
 import { PanelEditor, type EditorValue } from "./PanelEditor";
@@ -12,6 +13,7 @@ import { DashboardGrid, type Place } from "./DashboardGrid";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { Badge, Button, Spinner } from "@kosmeo-ui/react";
 import { ErrorNotice } from "@/components/ErrorNotice";
+import { DashboardUpdated } from "./DashboardUpdated";
 import { IconAction } from "@/components/IconAction";
 import { PageHeader } from "@/components/PageHeader";
 import { TimeRangePicker } from "./TimeRangePicker";
@@ -62,8 +64,11 @@ const DashboardPage = ({ dashboardId }: { dashboardId: string }) => {
     refetch,
   } = useDashboard(dashboardId);
   const { user, hasPermission } = useAuth<Me>();
+  // A section header runs nothing.
   const panelIds = useMemo(
-    () => dashboard?.panels.map((p) => p.id) ?? [],
+    () =>
+      dashboard?.panels.filter((p) => p.kind !== "section").map((p) => p.id) ??
+      [],
     [dashboard]
   );
   const runner = useRunDashboard(dashboardId, panelIds);
@@ -169,7 +174,9 @@ const DashboardPage = ({ dashboardId }: { dashboardId: string }) => {
           }
         : value
     );
-    void run({ panels: [added.id], timeRange: chosen });
+    if (value.kind !== "section") {
+      void run({ panels: [added.id], timeRange: chosen });
+    }
   };
 
   const editPanel = async (panel: Panel, value: EditorValue) => {
@@ -183,9 +190,11 @@ const DashboardPage = ({ dashboardId }: { dashboardId: string }) => {
               chart: value.chart,
               timeColumn: value.timeColumn ?? null,
             }
-          : { title: value.title ?? null },
+          : value.kind === "section"
+            ? { title: value.title, subtitle: value.subtitle ?? null }
+            : { title: value.title ?? null },
     });
-    refreshPanel(panel.id);
+    if (value.kind !== "section") refreshPanel(panel.id);
   };
 
   const panelActions = (panel: Panel) =>
@@ -224,7 +233,9 @@ const DashboardPage = ({ dashboardId }: { dashboardId: string }) => {
           icon={faTrash}
           size="sm"
           danger
-          confirmTitle="Remove panel"
+          confirmTitle={
+            panel.kind === "section" ? "Remove section header" : "Remove panel"
+          }
           confirmText={`Remove "${panel.title ?? "Untitled panel"}" from this dashboard?`}
           confirmLabel="Remove"
           onConfirm={() => panelOps.remove.mutateAsync(panel.id)}
@@ -341,6 +352,7 @@ const DashboardPage = ({ dashboardId }: { dashboardId: string }) => {
   );
 
   const backTab = isOwner || !dashboard.sharedAt ? "mine" : "shared";
+  const freshness = freshnessOf(runner.panels, panelIds);
 
   return (
     <>
@@ -391,6 +403,9 @@ const DashboardPage = ({ dashboardId }: { dashboardId: string }) => {
             />
           </span>
         )}
+        <span className="z-dashboard-updated-box">
+          <DashboardUpdated updatedAt={freshness.updatedAt} now={now} />
+        </span>
       </div>
       <ErrorNotice error={save.error} />
       {runner.error && runner.error.code !== "cancelled" && (
@@ -412,7 +427,7 @@ const DashboardPage = ({ dashboardId }: { dashboardId: string }) => {
             <PanelFrame
               panel={panel}
               run={runner.panels[panel.id]}
-              now={now}
+              outOfStep={freshness.outOfStep.has(panel.id)}
               onRefresh={
                 refreshSeconds === null
                   ? () => refreshPanel(panel.id)
@@ -456,14 +471,23 @@ const DashboardPage = ({ dashboardId }: { dashboardId: string }) => {
           submitLabel="Add panel"
           purpose="dashboard"
           allowLinked
+          allowSection
           onSubmit={addPanel}
           onClose={close}
         />
       )}
       {dialog?.kind === "edit-panel" && (
         <PanelEditor
-          heading="Edit panel"
-          submitLabel="Save panel"
+          heading={
+            dialog.panel.kind === "section"
+              ? "Edit section header"
+              : "Edit panel"
+          }
+          submitLabel={
+            dialog.panel.kind === "section"
+              ? "Save section header"
+              : "Save panel"
+          }
           purpose="dashboard"
           initial={{
             kind: dialog.panel.kind,
@@ -472,6 +496,7 @@ const DashboardPage = ({ dashboardId }: { dashboardId: string }) => {
             chart: dialog.panel.chart,
             timeColumn: dialog.panel.timeColumn,
             title: dialog.panel.title ?? undefined,
+            subtitle: dialog.panel.subtitle,
           }}
           onSubmit={(value) => editPanel(dialog.panel, value)}
           onClose={close}

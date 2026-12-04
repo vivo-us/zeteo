@@ -126,3 +126,30 @@ body {
   flex: 1;
   min-height: 0;
 }
+
+/* A section header: a heading over a rule, across the grid. */
+.zc-section {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
+  padding: 0 0.25rem 0.375rem;
+  border-bottom: 2px solid var(--k-border-color);
+}
+
+.zc-section-title {
+  margin: 0;
+  font-size: var(--k-text-size-lg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zc-section-subtitle {
+  margin: 0.125rem 0 0;
+  font-size: var(--k-text-size-sm);
+  color: var(--k-text-color-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

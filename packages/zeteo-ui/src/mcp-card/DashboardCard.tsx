@@ -28,7 +28,10 @@ interface LayoutPanel {
   y: number;
   w: number;
   h: number;
+  /** `section` for a section header, which runs nothing; older servers leave it out. */
+  kind?: "own" | "linked" | "section";
   title: string | null;
+  subtitle?: string;
   state: PanelState;
   chart?: ChartSettings;
   message?: string;
@@ -174,7 +177,7 @@ export const DashboardCard = ({
       if (!live) return;
       setLoad({ status: "ready", layout });
       const ids = [...layout.panels]
-        .filter((p) => p.state === "ok")
+        .filter((p) => p.state === "ok" && p.kind !== "section")
         .sort(byPlace)
         .map((p) => p.id);
       for (let i = 0; i < ids.length && live; i += ROWS_BATCH) {
@@ -264,20 +267,39 @@ export const DashboardCard = ({
                 }
           }
         >
-          {panels.map((p) => (
-            <section
-              key={p.id}
-              className="zc-panel"
-              data-panel={p.id}
-              aria-label={p.title ?? "Untitled panel"}
-              style={place(p)}
-            >
-              <h3 className="zc-panel-title">{p.title ?? "Untitled panel"}</h3>
-              <div className="zc-panel-body">
-                <PanelBody panel={p} run={runs[p.id]} />
-              </div>
-            </section>
-          ))}
+          {panels.map((p) =>
+            p.kind === "section" ? (
+              <section
+                key={p.id}
+                className="zc-section"
+                data-panel={p.id}
+                aria-label={p.title ?? "Untitled section"}
+                style={place(p)}
+              >
+                <h3 className="zc-section-title">
+                  {p.title ?? "Untitled section"}
+                </h3>
+                {p.subtitle && (
+                  <p className="zc-section-subtitle">{p.subtitle}</p>
+                )}
+              </section>
+            ) : (
+              <section
+                key={p.id}
+                className="zc-panel"
+                data-panel={p.id}
+                aria-label={p.title ?? "Untitled panel"}
+                style={place(p)}
+              >
+                <h3 className="zc-panel-title">
+                  {p.title ?? "Untitled panel"}
+                </h3>
+                <div className="zc-panel-body">
+                  <PanelBody panel={p} run={runs[p.id]} />
+                </div>
+              </section>
+            )
+          )}
         </div>
       )}
     </section>
