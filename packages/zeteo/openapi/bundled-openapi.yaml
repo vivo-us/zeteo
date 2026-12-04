@@ -853,6 +853,7 @@ paths:
         - BearerAuth:
             - zeteo.sources.write
       parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
         - $ref: '#/components/parameters/SourceIdParam'
       responses:
         '200':
@@ -2355,6 +2356,7 @@ paths:
             - zeteo.data.read
             - zeteo.measures.write
       parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
         - $ref: '#/components/parameters/SourceIdParam'
       requestBody:
         required: true
@@ -2398,7 +2400,7 @@ paths:
           $ref: '#/components/responses/NotFoundResponse'
         '409':
           $ref: '#/components/responses/RowRuleConflictResponse'
-          description: Conflict - `source_archived`, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response)
+          description: Conflict - `source_archived`, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response), or, with an `Idempotency-Key`, `idempotency_key_reused`, `idempotency_key_in_progress` or `idempotency_response_not_stored`
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '422':
@@ -2731,6 +2733,7 @@ paths:
             - zeteo.data.read
             - zeteo.measures.write
       parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
         - $ref: '#/components/parameters/SourceIdParam'
       requestBody:
         required: true
@@ -2776,7 +2779,7 @@ paths:
           $ref: '#/components/responses/NotFoundResponse'
         '409':
           $ref: '#/components/responses/RowRuleConflictResponse'
-          description: Conflict - `source_archived`, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response)
+          description: Conflict - `source_archived`, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response), or, with an `Idempotency-Key`, `idempotency_key_reused`, `idempotency_key_in_progress` or `idempotency_response_not_stored`
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '422':
@@ -4492,6 +4495,8 @@ paths:
         - BearerAuth:
             - zeteo.data.read
             - zeteo.uploads.write
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
       requestBody:
         required: true
         content:
@@ -4515,6 +4520,8 @@ paths:
           $ref: '#/components/responses/UnauthorizedResponse'
         '403':
           $ref: '#/components/responses/ForbiddenResponse'
+        '409':
+          $ref: '#/components/responses/ConflictResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '429':
@@ -4707,6 +4714,8 @@ paths:
       security:
         - BearerAuth:
             - zeteo.data.read
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
       requestBody:
         required: true
         content:
@@ -4767,7 +4776,7 @@ paths:
                 $ref: '#/components/schemas/Error'
         '409':
           $ref: '#/components/responses/RowRuleConflictResponse'
-          description: Conflict - `source_archived`, the source was archived while the query ran, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response)
+          description: Conflict - `source_archived`, the source was archived while the query ran, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response), or, with an `Idempotency-Key`, `idempotency_key_reused`, `idempotency_key_in_progress` or `idempotency_response_not_stored`
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '422':
@@ -4868,6 +4877,7 @@ paths:
         - BearerAuth:
             - zeteo.exports.read
       parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
         - name: format
           in: query
           required: false
@@ -4993,7 +5003,7 @@ paths:
                 $ref: '#/components/schemas/Error'
         '409':
           $ref: '#/components/responses/RowRuleConflictResponse'
-          description: Conflict - `source_archived`, the source was archived as the export started, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response)
+          description: Conflict - `source_archived`, the source was archived as the export started, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response), or, with an `Idempotency-Key`, `idempotency_key_reused`, `idempotency_key_in_progress` or `idempotency_response_not_stored`
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '422':
@@ -5763,6 +5773,8 @@ paths:
         - BearerAuth:
             - zeteo.data.read
             - zeteo.uploads.write
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
       requestBody:
         required: true
         content:
@@ -5794,6 +5806,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '409':
+          $ref: '#/components/responses/ConflictResponse'
         '413':
           description: Payload too large - `file_too_large`, over `UPLOAD_MAX_BYTES` (`maxBytes`), or an xlsx whose content inflates past twice that (`maxUncompressedBytes` too); nothing is left behind
           content:
@@ -6597,6 +6611,7 @@ paths:
         - BearerAuth:
             - zeteo.data.read
       parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
         - $ref: '#/components/parameters/SavedQueryIdParam'
       requestBody:
         required: false
@@ -6621,7 +6636,7 @@ paths:
           $ref: '#/components/responses/NotFoundResponse'
         '409':
           $ref: '#/components/responses/RowRuleConflictResponse'
-          description: Conflict - `source_archived`, the source was archived while the query ran, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response)
+          description: Conflict - `source_archived`, the source was archived while the query ran, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response), or, with an `Idempotency-Key`, `idempotency_key_reused`, `idempotency_key_in_progress` or `idempotency_response_not_stored`
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '422':
@@ -6680,6 +6695,7 @@ paths:
         - BearerAuth:
             - zeteo.exports.read
       parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
         - $ref: '#/components/parameters/SavedQueryIdParam'
         - name: format
           in: query
@@ -6778,7 +6794,7 @@ paths:
           $ref: '#/components/responses/NotFoundResponse'
         '409':
           $ref: '#/components/responses/RowRuleConflictResponse'
-          description: Conflict - `source_archived`, the source was archived as the export started, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response)
+          description: Conflict - `source_archived`, the source was archived as the export started, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response), or, with an `Idempotency-Key`, `idempotency_key_reused`, `idempotency_key_in_progress` or `idempotency_response_not_stored`
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '422':
@@ -7530,6 +7546,7 @@ paths:
         - BearerAuth:
             - zeteo.data.read
       parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
         - $ref: '#/components/parameters/DashboardIdParam'
       requestBody:
         required: false
@@ -7574,6 +7591,8 @@ paths:
           $ref: '#/components/responses/ForbiddenResponse'
         '404':
           $ref: '#/components/responses/NotFoundResponse'
+        '409':
+          $ref: '#/components/responses/ConflictResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '429':
@@ -8495,6 +8514,7 @@ paths:
         - BearerAuth:
             - zeteo.data.read
       parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
         - $ref: '#/components/parameters/SavedPanelIdParam'
       requestBody:
         required: false
@@ -8519,7 +8539,7 @@ paths:
           $ref: '#/components/responses/NotFoundResponse'
         '409':
           $ref: '#/components/responses/RowRuleConflictResponse'
-          description: Conflict - `source_archived`, the source was archived while the query ran, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response)
+          description: Conflict - `source_archived`, the source was archived while the query ran, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response), or, with an `Idempotency-Key`, `idempotency_key_reused`, `idempotency_key_in_progress` or `idempotency_response_not_stored`
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '422':
@@ -8848,8 +8868,13 @@ components:
         `409 idempotency_key_reused`; one sent while the first still runs is
         `409 idempotency_key_in_progress`. A `5xx`, `401`, `403`, `408`, `409`, `412`, `425` or `429`
         answer is not kept: a retry with the key runs again. A response over 1 MB is sent but not
-        kept (`409 idempotency_response_not_stored` on a repeat). `503 temporarily_unavailable` while
-        the keys cannot be checked.
+        kept (`409 idempotency_response_not_stored` on a repeat). A streamed response (an export, a
+        dashboard's run) reaches the client as it is written and is kept once it has ended, when it
+        is at most 1 MB (a gzipped one is unzipped on a repeat that does not accept gzip; a CSV
+        export's trailers are sent again); a stream cut before its end keeps nothing, and the key is
+        free again at once. An upload is compared by the bytes of its multipart body. A read takes a
+        key too: a repeat gets the kept answer instead of running again. `503
+        temporarily_unavailable` while the keys cannot be checked.
       schema:
         type: string
         minLength: 1

@@ -115,8 +115,8 @@ together, in every file the permission touches. Public operations (`GET /health/
 audit event it writes ("An audit entry `zeteo.source.created` is written"); the names are in
 `AUDIT_EVENTS` in the declaration. Document only the statuses the route answers.
 
-Zeteo does not use `ETag`/`If-Match` or `Idempotency-Key`, so the spec has no such parameters or
-412/304 responses; do not copy them from the standard's template.
+Every `POST` lists `IdempotencyKeyParam`, every update `IfMatchParam`, and a resource's `GET` the
+`ETagHeader` (see the last section); zeteo sends no `304`.
 
 ## Linting and Bundling
 

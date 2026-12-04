@@ -1,3 +1,4 @@
+import { idempotent } from "../../../../middleware/idempotency.js";
 import { lookupPrincipalsHandler } from "./controllers.js";
 import { requireLookup } from "./middleware.js";
 import express, { Router } from "express";
@@ -10,6 +11,7 @@ principalsLookupRouter.post(
   "/",
   requireLookup,
   json64k,
+  idempotent,
   lookupPrincipalsHandler
 );
 
