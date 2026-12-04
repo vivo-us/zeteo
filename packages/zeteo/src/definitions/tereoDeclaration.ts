@@ -72,6 +72,7 @@ export const AUDIT_EVENTS = {
   sourceTablesAdded: "zeteo.source.tables_added",
   sourceTableReuploaded: "zeteo.source.table_reuploaded",
   sourceTableRemoved: "zeteo.source.table_removed",
+  sourceTableSynced: "zeteo.source.table_synced",
   sourceMergedTableSaved: "zeteo.source.merged_table_saved",
   connectionUpdated: "zeteo.connection.updated",
   relationDeclared: "zeteo.relation.declared",
@@ -138,6 +139,8 @@ const EVENT_DESCRIPTIONS: Record<AuditEvent, string> = {
     "An upload source's table was replaced by a new upload",
   [AUDIT_EVENTS.sourceTableRemoved]:
     "A table was removed from an upload source",
+  [AUDIT_EVENTS.sourceTableSynced]:
+    "An upload source's Google Sheets table was synced: reloaded from its tab, or marked missing when the tab was gone",
   [AUDIT_EVENTS.sourceMergedTableSaved]:
     "A merged table of an upload source was created or changed",
   [AUDIT_EVENTS.connectionUpdated]:
@@ -207,6 +210,7 @@ const EVENT_READ_PERMISSION: Record<AuditEvent, string> = {
   [AUDIT_EVENTS.sourceTablesAdded]: SOURCES_READ,
   [AUDIT_EVENTS.sourceTableReuploaded]: SOURCES_READ,
   [AUDIT_EVENTS.sourceTableRemoved]: SOURCES_READ,
+  [AUDIT_EVENTS.sourceTableSynced]: SOURCES_READ,
   [AUDIT_EVENTS.sourceMergedTableSaved]: SOURCES_READ,
   [AUDIT_EVENTS.connectionUpdated]: SOURCES_READ,
   [AUDIT_EVENTS.relationDeclared]: SOURCES_READ,

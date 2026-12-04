@@ -192,6 +192,11 @@
         "readPermission": "zeteo.sources.read"
       },
       {
+        "eventType": "zeteo.source.table_synced",
+        "description": "An upload source's Google Sheets table was synced: reloaded from its tab, or marked missing when the tab was gone",
+        "readPermission": "zeteo.sources.read"
+      },
+      {
         "eventType": "zeteo.source.merged_table_saved",
         "description": "A merged table of an upload source was created or changed",
         "readPermission": "zeteo.sources.read"

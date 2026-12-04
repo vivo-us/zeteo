@@ -32,6 +32,7 @@ const VERB: Record<AuditEvent, AuditLogWritableAction> = {
   [AUDIT_EVENTS.sourceTablesAdded]: "UPDATE",
   [AUDIT_EVENTS.sourceTableReuploaded]: "UPDATE",
   [AUDIT_EVENTS.sourceTableRemoved]: "UPDATE",
+  [AUDIT_EVENTS.sourceTableSynced]: "UPDATE",
   [AUDIT_EVENTS.sourceMergedTableSaved]: "UPDATE",
   [AUDIT_EVENTS.connectionUpdated]: "UPDATE",
   [AUDIT_EVENTS.relationDeclared]: "CREATE",
