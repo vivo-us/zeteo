@@ -16,7 +16,7 @@
     "@dianemo/core": "^2.2.0",
     "@modelcontextprotocol/client": "^2.4.0",
     "@playwright/test": "^1.65.2",
-    "@types/node": "^25.9.12",
+    "@types/node": "^26.6.11",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   },
