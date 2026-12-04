@@ -102,19 +102,27 @@ const SCHEMA_PRIVILEGES = `
      AND HAS_PERMS_BY_NAME(QUOTENAME(s.name), N'SCHEMA', p.name) = 1
    ORDER BY s.name`;
 
+// A temporal history table (temporal_type 1) refuses every INSERT, UPDATE
+// and DELETE while system versioning is on, whatever HAS_PERMS_BY_NAME or a
+// grant says. Turning versioning off takes ALTER on the current table, which
+// is checked, and makes it an ordinary table again.
+const NOT_HISTORY = (alias: string) => `ISNULL(${alias}.temporal_type, 0) <> 1`;
+
 // Tables, views and procedures: writes on the first two, EXECUTE on the last
 // (a procedure writes with its owner's rights), changing or taking any.
 const OBJECT_PRIVILEGES = `
   SELECT s.name AS schema_name, o.name, p.name AS privilege
     FROM sys.objects o
     JOIN sys.schemas s ON s.schema_id = o.schema_id
+    LEFT JOIN sys.tables t ON t.object_id = o.object_id
    CROSS JOIN (VALUES (N'INSERT'), (N'UPDATE'), (N'DELETE'), (N'EXECUTE'),
                       (N'ALTER'), (N'CONTROL'), (N'TAKE OWNERSHIP')) p(name)
    WHERE ${USER_SCHEMA("s")}
      AND o.is_ms_shipped = 0
      AND o.type IN ('U', 'V', 'P', 'PC')
      AND (p.name <> N'EXECUTE' OR o.type IN ('P', 'PC'))
-     AND (p.name NOT IN (N'INSERT', N'UPDATE', N'DELETE') OR o.type IN ('U', 'V'))
+     AND (p.name NOT IN (N'INSERT', N'UPDATE', N'DELETE')
+          OR (o.type IN ('U', 'V') AND ${NOT_HISTORY("t")}))
      AND HAS_PERMS_BY_NAME(QUOTENAME(s.name) + N'.' + QUOTENAME(o.name), N'OBJECT', p.name) = 1
    ORDER BY s.name, o.name`;
 
@@ -124,7 +132,9 @@ const COLUMN_UPDATES = `
     FROM sys.database_permissions dp
     JOIN sys.objects o ON o.object_id = dp.major_id
     JOIN sys.schemas s ON s.schema_id = o.schema_id
+    LEFT JOIN sys.tables t ON t.object_id = o.object_id
    WHERE dp.class = 1 AND dp.minor_id <> 0
+     AND ${NOT_HISTORY("t")}
      AND dp.permission_name = N'UPDATE' AND dp.state IN ('G', 'W')
      AND ${USER_SCHEMA("s")}
      AND ${MINE("dp.grantee_principal_id")}
