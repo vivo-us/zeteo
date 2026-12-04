@@ -34,7 +34,7 @@ services:
       test: ["CMD", "redis-cli", "ping"]
 
   tereo-migrate:
-    image: ghcr.io/vivo-us/tereo-migrate:${TEREO_VERSION:-0.9.1}
+    image: ghcr.io/vivo-us/tereo-migrate:${TEREO_VERSION:-0.9}
     environment:
       NODE_ENV: development
       DATABASE_URL: &tereo-database-url postgresql://tereo:tereo@tereo-postgres:5432/tereo
@@ -45,7 +45,7 @@ services:
         condition: service_healthy
 
   tereo:
-    image: ghcr.io/vivo-us/tereo:${TEREO_VERSION:-0.9.1}
+    image: ghcr.io/vivo-us/tereo:${TEREO_VERSION:-0.9}
     env_file:
       - ../../../packages/zeteo/src/tests/fixtures/tereo-test.env
     environment:

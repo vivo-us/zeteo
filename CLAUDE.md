@@ -129,7 +129,7 @@ One ordinary package:
 `charts/zeteo` is the Helm chart (separate `api` and `worker` Deployments, a migration hook Job, PodDisruptionBudgets; README there; CI runs `helm lint --strict` and renders each `charts/zeteo/ci/*-values.yaml`), released at the image's version. `docker/Dockerfile` has two published targets: `runtime` (`ghcr.io/vivo-us/zeteo`, no Prisma CLI, which is a dev dependency) and `migrate` (`ghcr.io/vivo-us/zeteo-migrate`, the CLI and the migrations; compose, e2e and local-instance run it, `ZETEO_MIGRATE_IMAGE`).
 
 `packages/zeteo-e2e` is the end-to-end workspace (`npm run test:e2e`; CI runs it in its `e2e` job): a released
-Tereo image (`TEREO_IMAGE`, default `ghcr.io/vivo-us/tereo:0.9.1`, with `TEREO_MIGRATE_IMAGE`, default `ghcr.io/vivo-us/tereo-migrate:0.9.1`), zeteo's own image built from
+Tereo image (`TEREO_IMAGE`, default `ghcr.io/vivo-us/tereo:0.9`, with `TEREO_MIGRATE_IMAGE`, default `ghcr.io/vivo-us/tereo-migrate:0.9`), zeteo's own image built from
 the checkout, and a TLS source Postgres, with real sign-ins, then a Playwright test of the admin UI
 in Chromium (`npm run test:e2e -- --browser` runs only that); see [packages/zeteo-e2e/README.md](packages/zeteo-e2e/README.md).
 `local-instance/` is the instance a person runs to try Zeteo (`local-instance/start.sh`, compose
