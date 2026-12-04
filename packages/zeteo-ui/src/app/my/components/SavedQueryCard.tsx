@@ -66,13 +66,17 @@ export const SavedQueryCard = ({
             <h3 className="z-sq-title">
               <Link to={savedQueryHref(sq.id)}>{sq.name}</Link>
             </h3>
-            {sq.accessible && sq.source && (
-              <code className="z-sq-source">{sq.source.slug}</code>
-            )}
-            {sq.availableForDashboards && (
-              <Badge size="sm" variant="secondary">
-                Available for dashboards
-              </Badge>
+            {((sq.accessible && sq.source) || sq.availableForDashboards) && (
+              <div className="z-sq-meta">
+                {sq.accessible && sq.source && (
+                  <code className="z-sq-source">{sq.source.slug}</code>
+                )}
+                {sq.availableForDashboards && (
+                  <Badge size="sm" variant="secondary">
+                    Available for dashboards
+                  </Badge>
+                )}
+              </div>
             )}
           </div>
           {sq.description ? (
