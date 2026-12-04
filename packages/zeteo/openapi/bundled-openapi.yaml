@@ -13207,7 +13207,7 @@ components:
         `savedQueryId`, `savedPanelId`) are present only when `state` is `ok`, and left out (never
         null) otherwise. Of a saved query or saved panel it cannot run, a viewer is never told more than
         the state and `message`. A section header (`kind: section`) is always `ok`, spans the grid
-        (`x` 0, `w` 12), has its `title` and, when it has one, its `subtitle`, and nothing else.
+        (`x` 0, `w` 12), is at most 3 rows tall, has its `title` and, when it has one, its `subtitle`, and nothing else.
       required:
         - id
         - kind
@@ -13444,7 +13444,7 @@ components:
         An entry of a replacement list that keeps a panel by its `id`, with its place and optionally a
         new title, subtitle, saved query, chart or time column (a linked panel has none of the last three
         of its own, and a section header none of them: `400 invalid_panel`). Only a section header has a
-        subtitle; it keeps its title and spans the grid (`x` 0, `w` 12).
+        subtitle; it keeps its title, spans the grid (`x` 0, `w` 12) and is at most 3 rows tall.
       required:
         - id
       properties:
@@ -13569,7 +13569,8 @@ components:
       description: |
         At least one field. `savedQueryId`, `chart` and `timeColumn` are for an own panel only (`400
         invalid_panel` for a linked one or a section header). `subtitle` is for a section header only,
-        which keeps its title (null is `400 invalid_panel`) and spans the grid (`x` 0, `w` 12).
+        which keeps its title (null is `400 invalid_panel`), spans the grid (`x` 0, `w` 12; problem
+        `not_full_width`) and is at most 3 rows tall (problem `section_too_tall`).
       properties:
         title:
           type:
@@ -15465,8 +15466,9 @@ components:
       additionalProperties: false
       description: |
         A new section header: a title and an optional subtitle across the whole grid, with nothing to
-        run. `x`, when given, is 0 and `w` 12 (else `400 invalid_panel`, problem `not_full_width`).
-        Without a place it goes under everything, one row high.
+        run. `x`, when given, is 0 and `w` 12 (else `400 invalid_panel`, problem `not_full_width`), and
+        `h` at most 3 (else problem `section_too_tall`). Without a place it goes under everything, one
+        row high.
       required:
         - kind
         - title
@@ -15485,7 +15487,10 @@ components:
         w:
           $ref: '#/components/schemas/PlaceW'
         h:
-          $ref: '#/components/schemas/PlaceH'
+          type: integer
+          minimum: 1
+          maximum: 3
+          description: Height in rows; a section header is at most 3
 x-tagGroups:
   - name: Sources
     tags:

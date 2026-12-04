@@ -232,7 +232,7 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
     description: withCardNote(
       cards,
       "dashboard",
-      "Change an own panel of a dashboard you own: its chart, timeColumn, title or place. Only what you give changes. A linked panel has no chart of its own: change the saved panel, or detach_panel first. A section header takes title, subtitle, y and h only."
+      "Change an own panel of a dashboard you own: its chart, timeColumn, title or place. Only what you give changes. A linked panel has no chart of its own: change the saved panel, or detach_panel first. A section header takes title, subtitle, y and h (at most 3) only."
     ),
     permission: MCP_READ,
     readOnly: false,
@@ -275,7 +275,7 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
     description: withCardNote(
       cards,
       "dashboard",
-      "Add a section header to a dashboard you own: a title and an optional subtitle across the whole grid, above a group of panels. It runs nothing. Give y to put it at that row (move the panels below it with update_panel), or leave it out to add it under everything. h is its height in rows (1 when left out). Returns the panel, of kind section."
+      "Add a section header to a dashboard you own: a title and an optional subtitle across the whole grid, above a group of panels. It runs nothing. Give y to put it at that row (move the panels below it with update_panel), or leave it out to add it under everything. h is its height in rows, 1 to 3 (1 when left out). Returns the panel, of kind section."
     ),
     permission: MCP_READ,
     readOnly: false,

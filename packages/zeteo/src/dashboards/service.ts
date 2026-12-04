@@ -1,5 +1,4 @@
 import { DEFAULT_SIZES, type ChartSettings, type ChartType } from "./chart.js";
-import { GRID_COLUMNS, MAX_PANELS, placePanel, type Cell } from "./layout.js";
 import { TIME_RANGE_KEYS, type TimeRangeKey } from "./timeRange.js";
 import { loadAccess, type CallerAccess } from "../grants/access.js";
 import { dashboardsList, type DashboardsQuery } from "./list.js";
@@ -62,6 +61,13 @@ import {
   NotFoundError,
   SavedQueryNotAccessibleError,
 } from "../utils/errors.js";
+import {
+  GRID_COLUMNS,
+  MAX_PANELS,
+  MAX_SECTION_HEIGHT,
+  placePanel,
+  type Cell,
+} from "./layout.js";
 
 const NOUN = "dashboard";
 
@@ -254,26 +260,32 @@ const FALLBACK_SIZE = { w: 6, h: 4 };
 /** A section header's size when none is given: the whole width, one row. */
 const SECTION_SIZE = { w: GRID_COLUMNS, h: 1 };
 
-const NOT_FULL_WIDTH =
-  "A section header spans the grid: x is 0 and w is " + GRID_COLUMNS;
-
 const SECTION_SETTINGS =
   "A section header has no saved query, chart or time column";
 
 const NO_SUBTITLE = "Only a section header has a subtitle";
 
-/** That a section header's place, as far as it is given, spans the grid. */
-const checkFullWidth = (place: Place): void => {
-  if (
-    (place.x !== undefined && place.x !== 0) ||
-    (place.w !== undefined && place.w !== GRID_COLUMNS)
-  ) {
-    throw new InvalidPanelError(NOT_FULL_WIDTH, [
-      {
-        setting: place.w !== undefined && place.w !== GRID_COLUMNS ? "w" : "x",
-        problem: "not_full_width",
-      },
-    ]);
+/**
+ * That a section header's place, as far as it is given, spans the grid and
+ * is at most `MAX_SECTION_HEIGHT` rows tall.
+ */
+const checkSectionPlace = (place: Place): void => {
+  const problems = [
+    ...(place.x !== undefined && place.x !== 0
+      ? [{ setting: "x", problem: "not_full_width" }]
+      : []),
+    ...(place.w !== undefined && place.w !== GRID_COLUMNS
+      ? [{ setting: "w", problem: "not_full_width" }]
+      : []),
+    ...(place.h !== undefined && place.h > MAX_SECTION_HEIGHT
+      ? [{ setting: "h", problem: "section_too_tall" }]
+      : []),
+  ];
+  if (problems.length > 0) {
+    throw new InvalidPanelError(
+      `A section header spans the grid (x is 0 and w is ${GRID_COLUMNS}) and is at most ${MAX_SECTION_HEIGHT} rows tall`,
+      problems
+    );
   }
 };
 
@@ -393,7 +405,7 @@ const checkPanels = async (
     const { x, y, w, h, title } = input;
     const place = { x, y, w, h };
     if (input.kind === "section") {
-      checkFullWidth(place);
+      checkSectionPlace(place);
       checked.push({
         place: { ...place, x: 0, w: GRID_COLUMNS },
         size: SECTION_SIZE,
@@ -905,7 +917,7 @@ const checkKindChanges = (
         { setting: "title", problem: "required" },
       ]);
     }
-    checkFullWidth(patch);
+    checkSectionPlace(patch);
     return;
   }
   if (changesSettings && panel.kind === "linked") {

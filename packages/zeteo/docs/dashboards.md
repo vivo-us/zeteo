@@ -17,7 +17,7 @@ reference is `openapi/openapi.yaml`; the SDK has the same calls under `zeteo.das
   **linked** panel points at a saved panel and shows whatever that saved panel shows. A **section**
   panel is a section header: a title (required) and an optional `subtitle` (1 to 200 characters)
   across the whole grid (`x` 0, `w` 12; anything else is `400 invalid_panel`, problem
-  `not_full_width`) above a group of panels. It has no saved query, chart or time column, is always
+  `not_full_width`), at most 3 rows tall (problem `section_too_tall`), above a group of panels. It has no saved query, chart or time column, is always
   `ok`, never runs and gets no line in a run; it is placed, moved, resized in height and removed as
   any panel, and is not a saved panel's to have (`.../save` refuses it). Added without a place, it
   goes under everything, one row high.

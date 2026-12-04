@@ -245,6 +245,25 @@ describe("MCP dashboard tools", () => {
     });
     expect(changed.isError, changed.text).toBe(false);
     expect(changed.json).not.toHaveProperty("subtitle");
+    const tall = await callTool(session.client, "add_section", {
+      dashboardId,
+      title: "Too tall",
+      h: 4,
+    });
+    expect(tall.isError).toBe(true);
+    expect(tall.json.error).toBe("invalid_panel");
+    expect(tall.json.problems).toEqual([
+      { setting: "h", problem: "section_too_tall" },
+    ]);
+    const heightened = await callTool(session.client, "update_panel", {
+      dashboardId,
+      panelId: added.json.id,
+      h: 4,
+    });
+    expect(heightened.isError).toBe(true);
+    expect(heightened.json.problems).toEqual([
+      { setting: "h", problem: "section_too_tall" },
+    ]);
     const charted = await callTool(session.client, "update_panel", {
       dashboardId,
       panelId: added.json.id,

@@ -178,7 +178,8 @@ export interface ChartProblem {
 /**
  * A panel as the viewer sees it. `chart`, `timeColumn`, `savedQueryId` and
  * `savedPanelId` are present only when `state` is `ok` (never null). A
- * section header (`kind: "section"`) is always `ok`, spans the grid, and has
+ * section header (`kind: "section"`) is always `ok`, spans the grid, is at
+ * most 3 rows tall, and has
  * its title and, when it has one, its subtitle.
  */
 export interface Panel {
@@ -236,8 +237,8 @@ export interface LinkedPanelInput extends PanelPlace {
 
 /**
  * A new section header: a title and an optional subtitle across the whole
- * grid, with nothing to run. `x`, when given, is 0 and `w` 12; without a
- * place it goes under everything, one row high.
+ * grid, with nothing to run. `x`, when given, is 0, `w` 12 and `h` at most
+ * 3; without a place it goes under everything, one row high.
  */
 export interface SectionPanelInput extends PanelPlace {
   kind: "section";

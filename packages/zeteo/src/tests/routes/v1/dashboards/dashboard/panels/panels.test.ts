@@ -398,6 +398,14 @@ describe("section header panels", () => {
     expect(narrow.body.problems).toEqual([
       { setting: "w", problem: "not_full_width" },
     ]);
+    const tall = await addPanel(owner.token, id, section({ h: 4 }));
+    expect(tall.status).toBe(400);
+    expect(tall.body.error).toBe("invalid_panel");
+    expect(tall.body.problems).toEqual([
+      { setting: "h", problem: "section_too_tall" },
+    ]);
+    const tallest = await addPanel(owner.token, id, section({ h: 3 }));
+    expect(tallest.status).toBe(201);
     const untitled = await addPanel(owner.token, id, { kind: "section" });
     expect(untitled.status).toBe(400);
     const charted = await addPanel(
@@ -435,6 +443,7 @@ describe("section header panels", () => {
     for (const body of [
       { title: null },
       { w: 6 },
+      { h: 4 },
       { savedQueryId: sq },
       { chart: { type: "table", version: 1 } },
     ]) {
@@ -488,6 +497,14 @@ describe("section header panels", () => {
     });
     expect(narrowed.status).toBe(400);
     expect(narrowed.body.error).toBe("invalid_panel");
+
+    const heightened = await dashboardsCall("PATCH", `/${id}`, owner.token, {
+      panels: [{ id: head!.id, x: 0, y: 4, w: 12, h: 4 }],
+    });
+    expect(heightened.status).toBe(400);
+    expect(heightened.body.problems).toEqual([
+      { setting: "h", problem: "section_too_tall" },
+    ]);
 
     const copy = await dashboardsCall("POST", `/${id}/copy`, owner.token, {
       name: "Sections copy",
