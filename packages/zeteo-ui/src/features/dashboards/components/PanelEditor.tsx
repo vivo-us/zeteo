@@ -322,6 +322,7 @@ export const PanelEditor = ({
             <Setting name="saved_panel" problems={problems}>
               <SearchSelect<SavedPanel>
                 label="Saved panel"
+                longDropDown
                 value={linkedPanel}
                 options={panelOptions}
                 getOptionLabel={(p) => p.name}
@@ -347,6 +348,7 @@ export const PanelEditor = ({
             <Setting name="savedQuery" problems={problems}>
               <SearchSelect<SavedQuery>
                 label="Saved query"
+                longDropDown
                 value={queryOptions.find((q) => q.id === queryId) ?? null}
                 options={queryOptions}
                 getOptionLabel={(q) => q.name}
@@ -380,6 +382,7 @@ export const PanelEditor = ({
               <Setting name="type" problems={problems}>
                 <SearchSelect<{ value: ChartType; label: string }>
                   label="Chart type"
+                  longDropDown
                   value={CHART_TYPES.find((t) => t.value === chart.type)!}
                   options={CHART_TYPES}
                   getOptionLabel={(t) => t.label}
@@ -390,6 +393,7 @@ export const PanelEditor = ({
               <Setting name="timeColumn" problems={problems}>
                 <SearchSelect<TimeOption>
                   label="Time column"
+                  longDropDown
                   value={timeChosen}
                   options={timeChoices}
                   getOptionLabel={(o) => o.label}

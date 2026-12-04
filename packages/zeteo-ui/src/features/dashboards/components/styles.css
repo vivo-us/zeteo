@@ -18,6 +18,14 @@
   gap: 0.5rem;
 }
 
+/* kosmeo's SearchSelect marks a long list "large" but styles only
+   "k-search-list-dropdown-large", so its list stays at 20rem and cuts off the
+   seventh chart type. Its lists are in a portal, so this reaches them; kept
+   within half the window so a field low in the form still shows its list. */
+.k-search-list-dropdown-portal.large {
+  max-height: min(30rem, 50vh);
+}
+
 .z-pe-checks {
   border: 0;
   margin: 0;
@@ -118,6 +126,34 @@
 
 .z-dashboard-grid {
   margin: 0 -12px;
+}
+
+/* A panel's resize handle in Edit layout (react-grid-layout hides it with
+   react-resizable-hide otherwise): always shown, its corner mark in the
+   theme's secondary text colour, which shows on light and dark. */
+.z-dashboard-grid
+  .react-grid-item:not(.react-resizable-hide)
+  > .react-resizable-handle {
+  width: 24px;
+  height: 24px;
+  opacity: 0.7;
+}
+
+.z-dashboard-grid
+  .react-grid-item:not(.react-resizable-hide):hover
+  > .react-resizable-handle {
+  opacity: 1;
+}
+
+.z-dashboard-grid
+  .react-grid-item:not(.react-resizable-hide)
+  > .react-resizable-handle::after {
+  right: 5px;
+  bottom: 5px;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--k-text-color-secondary);
+  border-bottom: 2px solid var(--k-text-color-secondary);
 }
 
 /* One panel: a bordered card filling its grid cell. */
@@ -316,15 +352,17 @@
   font-size: var(--k-text-size-lg);
 }
 
-.z-display-fullscreen {
+.z-display-controls {
   position: fixed;
   top: 0.75rem;
   right: 0.75rem;
   z-index: 10;
+  display: flex;
+  gap: 0.5rem;
   transition: opacity 0.3s;
 }
 
-.z-display-fullscreen[data-visible="false"] {
+.z-display-controls[data-visible="false"] {
   opacity: 0;
   pointer-events: none;
 }

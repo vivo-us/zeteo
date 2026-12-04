@@ -1,10 +1,10 @@
 import { makeSavedQuery, SAVED_ID } from "@/testing/fixtures/savedQueries";
 import { problemText } from "@/features/dashboards/utils/editing";
+import { optionTexts, pickOption } from "@/testing/searchSelect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import { renderWithProviders } from "@/testing/render";
 import userEvent from "@testing-library/user-event";
-import { pickOption } from "@/testing/searchSelect";
 import { PanelEditor } from "./PanelEditor";
 
 const get = vi.hoisted(() => vi.fn());
@@ -124,6 +124,27 @@ describe("PanelEditor", () => {
     expect(await screen.findByTestId("chart")).toHaveTextContent("line chart");
     expect(field("X axis")).toHaveValue("month");
     expect(screen.getByRole("checkbox", { name: "revenue" })).toBeChecked();
+  });
+
+  it("lists every chart type in a long list, so none is cut off", async () => {
+    const { user } = await open();
+    await waitFor(() => expect(field("Chart type")).toHaveValue("Line"));
+    await user.click(field("Chart type"));
+    const list = await waitFor(() => {
+      const found = document.querySelector(".k-search-list-dropdown-portal");
+      if (!found) throw new Error("The chart types are not listed.");
+      return found;
+    });
+    expect(list).toHaveClass("large");
+    expect(optionTexts()).toEqual([
+      "Stat",
+      "Line",
+      "Area",
+      "Bar",
+      "Pie",
+      "Gauge",
+      "Table",
+    ]);
   });
 
   it("offers every reachable date or timestamp column as the time column", async () => {
