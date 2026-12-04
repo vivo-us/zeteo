@@ -69,7 +69,7 @@ const all = async (path) => {
   return items;
 };
 
-const existing = (await all("/v1/sources?type=postgres")).find(
+const existing = (await all("/v1/sources?filter[type]=postgres")).find(
   (s) => s.slug === SLUG
 );
 if (existing) {
@@ -80,7 +80,7 @@ if (existing) {
 const adminEmail = env("ADMIN_EMAIL").toLowerCase();
 const { data: people } = await api(
   "GET",
-  `/v1/principals?type=user&q=${encodeURIComponent(adminEmail)}&limit=20`
+  `/v1/principals?filter[type]=user&filter[name]=${encodeURIComponent(adminEmail)}&filter[name_op]=contains&limit=20`
 );
 const admin = people.find((p) => (p.email ?? "").toLowerCase() === adminEmail);
 if (!admin)
