@@ -47,7 +47,7 @@
       },
       "sdk": {
         "projects": ["@zeteo-io/sdk"],
-        "projectsRelationship": "independent",
+        "projectsRelationship": "fixed",
         "releaseTag": {
           "pattern": "{projectName}@{version}"
         }
