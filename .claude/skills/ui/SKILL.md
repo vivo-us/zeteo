@@ -1,162 +1,250 @@
 ---
 name: ui
-description: Patterns for zeteo's admin UI (packages/zeteo-ui) — Vite + React on @kosmeo-ui/react, sign-in through @tereo-io/react, react-router, @tanstack/react-query with the authenticated axios client, Font Awesome, the reserved-paths check, the MCP preview card, Vitest component tests and the Playwright browser test in packages/zeteo-e2e/browser. Use when creating or editing pages, features, components, hooks, routes, styles or API calls in the UI.
+description: Patterns for this repo's React UI — Bulletproof React layout (app, features, shared code) with strict, lint-enforced feature boundaries, the @/ import alias, @kosmeo-ui/react components and theming, sign-in through @tereo-io/react, react-router, @tanstack/react-query with axios, react-toastify, Font Awesome, one socket hook for live updates, Vite, and Playwright end-to-end tests. Use when creating or editing pages, features, components, hooks, routes, styles, API calls or live updates in the UI.
 paths:
   - packages/zeteo-ui/src/**
 ---
 
-# UI Patterns (zeteo-ui)
+# UI Patterns
 
-`packages/zeteo-ui` is a **Vite + React** app on [`@kosmeo-ui/react`](https://github.com/vivo-us/kosmeo-ui)
-(from npm). It signs in through Tereo with `@tereo-io/react`, routes with `react-router-dom`,
-fetches with `@tanstack/react-query` over axios and uses Font Awesome icons. It is in the release
-group `core` (its version is zeteo's). Dev server on port 4200 (`npm run dev`, `strictPort`),
-forwarding `/v1` and `/ui-config.json` to zeteo (`VITE_ZETEO_URL`, default `http://localhost:4201`).
-In production zeteo serves the build at `/` from its own image (when `UI_CLIENT_ID` is set), so the
-UI calls the API on the page's own origin. Server side, screens and local setup:
-`packages/zeteo/docs/admin-ui.md`. Paths below are relative to `packages/zeteo-ui/`.
+A VIVO UI is a **Vite + React** app laid out the Bulletproof React way and built from
+[`@kosmeo-ui/react`](https://github.com/vivo-us/kosmeo-ui), installed from npm (standards
+section 6). It signs in through Tereo with `@tereo-io/react`, routes with `react-router`, fetches
+with `@tanstack/react-query` over `axios`, shows toasts with `react-toastify`, and uses Font Awesome
+icons. The same rules apply to a service's UI and to a library's demo app.
 
-## Layout: `src/`
+**Worked example**: the service template in the
+[VIVO coding standards](https://github.com/vivo-us/vivo-coding-standards) repository,
+`templates/service/packages/exampleo-ui/`, with its end-to-end tests in
+`templates/service/packages/exampleo-e2e/`. Paths below are relative to `exampleo-ui/` unless
+they say otherwise.
+
+`packages/zeteo-ui` is Zeteo's admin UI, in the release group `core` (its version is Zeteo's). Its
+Vite dev server runs on port 4200 (`npm run dev`, `strictPort`) and forwards `/v1` and
+`/ui-config.json` to Zeteo (`VITE_ZETEO_URL`, default `http://localhost:4201`), so the UI calls the
+API on its own origin in development too. In production Zeteo's image carries the build (the
+Dockerfile's `ui` stage) and Zeteo serves it at `/` when `UI_CLIENT_ID` is set. Server side, screens
+and local setup: `packages/zeteo/docs/admin-ui.md`.
+
+<!-- project: Zeteo's UI differs from the layout and patterns below. Its layout: `app/` also holds
+`sections.tsx` (`SECTIONS`: path, label, permission, group; the top bar and Admin menu),
+`ZeteoAuthProvider.tsx`, `AuthGate.tsx` and `my/` (My Zeteo, composed from several features); the
+features are `auth`, `calendar`, `connections`, `dashboards`, `grants`, `identity`, `limits`,
+`runs`, `saved-queries` and `sources` (with `tables/`, `relations/`, `measures/`, `upload/`), and a
+feature may own sub-routes in `routes.tsx`; test helpers are in `src/test/` (`setup.ts`,
+`render.tsx` with `renderWithProviders`, `authMock.ts`, ...), not `src/testing/`; `mcp-card/` is the
+MCP preview card, a second Vite build (`vite.mcp-card.config.ts`) to `dist-mcp/card.html`, which
+Zeteo reads from `MCP_CARD_PATH` and refuses when larger than its `maxResultBytes`, so keep it small.
+App classes are prefixed `z-`; shared rules are in `app/shared.css`; there is one stylesheet
+(`cssCodeSplit: false`). The authenticated axios instance is `useZeteoApi()` in
+`lib/api/client.ts`; lists page through `lib/api/useCursorList.ts`, URL filters through
+`lib/useUrlFilters.ts`, route ids through `lib/useUuidParam.ts`; query keys start with the resource
+path (`["sources", id, "tables"]`) so a mutation invalidates by prefix. Errors become an `ApiError`
+(`lib/api/errors.ts`) shown by `components/ErrorNotice.tsx`; there is no toast library, so results
+and errors show in the page or dialog. A page route has no dot in a path segment (Zeteo takes
+`/sources/a.b` for a file). Known gaps, not to copy: a colour fallback in
+`features/grants/components/styles.css`, and the chart palette in
+`features/dashboards/charts/theme.ts`, which holds literal colours for ECharts. -->
+
+<!-- project: Zeteo has no realtime channel: data refreshes through react-query (invalidation, and
+intervals such as the dashboard `RefreshPicker`). `socket.io-client` is a dependency, but the app
+opens no socket and there is no `lib/realtime.ts`; "Live Updates" does not apply. -->
+
+## Layout: `packages/zeteo-ui/src/`
 
 ```
-main.tsx                  # Mounts <App />; imports "@kosmeo-ui/react/styles.css" and app/shared.css
+main.tsx                    # Mounts <App />; imports "@kosmeo-ui/react/styles.css" once
 app/
-  index.tsx, router.tsx   # The route table; pages lazy-loaded from feature barrels
-  sections.tsx            # SECTIONS: path, label, permission, group: "admin" (top bar and Admin menu)
-  provider.tsx            # QueryClientProvider, ThemeProvider, ZeteoAuthProvider
-  ZeteoAuthProvider.tsx, AuthGate.tsx
-  layouts/                # RootLayout, TopBar, AdminMenu, UserMenu, ThemeToggleButton
-  my/                     # My Zeteo, composed from several features
-features/<feature>/       # auth, calendar, connections, dashboards, grants, identity, limits,
-                          # runs, saved-queries, sources (with tables/, relations/, measures/, upload/)
-  api/                    # Request functions and react-query hooks (useSource, useUpdateSource…)
-  components/             # Pages and components, with styles.css and tests beside them
-  index.ts                # The feature's public API
-  routes.tsx              # Where a feature owns sub-routes (sources)
-components/               # Shared: PageHeader, ConfirmButton, ErrorNotice, RequirePermission, …
-lib/                      # api/ (client, errors, useCursorList), auth/, theme/, config.ts, useUrlFilters.ts, useUuidParam.ts
-utils/                    # Pure helpers (formatDate, formatBytes, slugify…)
-test/                     # setup.ts, render.tsx, mocks and helpers; never imported by app code
-mcp-card/                 # The MCP preview card, a second entry (below)
+  provider.tsx              # QueryClientProvider, the Tereo auth provider, ThemeProvider, ToastContainer
+  router.tsx                # The route table; pages lazy-loaded from app/routes/
+  routes/                   # One file per page or section: composes features, owns no logic
+  layouts/                  # App shell: top bar, section layouts with sidebars
+features/
+  <feature>/
+    api/                    # Request functions and react-query hooks for this feature's endpoints
+    components/             # Components only this feature uses
+    hooks/                  # Hooks only this feature uses
+    index.ts                # The feature's public API: what app/ may import
+components/                 # Shared components used by several features (built on @kosmeo-ui/react)
+hooks/                      # Shared hooks
+lib/                        # Configured libraries: auth, axios, query client, realtime, env, theme
+utils/                      # Shared pure helpers
+testing/                    # Test setup, render helpers, mocks; never imported by app code
 ```
 
-Not every feature has every subfolder. Imports use the `@/` alias for `src/` with no extensions
-(`@/lib/api`, `@/features/sources`); relative imports stay inside a folder. Page routes must have
-no dot in a path segment (zeteo takes `/sources/a.b` for a file).
+The template's `src/` is laid out this way: `features/projects/` and `features/activity/` are
+features, and `app/routes/ProjectsRoute.tsx` composes them.
 
-## Boundaries
+Feature folders are named for what the user does (`projects`, `audit-log`, `file-storage`),
+kebab-case. Not every feature needs every subfolder.
 
-Enforced by `import-x/no-restricted-paths` in `eslint.config.js` (Bulletproof React): imports flow
-shared (`components/`, `hooks/`, `lib/`, `types/`, `utils/`) to `features/` to `app/`. A feature
-never imports another feature or `app/`; shared code never imports a feature or `app/`; `app/`
-imports a feature only through its barrel (`@/features/<feature>`). What two features need lives in
-the shared folders; a screen that combines features is composed in `app/` (My Zeteo in `app/my/`, a
-source's Sharing tab in `app/SourceSharingPage.tsx`). A source's tables, relations, measures and
-metrics are folders of the `sources` feature, not features of their own.
+**Imports** use the `@/` alias for `src/` and **no extensions** (`@/features/projects`,
+`@/lib/api`); Vite resolves them. Relative imports stay inside a folder.
 
-## Components: `@kosmeo-ui/react` first
+## Boundaries (enforced)
 
-Check the library before building anything: `Centered`, `Spinner`, `IconButton` and the rest of its
-catalogue are used throughout. Use the library component, ask upstream for a prop for a small
-variation, put a genuinely new primitive upstream. An app-specific composition goes in
-`features/<feature>/components/` (or `src/components/` if several features use it). Never copy
-library source here. React and `@tanstack/react-query` are deduped in the Vite and Vitest configs
-so the library shares the app's copies: keep `resolve.dedupe`.
+Imports flow one way, **shared → features → app** (standards 6.2):
+
+- **A feature never imports from another feature, not even through its barrel.** Code two
+  features need moves to `components/`, `hooks/` or `lib/`; screens that combine features are
+  composed in `app/`.
+- `app/` imports a feature **only through its barrel** (`@/features/<feature>`), route files
+  included. Pages are lazy-loaded at the route level, so the barrel costs nothing.
+- Features never import from `app/`.
+- Shared code (`components`, `hooks`, `lib`, `types`, `utils`) never imports from `features/` or
+  `app/`.
+
+ESLint enforces these with `no-restricted-paths` (from `eslint-plugin-import-x`, or
+`eslint-plugin-import` where the repo already uses it). A lint error from this rule is a design
+signal: move the code, don't add an exception.
+
+Copy the template's `eslint.config.js`: its `no-restricted-paths` zones are these rules.
+
+## Components: `@kosmeo-ui/react` First
+
+**Check the library before building anything.** Its catalog (layout, forms, inputs, buttons,
+overlays, feedback, data display, navigation, and hooks such as `useInfiniteCursor` and
+`useDebouncedValue`) is in its README.
+
+1. **An existing component covers most of it** → use it; compose children, pass slots as props.
+2. **A small variation** → ask for a prop on the library component (an issue or PR on
+   `vivo-us/kosmeo-ui`), not a fork here.
+3. **A genuinely new primitive** → it belongs in `@kosmeo-ui/react` upstream.
+4. **An app-specific composition** → `features/<feature>/components/`, or `components/` if several
+   features use it, built from library pieces.
+
+Never copy library source into the app or pin a vendored copy: depend on the published package.
 
 ## Styling
 
-- Plain CSS next to the component (`features/sources/components/styles.css`), app classes prefixed
-  `z-` (`z-sources-toolbar`) so they never collide with the library's. Shared rules in
-  `app/shared.css`.
-- Colours come from the library's `--k-*` variables; themes swap through the library's
-  `ThemeProvider` (`lib/theme/`, with a toggle in the top bar). Never redefine the library's variables.
-- Today some CSS still writes a fallback (`var(--k-danger-color, #c0392b)`), and the chart palette
-  in `features/dashboards/charts/theme.ts` holds literal colours for ECharts. Inline `style={{}}`
-  remains in `features/sources/components/Facts.tsx` and `components/RouteError.tsx`. Do not add
-  new ones: use a class and a token.
-- The page's CSP is `style-src 'self' 'unsafe-inline'` (admin-ui.md). There is one stylesheet
-  (`cssCodeSplit: false`) so a library component shared by lazy pages is never unstyled.
+- **No inline `style={{}}`**: give the element a class and write the rule in a stylesheet next to
+  the component. Acceptable only for data-driven values (a user-chosen color fed into a custom
+  property, a measured size) and library escape hatches.
+- **No hard-coded colors**: every color comes from the library's CSS variables (`--k-*`). Prefer a
+  component's `variant` prop (`<Badge variant="danger">`), then a token
+  (`var(--k-text-color)`), then `color-mix(in srgb, var(--k-x) 15%, …)` for a tint. A missing token
+  is added to the library, under both themes.
+- Themes swap by `data-theme="dark"` on `<html>`; the app's brand values go through the library's
+  `ThemeProvider`, never by redefining the library's variables in app CSS.
+- App classes don't use the library's prefix; pick a short app prefix so the two never collide.
 
-## Sign-in and API calls
+## Sign-in and API Calls
 
-- Sign-in, tokens and refresh are `@tereo-io/react`'s (`ZeteoAuthProvider.tsx`, config from
-  `/ui-config.json` via `lib/config.ts`). `useZeteoApi()` in `lib/api/client.ts` is the
-  authenticated axios instance (`useApi("zeteo")`); every call goes through it. Never handle tokens
-  by hand or use a bare `fetch`/`axios.create()`.
-- Gate sections and actions on the **same permission the API requires** (`SECTIONS` in
-  `app/sections.tsx`, `components/RequirePermission.tsx`, `lib/auth/me.ts` from `GET /v1/me`),
-  and still handle a 403.
-- Each feature's `api/` holds its hooks. Query keys start with the resource path so a mutation
-  invalidates by prefix (`["sources"]`, `["sources", id, "tables"]`; see the comment in
-  `lib/api/useCursorList.ts`). A mutation catches with `toApiError(err)` and invalidates what it
-  changed.
-- Lists page by cursor (`{ data, hasMore, limit, nextCursor, prevCursor }`) through `useCursorList`; filters that belong in
-  the address use `useUrlFilters`. Read an id from the route with `useUuidParam`.
-- Errors are `{ error, error_description, request_id, … }`: `lib/api/errors.ts` turns them into an
-  `ApiError`, and `components/ErrorNotice.tsx` shows one (`issueFor` for field errors). There is no
-  toast library; errors and results show in the page or dialog.
-- An ungranted thing and a missing one look the same to the API; do not build a screen that
-  guesses the cause.
+- Sign-in, tokens and refresh are `@tereo-io/react`'s: its provider wraps the app in
+  `app/provider.tsx` (configured in `lib/`), `useAuth()` gives the user, and its authenticated
+  axios instance makes every call. Never store, attach or refresh tokens by hand.
+- Gate screens and actions on the **same permission the API requires**, and still handle the API's
+  403: the UI gate is a convenience, not the check.
+- Each feature's `api/` holds its request functions and react-query hooks (`useProjects`,
+  `useCreateProject`). Query keys start with the feature name. Mutations invalidate the queries
+  they change.
+- Lists page by cursor against `{ data, hasMore, limit, nextCursor, prevCursor }` endpoints. A
+  "Load more" list follows `nextCursor`; a table with Previous and Next follows `prevCursor` and
+  `nextCursor`, and asks `includeTotal=true` on its first page only, where the list offers it. The cursor is
+  opaque and only valid with the `sort`, `sortDir` and filters that produced it, so a change of
+  any of them starts the list again (they are part of the query key). Filters go in the params as
+  `filter[<field>]` / `filter[<field>_op]`. `@kosmeo-ui/react`'s list hooks (2.0 and later) do
+  all of this; use them rather than paging by hand:
+  - a list page: `InfiniteScroll` with `useInfiniteCursor`. The menu's sort and filters become the
+    query, and an "Archived" filter is sent as `includeArchived`.
+  - a short list inside a page: `useInfiniteCursor` with a "Load more" button.
+  - a table with Previous and Next: `Pagination` with `usePaginated`.
 
-## Routing and serving
+  The template's `features/projects/components/ProjectsList.tsx` is a list page and
+  `features/activity/components/ActivityList.tsx` a short list.
 
-- `react-router` (v7), imported from `react-router` everywhere, tests included. Do not add
-  `react-router-dom`.
-- Routes are declared in `app/router.tsx` from `SECTIONS`; pages are lazy-loaded. Links use `Link`
-  or `NavLink` (a plain `href` is a full page load). Sign-in returns to `/callback`.
-- Zeteo reserves `/v1`, `/health`, `/mcp`, `/.well-known`, `/assets` and `/ui-config.json`
-  (case-insensitive). `scripts/check-routes.mjs` (part of `npm run check`) fails on a route path
-  literal in `src/app` or `src/features`, or a `public/` file, under one of them; keep its list in
-  step with `packages/zeteo/docs/admin-ui.md`.
-- There is no realtime channel: data refreshes through react-query (invalidation, and intervals
-  such as the dashboard `RefreshPicker`). `socket.io-client` is a dependency, but the app code does
-  not open a socket; do not add one.
+- Errors come back as `{ error, error_description, issues?, request_id }`: show
+  `error_description` (with a fallback) in a toast for an action, or on the form for a submitted
+  form, using `issues` for field errors.
+- Writes that the API guards with `If-Match` send the `ETag` the UI read; a 412 means refetch and
+  let the user retry.
 
-## Icons
+In the template: `lib/auth/` (the provider and the signed-in user), `lib/api.ts` (the API client
+and its error helpers), `lib/queryClient.ts`, and `features/projects/api/` (`keys.ts`,
+`useProjects.ts`, `useProject.ts`, `mutations.ts`).
 
-Font Awesome, one icon per import (`import { faSun } from "@fortawesome/free-solid-svg-icons"`),
-rendered with `@fortawesome/react-fontawesome`, so the bundle tree-shakes.
+## Live Updates (6.5)
 
-## The MCP preview card (`src/mcp-card/`)
+- **One socket per tab**, opened by a single hook in `lib/realtime.ts`. It connects to `/ws` with
+  `transports: ["websocket"]`, sends the access token from `@tereo-io/react` in the handshake's
+  `auth`, and sends a fresh one when it reconnects.
+- Features subscribe to rooms (`project:<id>`) **through that hook**, never by opening a socket.
+- A message is a hint (`{ type: "project.changed", id }`): it invalidates the matching react-query
+  queries. On reconnect the hook invalidates every active query, so the screen refetches what it
+  shows. Nothing is replayed.
+- The exception is a stream the client can't refetch whole (chat), whose messages carry data with
+  a cursor: the feature applies them to its cache and, on reconnect, resyncs from the last cursor
+  it holds. The service's docs say which messages do.
+- Message and room types and room-name helpers come from the service's `-sdk` package.
 
-A second Vite build (`vite.mcp-card.config.ts`, from `mcp-card.html`, one file through
-`vite-plugin-singlefile`) to `dist-mcp/card.html`, run by `npm run build` after the app. Zeteo reads
-it from `MCP_CARD_PATH` (`src/mcp/card.ts`) and refuses one larger than its `maxResultBytes`, so keep
-it small. It talks to the host through `@modelcontextprotocol/ext-apps` (`host.ts`) and shows
-`PanelCard` and `DashboardCard`; it has no sign-in or router.
+In the template: `lib/realtime.ts` (the socket hook), and `features/projects/hooks/useLiveProjects.ts`
+and `features/activity/hooks/useLiveActivity.ts`, which subscribe through it.
+
+## Routing and Serving (6.4)
+
+- `react-router` (v7): import from `react-router`, **not** `react-router-dom`.
+- Routes are declared in `app/router.tsx`; pages live in `app/routes/` and are lazy-loaded.
+- Links inside the app use the router's `Link`/`NavLink` (passed as `as={NavLink}` to library
+  components); a plain `href` is a full page load.
+- A service's UI is built into the service's image and served at `/`; the API stays under `/v1`,
+  with `/health`, `/ws` and similar at the root. The UI's routes stay clear of the service's
+  reserved prefixes, and a check in the UI's build enforces it.
+
+Zeteo reserves `/v1`, `/health`, `/mcp`, `/.well-known`, `/assets` and `/ui-config.json`
+(case-insensitive), listed in `RESERVED_PREFIXES` in `packages/zeteo/src/ui/reserved.ts`.
+`scripts/check-routes.mjs` (part of the UI's `npm run check`) fails on a route path literal in
+`src/app` or `src/features`, or a `public/` file, under one of them; it keeps its own copy of the
+list, in step with `packages/zeteo/docs/admin-ui.md`.
+
+<!-- project: Zeteo's UI tests: `src/test/` holds the helpers (`render.tsx`, `authMock.ts`,
+`searchSelect.ts`, `uiConfig.ts`, `cardHost.ts`); `npm test` in `packages/zeteo-ui`, one file with
+`npx vitest run <path>`. The browser test is Playwright in `packages/zeteo-e2e/browser/`
+(`admin.spec.ts`, `dashboards.spec.ts`, `uploads.spec.ts`); `npm run test:e2e -- --browser` from the
+root runs only it. In `packages/zeteo-ui`, `check` is `tsc --noEmit` plus `check-routes.mjs`, and
+`lint` is `eslint src/`. A UI change needs a version plan (`npm run version-plan`; the `core`
+group). -->
+
+## Toasts and Icons
+
+- One `ToastContainer` in `app/provider.tsx`, themed to match; call `toast.success(…)` /
+  `toast.error(…)` from mutation callbacks. The library's modal overlay sits high in the stacking
+  order, so the toast container needs a higher `--toastify-z-index`.
+- Icons are Font Awesome (`@fortawesome/react-fontawesome`), imported one by one
+  (`import { faTrash } from "@fortawesome/free-solid-svg-icons"`) so the bundle tree-shakes.
 
 ## Tests
 
-- **Component and unit**: Vitest + Testing Library in jsdom (`vitest.config.mts`, setup in
-  `src/test/setup.ts`), beside the code (`SourcesPage.test.tsx`). Helpers in `src/test/`:
-  `render.tsx` (`renderWithProviders`: QueryClient and MemoryRouter), `authMock.ts`,
-  `searchSelect.ts`, `uiConfig.ts`, `cardHost.ts`. Query by role and accessible name, act with
-  `userEvent`. `npm test` here; one file with `npx vitest run <path>`.
-- **Browser**: Playwright in `packages/zeteo-e2e/browser/` (`admin.spec.ts`, `dashboards.spec.ts`,
-  `uploads.spec.ts`), in the `zeteo-e2e` workspace, not a package of the UI. It drives the real
-  UI against a real Tereo and zeteo; `npm run test:e2e -- --browser` runs only it, and CI runs it in
-  its `e2e` job.
+- **Unit and component tests**: Vitest + Testing Library in jsdom, next to what they test
+  (`ProjectList.test.tsx`); setup and render helpers in `src/testing/`. Query by role and
+  accessible name, act with `userEvent`, mock the network at the axios boundary, never the library
+  components.
+- **End-to-end** (6.6): `packages/zeteo-e2e`, Playwright driving the real UI in a browser
+  against the real stack (the service, Postgres, Redis and the released Tereo image). It covers
+  sign-in and each feature's main flow; CI runs it on every PR that touches the service or its UI.
 
-## Checks
-
-From the repo root: `npm run format && npm run sort-imports && npm run lint && npm run check`.
-In this package, `check` is `tsc --noEmit` plus `check-routes.mjs`, and `lint` is `eslint src/`. A
-UI change needs a version plan (`npm run version-plan`; the `core` group).
+In the template: `src/testing/` (`render.tsx`, `fixtures.ts`) and a component test such as
+`features/projects/components/ProjectsList.test.tsx`; end to end, `exampleo-e2e/playwright.config.ts`
+and `exampleo-e2e/src/tests/projects.spec.ts`.
 
 ## DO
 
-- Look in `@kosmeo-ui/react` and `src/components/` before writing a component
-- Keep a feature's API hooks and components in the feature; export what others use from `index.ts`
-- Use `@/` imports without extensions, `z-` classes and `--k-*` tokens
-- Call the API only through `useZeteoApi()`; gate on the API's permission
+- Scan `@kosmeo-ui/react` before writing a component; extend upstream before forking
+- Keep each feature's API calls, hooks and components inside the feature, exported through its
+  `index.ts`
+- Use `@/` imports without extensions
+- Pull every color from a token or a variant prop
+- Use `@tereo-io/react`'s axios instance; gate on the API's permission
+- Subscribe to live updates through `lib/realtime.ts`
+- Sort imports with `npm run sort-imports`; run `npm run lint` and `npm run check` before a PR
 
 ## DON'T
 
-- Don't import another feature's internals, or `app/` from a feature or shared code
-- Don't add `style={{}}` or a literal colour
-- Don't add a route or `public/` file under a reserved path, or a dot in a route segment
-- Don't build a component the library has, or vendor its source
-- Don't handle tokens or sign-in redirects yourself
-- Don't describe planned work (lint boundaries, `react-router`, toasts, realtime) as existing
+- Never import from another feature (barrel included), or from `app/` into a feature or shared code
+- Never inline `style={{}}` for anything but data-driven values; never hard-code a color
+- Never import `react-router-dom`
+- Never build a component the library already has, or vendor the library's source
+- Never handle tokens, refresh or sign-in redirects yourself
+- Never open a socket outside `lib/realtime.ts`
+- Never call the API with a bare `fetch` or a fresh `axios.create()` outside `lib/`
 
-Related skills: `comments`, `pr-description`.
+Related skills: `comments`, `test`, `dev`.
