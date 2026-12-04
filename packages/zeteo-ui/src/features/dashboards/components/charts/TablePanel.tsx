@@ -1,6 +1,8 @@
 import type { RunResult, TableSettings } from "@/features/dashboards/api/types";
+import { cellColor, rowColors } from "@/features/dashboards/utils/formatRules";
 import { formatNumber } from "./toOption";
 import { Table } from "@kosmeo-ui/react";
+import { useMemo } from "react";
 import "./styles.css";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -27,7 +29,10 @@ export function cell(value: unknown, type: string, decimals?: number): string {
   return String(value);
 }
 
-/** The result as a table: all columns, or the chosen ones in the chosen order. */
+/**
+ * The result as a table: all columns, or the chosen ones in the chosen order,
+ * with rows and cells coloured by the chart's formatting rules.
+ */
 export function TablePanel({
   chart,
   result,
@@ -35,6 +40,10 @@ export function TablePanel({
   chart: TableSettings;
   result: RunResult;
 }) {
+  const colors = useMemo(
+    () => rowColors(chart.formatRules, result.columns, result.rows),
+    [chart.formatRules, result.columns, result.rows]
+  );
   const names = chart.columns ?? result.columns.map((c) => c.name);
   const missing = names.find((n) => !result.columns.some((c) => c.name === n));
   if (missing !== undefined)
@@ -50,7 +59,18 @@ export function TablePanel({
       title: name,
       // Numbers line up by their digits.
       ...(type === "number" && { align: "right" as const }),
-      cellElement: (row: unknown[]) => cell(row[index], type, chart.decimals),
+      cellElement: (row: unknown[], i: number) => {
+        const text = cell(row[index], type, chart.decimals);
+        const color = cellColor(colors[i], name);
+        // The cell's background is painted from this mark (styles.css).
+        return color ? (
+          <span className="z-format" data-format-color={color}>
+            {text}
+          </span>
+        ) : (
+          text
+        );
+      },
     };
   });
   return (

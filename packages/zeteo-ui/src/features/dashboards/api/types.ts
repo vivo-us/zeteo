@@ -64,6 +64,42 @@ export interface GaugeSettings extends ChartBase {
 export interface TableSettings extends ChartBase {
   type: "table";
   columns?: string[];
+  /** Rules colouring rows and cells, in order (at most `MAX_FORMAT_RULES`). */
+  formatRules?: FormatRule[];
+}
+
+/** A value a formatting rule compares with, of its column's type. */
+export type FormatValue = string | number | boolean;
+
+/** Exactly one operator and its value, as in a query's `where` (the server's `formatConditionSchema`). */
+export type FormatCondition =
+  | { eq: FormatValue }
+  | { ne: FormatValue }
+  | { gt: FormatValue }
+  | { gte: FormatValue }
+  | { lt: FormatValue }
+  | { lte: FormatValue }
+  | { between: [FormatValue, FormatValue] }
+  | { in: FormatValue[] }
+  | { notIn: FormatValue[] }
+  | { contains: string }
+  | { startsWith: string }
+  | { isNull: boolean };
+
+type KeysOf<T> = T extends unknown ? keyof T : never;
+export type FormatOperator = KeysOf<FormatCondition>;
+
+export const FORMAT_COLORS = ["red", "amber", "green", "blue", "grey"] as const;
+export type FormatColor = (typeof FORMAT_COLORS)[number];
+
+/** When `column`'s value meets `condition`, colour the row, or one cell: `targetColumn`'s, else `column`'s. */
+export interface FormatRule {
+  column: string;
+  condition: FormatCondition;
+  target: "row" | "cell";
+  /** Only with `target: "cell"`. */
+  targetColumn?: string;
+  color: FormatColor;
 }
 
 /** The chart settings format, version 1 (the server validates the same shape). */

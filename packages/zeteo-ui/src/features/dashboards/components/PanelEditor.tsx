@@ -3,6 +3,7 @@ import { useCatalogColumns } from "@/features/dashboards/api/useCatalogColumns";
 import { useMySavedQueries } from "@/hooks/savedQueries/useMySavedQueries";
 import { useSavedPanels } from "@/features/dashboards/api/useSavedPanels";
 import { useSavedQuery } from "@/hooks/savedQueries/useSavedQuery";
+import { ruleFits } from "@/features/dashboards/utils/formatRules";
 import { usePreview } from "@/features/dashboards/api/usePreview";
 import { RowsLimitedPill } from "@/components/RowsLimitedPill";
 import { ErrorNotice } from "@/components/ErrorNotice";
@@ -228,6 +229,15 @@ export const PanelEditor = ({
       ? panelId !== null
       : queryId !== null && chart !== null;
   const named = purpose === "dashboard" || name.trim() !== "";
+  // Formatting rules are checked against the result once it is read.
+  const unfinishedRules =
+    !linking &&
+    !sectioning &&
+    chart?.type === "table" &&
+    preview.data !== undefined &&
+    (chart.formatRules ?? []).some(
+      (rule) => !ruleFits(rule, new Map(columns.map((c) => [c.name, c.type])))
+    );
 
   const submit = async () => {
     const trimmedTitle = title.trim();
@@ -297,7 +307,7 @@ export const PanelEditor = ({
           key="submit"
           fullWidth={false}
           isLoading={busy}
-          disabled={busy || !ready || !named}
+          disabled={busy || !ready || !named || unfinishedRules}
           onClick={() => void submit()}
         >
           {submitLabel}
@@ -462,6 +472,11 @@ export const PanelEditor = ({
                 onChange={setChart}
               />
             </>
+          )}
+          {unfinishedRules && (
+            <p className="z-pe-problem">
+              Finish or remove the formatting rules marked above to save.
+            </p>
           )}
           {failure && !failure.problems?.length && (
             <ErrorNotice error={failure} />
