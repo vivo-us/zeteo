@@ -28,6 +28,11 @@ export interface AzureSqlSettings {
   password: string;
   /** The API's default is `verify`. */
   tls?: "verify" | "trust-server-certificate";
+  /**
+   * `read-only` asks Azure SQL for the read-only replica (read scale-out:
+   * Premium, Business Critical, Hyperscale); the API's default is `read-write`.
+   */
+  applicationIntent?: "read-write" | "read-only";
 }
 
 export type LoginFindingCode =
@@ -165,6 +170,11 @@ export interface TestSourceResponse {
   ok: true;
   findings: LoginFinding[];
   truncated?: true;
+  /**
+   * An `azure-sql` source only: `READ_ONLY` when the session reached a
+   * read-only replica, `READ_WRITE` on the primary.
+   */
+  updateability?: "READ_ONLY" | "READ_WRITE";
 }
 
 export interface RefreshCounts {

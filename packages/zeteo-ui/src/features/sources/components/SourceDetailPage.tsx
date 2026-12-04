@@ -1,11 +1,16 @@
 import { UploadOverview } from "@/features/sources/upload/components/UploadPages";
-import { isUploadType, sourceTypeName, tlsName } from "@/utils/sourceLabels";
 import { useSourceContext } from "@/features/sources/hooks/context";
 import { Facts, When, type Row } from "@/components/Facts";
 import { Alert, BorderedSection } from "@kosmeo-ui/react";
 import { formatBytes } from "@/utils/formatBytes";
 import { LimitSections } from "./LimitSections";
 import "./styles.css";
+import {
+  intentName,
+  isUploadType,
+  sourceTypeName,
+  tlsName,
+} from "@/utils/sourceLabels";
 
 /** A source's overview: an upload's data, or a database source's catalogue and connection. */
 export const SourceDetailPage = () => {
@@ -67,6 +72,14 @@ const DatabaseOverview = () => {
                 ["Database", String(settings.database ?? "—")],
                 ["User", String(settings.user ?? "—")],
                 ["TLS", tlsName(settings.tls)],
+                ...(source.type === "azure-sql"
+                  ? ([
+                      [
+                        "Read from",
+                        intentName(settings.applicationIntent ?? "read-write"),
+                      ],
+                    ] as Row[])
+                  : []),
                 [
                   "Writable login",
                   source.writableLoginAllowed ? "Allowed" : "Not allowed",

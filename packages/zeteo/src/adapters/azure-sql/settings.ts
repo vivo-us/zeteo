@@ -19,6 +19,9 @@ export const azureSqlSettingsSchema = z.strictObject({
   user: z.string().min(1).max(128),
   password: z.string().min(1).max(128),
   tls: z.enum(["verify", "trust-server-certificate"]).default("verify"),
+  // On a tier with read scale-out the gateway sends a read-only session to
+  // the replica; elsewhere the server ignores the intent.
+  applicationIntent: z.enum(["read-write", "read-only"]).default("read-write"),
 });
 
 export type AzureSqlSettings = z.infer<typeof azureSqlSettingsSchema>;
@@ -125,6 +128,7 @@ export const toMssqlConfig = (
     encrypt: true,
     trustServerCertificate: settings.tls === "trust-server-certificate",
     appName: APPLICATION_NAME,
+    readOnlyIntent: settings.applicationIntent === "read-only",
     // Dates and times read as UTC, never in the process's zone.
     useUTC: true,
     // A cancel the server does not acknowledge in time closes the connection,

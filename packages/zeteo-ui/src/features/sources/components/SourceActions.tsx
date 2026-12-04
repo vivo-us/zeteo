@@ -113,6 +113,13 @@ export const useSourceActions = (source: Source) => {
                 {testResult.truncated && <p>More findings were left out.</p>}
               </>
             )}
+            {testResult.updateability && (
+              <p>
+                {testResult.updateability === "READ_ONLY"
+                  ? "The session reached a read-only replica."
+                  : "The session reached the primary, which takes writes."}
+              </p>
+            )}
           </Alert>
         </div>
       )}

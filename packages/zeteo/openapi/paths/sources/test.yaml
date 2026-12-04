@@ -5,7 +5,9 @@
     description: |
       Connects with the stored settings on a fresh connection, re-checks the host against the
       network rules and runs the login check. Returns the findings (empty for a read-only login);
-      it changes nothing, whatever it finds.
+      it changes nothing, whatever it finds. For an `azure-sql` source it also reports the connected
+      database's `updateability`, so an admin can see a source with `applicationIntent: read-only`
+      reaches the read-only replica.
 
       **Required permissions:** `zeteo.sources.write` (`403 forbidden` without).
 

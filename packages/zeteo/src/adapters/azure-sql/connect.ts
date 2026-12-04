@@ -2,6 +2,7 @@ import { sourceBusy, SourceUnreachableError } from "../../utils/errors.js";
 import { type AzureSqlSettings, toMssqlConfig } from "./settings.js";
 import type { ResolvedTarget } from "../../sources/network.js";
 import { isPermissionDenied, readSize } from "./readSize.js";
+import { readUpdateability } from "./readUpdateability.js";
 import { readRowCounts } from "./readRowCounts.js";
 import { logger } from "../../utils/logger.js";
 import { checkLogin } from "./loginCheck.js";
@@ -22,6 +23,7 @@ import type {
   SchemaSnapshot,
   SourceConnection,
   TableRowCount,
+  Updateability,
 } from "../types.js";
 
 export class AzureSqlConnection implements SourceConnection {
@@ -33,6 +35,10 @@ export class AzureSqlConnection implements SourceConnection {
 
   readSchema(schemas: string[]): Promise<SchemaSnapshot> {
     return this.guarded((pool) => readSchema(pool, schemas));
+  }
+
+  readUpdateability(): Promise<Updateability | null> {
+    return this.guarded((pool) => readUpdateability(pool));
   }
 
   async readSize(schemas: string[]): Promise<number | null> {

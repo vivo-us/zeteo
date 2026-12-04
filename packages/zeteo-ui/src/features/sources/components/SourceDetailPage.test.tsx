@@ -268,6 +268,50 @@ describe("SourceDetailPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows an Azure SQL source's intent, and where Test says the session landed", async () => {
+    const user = userEvent.setup();
+    get.mockResolvedValue({
+      data: makeSource({
+        type: "azure-sql",
+        settings: {
+          host: "db.example.test",
+          port: 1433,
+          database: "orders",
+          user: "reader",
+          tls: "verify",
+          applicationIntent: "read-only",
+        },
+      }),
+    });
+    post.mockResolvedValue({
+      data: { ok: true, findings: [], updateability: "READ_ONLY" },
+    });
+    renderDetail();
+    expect(await screen.findByText("Read-only replica")).toBeInTheDocument();
+    await user.click(
+      await screen.findByRole("button", { name: "Test connection" })
+    );
+    expect(
+      await screen.findByText("The session reached a read-only replica.")
+    ).toBeInTheDocument();
+  });
+
+  it("says when Test reached the primary", async () => {
+    const user = userEvent.setup();
+    post.mockResolvedValue({
+      data: { ok: true, findings: [], updateability: "READ_WRITE" },
+    });
+    renderDetail();
+    await user.click(
+      await screen.findByRole("button", { name: "Test connection" })
+    );
+    expect(
+      await screen.findByText(
+        "The session reached the primary, which takes writes."
+      )
+    ).toBeInTheDocument();
+  });
+
   it("replaces the last result with the next action's", async () => {
     const user = userEvent.setup();
     post.mockImplementation(async (url: string) =>

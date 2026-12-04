@@ -23,6 +23,7 @@ export interface AzureSqlSettings {
   user: string;
   password: string;
   tls?: "verify" | "trust-server-certificate";
+  applicationIntent?: "read-write" | "read-only";
 }
 
 export type SourceSettings = PostgresSettings | AzureSqlSettings;
@@ -112,6 +113,8 @@ export interface TestResult {
   ok: true;
   findings: LoginFinding[];
   truncated?: true;
+  /** An Azure SQL source only: whether the session reached a read-only replica. */
+  updateability?: "READ_ONLY" | "READ_WRITE";
 }
 
 /** What a refresh answers for a source with Google Sheets tables: what it synced, and which tables failed. */

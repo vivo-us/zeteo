@@ -18,7 +18,8 @@ audit) applies; this page covers what is particular to this type.
   "database": "sales",
   "user": "zeteo_reader",
   "password": "...",
-  "tls": "verify"
+  "tls": "verify",
+  "applicationIntent": "read-write"
 }
 ```
 
@@ -28,9 +29,10 @@ audit) applies; this page covers what is particular to this type.
   `trust-server-certificate` (encrypted, certificate not checked; for a server with a self-signed
   certificate). The connection is always encrypted; there is no unencrypted mode. With `verify`,
   give a hostname the certificate names, not an address.
+- `applicationIntent` is `read-write` (the default) or `read-only`; see _Read-only replica_ below.
 - `password` must not be empty; it is encrypted at rest and never returned or audited. The API
-  shows, and audit entries record, `host`, `port`, `database`, `user` and `tls`, so moving to
-  `trust-server-certificate` is on the record.
+  shows, and audit entries record, `host`, `port`, `database`, `user`, `tls` and
+  `applicationIntent`, so moving to `trust-server-certificate` or to the replica is on the record.
 - Only SQL authentication (a user name and password). Microsoft Entra sign-in (passwords, service
   principals, managed identities, tokens) and Windows authentication are not supported. Unknown keys
   are refused.
@@ -43,6 +45,22 @@ resolves the name. The name is still what the login packet and the certificate c
 client on to another host and port, which no rule has checked. Zeteo refuses the redirect, and the
 source fails as `source_unreachable`. Use the `Proxy` policy on the logical server (the default for
 connections from outside Azure; `Default` means `Redirect` for connections from inside Azure).
+
+**Read-only replica.** With `applicationIntent: "read-only"` the driver asks for a read-only
+session at login (`ApplicationIntent=ReadOnly`), and Azure SQL's gateway sends it to the database's
+read-only replica (read scale-out), keeping queries, exports and catalogue reads off the primary.
+The host does not change, so neither do the network rules.
+
+- It needs a tier with read scale-out: Premium, Business Critical or Hyperscale. On other tiers,
+  and on a SQL Server without readable secondaries behind a listener, the server ignores the
+  intent and the session goes to the primary.
+- It works with the `Proxy` connection policy Zeteo already requires (below).
+- The replica can be a few seconds behind the primary.
+- `POST /v1/sources/{id}/test` reports the connected database's `updateability`: `READ_ONLY` on the
+  replica, `READ_WRITE` on the primary. The login check and catalogue reads find the same on
+  either.
+- Settings are replaced whole: move a source with a `PATCH` of every setting (the password again)
+  plus `applicationIntent`, and `allowWritableLogin: true` again if the source relies on it.
 
 Each request Zeteo sends for a catalogue read or the login check is bounded by the query timeout
 (15 s) and cancelled on the server when it runs past it. A catalogue read is one request; the login
@@ -210,7 +228,7 @@ Exports ([export.md](export.md)) run as one request each, as a query does, read 
 arrive and held back when the client is slow (the request is paused once about 1 MB or 500 rows
 are read ahead, so the server waits on the connection); they are stopped the same way.
 
-A source's queries and exports run on the database it names. To keep exports and heavy reads off a primary,
-point the source at a readable secondary or a copy that has its own hostname (a geo-replica, a
-named replica in Hyperscale, or a database copy). Read scale-out replicas reached with
-`ApplicationIntent=ReadOnly` are not supported: Zeteo does not send that intent.
+A source's queries and exports run on the database it names. To keep exports and heavy reads off a
+primary, set `applicationIntent: "read-only"` on a tier with read scale-out (_Read-only replica_,
+above), or point the source at a readable secondary or a copy that has its own hostname (a
+geo-replica, a named replica in Hyperscale, or a database copy).

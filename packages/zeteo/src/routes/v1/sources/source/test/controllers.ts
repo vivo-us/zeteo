@@ -6,5 +6,10 @@ import type { Request, Response } from "express";
 
 export const testSource = async (req: Request, res: Response) => {
   const { sourceId } = validateParams(SourceParamsSchema, req);
-  res.status(200).json({ ok: true, ...findingsBody(await test(sourceId)) });
+  const { findings, updateability } = await test(sourceId);
+  res.status(200).json({
+    ok: true,
+    ...findingsBody(findings),
+    ...(updateability && { updateability }),
+  });
 };

@@ -203,8 +203,8 @@ Point a source that will be exported from at a read replica or a copy rather tha
 register the replica's host as its own source. On Postgres a hot standby works; a long export
 there can be cancelled by replication conflicts unless the standby allows for it
 (`max_standby_streaming_delay`, `hot_standby_feedback`), and is then cut like any failed export.
-On Azure SQL use a readable secondary that has its own hostname; read scale-out reached with
-`ApplicationIntent=ReadOnly` is not supported ([azure-sql.md](azure-sql.md#exports-and-load)).
+On Azure SQL set `applicationIntent: "read-only"` to read from the read scale-out replica, or use a
+readable secondary that has its own hostname ([azure-sql.md](azure-sql.md#exports-and-load)).
 
 ## Error codes
 

@@ -50,6 +50,15 @@ AzureSqlSettings:
       enum: [verify, trust-server-certificate]
       default: verify
       description: "`verify` checks the server certificate against `host`; `trust-server-certificate` encrypts without checking it"
+    applicationIntent:
+      type: string
+      enum: [read-write, read-only]
+      default: read-write
+      description: |
+        `read-only` asks for a read-only session: on a tier with read scale-out (Premium, Business
+        Critical, Hyperscale) Azure SQL sends it to the database's read-only replica, which can be
+        a few seconds behind the primary. Other servers ignore it and the session goes to the
+        primary. `POST /v1/sources/{sourceId}/test` reports where it landed.
 
 LoginFinding:
   type: object
@@ -367,3 +376,10 @@ TestSourceResponse:
       type: boolean
       const: true
       description: Present when the check found more than the 20 listed
+    updateability:
+      type: string
+      enum: [READ_ONLY, READ_WRITE]
+      description: |
+        An `azure-sql` source only: the connected database's `Updateability`. `READ_ONLY` when the
+        session reached a read-only replica (`applicationIntent: read-only` on a tier with read
+        scale-out), `READ_WRITE` on the primary. Left out when the server answers neither.
