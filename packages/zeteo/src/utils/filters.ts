@@ -46,6 +46,10 @@ const LIKE_OPERATORS = new Set<FilterOperator>([
 /** LIKE's wildcards and escape character, so a value matches only itself. */
 export const escapeLike = (value: string) => value.replace(/[\\%_]/g, "\\$&");
 
+/** `escapeLike` undone: the text a LIKE condition matches, for a list filtered in memory. */
+export const unescapeLike = (value: string) =>
+  value.replace(/\\([\\%_])/g, "$1");
+
 /**
  * The `where` the query's `filter[…]` keys ask for, every clause ANDed;
  * problems are added to `ctx` as issues on the offending key.

@@ -1,0 +1,43 @@
+/v1/sources/{sourceId}/measure-access:
+  get:
+    tags: [Measures]
+    summary: What the caller may do with a source's measures
+    description: |
+      Whether the caller may create, change and delete the source's measures and metrics
+      (`canEdit`: `zeteo.measures.write`, an editor of the source, and the source not archived), and
+      replace its editor list (`canManageEditors`: `zeteo.sources.write` or the upload source's
+      owner, and the source not archived). For a UI deciding which actions to offer; each change
+      checks again. Sent with `Cache-Control: no-store`.
+
+      A source whose measures the caller would not be shown is `404 not_found`, as for
+      `GET /v1/sources/{sourceId}/measures`.
+
+      **Required permissions:** `zeteo.data.read`, `zeteo.sources.read` or `zeteo.measures.write` (`403 forbidden` without).
+    operationId: getMeasureAccess
+    security:
+      - BearerAuth:
+          - zeteo.data.read
+      - BearerAuth:
+          - zeteo.sources.read
+      - BearerAuth:
+          - zeteo.measures.write
+    parameters:
+      - $ref: "../../components/parameters.yaml#/SourceIdParam"
+    responses:
+      "200":
+        headers:
+          ETag: { $ref: "../../components/headers.yaml#/ETagHeader" }
+        description: What the caller may do
+        content:
+          application/json:
+            schema:
+              $ref: "../../components/measures/schemas.yaml#/MeasureAccess"
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }

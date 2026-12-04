@@ -183,7 +183,7 @@ page and no sections.
 
 - **Measures** tab on a source (`/sources/<id>/measures`): name, table, description, used-by counts and a
   Broken pill with the server's message; rows an editor may not use show "Not usable by you" and no
-  formula. `zeteo.measures.write`, for an editor of the source (the list's `canEdit`), adds New and
+  formula. `zeteo.measures.write`, for an editor of the source (`canEdit` of `GET /v1/sources/{id}/measure-access`), adds New and
   Edit (a page of its own, `/sources/<id>/measures/new` and `/sources/<id>/measures/<measureId>/edit`:
   name, table, description, Fixed and date column on the left, JSON editors for `formula` and `where`
   on the right, the server's plan errors, the

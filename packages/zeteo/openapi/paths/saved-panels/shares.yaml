@@ -5,6 +5,9 @@
     description: |
       For its owner, or a holder of `zeteo.dashboards.read`. Anyone else gets `404 not_found`.
 
+      A page of the set; its `ETag` is the whole set's, whichever page was read, so an update's
+      `If-Match` sends it back as read.
+
       **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
     operationId: listSavedPanelShares
     security:
@@ -12,6 +15,44 @@
           - zeteo.data.read
     parameters:
       - $ref: "../../components/parameters.yaml#/SavedPanelIdParam"
+      - $ref: "../../components/parameters.yaml#/LimitParam"
+      - $ref: "../../components/parameters.yaml#/CursorParam"
+      - name: sort
+        in: query
+        required: false
+        description: The field to order by, then by `id`. Default `name` (ignoring case; a principal Tereo does not know, with no name, last)
+        schema: { type: string, enum: [name, sharedAt], default: name }
+      - name: sortDir
+        in: query
+        required: false
+        description: Default `asc` for this list
+        schema: { type: string, enum: [asc, desc], default: asc }
+      - $ref: "../../components/parameters.yaml#/IncludeTotalParam"
+      - name: filter[type]
+        in: query
+        required: false
+        description: Users or groups. Repeat the filter to add clauses (all must hold); with `in`, comma separated values
+        schema: { type: string, enum: [user, group] }
+      - name: filter[type_op]
+        in: query
+        required: false
+        description: How `filter[type]` compares
+        schema: { type: string, enum: [equals, in], default: equals }
+      - name: filter[name]
+        in: query
+        required: false
+        description: The principal's name, ignoring case. Repeat the filter to add clauses (all must hold)
+        schema: { type: string, maxLength: 500 }
+      - name: filter[name_op]
+        in: query
+        required: false
+        description: How `filter[name]` compares
+        schema:
+          {
+            type: string,
+            enum: [equals, contains, startsWith],
+            default: equals,
+          }
     responses:
       "200":
         headers:
@@ -20,7 +61,7 @@
         content:
           application/json:
             schema:
-              $ref: "../../components/saved-queries/schemas.yaml#/ListSharesResponse"
+              $ref: "../../components/saved-queries/schemas.yaml#/SharesPage"
       "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
       "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
       "429":

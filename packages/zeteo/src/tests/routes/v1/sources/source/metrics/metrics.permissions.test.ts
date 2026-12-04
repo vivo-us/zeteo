@@ -71,9 +71,9 @@ describe("/v1/sources/:sourceId/metrics: who may change them", () => {
     await app.close();
   });
 
-  it("tells the list's caller whether they may edit and manage editors", async () => {
+  it("tells a metric editor through measure-access whether they may edit and manage editors", async () => {
     const flags = async (token: string) => {
-      const res = await api("GET", `/${source.id}/metrics`, token);
+      const res = await api("GET", `/${source.id}/measure-access`, token);
       expect(res.status, JSON.stringify(res.body)).toBe(200);
       return [res.body.canEdit, res.body.canManageEditors];
     };

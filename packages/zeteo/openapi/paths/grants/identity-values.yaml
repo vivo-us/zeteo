@@ -163,13 +163,36 @@
           - zeteo.grants.read
     parameters:
       - $ref: "../../components/parameters.yaml#/IdentityKeyIdParam"
+      - $ref: "../../components/parameters.yaml#/LimitParam"
+      - $ref: "../../components/parameters.yaml#/CursorParam"
+      - name: sort
+        in: query
+        required: false
+        description: The field to order by. Default `userId`
+        schema: { type: string, enum: [userId], default: userId }
+      - name: sortDir
+        in: query
+        required: false
+        description: Default `asc` for this list
+        schema: { type: string, enum: [asc, desc], default: asc }
+      - $ref: "../../components/parameters.yaml#/IncludeTotalParam"
+      - name: filter[userId]
+        in: query
+        required: false
+        description: The user. Repeat the filter to add clauses (all must hold); with `in`, comma separated values
+        schema: { type: string, format: uuid }
+      - name: filter[userId_op]
+        in: query
+        required: false
+        description: How `filter[userId]` compares
+        schema: { type: string, enum: [equals, in], default: equals }
     responses:
       "200":
         description: The users
         content:
           application/json:
             schema:
-              $ref: "../../components/grants/schemas.yaml#/MissingIdentityValuesResponse"
+              $ref: "../../components/grants/schemas.yaml#/MissingIdentityValuesPage"
       "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
       "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
       "429":

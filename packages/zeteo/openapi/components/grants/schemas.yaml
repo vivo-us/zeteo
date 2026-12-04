@@ -434,13 +434,13 @@ AddIdentityValuesResponse:
               description: "The other user, who holds a value equal to it after trimming and ignoring case, or as a number",
             }
 
-MissingIdentityValuesResponse:
+MissingIdentityValuesPage:
   type: object
-  required: [users]
+  required: [data, hasMore, limit, nextCursor, prevCursor]
   properties:
-    users:
+    data:
       type: array
-      description: Users a grant whose rule uses the key reaches (directly, or through a group) who hold no value under it, by user id
+      description: Users a grant whose rule uses the key reaches (directly, or through a group) who hold no value under it
       items:
         type: object
         required: [userId, viaGrantIds]
@@ -452,6 +452,11 @@ MissingIdentityValuesResponse:
               items: { type: string, format: uuid },
               description: The grants that reach them,
             }
+    hasMore: { $ref: "../pagination.yaml#/HasMore" }
+    limit: { $ref: "../pagination.yaml#/PageLimit" }
+    nextCursor: { $ref: "../pagination.yaml#/NextCursor" }
+    prevCursor: { $ref: "../pagination.yaml#/PrevCursor" }
+    total: { $ref: "../pagination.yaml#/Total" }
 
 EffectiveAccess:
   type: object

@@ -5,6 +5,7 @@ import env from "../env.js";
 import { z } from "zod";
 import {
   parseFilters,
+  unescapeLike,
   type FilterField,
   type FilterOperator,
 } from "./filters.js";
@@ -199,6 +200,80 @@ export const rowsAfter = (
 
 const flip = (dir: SortDir): SortDir => (dir === "asc" ? "desc" : "asc");
 
+const comparable = (value: unknown): unknown =>
+  value instanceof Date ? value.toISOString() : value;
+
+/**
+ * Two sort values in ascending order as Postgres puts them by default: NULL
+ * after every value; text ignoring case first, then by its code units, so
+ * the order is total.
+ */
+const compareValues = (a: SortValue, b: SortValue): number => {
+  if (a === b) return 0;
+  if (a === null) return 1;
+  if (b === null) return -1;
+  if (typeof a === "string" && typeof b === "string") {
+    const la = a.toLowerCase();
+    const lb = b.toLowerCase();
+    if (la !== lb) return la < lb ? -1 : 1;
+  }
+  return a < b ? -1 : 1;
+};
+
+/** Whether one value meets one condition `parseFilters` builds (`{ equals: v }`, `{ in: [...] }`, `{ contains: v, mode }`, `{ gte: v }`). */
+const meets = (raw: unknown, condition: Record<string, unknown>): boolean => {
+  const value = comparable(raw);
+  return Object.entries(condition).every(([op, operand]) => {
+    const want = comparable(operand);
+    switch (op) {
+      case "mode":
+        return true;
+      case "equals":
+        return value === want;
+      case "in":
+        return (operand as unknown[]).map(comparable).includes(value);
+      case "contains":
+      case "startsWith":
+      case "endsWith": {
+        if (typeof value !== "string") return false;
+        const text = value.toLowerCase();
+        const part = unescapeLike(String(want)).toLowerCase();
+        if (op === "contains") return text.includes(part);
+        return op === "startsWith"
+          ? text.startsWith(part)
+          : text.endsWith(part);
+      }
+      case "gt":
+      case "gte":
+      case "lt":
+      case "lte": {
+        if (value === null || value === undefined) return false;
+        const c = compareValues(value as SortValue, want as SortValue);
+        return op === "gt"
+          ? c > 0
+          : op === "gte"
+            ? c >= 0
+            : op === "lt"
+              ? c < 0
+              : c <= 0;
+      }
+      default:
+        throw new Error(`An in-memory list cannot filter with "${op}"`);
+    }
+  });
+};
+
+/** Whether a row meets every clause of a list's `filterWhere`, each naming a property of the row. */
+const matchesWhere = (
+  row: Record<string, unknown>,
+  where: Record<string, unknown>
+): boolean =>
+  ((where.AND ?? []) as Record<string, unknown>[]).every((clause) =>
+    Object.entries(clause).every(([field, condition]) =>
+      meets(row[field], condition as Record<string, unknown>)
+    )
+  );
+
 const sortValueOf = (value: unknown): SortValue => {
   if (value instanceof Date) return value.toISOString();
   if (value === null || typeof value === "string" || typeof value === "number")
@@ -282,6 +357,47 @@ export const defineList = <S extends string>(config: {
           sortDir: query.sortDir,
         })
       : null;
+
+  /**
+   * `{ data, hasMore, limit, nextCursor, prevCursor }` from the rows
+   * `window` read, and `total` when the query asked for it.
+   */
+  const page = <R extends object, T>(
+    req: ListAt,
+    query: ListQuery<S>,
+    rows: R[],
+    format: (row: R) => T,
+    count?: number
+  ) => {
+    const back = cursorOf(req, query)?.b ?? false;
+    const beyond = rows.length > query.limit;
+    const read = beyond ? rows.slice(0, query.limit) : rows;
+    const kept = back ? [...read].reverse() : read;
+    const first = kept.at(0) as Record<string, unknown> | undefined;
+    const last = kept.at(-1) as Record<string, unknown> | undefined;
+    const cursorAt = (row: Record<string, unknown>, b: boolean) =>
+      encodeCursor({
+        l: listOf(req),
+        f: filtersOf(query),
+        s: query.sort,
+        d: query.sortDir,
+        k: sortValueOf(row[sortFields[query.sort]]),
+        id: row[tiebreaker] as string | number,
+        b,
+      });
+    // Read forward, the extra row says whether a later page exists, and a
+    // cursor means an earlier one did. Read backward, the other way round.
+    const later = back ? true : beyond;
+    const earlier = back ? beyond : query.cursor !== undefined;
+    return {
+      data: kept.map(format),
+      hasMore: later && last !== undefined,
+      limit: query.limit,
+      nextCursor: later && last ? cursorAt(last, false) : null,
+      prevCursor: earlier && first ? cursorAt(first, true) : null,
+      ...(query.includeTotal && count !== undefined ? { total: count } : {}),
+    };
+  };
 
   return {
     /** What the list allows, for the OpenAPI and the tests that check it against the list. */
@@ -367,44 +483,56 @@ export const defineList = <S extends string>(config: {
     },
 
     /**
-     * `{ data, hasMore, limit, nextCursor, prevCursor }` from the rows
-     * `window` read, and `total` when the query asked for it.
+     * The page of a list read whole into memory (a few rows per parent, or
+     * rows another system holds): `rows` are filtered by the query's
+     * `filter[…]` (each filter naming a property of the row, as `prismaField`
+     * does for a table), ordered by the sort then the tie-breaker, and cut at
+     * the cursor as a database list's keyset would be. Its filters may not use
+     * `toWhere`.
      */
-    page: <R extends object, T>(
+    memoryPage: <R extends object, T>(
       req: ListAt,
       query: ListQuery<S>,
       rows: R[],
-      format: (row: R) => T,
-      count?: number
+      format: (row: R) => T
     ) => {
-      const back = cursorOf(req, query)?.b ?? false;
-      const beyond = rows.length > query.limit;
-      const read = beyond ? rows.slice(0, query.limit) : rows;
-      const kept = back ? [...read].reverse() : read;
-      const first = kept.at(0) as Record<string, unknown> | undefined;
-      const last = kept.at(-1) as Record<string, unknown> | undefined;
-      const cursorAt = (row: Record<string, unknown>, b: boolean) =>
-        encodeCursor({
-          l: listOf(req),
-          f: filtersOf(query),
-          s: query.sort,
-          d: query.sortDir,
-          k: sortValueOf(row[sortFields[query.sort]]),
-          id: row[tiebreaker] as string | number,
-          b,
-        });
-      // Read forward, the extra row says whether a later page exists, and a
-      // cursor means an earlier one did. Read backward, the other way round.
-      const later = back ? true : beyond;
-      const earlier = back ? beyond : query.cursor !== undefined;
-      return {
-        data: kept.map(format),
-        hasMore: later && last !== undefined,
-        limit: query.limit,
-        nextCursor: later && last ? cursorAt(last, false) : null,
-        prevCursor: earlier && first ? cursorAt(first, true) : null,
-        ...(query.includeTotal && count !== undefined ? { total: count } : {}),
+      const field = sortFields[query.sort];
+      const keyOf = (row: R) => {
+        const r = row as Record<string, unknown>;
+        return {
+          k: sortValueOf(r[field] ?? null),
+          id: r[tiebreaker] as string | number,
+        };
       };
+      const sign = query.sortDir === "asc" ? 1 : -1;
+      const order = (
+        a: { k: SortValue; id: string | number },
+        b: { k: SortValue; id: string | number }
+      ) =>
+        sign * compareValues(a.k, b.k) ||
+        (field === tiebreaker ? 0 : compareValues(a.id, b.id));
+      const matching = rows.filter((row) =>
+        matchesWhere(row as Record<string, unknown>, query.filterWhere ?? {})
+      );
+      const sorted = matching
+        .map((row) => ({ row, key: keyOf(row) }))
+        .sort((a, b) => order(a.key, b.key));
+      const cursor = cursorOf(req, query);
+      // In the order `window` would read them: nearest the cursor first.
+      const read = !cursor
+        ? sorted
+        : cursor.b
+          ? sorted.filter((r) => order(r.key, cursor) < 0).reverse()
+          : sorted.filter((r) => order(r.key, cursor) > 0);
+      return page(
+        req,
+        query,
+        read.slice(0, query.limit + 1).map((r) => r.row),
+        format,
+        matching.length
+      );
     },
+
+    page,
   };
 };

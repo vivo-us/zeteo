@@ -1,5 +1,6 @@
 // @module-tag unit
 // @module-tag platform
+import { enumFilter, textFilter, timeFilter } from "../../utils/listFilters.js";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import {
@@ -396,5 +397,104 @@ describe("defineList", () => {
         .parse({ limit: "1", cursor: page.nextCursor });
       expect(() => counted.window(req, plain)).not.toThrow();
     });
+  });
+});
+
+describe("memoryPage", () => {
+  const people = defineList({
+    sortFields: { name: "name", addedAt: "addedAt" },
+    defaultSort: "name",
+    defaultDir: "asc",
+    nullable: ["name"],
+    total: true,
+    filters: {
+      name: textFilter(["equals", "contains", "startsWith"]),
+      type: enumFilter(["user", "group"]),
+      addedAt: timeFilter(),
+    },
+  });
+  const at = { baseUrl: "/v1/people", path: "/" };
+  // Ties, NULLs and case on name, so the order must be total.
+  const rows = [
+    { id: "a", type: "user", name: "bo", addedAt: "2026-01-03T00:00:00.000Z" },
+    { id: "b", type: "group", name: null, addedAt: "2026-01-01T00:00:00.000Z" },
+    { id: "c", type: "user", name: "Ann", addedAt: "2026-01-05T00:00:00.000Z" },
+    { id: "d", type: "user", name: "Bo", addedAt: "2026-01-02T00:00:00.000Z" },
+    {
+      id: "e",
+      type: "group",
+      name: "50%",
+      addedAt: "2026-01-04T00:00:00.000Z",
+    },
+    { id: "f", type: "user", name: "Cy", addedAt: "2026-01-06T00:00:00.000Z" },
+  ];
+  const ids = (q: Record<string, unknown>) =>
+    people.memoryPage(at, people.schema().parse(q), rows, (r) => r.id).data;
+
+  it("orders by the sort, text ignoring case, NULLs last ascending, then by id", () => {
+    expect(ids({})).toEqual(["e", "c", "d", "a", "f", "b"]);
+    expect(ids({ sortDir: "desc" })).toEqual(["b", "f", "a", "d", "c", "e"]);
+    expect(ids({ sort: "addedAt" })).toEqual(["b", "d", "a", "e", "c", "f"]);
+  });
+
+  it("filters on the rows' properties, LIKE wildcards matched literally", () => {
+    expect(ids({ "filter[type]": "group" })).toEqual(["e", "b"]);
+    expect(
+      ids({ "filter[name]": "b", "filter[name_op]": "startsWith" })
+    ).toEqual(["d", "a"]);
+    expect(
+      ids({ "filter[name]": "0%", "filter[name_op]": "contains" })
+    ).toEqual(["e"]);
+    expect(
+      ids({ "filter[addedAt_gte]": "2026-01-04T00:00:00Z", sort: "addedAt" })
+    ).toEqual(["e", "c", "f"]);
+  });
+
+  it.each(["asc", "desc"] as const)(
+    "reads every row once %s, then the same pages back, with the total",
+    (sortDir) => {
+      const read = (cursor?: string) =>
+        people.memoryPage(
+          at,
+          people.schema().parse({
+            limit: "2",
+            sortDir,
+            includeTotal: "true",
+            ...(cursor && { cursor }),
+          }),
+          rows,
+          (r) => r.id
+        );
+      const forward = [read()];
+      while (forward.at(-1)!.nextCursor) {
+        forward.push(read(forward.at(-1)!.nextCursor!));
+      }
+      expect(forward.flatMap((p) => p.data)).toEqual(ids({ sortDir }));
+      expect(forward.every((p) => p.total === rows.length)).toBe(true);
+      const backward = [forward.at(-1)!];
+      while (backward.at(-1)!.prevCursor) {
+        backward.push(read(backward.at(-1)!.prevCursor!));
+      }
+      expect(backward.map((p) => p.data).reverse()).toEqual(
+        forward.map((p) => p.data)
+      );
+    }
+  );
+
+  it("refuses a cursor read with other filters", () => {
+    const first = people.memoryPage(
+      at,
+      people.schema().parse({ limit: "1" }),
+      rows,
+      (r) => r.id
+    );
+    const query = people.schema().parse({
+      limit: "1",
+      cursor: first.nextCursor,
+      "filter[type]": "user",
+    });
+    expect(() => people.memoryPage(at, query, rows, (r) => r.id)).toThrow(
+      expect.objectContaining({ code: "invalid_cursor" })
+    );
   });
 });

@@ -1,6 +1,7 @@
 import { enumFilter, textFilter } from "../utils/listFilters.js";
 import type { Principal, PrincipalType } from "./directory.js";
 import { BadRequestError } from "../utils/errors.js";
+import { unescapeLike } from "../utils/filters.js";
 import {
   decodeCursor,
   defineList,
@@ -20,8 +21,6 @@ import {
 
 /** The most matches a search reads from Tereo; the rest are not reachable by paging. */
 export const SEARCH_DEPTH = 500;
-
-const unescapeLike = (value: string) => value.replace(/\\([\\%_])/g, "$1");
 
 /**
  * Both lists take `filter[type]` (`user` or `group`) and `filter[name]`
