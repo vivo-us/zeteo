@@ -136,6 +136,69 @@ describe("PanelFrame", () => {
       expect(screen.queryByRole("group", { name: "Panel actions" })).toBeNull();
     });
 
+    it("keeps the buttons in their own group, beside the title and the status, and drops Updated when narrow", () => {
+      stubResizes();
+      const updatedAt = new Date(Date.now() - 5 * 60_000).toISOString();
+      const { container } = render(
+        <PanelFrame
+          panel={makePanel()}
+          run={{
+            state: "ok",
+            result: makeResult(),
+            loading: false,
+            updatedAt,
+          }}
+          now={Date.now()}
+          onRefresh={() => {}}
+          actions={<button type="button">Remove panel</button>}
+        />
+      );
+      act(() => resize(800));
+      const head = container.querySelector(".z-panel-head")!;
+      // The status sits outside the button group, which never shrinks.
+      expect(head.querySelector(".z-panel-status")).toHaveTextContent(
+        /^Updated/
+      );
+      const meta = head.querySelector(".z-panel-meta")!;
+      expect(meta.querySelector(".z-panel-status")).toBeNull();
+      expect(
+        within(meta as HTMLElement).getByRole("button", { name: "Refresh" })
+      ).toBeInTheDocument();
+
+      act(() => resize(200));
+      expect(head.querySelector(".z-panel-status")).toBeNull();
+      expect(
+        within(meta as HTMLElement).getByRole("button", { name: "Refresh" })
+      ).toBeInTheDocument();
+      expect(
+        within(meta as HTMLElement).getByRole("button", {
+          name: "Panel actions",
+        })
+      ).toBeInTheDocument();
+    });
+
+    it("shortens Stale since to Stale when narrow, the time in its tooltip", () => {
+      stubResizes();
+      const staleSince = "2026-12-04T09:05:00.000Z";
+      render(
+        <PanelFrame
+          panel={makePanel()}
+          run={{
+            state: "ok",
+            result: makeResult(),
+            loading: false,
+            staleSince,
+          }}
+          now={Date.now()}
+        />
+      );
+      act(() => resize(800));
+      expect(screen.getByText(/^Stale since /)).toBeInTheDocument();
+      act(() => resize(200));
+      const stale = screen.getByText("Stale");
+      expect(stale.getAttribute("title")).toMatch(/^Stale since /);
+    });
+
     it("unfolds them again when the panel is widened", () => {
       stubResizes();
       renderWithActions();

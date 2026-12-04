@@ -80,25 +80,32 @@ export const PanelFrame = ({
     >
       <header className="z-panel-head">
         <h3 className="z-panel-title">{panel.title ?? "Untitled panel"}</h3>
-        <div className="z-panel-meta">
-          {run?.staleSince ? (
-            <span
-              className="z-panel-stale"
-              title={run.error?.error_description}
+        {run?.staleSince ? (
+          <span
+            className="z-panel-status z-panel-stale"
+            title={[
+              `Stale since ${clock(run.staleSince)}`,
+              run.error?.error_description,
+            ]
+              .filter(Boolean)
+              .join(": ")}
+          >
+            {narrow ? "Stale" : `Stale since ${clock(run.staleSince)}`}
+          </span>
+        ) : (
+          // A narrow panel keeps its width for the title and the buttons.
+          run?.updatedAt &&
+          !narrow && (
+            <time
+              className="z-muted z-panel-status"
+              dateTime={run.updatedAt}
+              title={formatDate(run.updatedAt)}
             >
-              Stale since {clock(run.staleSince)}
-            </span>
-          ) : (
-            run?.updatedAt && (
-              <time
-                className="z-muted z-panel-updated"
-                dateTime={run.updatedAt}
-                title={formatDate(run.updatedAt)}
-              >
-                Updated {formatRelative(run.updatedAt, now)}
-              </time>
-            )
-          )}
+              Updated {formatRelative(run.updatedAt, now)}
+            </time>
+          )
+        )}
+        <div className="z-panel-meta">
           {state === "ok" && run?.rowsLimited && <RowsLimitedPill />}
           {run?.loading && <Spinner size="sm" />}
           {onRefresh && state === "ok" && (
