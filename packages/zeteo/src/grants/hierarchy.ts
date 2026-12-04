@@ -6,6 +6,8 @@ import { logger } from "../utils/logger.js";
 import { redis } from "../utils/redis.js";
 import env from "../env.js";
 
+// Reporting lines are Tereo's: Zeteo is not told when they change, so it
+// cannot announce a change (standards 5.16) and the short expiry is the bound.
 export const HIERARCHY_TTL_SECONDS = 30;
 
 /**

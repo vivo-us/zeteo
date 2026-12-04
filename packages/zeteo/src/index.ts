@@ -1,4 +1,5 @@
 import "./preload.js";
+import { startInvalidations, stopInvalidations } from "./utils/invalidation.js";
 import { closeHttpServer, tuneServerKeepAlive } from "./utils/httpServer.js";
 import { closeRedisConnection, initializeRedis } from "./utils/redis.js";
 import { getTereo, initializeTereo, stopTereo } from "./utils/tereo.js";
@@ -114,6 +115,8 @@ export function createAppServer(
         return;
       }
 
+      // The API's in-process caches are dropped when another pod announces a change.
+      await startInvalidations();
       // Imported after Redis is up, as the modules behind it may resolve the
       // client when they load.
       const { createMcpRouter } = await import("./mcp/index.js");
@@ -171,6 +174,7 @@ export function createAppServer(
         await step("source pools", () => stopSourcePools(SOURCE_POOL_DRAIN_MS));
         await step("google", stopGoogleHandler);
         await step("tereo", stopTereo);
+        await step("invalidations", stopInvalidations);
         await step("redis", closeRedisConnection);
         await step("database", disconnectDatabase);
         running = false;
