@@ -1,11 +1,11 @@
 // @module-tag int
 // @module-tag platform
-import { decidePanels, decideSavedPanel } from "../../dashboards/decide.js";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { initializeTereo, stopTereo } from "../../utils/tereo.js";
 import { createGroup, createUser } from "../support/tereo.js";
 import { groupsKey } from "../../grants/principals.js";
 import { removeSources } from "../support/sources.js";
+import { loadAccess } from "../../grants/access.js";
 import { prisma } from "../../utils/db/prisma.js";
 import { panelView } from "../../views/panel.js";
 import { ENGINES } from "../support/engines.js";
@@ -18,6 +18,11 @@ import {
   savedQueryRow,
   viewer,
 } from "../support/panelDecisions.js";
+import {
+  decideNewPanel,
+  decidePanels,
+  decideSavedPanel,
+} from "../../dashboards/decide.js";
 import {
   grantTo,
   newQueryUser,
@@ -291,6 +296,47 @@ describe("decidePanels", () => {
     expect(theirs.view.state).toBe("needs_update");
     expect(theirs.view.message).toBe(NEEDS_UPDATE);
     expect(theirs.view).not.toHaveProperty("problems");
+  });
+
+  it("shows a table whose formatting rule no longer fits, and refuses it as a new panel", async () => {
+    const sq = await savedQueryRow(owner.id, source, QUERY);
+    const chart = {
+      type: "table",
+      version: 1,
+      formatRules: [
+        { column: "total", condition: { lt: 0 }, target: "row", color: "red" },
+        { column: "margin", condition: { lt: 0 }, target: "row", color: "red" },
+        {
+          column: "status",
+          condition: { gt: 1 },
+          target: "cell",
+          color: "red",
+        },
+      ],
+    };
+    const dash = await dashboardWith(owner.id, [
+      { kind: "own", savedQueryId: sq.id, chart },
+    ]);
+    const mine = await one(dash, owner.id);
+    expect(mine.view.state).toBe("ok");
+    expect(mine.view.chart).toEqual(chart);
+    expect(mine.view).not.toHaveProperty("problems");
+    const fresh = await decideNewPanel(
+      viewer(owner.id),
+      await loadAccess(viewer(owner.id)),
+      { savedQuery: sq, chart, timeColumn: null, timeRange: null }
+    );
+    expect(fresh.state).toBe("needs_update");
+    expect(fresh.problems).toEqual([
+      { setting: "formatRules.1.column", problem: "missing_column" },
+      { setting: "formatRules.2.condition", problem: "wrong_type" },
+    ]);
+    const copy = await decideNewPanel(
+      viewer(owner.id),
+      await loadAccess(viewer(owner.id)),
+      { savedQuery: sq, chart, timeColumn: null, timeRange: null, copy: true }
+    );
+    expect(copy.state).toBe("ok");
   });
 
   it("is not_accessible for a viewer who cannot see the time column, and needs_update for the owner when only the time column fails", async () => {

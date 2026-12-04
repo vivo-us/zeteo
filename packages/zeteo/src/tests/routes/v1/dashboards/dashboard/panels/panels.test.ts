@@ -136,6 +136,78 @@ describe("POST /v1/dashboards/:dashboardId/panels", () => {
     ]);
   });
 
+  it("keeps a table's formatting rules, and refuses one that does not fit the result", async () => {
+    const owner = await user();
+    const sq = await savedQuery(owner.token);
+    const id = await dashboardOf(owner.token);
+    const formatRules = [
+      { column: "total", condition: { lt: 0 }, target: "row", color: "red" },
+      {
+        column: "status",
+        condition: { in: ["open", "late"] },
+        target: "cell",
+        targetColumn: "total",
+        color: "amber",
+      },
+    ];
+    const ok = await addPanel(
+      owner.token,
+      id,
+      ownPanel(sq, { chart: { type: "table", version: 1, formatRules } })
+    );
+    expect(ok.status).toBe(201);
+    expect(ok.body.chart.formatRules).toEqual(formatRules);
+    const bad = await addPanel(
+      owner.token,
+      id,
+      ownPanel(sq, {
+        chart: {
+          type: "table",
+          version: 1,
+          formatRules: [
+            {
+              column: "nope",
+              condition: { lt: 0 },
+              target: "row",
+              color: "red",
+            },
+            {
+              column: "total",
+              condition: { lt: "0" },
+              target: "row",
+              color: "red",
+            },
+          ],
+        },
+      })
+    );
+    expect(bad.status).toBe(400);
+    expect(bad.body.error).toBe("invalid_panel");
+    expect(bad.body.problems).toEqual([
+      { setting: "formatRules.0.column", problem: "missing_column" },
+      { setting: "formatRules.1.condition", problem: "wrong_value" },
+    ]);
+    const shape = await addPanel(
+      owner.token,
+      id,
+      ownPanel(sq, {
+        chart: {
+          type: "table",
+          version: 1,
+          formatRules: [
+            {
+              column: "total",
+              condition: { lt: 0 },
+              target: "row",
+              color: "pink",
+            },
+          ],
+        },
+      })
+    );
+    expect(shape.status).toBe(400);
+  });
+
   it("refuses a time column the query does not have", async () => {
     const owner = await user();
     const sq = await savedQuery(owner.token);

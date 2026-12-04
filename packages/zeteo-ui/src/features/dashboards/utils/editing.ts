@@ -142,6 +142,8 @@ export const problemText = (problem: string): string => {
       return "The saved query's result has no such column.";
     case "wrong_type":
       return "This column's type does not fit this setting.";
+    case "wrong_value":
+      return "This value is not of the column's type.";
     case "needs_order":
       return "Comparing rows needs the saved query to sort them (orderBy).";
     case "not_available":

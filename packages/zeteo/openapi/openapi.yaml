@@ -667,6 +667,10 @@ components:
       $ref: "./components/dashboards/schemas.yaml#/PieChart"
     TableChart:
       $ref: "./components/dashboards/schemas.yaml#/TableChart"
+    FormatRule:
+      $ref: "./components/dashboards/schemas.yaml#/FormatRule"
+    FormatCondition:
+      $ref: "./components/dashboards/schemas.yaml#/FormatCondition"
     ChartSettings:
       $ref: "./components/dashboards/schemas.yaml#/ChartSettings"
     Panel:

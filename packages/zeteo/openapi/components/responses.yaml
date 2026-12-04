@@ -164,7 +164,7 @@ InvalidPanelError:
               problem:
                 {
                   type: string,
-                  description: "`missing_column`, `wrong_type`, `needs_order`, or for a saved query or panel that cannot be used, its state such as `not_available`",
+                  description: "`missing_column`, `wrong_type`, `wrong_value`, `needs_order`, or for a saved query or panel that cannot be used, its state such as `not_available`",
                 }
 
 RowRuleConflictResponse:

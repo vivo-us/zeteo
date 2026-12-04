@@ -239,4 +239,41 @@ describe("PanelEditor", () => {
     await screen.findByTestId("chart");
     expect(screen.queryByText("Rows limited")).toBeNull();
   });
+
+  it("sends a table's formatting rules, and holds the save while one is unfinished", async () => {
+    const { user, onSubmit } = await open();
+    await waitFor(() => expect(field("Chart type")).toHaveValue("Line"));
+    await pickOption(user, field("Chart type"), "Table");
+    await user.click(screen.getByRole("button", { name: "Add rule" }));
+    const add = screen.getByRole("button", { name: "Add panel" });
+    const value = screen.getByLabelText("Value");
+    await user.clear(value);
+    expect(add).toBeDisabled();
+    expect(
+      screen.getByText(
+        "Finish or remove the formatting rules marked above to save."
+      )
+    ).toBeInTheDocument();
+    await user.type(value, "15");
+    expect(add).toBeEnabled();
+    await user.click(add);
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          chart: {
+            type: "table",
+            version: 1,
+            formatRules: [
+              {
+                column: "revenue",
+                condition: { lt: 15 },
+                target: "row",
+                color: "red",
+              },
+            ],
+          },
+        })
+      )
+    );
+  });
 });

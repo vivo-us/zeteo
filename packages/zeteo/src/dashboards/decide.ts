@@ -4,6 +4,7 @@ import { SavedQueryNotAccessibleError } from "../utils/errors.js";
 import { isMetricBody } from "../adapters/sql/language.js";
 import { planSavedAgainst } from "../engine/savedPlan.js";
 import type { OutputColumn } from "../adapters/types.js";
+import { isFormatRuleProblem } from "./formatRules.js";
 import { groupIdsOf } from "../grants/principals.js";
 import type { Caller } from "../middleware/auth.js";
 import { db } from "../utils/db/index.js";
@@ -123,6 +124,12 @@ interface DecideContext {
   timeRange: TimeRangeKey | null;
   /** Who chose the chart and time column, and so may see what broke. */
   editorId: string;
+  /**
+   * Whether formatting rules that no longer fit count: they do for a panel
+   * being saved; on a panel already saved they paint nothing and the panel
+   * still shows.
+   */
+  checkFormatRules?: boolean;
 }
 
 /** What a panel shows, once resolved to a saved query that reaches. */
@@ -218,7 +225,9 @@ const decideRun = (ctx: DecideContext, r: Resolved): PanelDecision => {
   }
   const chart = chartSchema.safeParse(r.chart);
   const problems: ChartProblem[] = chart.success
-    ? chartProblems(chart.data, columns, queryOrder(savedQuery.query))
+    ? chartProblems(chart.data, columns, queryOrder(savedQuery.query)).filter(
+        (p) => ctx.checkFormatRules || !isFormatRuleProblem(p)
+      )
     : [{ setting: "chart", problem: "wrong_type" }];
   if (!chart.success || problems.length > 0) {
     return {
@@ -477,7 +486,9 @@ export const decideSavedPanel = async (
  * `decidePanels` decides it, with the caller as the panel's owner and editor:
  * `not_available` when the reach rule fails, `needs_update` (with the
  * problems) when the chart or time column does not fit, `not_accessible` when
- * they cannot run the saved query. `timeRange` is the dashboard's.
+ * they cannot run the saved query. `timeRange` is the dashboard's. Formatting
+ * rules that do not fit are problems too, unless `copy` (a copy keeps what
+ * the original shows).
  */
 export const decideNewPanel = async (
   caller: Caller,
@@ -487,6 +498,7 @@ export const decideNewPanel = async (
     chart: unknown;
     timeColumn: string | null;
     timeRange: TimeRangeKey | null;
+    copy?: boolean;
   }
 ): Promise<PanelDecision> => {
   const { savedQuery } = panel;
@@ -509,6 +521,7 @@ export const decideNewPanel = async (
       catalogs: await loadCatalogs(access, [savedQuery]),
       timeRange: panel.timeRange,
       editorId: caller.userId,
+      checkFormatRules: !panel.copy,
     },
     { savedQuery, chart: panel.chart, timeColumn: panel.timeColumn }
   );

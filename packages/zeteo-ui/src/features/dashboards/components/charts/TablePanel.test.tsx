@@ -63,4 +63,83 @@ describe("TablePanel", () => {
       "k-data-table-align-right"
     );
   });
+
+  describe("formatting rules", () => {
+    const result: RunResult = {
+      columns: [
+        { name: "name", type: "text" },
+        { name: "margin", type: "number" },
+      ],
+      rows: [
+        ["loss", "-2.5"],
+        ["gain", 3],
+      ],
+      truncated: false,
+    };
+    const colorOf = (text: string) =>
+      screen
+        .getByText(text)
+        .closest("td")
+        ?.querySelector(".z-format")
+        ?.getAttribute("data-format-color") ?? null;
+
+    it("marks every cell of a matching row, and a cell rule's cell over it", () => {
+      render(
+        <TablePanel
+          chart={{
+            version: 1,
+            type: "table",
+            formatRules: [
+              {
+                column: "margin",
+                condition: { lt: 0 },
+                target: "row",
+                color: "red",
+              },
+              {
+                column: "margin",
+                condition: { lt: 0 },
+                target: "cell",
+                color: "amber",
+              },
+              {
+                column: "margin",
+                condition: { gt: 0 },
+                target: "cell",
+                targetColumn: "name",
+                color: "green",
+              },
+            ],
+          }}
+          result={result}
+        />
+      );
+      expect(colorOf("loss")).toBe("red");
+      expect(colorOf("-2.50")).toBe("amber");
+      expect(colorOf("gain")).toBe("green");
+      expect(colorOf("3")).toBeNull();
+    });
+
+    it("paints nothing for a rule whose column left the result", () => {
+      render(
+        <TablePanel
+          chart={{
+            version: 1,
+            type: "table",
+            formatRules: [
+              {
+                column: "cost",
+                condition: { lt: 0 },
+                target: "row",
+                color: "red",
+              },
+            ],
+          }}
+          result={result}
+        />
+      );
+      expect(screen.getByText("loss")).toBeInTheDocument();
+      expect(document.querySelector(".z-format")).toBeNull();
+    });
+  });
 });

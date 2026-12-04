@@ -70,12 +70,15 @@ describe("the MCP reference", () => {
     expect(QUERYING_REFERENCE).toContain('{"mul":[100,{"div"');
   });
 
-  it("holds fifteen worked queries, each one the SQL language accepts, and an add_panel example", () => {
+  it("holds fifteen worked queries, each one the SQL language accepts, an add_panel example and a formatted table", () => {
     const blocks = jsonBlocks(QUERY_GUIDE);
-    expect(blocks).toHaveLength(16);
+    expect(blocks).toHaveLength(17);
     const examples = blocks.slice(0, 6);
     const addPanel = blocks[15] as Record<string, unknown>;
     expect(chartSchema.safeParse(addPanel.chart).success).toBe(true);
+    const formatted = chartSchema.safeParse(blocks[16]);
+    expect(formatted.success).toBe(true);
+    expect(formatted.data).toHaveProperty("formatRules");
     for (const example of examples) {
       const parsed = sqlQuerySchema.safeParse(example);
       expect(parsed.success, JSON.stringify(parsed.error?.issues)).toBe(true);

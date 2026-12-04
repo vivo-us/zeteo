@@ -211,6 +211,47 @@ describe("MCP saved panel tools", () => {
     });
   });
 
+  it("preview_panel checks a table's formatting rules, and create_saved_panel keeps them", async () => {
+    const query = {
+      source: source.slug,
+      from: "orders",
+      select: ["id", "status", "total"],
+    };
+    const fits = {
+      type: "table",
+      version: 1,
+      formatRules: [
+        { column: "total", condition: { lt: 20 }, target: "row", color: "red" },
+      ],
+    };
+    const preview = await callTool(session.client, "preview_panel", {
+      query,
+      chart: {
+        ...fits,
+        formatRules: [
+          ...fits.formatRules,
+          {
+            column: "status",
+            condition: { lt: 1 },
+            target: "cell",
+            color: "green",
+          },
+        ],
+      },
+    });
+    expect(preview.isError, preview.text).toBe(false);
+    expect(preview.json.problems).toEqual([
+      { setting: "formatRules.1.condition", problem: "wrong_type" },
+    ]);
+    const panel = await callTool(session.client, "create_saved_panel", {
+      name: uniqueName("formatted"),
+      savedQueryId: await savedQuery(),
+      chart: fits,
+    });
+    expect(panel.isError, panel.text).toBe(false);
+    expect(panel.json.chart).toEqual(fits);
+  });
+
   it("preview_panel with a query is recorded as an mcp run with no saved query", async () => {
     const call = await callTool(session.client, "preview_panel", {
       query: {

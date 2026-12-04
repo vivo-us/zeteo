@@ -1,5 +1,10 @@
 import type { ColumnType } from "../adapters/types.js";
 import { z } from "zod";
+import {
+  cellOf,
+  formatRuleProblems,
+  formatRulesSchema,
+} from "./formatRules.js";
 
 // A panel's chart settings, our own format (version 1). Every field that
 // names a column names a result column: a select item's `as`, else its path.
@@ -114,13 +119,33 @@ const pieChart = z.strictObject({
   legend,
 });
 
-const tableChart = z.strictObject({
-  type: z.literal("table"),
-  version: z.literal(1),
-  columns: z.array(columnName).min(1).max(50).optional(),
-  decimals,
-  legend,
-});
+// `formatRules` colour rows and cells (formatRules.ts); with `columns`, a
+// cell rule paints one of them.
+const tableChart = z
+  .strictObject({
+    type: z.literal("table"),
+    version: z.literal(1),
+    columns: z.array(columnName).min(1).max(50).optional(),
+    formatRules: formatRulesSchema.optional(),
+    decimals,
+    legend,
+  })
+  .superRefine((chart, ctx) => {
+    if (!chart.columns) return;
+    chart.formatRules?.forEach((rule, i) => {
+      if (rule.target === "cell" && !chart.columns!.includes(cellOf(rule))) {
+        ctx.addIssue({
+          code: "custom",
+          path: [
+            "formatRules",
+            i,
+            rule.targetColumn === undefined ? "column" : "targetColumn",
+          ],
+          message: "A cell rule paints one of the table's columns",
+        });
+      }
+    });
+  });
 
 // Value, target and max name result columns (the first row is read); `min`
 // is a column name or a fixed number, 0 when left out.
@@ -152,7 +177,7 @@ export type ChartType = ChartSettings["type"];
 export interface ChartProblem {
   /** The setting at fault: its key, with the index for a list (`y.1`). */
   setting: string;
-  problem: "missing_column" | "wrong_type" | "needs_order";
+  problem: "missing_column" | "wrong_type" | "wrong_value" | "needs_order";
 }
 
 /** A new panel's size on the 12-column grid, by chart type. */
@@ -172,8 +197,9 @@ const X_AXIS: readonly ColumnType[] = ["date", "timestamp", "number"];
 
 /**
  * What in `chart` does not fit the result `columns` (from the plan, so
- * nothing runs): a column that is not there, one of the wrong type, or a
- * `compare` on a query with no `orderBy`. Empty when it fits.
+ * nothing runs): a column that is not there, one of the wrong type, a
+ * `compare` on a query with no `orderBy`, or a formatting rule's value not of
+ * its column's type. Empty when it fits.
  */
 export const chartProblems = (
   chart: ChartSettings,
@@ -234,6 +260,7 @@ export const chartProblems = (
       break;
     case "table":
       checkEach("columns", chart.columns);
+      problems.push(...formatRuleProblems(chart.formatRules, types));
       break;
   }
   return problems;

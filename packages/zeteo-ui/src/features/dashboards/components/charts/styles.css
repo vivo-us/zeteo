@@ -90,3 +90,36 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+
+/* Conditional formatting: a cell holding a mark is tinted with its rule's
+   theme colour over the table's own background, light enough in both themes
+   for the body text to keep its contrast. Painted on the cell, so it covers
+   the stripes. */
+.z-table-panel td:has(> .z-format) {
+  --z-format-tint: transparent;
+  background-color: color-mix(
+    in srgb,
+    var(--z-format-tint) 25%,
+    var(--k-background-color-light)
+  );
+}
+
+.z-table-panel td:has(> .z-format[data-format-color="red"]) {
+  --z-format-tint: var(--k-danger-color);
+}
+
+.z-table-panel td:has(> .z-format[data-format-color="amber"]) {
+  --z-format-tint: var(--k-warning-color);
+}
+
+.z-table-panel td:has(> .z-format[data-format-color="green"]) {
+  --z-format-tint: var(--k-success-color);
+}
+
+.z-table-panel td:has(> .z-format[data-format-color="blue"]) {
+  --z-format-tint: var(--k-primary-color-background);
+}
+
+.z-table-panel td:has(> .z-format[data-format-color="grey"]) {
+  --z-format-tint: var(--k-text-color-secondary);
+}

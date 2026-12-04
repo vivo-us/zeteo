@@ -83,12 +83,76 @@ the left axis. A setting that breaks this is refused when saved.
 | `bar`   | `x`, `y`, `series`, `stacked`, `horizontal`                               | `y` number; `series` text                                                                                                                                                                                       |
 | `pie`   | `label`, `value`, `donut`                                                 | `label` text; `value` number                                                                                                                                                                                    |
 | `gauge` | `value`, `max`, `target`, `min` (a column or a number, default 0), `unit` | `value`, `max`, `target` number; read from the first row; drawn as an arc that the value fills, the target a marker, `max` the end of the scale; a null value or `max` shows "No data", a null target no marker |
-| `table` | `columns` (all when absent)                                               | any                                                                                                                                                                                                             |
+| `table` | `columns` (all when absent), `formatRules`                                | any; see [Conditional formatting](#conditional-formatting)                                                                                                                                                      |
 
 A chart is checked against the columns of the plan, so nothing runs to check it. The problems
-are `missing_column`, `wrong_type` and `needs_order`, each with the setting at fault (`y.0`).
+are `missing_column`, `wrong_type`, `wrong_value` and `needs_order`, each with the setting at fault
+(`y.0`, `formatRules.1.condition`).
 New panels take a default size by type (stat 3 by 2, table 12 by 4, the others 6 by 4) and the
 first free cell on the grid.
+
+## Conditional formatting
+
+A table's `formatRules` (1 to 20, `src/dashboards/formatRules.ts`) colour a whole row or one cell
+when a value of the row meets a condition, such as a negative margin in red:
+
+```json
+{
+  "type": "table",
+  "version": 1,
+  "formatRules": [
+    {
+      "column": "margin",
+      "condition": { "lt": 0 },
+      "target": "row",
+      "color": "red"
+    },
+    {
+      "column": "status",
+      "condition": { "in": ["late", "lost"] },
+      "target": "cell",
+      "targetColumn": "customer",
+      "color": "amber"
+    }
+  ]
+}
+```
+
+- `column` is the result column tested; it need not be one the table shows.
+- `condition` is one operator and its value, as in a query's `where`, with literal values only (no
+  relative dates, measures or paths). The operators by the column's type:
+
+  | Column type             | Operators                                                                  |
+  | ----------------------- | -------------------------------------------------------------------------- |
+  | number, date, timestamp | `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `between` (inclusive), `in`, `notIn` |
+  | text                    | `eq`, `ne`, `in`, `notIn`, `contains`, `startsWith`                        |
+  | boolean                 | `eq`, `ne`                                                                 |
+  | any                     | `isNull` (the only one for JSON and other types)                           |
+
+  A value is of the column's type: a number, a date `YYYY-MM-DD`, a timestamp in ISO 8601 with an
+  offset or `Z` (compared as an instant), text, or a boolean. Text is not ordered (engines sort it
+  by their own collation); `eq` on text is exact and `contains` and `startsWith` ignore case, as in
+  a query. A null value meets only `{ "isNull": true }`, so `ne` and `notIn` never match it.
+
+- `target` is `row` or `cell`. A cell rule colours `targetColumn`'s cell, else `column`'s own; only
+  a cell rule takes `targetColumn`, and when the table lists `columns` the cell must be one of them
+  (else the chart is refused, `400`).
+- `color` is one of `red`, `amber`, `green`, `blue` and `grey`. The UI paints a light tint of the
+  theme's danger, warning, success, primary and secondary text colours over the table's background,
+  in both themes, so the text keeps its contrast. There is no free colour and no colour scale.
+
+Order matters: for each row the first matching row rule colours the row, for each cell the first
+matching cell rule colours the cell, and a cell's own colour wins over its row's. The UI evaluates
+the rules on the rows it renders (the dashboard, the panel editor's preview and the MCP card);
+nothing about them runs on the source.
+
+A rule whose column is not in the result, whose operator its column's type does not take
+(`wrong_type`) or whose value is not of that type (`wrong_value`) is a problem when the panel is
+saved (`400 invalid_panel`, at `formatRules.<i>.column`, `.condition` or `.targetColumn`), as are
+the other chart settings. When the saved query changes later so that a rule no longer fits, the
+panel still shows and that rule colours nothing; the panel editor marks it, and the panel cannot
+be saved again until it is fixed or removed. A copy of a saved panel keeps its rules as they are.
+The rules are not specific to the table: a later chart over result rows can take the same shape.
 
 ## Time range
 

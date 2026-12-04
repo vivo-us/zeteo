@@ -1,5 +1,6 @@
 import { fieldOf, problemText } from "@/features/dashboards/utils/editing";
 import { Checkbox, Input, SearchSelect, Switch } from "@kosmeo-ui/react";
+import { FormatRulesField } from "./FormatRulesField";
 import type { ReactNode } from "react";
 import type {
   ChartSettings,
@@ -78,13 +79,21 @@ const ColumnSelect = ({
   );
 };
 
-/** Problems by field: `y.1` and `y.0` both under `y`. */
+/**
+ * Problems by field: `y.1` and `y.0` both under `y`. A formatting rule's
+ * (`formatRules.2.condition`) is under its rule, `formatRules.2`.
+ */
 export const problemsByField = (
   problems: { setting: string; problem: string }[] | undefined
 ): Record<string, string[]> => {
   const out: Record<string, string[]> = {};
   for (const p of problems ?? []) {
-    (out[fieldOf(p.setting)] ??= []).push(p.problem);
+    const [field, index] = p.setting.split(".");
+    const key =
+      field === "formatRules" && index !== undefined
+        ? `${field}.${index}`
+        : fieldOf(p.setting);
+    (out[key] ??= []).push(p.problem);
   }
   return out;
 };
@@ -398,6 +407,17 @@ export const ChartFields = ({
         </div>
       );
     case "table":
-      return <div className="z-pe-settings">{decimals}</div>;
+      return (
+        <div className="z-pe-settings">
+          {decimals}
+          <FormatRulesField
+            rules={chart.formatRules}
+            columns={columns}
+            shown={chart.columns ?? columns.map((c) => c.name)}
+            problems={problems}
+            onChange={(formatRules) => set({ formatRules })}
+          />
+        </div>
+      );
   }
 };
