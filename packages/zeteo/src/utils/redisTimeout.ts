@@ -10,10 +10,10 @@ export class RedisTimeoutError extends Error {
 
 /**
  * `command`, or a `RedisTimeoutError` once it has taken `timeoutMs`. The
- * shared client queues commands while it reconnects and waits on them
- * forever; tereo's SDK uses the same client, so the bound is per call, not
- * the client's. A command that times out stays queued and may still run once
- * Redis is back.
+ * client fails every command after `REDIS_COMMAND_TIMEOUT_MS`, which is
+ * longer than a request should wait; a request's path bounds its own commands
+ * to this shorter time. A command that times out here stays queued and may
+ * still run once Redis is back.
  */
 export const withinRedisTimeout = <T>(
   command: Promise<T>,

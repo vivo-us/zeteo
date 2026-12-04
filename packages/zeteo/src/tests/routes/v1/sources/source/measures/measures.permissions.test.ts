@@ -80,9 +80,9 @@ describe("/v1/sources/:sourceId/measures: who may change them", () => {
     await app.close();
   });
 
-  it("tells the list's caller whether they may edit and manage editors", async () => {
+  it("tells a caller of measure-access whether they may edit and manage editors", async () => {
     const flags = async (token: string) => {
-      const res = await api("GET", `/${source.id}/measures`, token);
+      const res = await api("GET", `/${source.id}/measure-access`, token);
       expect(res.status, JSON.stringify(res.body)).toBe(200);
       return [res.body.canEdit, res.body.canManageEditors];
     };
@@ -97,6 +97,14 @@ describe("/v1/sources/:sourceId/measures: who may change them", () => {
     expect(await flags((await measuresAdmin()).token)).toEqual([false, true]);
   });
 
+  it("answers measure-access with the 404 the measures list gives a caller with nothing of the source", async () => {
+    const stranger = await serviceCaller([DATA_READ]);
+    for (const path of ["measures", "measure-access"]) {
+      const res = await api("GET", `/${source.id}/${path}`, stranger.token);
+      expect(res.status, path).toBe(404);
+    }
+  });
+
   it("tells no one they may edit or manage editors once the source is archived", async () => {
     const archived = await seedQuerySource(ENGINES[0]!, {}, "measures");
     try {
@@ -108,7 +116,7 @@ describe("/v1/sources/:sourceId/measures: who may change them", () => {
       );
       expect(archive.status).toBe(204);
       for (const token of [listed.token, (await measuresAdmin()).token]) {
-        const res = await api("GET", `/${archived.id}/measures`, token);
+        const res = await api("GET", `/${archived.id}/measure-access`, token);
         expect(res.status, JSON.stringify(res.body)).toBe(200);
         expect(res.body.canEdit).toBe(false);
         expect(res.body.canManageEditors).toBe(false);

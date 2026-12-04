@@ -1,3 +1,4 @@
+import { idempotentStream } from "../../../../../middleware/idempotency.js";
 import { DATA_READ } from "../../../../../definitions/tereoDeclaration.js";
 import { requirePermission } from "../../../../../middleware/auth.js";
 import { runDashboard } from "./controllers.js";
@@ -7,6 +8,12 @@ const runRouter = Router({ mergeParams: true });
 
 const json16k = express.json({ limit: "16kb" });
 
-runRouter.post("/", requirePermission(DATA_READ), json16k, runDashboard);
+runRouter.post(
+  "/",
+  requirePermission(DATA_READ),
+  json16k,
+  idempotentStream,
+  runDashboard
+);
 
 export default runRouter;

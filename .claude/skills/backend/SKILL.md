@@ -33,10 +33,11 @@ and `core` for the Tereo outbox; `<area>` below means one of these. Its areas ar
 <!-- project: Zeteo's code differs from the layout below: domain modules live in `src/<area>/`
 (`service.ts` taking `tx`) and controllers call them; `middleware/auth.ts` exports `authenticate`
 (not `requireAuth`); `utils/crypto/envelope.ts` replaces `encryption.ts`; `sources/network.ts`
-replaces `ssrfGuard.ts`; there is no `websocket/`, `realtime.ts`, `lifecycle.ts`,
-`cacheBroadcast.ts` or `partitions.ts`. Entry files: `app.ts` (`createApp`) runs request id,
+replaces `ssrfGuard.ts`; `utils/invalidation.ts` replaces `cacheBroadcast.ts`; the partition
+upkeep is in `jobs/runsHousekeeping.ts`; there is no `websocket/`, `realtime.ts` or `lifecycle.ts`. Entry files: `app.ts` (`createApp`) runs request id,
 `helmet` with the CSP, `cors({ origin: env.CORS_ALLOWED_ORIGINS })`, `uriLength`, the MCP router
-behind Host and Origin checks (when on), `uiConfigRouter`, `routes`, `uiRouter()`, the catch-all
+behind Host and Origin checks (when on), `routes` (with the public `GET /v1/ui-config` mounted
+before `authenticate`), `uiRouter()`, the catch-all
 `NotFoundError`, then `errorHandler`. `index.ts` (`createAppServer`) on `SIGTERM` runs
 `drainRequests` (running exports first, then HTTP), stops the jobs, source pools, the Google
 handler and Tereo, within `SHUTDOWN_TIMEOUT_SECONDS`; `docs/deployment.md` has the role table. -->
@@ -290,12 +291,15 @@ host. -->
   503 instead.
 
 <!-- project: Zeteo's runtime specifics. Secrets in the database (source settings, the Google key)
-are sealed by `utils/crypto/envelope.ts` under `ZETEO_MASTER_KEY`. There is no cache broadcast:
-results are cached only in Redis (`engine/resultCache.ts`) and in-process caches are short-lived
-`utils/boundedCache.ts` ones. Jobs take a Redis lock per source; schema-affecting work takes a
+are sealed by `utils/crypto/envelope.ts` under `ZETEO_MASTER_KEY`. Results are cached only in
+Redis (`engine/resultCache.ts`); in-process caches are short-lived `utils/boundedCache.ts` ones, and
+the calendar's is dropped on every pod through `utils/invalidation.ts` (`announce`/`onInvalidate`
+on one Redis channel) after a change commits. Every Redis command is bounded by
+`REDIS_COMMAND_TIMEOUT_MS`. Jobs take a Redis lock per source; schema-affecting work takes a
 Postgres advisory lock (`catalog/lock.ts`, `measures/lock.ts`, `uploads/`); per-user query
 concurrency is Redis leases (`engine/limits.ts`). Retention is `jobs/runsHousekeeping.ts` (runs past
-`QUERY_RUNS_RETENTION_DAYS`, stale exports closed); no table is partitioned. Readiness answers 503
+`QUERY_RUNS_RETENTION_DAYS`: monthly `query_runs` partitions created ahead and dropped once
+expired; stale exports closed). Readiness answers 503
 while `drainRequests` runs (`utils/health.ts`); there is no `GET /health`, and a new public path
 stays clear of the UI's reserved paths (`ui/reserved.ts`). -->
 

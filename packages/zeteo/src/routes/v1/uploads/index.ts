@@ -1,4 +1,4 @@
-import { requireUploads } from "./middleware.js";
+import { requireUploads, uploadIdempotency } from "./middleware.js";
 import { postUpload } from "./controllers.js";
 import uploadRouter from "./upload/index.js";
 import linksRouter from "./links/index.js";
@@ -10,6 +10,6 @@ uploadsRouter.use(requireUploads);
 uploadsRouter.use("/links", linksRouter);
 uploadsRouter.use("/:uploadId", uploadRouter);
 
-uploadsRouter.post("/", postUpload);
+uploadsRouter.post("/", uploadIdempotency, postUpload);
 
 export default uploadsRouter;

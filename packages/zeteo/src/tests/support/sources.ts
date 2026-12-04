@@ -27,10 +27,9 @@ export const sourceBody = (
   ...overrides,
 });
 
-// The payload is the SDK's audit entry; each test reads the fields it needs.
 /** The audit entries recorded for a resource, oldest first. */
 export const auditRows = (id: string) =>
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the payload is the SDK's audit entry; each test reads the fields it needs
   prisma.$queryRaw<Array<{ payload: Record<string, any> }>>`
     SELECT payload FROM "core"."core_outbox"
     WHERE payload->>'entityId' = ${id} ORDER BY created_at, id`;

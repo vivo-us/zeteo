@@ -24,6 +24,8 @@
       - BearerAuth:
           - zeteo.data.read
           - zeteo.uploads.write
+    parameters:
+      - $ref: "../../components/parameters.yaml#/IdempotencyKeyParam"
     requestBody:
       required: true
       content:
@@ -43,6 +45,7 @@
               $ref: "../../components/principals/schemas.yaml#/ListDirectoryPrincipalsResponse"
       "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
       "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "409": { $ref: "../../components/responses.yaml#/ConflictResponse" }
       "429":
         { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
       "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }

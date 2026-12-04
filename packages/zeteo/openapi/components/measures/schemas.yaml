@@ -140,20 +140,10 @@ RedactedMeasure:
     table: { $ref: "#/MeasureTable" }
     usable: { type: boolean, const: false }
 
-ListMeasuresResponse:
+MeasuresPage:
   type: object
-  required: [data, canEdit, canManageEditors]
+  required: [data, hasMore, limit, nextCursor, prevCursor]
   properties:
-    canEdit:
-      type: boolean
-      description: |
-        Whether the caller may create, change and delete the source's measures now: `zeteo.measures.write`,
-        an editor of the source, and the source not archived.
-    canManageEditors:
-      type: boolean
-      description: |
-        Whether the caller may replace the source's editor list now: `zeteo.sources.write` or the
-        upload source's owner, and the source not archived.
     data:
       type: array
       description: A `Measure`, or a `RedactedMeasure` (told apart by its `id`, which a redacted one lacks)
@@ -161,6 +151,11 @@ ListMeasuresResponse:
         anyOf:
           - { $ref: "#/Measure" }
           - { $ref: "#/RedactedMeasure" }
+    hasMore: { $ref: "../pagination.yaml#/HasMore" }
+    limit: { $ref: "../pagination.yaml#/PageLimit" }
+    nextCursor: { $ref: "../pagination.yaml#/NextCursor" }
+    prevCursor: { $ref: "../pagination.yaml#/PrevCursor" }
+    total: { $ref: "../pagination.yaml#/Total" }
 
 CreateMeasureRequest:
   type: object
@@ -341,20 +336,10 @@ RedactedMetric:
     description: { $ref: "#/MeasureDescription" }
     usable: { type: boolean, const: false }
 
-ListMetricsResponse:
+MetricsPage:
   type: object
-  required: [data, canEdit, canManageEditors]
+  required: [data, hasMore, limit, nextCursor, prevCursor]
   properties:
-    canEdit:
-      {
-        type: boolean,
-        description: "Whether the caller may create, change and delete the source's metrics now: `zeteo.measures.write`, an editor of the source, and the source not archived",
-      }
-    canManageEditors:
-      {
-        type: boolean,
-        description: Whether the caller may replace the source's editor list now,
-      }
     data:
       type: array
       description: A `Metric`, or a `RedactedMetric` (told apart by its `id`, which a redacted one lacks)
@@ -362,6 +347,11 @@ ListMetricsResponse:
         anyOf:
           - { $ref: "#/Metric" }
           - { $ref: "#/RedactedMetric" }
+    hasMore: { $ref: "../pagination.yaml#/HasMore" }
+    limit: { $ref: "../pagination.yaml#/PageLimit" }
+    nextCursor: { $ref: "../pagination.yaml#/NextCursor" }
+    prevCursor: { $ref: "../pagination.yaml#/PrevCursor" }
+    total: { $ref: "../pagination.yaml#/Total" }
 
 PreviewMetricRequest:
   type: object
@@ -377,3 +367,31 @@ PreviewMetricRequest:
         enum: [day, week, month, quarter, year, fiscal_quarter, fiscal_year],
       }
     range: { $ref: "../queries/schemas.yaml#/MetricQuery/properties/range" }
+
+MeasureEditorsPage:
+  type: object
+  required: [data, hasMore, limit, nextCursor, prevCursor]
+  properties:
+    data:
+      type: array
+      items: { $ref: "#/MeasureEditor" }
+    hasMore: { $ref: "../pagination.yaml#/HasMore" }
+    limit: { $ref: "../pagination.yaml#/PageLimit" }
+    nextCursor: { $ref: "../pagination.yaml#/NextCursor" }
+    prevCursor: { $ref: "../pagination.yaml#/PrevCursor" }
+    total: { $ref: "../pagination.yaml#/Total" }
+
+MeasureAccess:
+  type: object
+  required: [canEdit, canManageEditors]
+  properties:
+    canEdit:
+      type: boolean
+      description: |
+        Whether the caller may create, change and delete the source's measures and metrics now:
+        `zeteo.measures.write`, an editor of the source, and the source not archived.
+    canManageEditors:
+      type: boolean
+      description: |
+        Whether the caller may replace the source's editor list now: `zeteo.sources.write` or the
+        upload source's owner, and the source not archived.

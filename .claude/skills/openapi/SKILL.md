@@ -51,8 +51,8 @@ Querying and Platform; add a new tag to one of them.
 are named `IdempotencyKeyParam` and `IfMatchParam` (`components/parameters.yaml`), `ETagHeader`
 (`components/headers.yaml`), `PreconditionFailedResponse` and `TooManyRequestsResponse`
 (`components/responses.yaml`); there is no `If-None-Match`/304, `IncludeArchivedParam`, `XRequestId`
-or `RetryAfter` component. A covered `POST` lists `IdempotencyKeyParam` and a `409`; a covered update
-lists `IfMatchParam` and a `412`; a resource's `GET` and its updates' `200` carry `ETag:
+or `RetryAfter` component. Every `POST` (previews, exports and streams too) lists
+`IdempotencyKeyParam` and a `409`; every update lists `IfMatchParam` and a `412`; a resource's `GET` and its updates' `200` carry `ETag:
 ETagHeader`; `tests/conventions/conditionalRequests.unit.test.ts` checks them against the routes.
 Health is `GET /health/live` and `GET /health/ready` (no `GET /health`, no `/v1/status`). Zeteo is
 not organization-scoped. The error body is `{ error, error_description, ...details, request_id }`.

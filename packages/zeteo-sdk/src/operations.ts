@@ -227,6 +227,10 @@ export const OPERATIONS = {
     path: "/v1/saved-panels/{savedPanelId}/transfer",
   },
   listMeasures: { method: "GET", path: "/v1/sources/{sourceId}/measures" },
+  getMeasureAccess: {
+    method: "GET",
+    path: "/v1/sources/{sourceId}/measure-access",
+  },
   createMeasure: { method: "POST", path: "/v1/sources/{sourceId}/measures" },
   previewMeasure: {
     method: "POST",
@@ -273,6 +277,7 @@ export const OPERATIONS = {
   getCalendar: { method: "GET", path: "/v1/calendar" },
   replaceCalendar: { method: "PUT", path: "/v1/calendar" },
   getMe: { method: "GET", path: "/v1/me" },
+  getUiConfig: { method: "GET", path: "/v1/ui-config" },
   searchPrincipals: { method: "GET", path: "/v1/principals" },
   lookupPrincipals: { method: "POST", path: "/v1/principals/lookup" },
   listAllPrincipals: { method: "GET", path: "/v1/principals/all" },
@@ -281,22 +286,21 @@ export const OPERATIONS = {
 export type OperationId = keyof typeof OPERATIONS;
 
 /**
- * The `POST`s that carry no `Idempotency-Key`: reads (a query, a run, a
- * preview, an export, a lookup, a login probe) and the multipart staging of a
- * file, whose repeat stages another. Every other `POST` gets one for the call
- * (docs/concurrency.md in zeteo); the drift test checks this list against the
- * API description.
+ * The `POST`s that carry no `Idempotency-Key`. None: zeteo takes one on every
+ * `POST`, reads included, whose repeat then gets the kept answer instead of
+ * running again (docs/concurrency.md in zeteo); the drift test checks this
+ * against the API description.
  */
-export const NOT_KEYED: ReadonlySet<OperationId> = new Set<OperationId>([
-  "runQuery",
+export const NOT_KEYED: ReadonlySet<OperationId> = new Set<OperationId>([]);
+
+/**
+ * Keyed `POST`s the SDK still never repeats on its own: a stream (an export, a
+ * dashboard's run), which its caller reads as it comes, and an upload, whose
+ * body may be a stream that cannot be sent twice.
+ */
+export const NEVER_RETRIED: ReadonlySet<OperationId> = new Set<OperationId>([
   "exportQuery",
   "exportSavedQuery",
-  "runSavedQuery",
   "runDashboard",
-  "previewMeasure",
-  "previewMetric",
-  "previewSavedPanel",
-  "lookupPrincipals",
-  "testSource",
   "createUpload",
 ]);

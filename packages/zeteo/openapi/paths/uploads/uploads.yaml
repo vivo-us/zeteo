@@ -25,6 +25,8 @@
       - BearerAuth:
           - zeteo.data.read
           - zeteo.uploads.write
+    parameters:
+      - $ref: "../../components/parameters.yaml#/IdempotencyKeyParam"
     requestBody:
       required: true
       content:
@@ -50,6 +52,7 @@
           application/json:
             schema:
               $ref: "../../components/responses.yaml#/Error"
+      "409": { $ref: "../../components/responses.yaml#/ConflictResponse" }
       "413":
         description: Payload too large - `file_too_large`, over `UPLOAD_MAX_BYTES` (`maxBytes`), or an xlsx whose content inflates past twice that (`maxUncompressedBytes` too); nothing is left behind
         content:

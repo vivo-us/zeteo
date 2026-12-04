@@ -30,12 +30,15 @@ top-level folder under `routes/v1/`; its tables live in its own Postgres schema 
 
 `routes/index.ts` mounts `health/` (`GET /health/live` and `GET /health/ready`; readiness answers 503
 while the process drains and probes no dependency) and `v1/`. `routes/v1/index.ts` runs
-`rateLimitPreAuth`, `dropCachedIntrospection` on `/me`, then `authenticate` and `rateLimitGeneral` on
-the whole `/v1` router, then one router per area: `calendar`, `catalog`, `connections`,
-`dashboards`, `export`, `grants`, `identity-keys`, `me`, `principal-limits`, `principals`, `query`,
-`runs`, `saved-panels`, `saved-queries`, `sources`, `uploads`. There are no public `/v1` routes.
-Outside `routes/`, `app.ts` mounts the MCP router (`/mcp`, when MCP is on), `uiConfigRouter`, then
-`routes`, then `uiRouter()` path-less, then the catch-all `NotFoundError`.
+`rateLimitPreAuth`, mounts the public `ui-config` (`GET /v1/ui-config`, the admin UI's settings),
+runs `dropCachedIntrospection` on `/me`, then `authenticate` and `rateLimitGeneral` on the whole
+`/v1` router, then one router per area: `calendar`, `catalog`, `connections`, `dashboards`,
+`export`, `grants`, `identity-keys`, `me`, `principal-limits`, `principals`, `query`, `runs`,
+`saved-panels`, `saved-queries`, `sources`, `uploads`. A new public route goes before
+`authenticate`, says `security: []` in the OpenAPI and is listed in `PUBLIC` in
+`tests/conventions/routeGuards.unit.test.ts`. Outside `routes/`, `app.ts` mounts the MCP router
+(`/mcp`, when MCP is on), then `routes`, then `uiRouter()` path-less, then the catch-all
+`NotFoundError`.
 
 <!-- project: Zeteo names `requireAuth` `authenticate` (`middleware/auth.ts`: Tereo verifies the
 bearer token and sets `req.caller`; controllers read it with `callerOf(req)`); read `requireAuth`
@@ -119,11 +122,12 @@ HEAD before GET on the same path (Express otherwise answers HEAD with the GET ha
 <!-- project: Zeteo's model for registration order is `routes/v1/grants/index.ts`: `/effective`, then
 `/:grantId`, then `GET /` and `POST /`.
 
-Idempotency and If-Match (standards 5.13 and 5.15; `packages/zeteo/docs/concurrency.md`): a `POST`
-that changes something puts `idempotent` (`middleware/idempotency.ts`) after its body parser; an
+Idempotency and If-Match (standards 5.13 and 5.15; `packages/zeteo/docs/concurrency.md`): every
+`POST` puts `idempotent` (`middleware/idempotency.ts`) after its body parser (`idempotentStream` for
+a streamed response, `idempotentRawBody` for a body the handler reads itself); an
 update (`PATCH`, `PUT`, `DELETE`) puts `ifMatch(getHandler, version?, { lockOn? })`
 (`middleware/conditional.ts`) after its guards and parser, and the resource's `GET` takes
-`withEtag`/`withEtagOf(version)`. Reads, previews, exports and streams take no key.
+`withEtag`/`withEtagOf(version)`.
 `tests/conventions/conditionalRequests.unit.test.ts` fails for a route that has neither the middleware
 nor an entry (with the reason) in its exempt lists; the OpenAPI operation needs
 `IdempotencyKeyParam` or `IfMatchParam` with a `412`, or `ETagHeader` on a `GET`.

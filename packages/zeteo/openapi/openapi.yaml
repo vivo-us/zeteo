@@ -253,6 +253,8 @@ paths:
     $ref: "./paths/platform/health.yaml#/~1health~1ready"
   /v1/me:
     $ref: "./paths/platform/me.yaml#/~1v1~1me"
+  /v1/ui-config:
+    $ref: "./paths/platform/ui-config.yaml#/~1v1~1ui-config"
   /v1/sources:
     $ref: "./paths/sources/sources.yaml#/~1v1~1sources"
   /v1/sources/{sourceId}:
@@ -293,6 +295,8 @@ paths:
     $ref: "./paths/sources/metric-preview.yaml#/~1v1~1sources~1{sourceId}~1metrics~1preview"
   /v1/sources/{sourceId}/metrics/{metricId}:
     $ref: "./paths/sources/metric.yaml#/~1v1~1sources~1{sourceId}~1metrics~1{metricId}"
+  /v1/sources/{sourceId}/measure-access:
+    $ref: "./paths/sources/measure-access.yaml#/~1v1~1sources~1{sourceId}~1measure-access"
   /v1/sources/{sourceId}/measure-editors:
     $ref: "./paths/sources/measure-editors.yaml#/~1v1~1sources~1{sourceId}~1measure-editors"
   /v1/calendar:
@@ -459,6 +463,8 @@ components:
       $ref: "./components/platform/schemas.yaml#/HealthStatus"
     Me:
       $ref: "./components/platform/schemas.yaml#/Me"
+    UiConfig:
+      $ref: "./components/platform/schemas.yaml#/UiConfig"
     SourceType:
       $ref: "./components/sources/schemas.yaml#/SourceType"
     PostgresSettings:
@@ -713,7 +719,7 @@ components:
       $ref: "./components/saved-panels/schemas.yaml#/PreviewSavedPanelRequest"
     SavedQueryUse:
       $ref: "./components/saved-queries/schemas.yaml#/SavedQueryUse"
-    ListSavedQueryUsesResponse:
-      $ref: "./components/saved-queries/schemas.yaml#/ListSavedQueryUsesResponse"
+    SavedQueryUsesPage:
+      $ref: "./components/saved-queries/schemas.yaml#/SavedQueryUsesPage"
     RelativeDate:
       $ref: "./components/queries/schemas.yaml#/RelativeDate"

@@ -1,3 +1,4 @@
+import { idempotentRawBody } from "../../../middleware/idempotency.js";
 import { UploadsNotConfiguredError } from "../../../utils/errors.js";
 import { requirePermission } from "../../../middleware/auth.js";
 import { asGuard } from "../../../middleware/guards.js";
@@ -26,4 +27,12 @@ export const requireUploads: RequestHandler = asGuard(
     );
   },
   [[DATA_READ, UPLOADS_WRITE]]
+);
+
+/** Multipart's own framing around the file: a body a little over the file's limit is still one. */
+const MULTIPART_OVERHEAD_BYTES = 1024 * 1024;
+
+/** `Idempotency-Key` on an upload, compared by the bytes of its multipart body. */
+export const uploadIdempotency = idempotentRawBody(
+  () => env.UPLOAD_MAX_BYTES + MULTIPART_OVERHEAD_BYTES
 );

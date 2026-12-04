@@ -1,3 +1,5 @@
+import { BoundedCache } from "../utils/boundedCache.js";
+
 /** ISO weekday, Monday = 1 … Sunday = 7. */
 export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
@@ -464,7 +466,15 @@ export interface ZoneWindow {
   spans: ZoneSpan[];
 }
 
-const formatters = new Map<string, Intl.DateTimeFormat>();
+// Both caches hold what follows from the zone database alone, so they never
+// go stale; the cap and expiry bound them against many zones over time.
+const ZONE_CACHE_MAX = 64;
+const ZONE_CACHE_TTL_MS = 24 * 60 * 60_000;
+
+const formatters = new BoundedCache<Intl.DateTimeFormat>(
+  ZONE_CACHE_MAX,
+  ZONE_CACHE_TTL_MS
+);
 
 /** Seconds east of UTC in `timeZone` at `ms` (whole seconds). */
 const offsetSeconds = (ms: number, timeZone: string): number => {
@@ -498,7 +508,10 @@ const offsetSeconds = (ms: number, timeZone: string): number => {
 
 const naive = (ms: number): string => new Date(ms).toISOString().slice(0, 19);
 
-const windows = new Map<string, ZoneWindow | null>();
+const windows = new BoundedCache<ZoneWindow | null>(
+  ZONE_CACHE_MAX,
+  ZONE_CACHE_TTL_MS
+);
 
 /**
  * `timeZone`'s offsets from January 1st 25 years before `now`'s year to

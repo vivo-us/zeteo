@@ -11,7 +11,6 @@ describe("isReserved", () => {
       "/mcp",
       "/.well-known",
       "/assets",
-      "/ui-config.json",
     ]);
   });
 
@@ -29,8 +28,7 @@ describe("isReserved", () => {
     "/.well-known/oauth-protected-resource/mcp",
     "/assets",
     "/assets/app.js",
-    "/ui-config.json",
-    "/UI-Config.json",
+    "/v1/ui-config",
   ])("reserves %s", (path) => {
     expect(isReserved(path)).toBe(true);
   });
@@ -43,7 +41,7 @@ describe("isReserved", () => {
     "/healthy",
     "/mcpx",
     "/assetsx",
-    "/ui-config.json5",
+    "/ui-config.json",
     "/x/v1",
   ])("leaves %s to the app", (path) => {
     expect(isReserved(path)).toBe(false);

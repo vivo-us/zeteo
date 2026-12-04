@@ -1,4 +1,6 @@
+import { SharesQuerySchema, sharesList } from "../../../../../sharing/list.js";
 import { withTransaction } from "../../../../../utils/transaction.js";
+import { versionAs } from "../../../../../middleware/conditional.js";
 import { callerOf } from "../../../../../middleware/auth.js";
 import { DashboardParamsSchema } from "../schemas.js";
 import { ReplaceSharesSchema } from "./schemas.js";
@@ -10,11 +12,16 @@ import {
 import {
   validateBody,
   validateParams,
+  validateQuery,
 } from "../../../../../utils/validateReq.js";
 
 export const listShares = async (req: Request, res: Response) => {
   const { dashboardId } = validateParams(DashboardParamsSchema, req);
-  res.status(200).json({ data: await list(callerOf(req), dashboardId) });
+  const query = validateQuery(SharesQuerySchema, req);
+  const shares = await list(callerOf(req), dashboardId);
+  // An update's `If-Match` names the whole set, whichever page was read.
+  versionAs(res, shares);
+  res.status(200).json(sharesList.memoryPage(req, query, shares, (s) => s));
 };
 
 export const replaceShares = async (req: Request, res: Response) => {

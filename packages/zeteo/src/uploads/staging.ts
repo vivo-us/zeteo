@@ -131,7 +131,8 @@ export const getStaging = async (
 
 /**
  * Deletes stagings past `expiresAt` and drops their tables. Returns how many
- * it deleted.
+ * it deleted. Not audited: a staging is its owner's own unconfirmed upload,
+ * which no source, grant or query ever read, and was not audited when made.
  */
 export const deleteExpiredStagings = async (
   now: Date = new Date()

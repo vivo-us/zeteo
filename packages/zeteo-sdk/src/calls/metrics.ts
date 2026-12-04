@@ -1,10 +1,13 @@
 import { send, sendVersioned, sendVersionedOrNull } from "../send.js";
 import type { UpdateOptions, WithVersion } from "../etag.js";
 import type { QueryResult } from "../types/query.js";
+import type { Page } from "../types/common.js";
 import type { CallContext } from "../send.js";
+import { listQuery } from "../listQuery.js";
 import type {
-  ListMetricsResponse,
+  ListMetricsOptions,
   Metric,
+  RedactedMetric,
   MetricInput,
   PreviewMetricRequest,
   UpdateMetricRequest,
@@ -38,9 +41,20 @@ export const metricsCalls = (ctx: CallContext) => {
       ifMatch: options?.ifMatch,
     });
   return {
-    /** The source's metrics as the caller may see them, some of them redacted. */
-    list: (sourceId: string): Promise<ListMetricsResponse> =>
-      send(ctx, { op: "listMetrics", params: { sourceId } }),
+    /**
+     * A page of the source's metrics as the caller may see them, some of them
+     * redacted (`paginate` follows it). What the caller may change is
+     * `measures.access`.
+     */
+    list: (
+      sourceId: string,
+      options?: ListMetricsOptions
+    ): Promise<Page<Metric | RedactedMetric>> =>
+      send(ctx, {
+        op: "listMetrics",
+        params: { sourceId },
+        query: listQuery(options),
+      }),
     /**
      * Refused as a `ZeteoError` when the formula does not plan (400 with the
      * query error code and `path`), or with `measure_name_taken` (409).

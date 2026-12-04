@@ -3,6 +3,8 @@ import { getRequestId } from "./requestId.js";
 import type { LoggerOptions } from "pino";
 import pino from "pino";
 
+// Read from process.env, not env.ts: env.ts imports modules that log
+// (sources/network.ts), so the logger loads first; preload.ts sets both.
 if (!process.env.LOG_LEVEL) {
   throw new Error("LOG_LEVEL is not defined in environment variables");
 }

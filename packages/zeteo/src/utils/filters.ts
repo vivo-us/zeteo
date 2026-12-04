@@ -46,6 +46,10 @@ const LIKE_OPERATORS = new Set<FilterOperator>([
 /** LIKE's wildcards and escape character, so a value matches only itself. */
 export const escapeLike = (value: string) => value.replace(/[\\%_]/g, "\\$&");
 
+/** `escapeLike` undone: the text a LIKE condition matches, for a list filtered in memory. */
+export const unescapeLike = (value: string) =>
+  value.replace(/\\([\\%_])/g, "$1");
+
 /**
  * The `where` the query's `filter[…]` keys ask for, every clause ANDed;
  * problems are added to `ctx` as issues on the offending key.
@@ -58,6 +62,15 @@ export const parseFilters = (
   const clauses: Record<string, unknown>[] = [];
   const issue = (key: string, message: string) =>
     ctx.addIssue({ code: "custom", path: [key], message });
+  // Clauses per field, over its plain key and its range keys together.
+  const counts = new Map<string, number>();
+  const withinCap = (key: string, name: string, added: number) => {
+    const total = (counts.get(name) ?? 0) + added;
+    counts.set(name, total);
+    if (total <= MAX_CLAUSES_PER_FILTER) return true;
+    issue(key, `At most ${MAX_CLAUSES_PER_FILTER} values for "${name}"`);
+    return false;
+  };
   // Own properties only: `filter[constructor]` must not find Object's.
   const fieldFor = (name: string) =>
     Object.hasOwn(fields, name) ? fields[name] : undefined;
@@ -139,6 +152,7 @@ export const parseFilters = (
     const range = /^(.+)_(gte|lte|gt|lt)$/.exec(name);
     if (range && fieldFor(range[1])) {
       const values = Array.isArray(raw) ? raw : [raw];
+      if (!withinCap(key, range[1], values.length)) continue;
       for (const v of values) {
         clause(key, range[1], fieldFor(range[1])!, range[2], v);
       }
@@ -151,10 +165,7 @@ export const parseFilters = (
       continue;
     }
     const values = Array.isArray(raw) ? raw : [raw];
-    if (values.length > MAX_CLAUSES_PER_FILTER) {
-      issue(key, `At most ${MAX_CLAUSES_PER_FILTER} values for "${name}"`);
-      continue;
-    }
+    if (!withinCap(key, name, values.length)) continue;
     // One operator applies to every value; repeated operators pair with the
     // values by position.
     const rawOps = query[`filter[${name}_op]`];

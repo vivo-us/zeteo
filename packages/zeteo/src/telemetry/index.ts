@@ -31,6 +31,11 @@ import {
   resourceFromAttributes,
 } from "@opentelemetry/resources";
 
+// Every setting here is read from process.env, not env.ts: `initOtel` runs
+// from register.ts, loaded with Node's import flag before the entry point and
+// its env.ts, so instrumentation patches modules before anything imports
+// them. The OTEL_* names are the OpenTelemetry SDK's own (docs/deployment.md).
+
 export interface InitOtelOptions {
   serviceName: string;
   serviceVersion?: string;

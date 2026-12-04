@@ -75,6 +75,29 @@ used when `sort` and `sortDir` are absent.
 | `GET /v1/dashboards` (`scope`)                             | `createdAt` desc, `updatedAt`, `name`        | `name`, `ownerId` (with `scope=all` only), `theme`, `createdAt`, `updatedAt`                                                                                                                     | yes              |
 | `GET /v1/saved-panels` (`scope`)                           | `createdAt` desc, `updatedAt`, `name`        | `name`, `ownerId`, `savedQueryId` (with `scope=all` only), `createdAt`, `updatedAt`                                                                                                              | yes              |
 
+### Lists read whole and paged in memory
+
+These hold a few rows per parent, or rows worked out on each request (names from Tereo, group
+members), so each request reads them whole and pages them in memory (`memoryPage` in
+`src/utils/cursor.ts`): the same parameters, order, filters, signed cursors and answer as the
+lists above. Text sorts ignoring case, a missing name last when ascending.
+
+| List                                                                                                   | Sort (default first)         | Filters                                                                                      | Total |
+| ------------------------------------------------------------------------------------------------------ | ---------------------------- | -------------------------------------------------------------------------------------------- | ----- |
+| `GET /v1/sources/:sourceId/measures`, `GET /v1/sources/:sourceId/metrics`                              | `name` asc (unique: no `id`) | `name` (equals, contains, startsWith), `table` (measures only, as `name`), `usable` (equals) | yes   |
+| `GET /v1/sources/:sourceId/measure-editors`                                                            | `name` asc, `addedAt`        | `type` (equals, in), `name` (equals, contains, startsWith)                                   | yes   |
+| `GET /v1/saved-queries/:id/shares`, `GET /v1/dashboards/:id/shares`, `GET /v1/saved-panels/:id/shares` | `name` asc, `sharedAt`       | `type` (equals, in), `name` (equals, contains, startsWith)                                   | yes   |
+| `GET /v1/saved-queries/:id/dashboards`                                                                 | `name` asc, `type`           | `type` (equals, in: `dashboard`, `saved_panel`), `name`                                      | yes   |
+| `GET /v1/identity-keys/:keyId/missing`                                                                 | `userId` asc                 | `userId` (equals, in)                                                                        | yes   |
+
+The shares and the measure editors are replaced whole by `PUT`: their `ETag` is the whole list's,
+whichever page was read, so the `PUT`'s `If-Match` sends it back as read, and the `PUT` answers the
+whole list it wrote.
+
+`GET /v1/catalog` is not a list: it is the caller's whole visible catalogue, a document the planner
+and the MCP tools describe whole. Nor is `GET /v1/sources/:sourceId/merged-tables/columns`, the
+computed columns and labels of one merge.
+
 ### The directory lists (Tereo's users and groups)
 
 | List                                                  | Sort       | Filters                                                                                                      | Total |

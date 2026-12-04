@@ -1,6 +1,7 @@
 // @module-tag int
 // @module-tag platform
 import { STAGING_SCHEMA } from "../../../../uploads/storage.js";
+import type { JsonResponse } from "../../../support/http.js";
 import { serviceCaller } from "../../../support/callers.js";
 import { startV1Routes } from "../../../support/v1App.js";
 import { leaseKey } from "../../../../engine/leases.js";
@@ -56,8 +57,7 @@ const upload = async (
   return {
     status: res.status,
     connection: res.headers.get("connection"),
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    body: (text ? JSON.parse(text) : null) as any,
+    body: (text ? JSON.parse(text) : null) as JsonResponse["body"],
   };
 };
 

@@ -41,10 +41,11 @@ the local setups `packages/zeteo-e2e/README.md` and `local-instance/README.md`, 
 `charts/zeteo/README.md`. The README's _Documentation_ section links every page: add a new page
 there.
 
-<!-- project: Zeteo has no webhooks, realtime or partitioned tables, so the event-type, socket and
-partitioning parts below do not apply; an area page's side effects are the audit events a mutation
-writes. `tests/conventions/errorCodes.unit.test.ts` reads every code from the source and checks it is
-well formed and maps to a status, but does not read `errors.md`: keep that page complete by hand.
+<!-- project: Zeteo has no webhooks or realtime, so the event-type and socket parts below do not
+apply; an area page's side effects are the audit events a mutation writes. Its one partitioned table
+is `runs.query_runs` (by month; `docs/querying.md` and `QUERY_RUNS_RETENTION_DAYS`).
+`tests/conventions/errorCodes.unit.test.ts` reads every code from the source, checks it is well
+formed, maps to a status and is listed in `errors.md`.
 Errors also come from `src/engine/errors.ts` (the planner's). Zeteo's own update rules: a change to
 the query language, measures or metrics updates `docs/querying.md` or `docs/measures.md` and
 `src/mcp/reference.ts`, then `npm run plugin:reference` (commit both); an MCP tool updates

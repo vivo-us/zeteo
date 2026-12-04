@@ -192,6 +192,9 @@ const EnvFields = z
     PUBLIC_URL: z.string().url().optional(),
     DATABASE_URL: z.string(),
     REDIS_URL: z.string(),
+    // The most any Redis command may take, queued ones included, before it
+    // fails; request paths bound their own commands tighter.
+    REDIS_COMMAND_TIMEOUT_MS: int(100, 60000, 5000),
     // Postgres connections per process.
     // Days a query or export run is kept in `query_runs`; 0 keeps them all.
     QUERY_RUNS_RETENTION_DAYS: int(0, 3650, 90),

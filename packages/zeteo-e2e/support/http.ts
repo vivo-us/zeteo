@@ -45,8 +45,7 @@ export const expectJson = async (
   method: string,
   url: string,
   options: JsonOptions = {}
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-): Promise<any> => {
+): Promise<JsonResponse["body"]> => {
   const res = await requestJson(method, url, options);
   if (res.status !== expected) {
     throw new Error(

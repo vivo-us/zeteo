@@ -13,6 +13,8 @@ export interface GroupRef {
 
 export type PrincipalStatus = "active" | "orphaned" | "unknown";
 
+// Group membership is Tereo's: Zeteo is not told when it changes, so it cannot
+// announce a change (standards 5.16) and the short expiry is the bound.
 export const GROUPS_TTL_SECONDS = 30;
 export const groupsKey = (userId: string) => `zeteo:groups:${userId}`;
 

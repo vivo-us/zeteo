@@ -13,7 +13,9 @@ Send `Idempotency-Key: <key>` (1 to 255 visible ASCII characters; a UUID is fine
 creates something or does something once.
 
 - The first request with a key runs. Its response (status, body, `Content-Type`, `Location`,
-  `ETag`) is kept in Redis for **24 hours** under the caller and the key.
+  `ETag`, `Content-Encoding`, `Content-Disposition`, `Cache-Control`, `Vary`, `Trailer`, every
+  `X-Zeteo-*` header, and any trailers) is kept in Redis for **24 hours** under the caller and
+  the key.
 - A repeat with the same method, URL and body gets that response again, with
   `Idempotent-Replayed: true`, and nothing runs. This includes a `4xx` the first request earned
   (a `400` or a `404` repeats).
@@ -32,20 +34,17 @@ creates something or does something once.
   is `503 temporarily_unavailable` (never a request that may run twice); one without a key is
   unaffected.
 
-**Which `POST`s.** Every `POST` that changes something takes a key: creates (sources, saved
-queries, dashboards and panels, saved panels, grants, principal limits, identity keys and values,
-measures, metrics, relations, merged tables, tables added to a source, `uploads/links`),
-copies, transfers, `archive`, `refresh`, `detach` and `save` of a panel. These `POST`s do not,
-because they only read (a `POST` for its body's sake) or cannot be kept to replay:
+**Which `POST`s.** Every one (standards 5.13 exempt only standard-protocol endpoints and
+unauthenticated `POST`s carrying a one-time secret, and zeteo has neither): creates, copies,
+transfers, `archive`, `refresh`, `detach` and `save` of a panel, and the reads that are `POST`s for
+their body's sake (`/v1/query`, a saved query's `run`, the previews, `/v1/principals/lookup`,
+`/v1/sources/{id}/test`), whose repeat gets the kept answer instead of running again. Three kinds
+are kept differently:
 
-| Operation                                                                 | Why                                                          |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `POST /v1/query`, `/v1/saved-queries/{id}/run`, `/v1/dashboards/{id}/run` | Reads: running again changes nothing                         |
-| `POST /v1/export`, `/v1/saved-queries/{id}/export`                        | Reads, streamed: a stream cannot be kept to replay           |
-| `POST .../measures/preview`, `.../metrics/preview`, saved panel `preview` | Reads: nothing is stored                                     |
-| `POST /v1/principals/lookup`                                              | A read: a lookup of people and groups, a `POST` for its body |
-| `POST /v1/sources/{id}/test`                                              | A probe of a login: stores nothing to repeat                 |
-| `POST /v1/uploads`                                                        | A multipart file that expires unused: a retry stages another |
+| Operation                                                                     | How                                                                                                                                                                                                                                                                                                                                                                      |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /v1/export`, `/v1/saved-queries/{id}/export`, `/v1/dashboards/{id}/run` | Streamed (`idempotentStream`): the response reaches the client as it is written, not held back, and is kept once it has ended, when it is at most 1 MB. A stream cut before its end (the client gone, a failure part-way) keeps nothing and frees the key at once. A gzipped one is unzipped on a repeat that does not take gzip; a CSV export's trailers are sent again |
+| `POST /v1/uploads`                                                            | A multipart body no parser reads (`idempotentRawBody`): the request is compared by a digest of its bytes, the multipart boundary left out (a client makes a new one for each form), taken as the upload streams in. A repeat reads its body to compare it; one past the upload limit is `409 idempotency_key_reused`. The response is sent as written, like a stream's   |
 
 ## ETag and If-Match
 

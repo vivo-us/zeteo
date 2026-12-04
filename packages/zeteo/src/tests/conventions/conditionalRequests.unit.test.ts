@@ -32,22 +32,13 @@ const blockOf = (method: string, path: string): string => {
   return lines.slice(from, to).join("\n");
 };
 
-/** `POST`s without an `Idempotency-Key`, with the reason. */
-const NO_KEY: Record<string, string> = {
-  runQuery: "a read: running it again changes nothing",
-  exportQuery: "a read, streamed: it cannot be kept to replay",
-  exportSavedQuery: "a read, streamed: it cannot be kept to replay",
-  runSavedQuery: "a read: running it again changes nothing but a run's time",
-  runDashboard: "a read, streamed: it cannot be kept to replay",
-  previewMeasure: "a read: nothing is stored",
-  previewMetric: "a read: nothing is stored",
-  previewSavedPanel: "a read: nothing is stored",
-  lookupPrincipals:
-    "a read: a lookup of people and groups, a POST for its body",
-  testSource: "a probe of a source's login: it stores nothing to repeat",
-  createUpload:
-    "a multipart file that expires unused: a retry stages an independent upload",
-};
+/**
+ * `POST`s without an `Idempotency-Key`, with the reason. Standards 5.13 allow
+ * only standard-protocol endpoints and unauthenticated `POST`s carrying a
+ * one-time secret; zeteo has neither, so a read, a stream or an upload takes a
+ * key like any other `POST`.
+ */
+const NO_KEY: Record<string, string> = {};
 
 /** Updates without `If-Match`, with the reason. */
 const NO_IF_MATCH: Record<string, string> = {

@@ -1,12 +1,17 @@
 // @module-tag unit
 // @module-tag platform
+import { savedQueryUsesList } from "../../routes/v1/saved-queries/saved-query/dashboards/schemas.js";
 import { identityValuesList } from "../../routes/v1/identity-keys/identity-key/values/schemas.js";
+import { missingValuesList } from "../../routes/v1/identity-keys/identity-key/missing/schemas.js";
 import { relationsList } from "../../routes/v1/sources/source/relations/schemas.js";
 import { principalLimitsList } from "../../routes/v1/principal-limits/schemas.js";
+import { measuresList } from "../../routes/v1/sources/source/measures/schemas.js";
+import { metricsList } from "../../routes/v1/sources/source/metrics/schemas.js";
 import { tablesList } from "../../routes/v1/sources/source/tables/schemas.js";
 import { identityKeysList } from "../../routes/v1/identity-keys/schemas.js";
 import { myRunsList, runsList } from "../../routes/v1/runs/schemas.js";
 import { sourcesList } from "../../routes/v1/sources/schemas.js";
+import { editorsList, sharesList } from "../../sharing/list.js";
 import { savedQueriesList } from "../../saved-queries/list.js";
 import { grantsList } from "../../routes/v1/grants/schemas.js";
 import { savedPanelsList } from "../../saved-panels/list.js";
@@ -41,6 +46,14 @@ const LISTS = {
   searchMyPrincipals: principalsList,
   listAllPrincipals: principalsList,
   listAllMyPrincipals: principalsList,
+  listMeasures: measuresList,
+  listMetrics: metricsList,
+  listMeasureEditors: editorsList,
+  listSavedQueryShares: sharesList,
+  listDashboardShares: sharesList,
+  listSavedPanelShares: sharesList,
+  listSavedQueryDashboards: savedQueryUsesList,
+  listMissingIdentityValues: missingValuesList,
 };
 
 interface Parameter {

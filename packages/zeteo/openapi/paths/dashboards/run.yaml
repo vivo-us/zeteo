@@ -29,6 +29,7 @@
       - BearerAuth:
           - zeteo.data.read
     parameters:
+      - $ref: "../../components/parameters.yaml#/IdempotencyKeyParam"
       - $ref: "../../components/parameters.yaml#/DashboardIdParam"
     requestBody:
       required: false
@@ -62,6 +63,7 @@
               {"done":true}
       "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
       "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "409": { $ref: "../../components/responses.yaml#/ConflictResponse" }
       "429":
         { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
       "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }

@@ -5,6 +5,8 @@
     description: |
       Whether the process is up. It checks no dependency, so a Postgres or Redis outage does not
       fail it. Public: it names no version and takes no token.
+
+      **Required permissions:** none; public.
     operationId: getLiveness
     security: []
     responses:
@@ -23,6 +25,8 @@
       load balancer stops sending to it before it exits. It checks no dependency: a Postgres or
       Redis outage would otherwise take every replica out of rotation at once, and requests fail
       with `503 temporarily_unavailable` instead. Public: it names no version and takes no token.
+
+      **Required permissions:** none; public.
     operationId: getReadiness
     security: []
     responses:

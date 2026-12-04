@@ -24,6 +24,8 @@ export interface ExportRequest {
   baseUrl?: string;
   /** The route, `/v1/export` unless another export route is meant. */
   path?: string;
+  /** More request headers (`Idempotency-Key`). */
+  headers?: Record<string, string>;
 }
 
 /**
@@ -38,6 +40,7 @@ export const openExport = ({
   acceptEncoding,
   baseUrl = BASE_URL,
   path = "/v1/export",
+  headers = {},
 }: ExportRequest): Promise<IncomingMessage> =>
   new Promise((resolve, reject) => {
     const payload = JSON.stringify(body);
@@ -46,6 +49,7 @@ export const openExport = ({
       {
         method: "POST",
         headers: {
+          ...headers,
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
           "Content-Length": Buffer.byteLength(payload),

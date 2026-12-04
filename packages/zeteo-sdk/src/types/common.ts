@@ -75,6 +75,16 @@ export type PrincipalType = "user" | "group";
 
 export type SourceType = "postgres" | "azure-sql" | "upload";
 
+/** The admin UI's settings, `GET /v1/ui-config`: public. */
+export interface UiConfig {
+  /** The Tereo origin the browser signs in with. */
+  tereoUrl: string;
+  /** The admin UI's login client id in Tereo. */
+  clientId: string;
+  /** Whether Uploads are on. */
+  uploads: boolean;
+}
+
 export interface HealthStatus {
   status: "ok" | "draining";
   timestamp: string;
