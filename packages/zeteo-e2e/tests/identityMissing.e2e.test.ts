@@ -48,16 +48,16 @@ describe("identity keys: users missing a value, through a group", () => {
     const both = await zeteo("GET", `/identity-keys/${keyId}/missing`);
     expect(both.status).toBe(200);
     expect(
-      both.body.users.map((u: { userId: string }) => u.userId).sort()
+      both.body.data.map((u: { userId: string }) => u.userId).sort()
     ).toEqual([e2e.bob.id, e2e.dave.id].sort());
-    expect(both.body.users[0].viaGrantIds).toEqual([grantId]);
+    expect(both.body.data[0].viaGrantIds).toEqual([grantId]);
 
     const given = await zeteo("POST", `/identity-keys/${keyId}/values`, {
       values: [{ userId: e2e.dave.id, value: "Ada" }],
     });
     expect(given.status).toBe(201);
     const left = await zeteo("GET", `/identity-keys/${keyId}/missing`);
-    expect(left.body.users.map((u: { userId: string }) => u.userId)).toEqual([
+    expect(left.body.data.map((u: { userId: string }) => u.userId)).toEqual([
       e2e.bob.id,
     ]);
   });
