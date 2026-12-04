@@ -2,9 +2,13 @@
   "name": "zeteo-ui",
   "version": "0.2.1",
   "private": true,
-  "description": "Admin UI for zeteo: sources, grants, concurrency limits and the run record",
+  "description": "Admin UI for Zeteo: sources, grants, concurrency limits and the run record",
+  "author": "VIVO",
   "license": "Apache-2.0",
   "type": "module",
+  "engines": {
+    "node": "26.x.x"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build && vite build -c vite.mcp-card.config.ts",

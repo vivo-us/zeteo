@@ -24,9 +24,10 @@ jobs:
   ci:
     runs-on: ubuntu-latest
     env:
-      # A PR or a push to master runs only the projects it affects (NX_BASE and
-      # NX_HEAD come from nx-set-shas). A run started by hand has no earlier
-      # run to compare with and runs every project.
+      # The type check, build, unit and type tests run on every project. The
+      # Docker test stacks run only for the projects a PR or a push to master
+      # affects (NX_BASE and NX_HEAD come from nx-set-shas); a run started by
+      # hand has no earlier run to compare with and runs every project.
       NX_SCOPE: ${{ github.event_name == 'workflow_dispatch' && 'run-many' || 'affected' }}
 
     steps:
@@ -68,7 +69,7 @@ jobs:
           git diff --exit-code packages/zeteo/openapi/bundled-openapi.yaml
 
       - name: Type check
-        run: npx nx $NX_SCOPE -t check --parallel=4
+        run: npx nx run-many -t check --parallel=4
 
       - name: Type check scripts
         run: npx tsc -p tsconfig.scripts.json
@@ -77,9 +78,9 @@ jobs:
         run: npm run license:check
 
       - name: Build
-        run: npx nx $NX_SCOPE -t build --parallel=4
+        run: npx nx run-many -t build --parallel=4
 
-      # Reads the published package's dist, affected or not.
+      # Reads the published package's dist.
       - name: Check package contents, exports and dependencies
         run: |
           npx nx run-many -t build -p @zeteo-io/sdk
@@ -90,10 +91,10 @@ jobs:
 
       # The unit tests of zeteo and @zeteo-io/sdk need no database, Redis or server.
       - name: Unit tests
-        run: npx nx $NX_SCOPE -t test:unit --parallel=4
+        run: npx nx run-many -t test:unit --parallel=4
 
       - name: Type tests
-        run: npx nx $NX_SCOPE -t test:types --parallel=4
+        run: npx nx run-many -t test:types --parallel=4
 
       # local-instance/ is not an Nx project: its demo's CSV converter has its
       # own node:test suite.

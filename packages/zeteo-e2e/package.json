@@ -6,6 +6,9 @@
   "author": "VIVO",
   "license": "Apache-2.0",
   "type": "module",
+  "engines": {
+    "node": "26.x.x"
+  },
   "scripts": {
     "e2e": "./run.sh",
     "e2e:browser": "./run.sh --browser",
