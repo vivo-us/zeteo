@@ -26,11 +26,11 @@ describe("GET /v1/me", () => {
       name: "E2E Admin",
       email: ADMIN_EMAIL,
     });
-    // Tereo's first admin holds the bare `admin`, which covers every zeteo permission.
+    // Tereo's first admin holds `tereo.admin`, which covers every zeteo permission.
     expect(res.body.permissions).toEqual(expect.any(Array));
     expect(
       res.body.permissions.some(
-        (p: string) => p === "admin" || p === "zeteo.grants.read"
+        (p: string) => p === "tereo.admin" || p === "zeteo.grants.read"
       )
     ).toBe(true);
   });

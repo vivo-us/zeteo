@@ -7,7 +7,6 @@ import { uniqueName } from "../support/savedQueries.js";
 import { BAR, TABLE } from "../support/dashboards.js";
 import { removeSources } from "../support/sources.js";
 import { ENGINES } from "../support/engines.js";
-import { randomUUID } from "crypto";
 import {
   grantTo,
   removeRunsOf,
@@ -18,7 +17,7 @@ import {
 import {
   callTool,
   connectMcp,
-  mcpToken,
+  mcpCaller,
   type McpSession,
 } from "../support/mcp.js";
 
@@ -27,7 +26,7 @@ const postgres = ENGINES.find((e) => e.type === "postgres")!;
 describe("MCP card tools", () => {
   let source: SeededSource;
   let session: McpSession;
-  const userId = randomUUID();
+  let userId: string;
 
   const savedQuery = async (query: Record<string, unknown>) => {
     const made = await callTool(session.client, "create_saved_query", {
@@ -59,6 +58,8 @@ describe("MCP card tools", () => {
   };
 
   beforeAll(async () => {
+    const caller = await mcpCaller([MCP_READ, DATA_READ]);
+    userId = caller.userId;
     source = await seedQuerySource(
       postgres,
       { schemas: [...postgres.schemas, "probe"] },
@@ -67,7 +68,7 @@ describe("MCP card tools", () => {
     const me = { type: "user" as const, id: userId };
     await grantTo(me, source.tables.orders!, "all");
     await grantTo(me, source.tables.wide_rows!, "all");
-    session = await connectMcp(mcpToken([MCP_READ, DATA_READ], userId));
+    session = await connectMcp(caller.token);
   });
   afterAll(async () => {
     await session?.close();

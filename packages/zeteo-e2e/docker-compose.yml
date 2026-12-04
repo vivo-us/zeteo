@@ -30,8 +30,7 @@ services:
       test: ["CMD", "redis-cli", "ping"]
 
   tereo-migrate:
-    image: ${TEREO_IMAGE:?}
-    command: ["./migrate-and-seed.sh"]
+    image: ${TEREO_MIGRATE_IMAGE:?}
     environment:
       NODE_ENV: &tereo-node-env development
       DATABASE_URL: &tereo-database-url postgresql://tereo:tereo-e2e-only@tereo-postgres:5432/tereo

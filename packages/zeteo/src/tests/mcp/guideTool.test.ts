@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 
 describe("MCP query_guide tool", () => {
   it("returns the full query and dashboard reference, read-only", async () => {
-    const session = await connectMcp(mcpToken([MCP_READ]));
+    const session = await connectMcp(await mcpToken([MCP_READ]));
     try {
       const { tools } = await session.client.listTools();
       const tool = tools.find((t) => t.name === "query_guide");
@@ -21,7 +21,7 @@ describe("MCP query_guide tool", () => {
   });
 
   it("is not listed without zeteo.mcp.read", async () => {
-    const session = await connectMcp(mcpToken([DATA_READ]));
+    const session = await connectMcp(await mcpToken([DATA_READ]));
     try {
       const { tools } = await session.client.listTools();
       expect(tools.map((t) => t.name)).not.toContain("query_guide");

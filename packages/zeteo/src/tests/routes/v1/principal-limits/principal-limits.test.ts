@@ -1,15 +1,22 @@
 // @module-tag int
 // @module-tag platform
 import { grantsReadToken, grantsWriteToken } from "../../../support/grants.js";
-import { clearOrphaned, markOrphaned } from "../../../support/principals.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startV1Routes } from "../../../support/v1App.js";
+import { sharedToken } from "../../../support/callers.js";
 import { prisma } from "../../../../utils/db/prisma.js";
-import { tokenFor } from "../../../support/tokens.js";
+import { createUser } from "../../../support/tereo.js";
 import { fetchJson } from "../../../support/http.js";
 import { randomUUID } from "crypto";
 
-const noPermissions = () => tokenFor({ permissions: [] });
+const noPermissions = () => sharedToken([]);
+
+let grantsReadTok: string;
+let grantsWriteTok: string;
+beforeAll(async () => {
+  grantsReadTok = await grantsReadToken();
+  grantsWriteTok = await grantsWriteToken();
+});
 
 describe("/v1/principal-limits", () => {
   let app: Awaited<ReturnType<typeof startV1Routes>>;
@@ -18,7 +25,7 @@ describe("/v1/principal-limits", () => {
   const call = (
     method: string,
     path: string,
-    token: string | null = grantsWriteToken(),
+    token: string | null = grantsWriteTok,
     body?: unknown
   ) => fetchJson(method, `${app.url}/v1/principal-limits${path}`, token, body);
 
@@ -31,7 +38,7 @@ describe("/v1/principal-limits", () => {
       ...overrides,
     };
     principals.push(body.principalId as string);
-    return call("POST", "", grantsWriteToken(), body);
+    return call("POST", "", grantsWriteTok, body);
   };
 
   beforeAll(async () => {
@@ -46,7 +53,7 @@ describe("/v1/principal-limits", () => {
 
   describe("POST /", () => {
     it("creates limits and answers 201 with the view", async () => {
-      const principalId = randomUUID();
+      const principalId = (await createUser({ password: false })).id;
       const res = await create({
         principalId: principalId,
         queryConcurrency: 7,
@@ -114,7 +121,7 @@ describe("/v1/principal-limits", () => {
     });
 
     it("answers 403 to a read-only caller and 401 without a token", async () => {
-      expect((await call("POST", "", grantsReadToken(), {})).status).toBe(403);
+      expect((await call("POST", "", grantsReadTok, {})).status).toBe(403);
       expect((await call("POST", "", null, {})).status).toBe(401);
     });
   });
@@ -122,32 +129,27 @@ describe("/v1/principal-limits", () => {
   describe("GET /:id", () => {
     it("returns the limits to a read-only caller", async () => {
       const made = await create();
-      const res = await call("GET", `/${made.body.id}`, grantsReadToken());
+      const res = await call("GET", `/${made.body.id}`, grantsReadTok);
       expect(res.status).toBe(200);
       expect(res.body).toEqual(made.body);
     });
 
     it("answers 404 for unknown limits, 400 for a malformed id, 403 without permission", async () => {
       expect(
-        (await call("GET", `/${randomUUID()}`, grantsReadToken())).status
+        (await call("GET", `/${randomUUID()}`, grantsReadTok)).status
       ).toBe(404);
-      expect((await call("GET", "/nope", grantsReadToken())).status).toBe(400);
+      expect((await call("GET", "/nope", grantsReadTok)).status).toBe(400);
       const made = await create();
       expect(
-        (await call("GET", `/${made.body.id}`, noPermissions())).status
+        (await call("GET", `/${made.body.id}`, await noPermissions())).status
       ).toBe(403);
     });
 
     it("reports a user Tereo no longer knows as orphaned", async () => {
-      const principalId = randomUUID();
-      const made = await create({ principalId: principalId });
-      await markOrphaned(principalId);
-      try {
-        const res = await call("GET", `/${made.body.id}`, grantsReadToken());
-        expect(res.body.principalStatus).toBe("orphaned");
-      } finally {
-        await clearOrphaned(principalId);
-      }
+      // An id Tereo has no record of: the limits outlive their principal.
+      const made = await create({ principalId: randomUUID() });
+      const res = await call("GET", `/${made.body.id}`, grantsReadTok);
+      expect(res.body.principalStatus).toBe("orphaned");
     });
   });
 
@@ -158,7 +160,7 @@ describe("/v1/principal-limits", () => {
         exportConcurrency: 1,
       });
       const path = `/${made.body.id}`;
-      const raised = await call("PATCH", path, grantsWriteToken(), {
+      const raised = await call("PATCH", path, grantsWriteTok, {
         exportConcurrency: 4,
       });
       expect(raised.status).toBe(200);
@@ -167,7 +169,7 @@ describe("/v1/principal-limits", () => {
         queryConcurrency: 3,
         exportConcurrency: 4,
       });
-      const cleared = await call("PATCH", path, grantsWriteToken(), {
+      const cleared = await call("PATCH", path, grantsWriteTok, {
         queryConcurrency: null,
       });
       expect(cleared.status).toBe(200);
@@ -184,11 +186,11 @@ describe("/v1/principal-limits", () => {
         { queryConcurrency: null },
         { queryConcurrency: null, exportConcurrency: null },
       ]) {
-        const res = await call("PATCH", path, grantsWriteToken(), body);
+        const res = await call("PATCH", path, grantsWriteTok, body);
         expect(res.status, JSON.stringify(body)).toBe(400);
         expect(res.body.error).toBe("invalid_request");
       }
-      const kept = await call("GET", path, grantsReadToken());
+      const kept = await call("GET", path, grantsReadTok);
       expect(kept.body.queryConcurrency).toBe(3);
     });
 
@@ -202,7 +204,7 @@ describe("/v1/principal-limits", () => {
         const res = await call(
           "PATCH",
           `/${made.body.id}`,
-          grantsWriteToken(),
+          grantsWriteTok,
           body
         );
         expect(res.status, JSON.stringify(body)).toBe(400);
@@ -212,13 +214,11 @@ describe("/v1/principal-limits", () => {
     it("answers 404 for unknown limits, 403 to a read-only caller", async () => {
       const body = { queryConcurrency: 2 };
       expect(
-        (await call("PATCH", `/${randomUUID()}`, grantsWriteToken(), body))
-          .status
+        (await call("PATCH", `/${randomUUID()}`, grantsWriteTok, body)).status
       ).toBe(404);
       const made = await create();
       expect(
-        (await call("PATCH", `/${made.body.id}`, grantsReadToken(), body))
-          .status
+        (await call("PATCH", `/${made.body.id}`, grantsReadTok, body)).status
       ).toBe(403);
     });
   });
@@ -230,7 +230,7 @@ describe("/v1/principal-limits", () => {
       expect(res.status).toBe(204);
       expect(res.body).toBeNull();
       expect(
-        (await call("GET", `/${made.body.id}`, grantsReadToken())).status
+        (await call("GET", `/${made.body.id}`, grantsReadTok)).status
       ).toBe(404);
     });
 
@@ -238,7 +238,7 @@ describe("/v1/principal-limits", () => {
       expect((await call("DELETE", `/${randomUUID()}`)).status).toBe(404);
       const made = await create();
       expect(
-        (await call("DELETE", `/${made.body.id}`, grantsReadToken())).status
+        (await call("DELETE", `/${made.body.id}`, grantsReadTok)).status
       ).toBe(403);
     });
   });
@@ -260,7 +260,7 @@ describe("/v1/principal-limits", () => {
       }
     });
 
-    const list = (query: string) => call("GET", `?${query}`, grantsReadToken());
+    const list = (query: string) => call("GET", `?${query}`, grantsReadTok);
     const idsOf = (body: { data: Array<{ id: string }> }) =>
       body.data.map((l) => l.id);
 
@@ -312,19 +312,12 @@ describe("/v1/principal-limits", () => {
     });
 
     it("marks an orphaned principal's limits", async () => {
-      await markOrphaned(principalId);
-      try {
-        const res = await list(
-          `filter[principalType]=user&filter[principalId]=${principalId}`
-        );
-        expect(
-          res.body.data.map(
-            (l: { principalStatus: string }) => l.principalStatus
-          )
-        ).toEqual(["orphaned"]);
-      } finally {
-        await clearOrphaned(principalId);
-      }
+      const res = await list(
+        `filter[principalType]=user&filter[principalId]=${principalId}`
+      );
+      expect(
+        res.body.data.map((l: { principalStatus: string }) => l.principalStatus)
+      ).toEqual(["orphaned"]);
     });
 
     it("answers 400 for a bad filter, limit or cursor, 403 without permission", async () => {
@@ -345,7 +338,7 @@ describe("/v1/principal-limits", () => {
         expect(res.status, cursor).toBe(400);
         expect(res.body.error, cursor).toBe("invalid_cursor");
       }
-      expect((await call("GET", "", noPermissions())).status).toBe(403);
+      expect((await call("GET", "", await noPermissions())).status).toBe(403);
     });
   });
 });

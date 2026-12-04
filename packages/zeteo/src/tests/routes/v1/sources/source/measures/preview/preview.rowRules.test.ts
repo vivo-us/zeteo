@@ -25,11 +25,13 @@ describe("measure preview under row rules", () => {
   let app: Awaited<ReturnType<typeof startV1Routes>>;
   let source: SeededSource;
   const api = sourcesApi(() => app.url);
-  const editor = measureUser();
-  const admin = measureUser();
+  let editor: Awaited<ReturnType<typeof measureUser>>;
+  let admin: Awaited<ReturnType<typeof measureUser>>;
 
   beforeAll(async () => {
     app = await startV1Routes();
+    editor = await measureUser();
+    admin = await measureUser();
     source = await seedQuerySource(ENGINES[0]!, {}, "previewrules");
     await grantTo(editor.principal, source.tables.orders!, "all", {
       access: "rule",

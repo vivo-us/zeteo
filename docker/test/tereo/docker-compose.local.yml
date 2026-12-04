@@ -1,0 +1,6 @@
+# Publishes the test Tereo on 127.0.0.1 for a local run: the globalSetup passes
+# TEREO_PORT, and TEREO_PUBLIC_URL so the issuer matches it.
+services:
+  tereo:
+    ports:
+      - "127.0.0.1:${TEREO_PORT:?}:4001"

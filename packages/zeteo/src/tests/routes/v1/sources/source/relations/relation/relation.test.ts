@@ -22,18 +22,24 @@ describe("/v1/sources/:sourceId/relations/:relationId", () => {
   let sourceId: string;
   let otherId: string;
 
-  const call = (
+  const call = async (
     method: string,
     path: string,
-    token: string | null = writeToken(),
+    token?: string | null,
     body?: unknown
-  ) => fetchJson(method, `${app.url}/v1/sources${path}`, token, body);
+  ) =>
+    fetchJson(
+      method,
+      `${app.url}/v1/sources${path}`,
+      token === undefined ? await writeToken() : token,
+      body
+    );
 
   const newSource = async () => {
     const res = await call(
       "POST",
       "",
-      writeToken(),
+      await writeToken(),
       sourceBody(sourceSettings("ro"), { schemas: ["sales"] })
     );
     created.push(res.body.id);
@@ -54,8 +60,8 @@ describe("/v1/sources/:sourceId/relations/:relationId", () => {
         name,
       },
     });
-  const rename = (id: string, relationId: string, body: unknown) =>
-    call("PATCH", `/${id}/relations/${relationId}`, writeToken(), body);
+  const rename = async (id: string, relationId: string, body: unknown) =>
+    call("PATCH", `/${id}/relations/${relationId}`, await writeToken(), body);
 
   beforeAll(async () => {
     app = await startV1Routes();
@@ -107,14 +113,19 @@ describe("/v1/sources/:sourceId/relations/:relationId", () => {
     });
 
     it("renames a declared relation", async () => {
-      const made = await call("POST", `/${sourceId}/relations`, writeToken(), {
-        name: "by_region",
-        fromTableId: await tableId(sourceId, "orders"),
-        fromColumns: ["status"],
-        toTableId: await tableId(sourceId, "customers"),
-        toColumns: ["region"],
-        toMany: false,
-      });
+      const made = await call(
+        "POST",
+        `/${sourceId}/relations`,
+        await writeToken(),
+        {
+          name: "by_region",
+          fromTableId: await tableId(sourceId, "orders"),
+          fromColumns: ["status"],
+          toTableId: await tableId(sourceId, "customers"),
+          toColumns: ["region"],
+          toMany: false,
+        }
+      );
       expect(made.status).toBe(201);
       declared.push(made.body.id);
       const res = await rename(sourceId, made.body.id, { name: "by_area" });
@@ -145,7 +156,7 @@ describe("/v1/sources/:sourceId/relations/:relationId", () => {
       const path = `/${sourceId}/relations/${found.id}`;
       expect((await call("PATCH", path, null, { name: "x" })).status).toBe(401);
       expect(
-        (await call("PATCH", path, readToken(), { name: "x" })).status
+        (await call("PATCH", path, await readToken(), { name: "x" })).status
       ).toBe(403);
     });
 
@@ -171,9 +182,14 @@ describe("/v1/sources/:sourceId/relations/:relationId", () => {
       ).toBe(200);
       expect(
         (
-          await call("PATCH", `/${sourceId}/relations/nope`, writeToken(), {
-            name: "x",
-          })
+          await call(
+            "PATCH",
+            `/${sourceId}/relations/nope`,
+            await writeToken(),
+            {
+              name: "x",
+            }
+          )
         ).status
       ).toBe(400);
     });

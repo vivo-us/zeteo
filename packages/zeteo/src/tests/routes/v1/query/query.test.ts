@@ -18,7 +18,7 @@ import {
 
 describeEachEngine("POST /v1/query", (engine) => {
   let source: SeededSource;
-  const user = newQueryUser();
+  let user: Awaited<ReturnType<typeof newQueryUser>>;
 
   const query = (body: Record<string, unknown>) =>
     postQuery(user.token, { source: source.slug, ...body });
@@ -31,6 +31,7 @@ describeEachEngine("POST /v1/query", (engine) => {
   };
 
   beforeAll(async () => {
+    user = await newQueryUser();
     source = await seedQuerySource(engine);
     for (const table of ["accounts", "customers", "orders", "ledger"]) {
       await grantTo(user.principal, source.tables[table]!, "all");

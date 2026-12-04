@@ -44,8 +44,8 @@ describe("/v1/sources with azure-sql", () => {
     await asMssqlAdmin([dropLoginSql(READER.user)], "master");
   });
 
-  const call = (method: string, path: string, body?: unknown) =>
-    fetchJson(method, `${app.url}/v1/sources${path}`, writeToken(), body);
+  const call = async (method: string, path: string, body?: unknown) =>
+    fetchJson(method, `${app.url}/v1/sources${path}`, await writeToken(), body);
 
   const create = async (
     login: "ro" | "rw" = "ro",

@@ -2,6 +2,7 @@
 // @module-tag platform
 // @module-tag security
 import { SavedQueryNotAccessibleError } from "../../utils/errors.js";
+import { initializeTereo, stopTereo } from "../../utils/tereo.js";
 import { describeEachEngine } from "../support/engines.js";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import type { Caller } from "../../middleware/auth.js";
@@ -60,7 +61,7 @@ describeEachEngine("planSaved: leaks", (engine) => {
 
   /** A new user with these grants, by table name: every column, or these. */
   const userWith = async (grants: Record<string, string[] | "all">) => {
-    const user = newQueryUser();
+    const user = await newQueryUser();
     for (const [table, columns] of Object.entries(grants)) {
       await grantTo(user.principal, source.tables[table]!, columns);
     }
@@ -85,6 +86,7 @@ describeEachEngine("planSaved: leaks", (engine) => {
   };
 
   beforeAll(async () => {
+    await initializeTereo();
     source = await seedQuerySource(engine, {}, "savedleak");
     const tables = await prisma.sourceTable.findMany({
       where: { sourceId: source.id },
@@ -108,6 +110,7 @@ describeEachEngine("planSaved: leaks", (engine) => {
   afterAll(async () => {
     await close();
     await removeSources([source.id]);
+    await stopTereo();
   });
 
   it("plans the saved query for a viewer holding every name it uses", async () => {
@@ -156,7 +159,8 @@ describeEachEngine("planSaved: leaks", (engine) => {
           });
         }
       },
-      "a source with no grant at all": async () => refusal(newQueryUser().id),
+      "a source with no grant at all": async () =>
+        refusal((await newQueryUser()).id),
       "a column now missing": async () => {
         const user = await userWith(fullGrants);
         const status = source.tables.orders!.columns.status!;

@@ -4,10 +4,17 @@ import { grantsReadToken, grantsWriteToken } from "../../../support/grants.js";
 import { UPLOADS_WRITE } from "../../../../definitions/tereoDeclaration.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startV1Routes } from "../../../support/v1App.js";
+import { sharedToken } from "../../../support/callers.js";
 import { prisma } from "../../../../utils/db/prisma.js";
-import { tokenFor } from "../../../support/tokens.js";
 import { fetchJson } from "../../../support/http.js";
 import { randomUUID } from "crypto";
+
+let grantsReadTok: string;
+let grantsWriteTok: string;
+beforeAll(async () => {
+  grantsReadTok = await grantsReadToken();
+  grantsWriteTok = await grantsWriteToken();
+});
 
 describe("/v1/identity-keys", () => {
   let app: Awaited<ReturnType<typeof startV1Routes>>;
@@ -19,12 +26,12 @@ describe("/v1/identity-keys", () => {
   const call = (
     method: string,
     path: string,
-    token: string | null = grantsWriteToken(),
+    token: string | null = grantsWriteTok,
     body?: unknown
   ) => fetchJson(method, `${app.url}/v1/identity-keys${path}`, token, body);
 
   const makeKey = async () => {
-    const res = await call("POST", "", grantsWriteToken(), {
+    const res = await call("POST", "", grantsWriteTok, {
       name: nextName(),
       label: "Employee id",
     });
@@ -50,7 +57,7 @@ describe("/v1/identity-keys", () => {
 
   it("creates, lists, patches and deletes a key", async () => {
     const name = nextName();
-    const made = await call("POST", "", grantsWriteToken(), {
+    const made = await call("POST", "", grantsWriteTok, {
       name,
       label: "Rep",
       description: "NetSuite rep",
@@ -60,32 +67,27 @@ describe("/v1/identity-keys", () => {
     expect(made.body).toMatchObject({ name, label: "Rep", valueCount: 0 });
 
     expect(
-      (await call("POST", "", grantsWriteToken(), { name, label: "x" })).status
+      (await call("POST", "", grantsWriteTok, { name, label: "x" })).status
     ).toBe(409);
     expect(
       (
-        await call("POST", "", grantsWriteToken(), {
+        await call("POST", "", grantsWriteTok, {
           name: "Bad Name",
           label: "x",
         })
       ).status
     ).toBe(400);
 
-    const list = await call("GET", "", grantsReadToken());
+    const list = await call("GET", "", grantsReadTok);
     expect(list.status).toBe(200);
     expect(
       list.body.data.find((k: { name: string }) => k.name === name)
     ).toMatchObject({ id: made.body.id, valueCount: 0 });
 
-    const patched = await call(
-      "PATCH",
-      `/${made.body.id}`,
-      grantsWriteToken(),
-      {
-        label: "Sales rep",
-        description: null,
-      }
-    );
+    const patched = await call("PATCH", `/${made.body.id}`, grantsWriteTok, {
+      label: "Sales rep",
+      description: null,
+    });
     expect(patched.status).toBe(200);
     expect(patched.body).toMatchObject({
       name,
@@ -94,7 +96,7 @@ describe("/v1/identity-keys", () => {
     });
     expect(
       (
-        await call("PATCH", `/${made.body.id}`, grantsWriteToken(), {
+        await call("PATCH", `/${made.body.id}`, grantsWriteTok, {
           name: "z",
         })
       ).status
@@ -106,7 +108,7 @@ describe("/v1/identity-keys", () => {
 
   it("shows an uploads.write-only caller names and labels, and refuses its values", async () => {
     const key = await makeKey();
-    const token = tokenFor({ permissions: [UPLOADS_WRITE] });
+    const token = await sharedToken([UPLOADS_WRITE]);
     const list = await call("GET", "", token);
     expect(list.status).toBe(200);
     const row = list.body.data.find(
@@ -117,16 +119,14 @@ describe("/v1/identity-keys", () => {
     expect(
       (await call("POST", "", token, { name: nextName(), label: "x" })).status
     ).toBe(403);
-    expect((await call("GET", "", tokenFor({ permissions: [] }))).status).toBe(
-      403
-    );
+    expect((await call("GET", "", await sharedToken([]))).status).toBe(403);
   });
 
   it("adds, pages and removes values, all or nothing", async () => {
     const key = await makeKey();
     const a = randomUUID();
     const b = randomUUID();
-    const add = await call("POST", `/${key.id}/values`, grantsWriteToken(), {
+    const add = await call("POST", `/${key.id}/values`, grantsWriteTok, {
       values: [
         { userId: a, value: "101" },
         { userId: a, value: "Éric 102" },
@@ -140,29 +140,25 @@ describe("/v1/identity-keys", () => {
     const mine = await call(
       "GET",
       `/${key.id}/values?filter[userId]=${a}`,
-      grantsReadToken()
+      grantsReadTok
     );
     expect(mine.body.data.map((v: { value: string }) => v.value)).toEqual([
       "101",
       "Éric 102",
     ]);
-    const page1 = await call(
-      "GET",
-      `/${key.id}/values?limit=2`,
-      grantsReadToken()
-    );
+    const page1 = await call("GET", `/${key.id}/values?limit=2`, grantsReadTok);
     expect(page1.body.data).toHaveLength(2);
     const page2 = await call(
       "GET",
       `/${key.id}/values?limit=2&cursor=${page1.body.nextCursor}`,
-      grantsReadToken()
+      grantsReadTok
     );
     expect(page2.body.data).toHaveLength(1);
     expect(page2.body.nextCursor).toBeNull();
 
     // Same user, same value: kept, not an error. Another user's value: refused, nothing written.
     const c = randomUUID();
-    const clash = await call("POST", `/${key.id}/values`, grantsWriteToken(), {
+    const clash = await call("POST", `/${key.id}/values`, grantsWriteTok, {
       values: [
         { userId: c, value: "301" },
         { userId: c, value: "201" },
@@ -176,7 +172,7 @@ describe("/v1/identity-keys", () => {
     expect(await prisma.identityValue.count({ where: { userId: c } })).toBe(0);
     expect(
       (
-        await call("POST", `/${key.id}/values`, grantsWriteToken(), {
+        await call("POST", `/${key.id}/values`, grantsWriteTok, {
           values: [{ userId: a, value: "101" }],
         })
       ).status
@@ -188,7 +184,7 @@ describe("/v1/identity-keys", () => {
     // Case is significant.
     expect(
       (
-        await call("POST", `/${key.id}/values`, grantsWriteToken(), {
+        await call("POST", `/${key.id}/values`, grantsWriteTok, {
           values: [
             { userId: b, value: "ABC" },
             { userId: c, value: "abc" },
@@ -206,7 +202,7 @@ describe("/v1/identity-keys", () => {
     ]) {
       expect(
         (
-          await call("POST", `/${key.id}/values`, grantsWriteToken(), {
+          await call("POST", `/${key.id}/values`, grantsWriteTok, {
             values: bad,
           })
         ).status
@@ -216,7 +212,7 @@ describe("/v1/identity-keys", () => {
     const one = mine.body.data[0].id as string;
     expect((await call("DELETE", `/${key.id}/values/${one}`)).status).toBe(204);
     expect((await call("DELETE", `/${key.id}/values/${one}`)).status).toBe(404);
-    const list = await call("GET", "", grantsReadToken());
+    const list = await call("GET", "", grantsReadTok);
     expect(
       list.body.data.find((k: { name: string }) => k.name === key.name)
         .valueCount
@@ -228,7 +224,7 @@ describe("/v1/identity-keys", () => {
     const a = randomUUID();
     const b = randomUUID();
     const c = randomUUID();
-    const first = await call("POST", `/${key.id}/values`, grantsWriteToken(), {
+    const first = await call("POST", `/${key.id}/values`, grantsWriteTok, {
       values: [
         { userId: a, value: "EU" },
         { userId: a, value: "8" },
@@ -236,7 +232,7 @@ describe("/v1/identity-keys", () => {
       ],
     });
     expect(first.body.warnings).toEqual([]);
-    const added = await call("POST", `/${key.id}/values`, grantsWriteToken(), {
+    const added = await call("POST", `/${key.id}/values`, grantsWriteTok, {
       values: [
         { userId: b, value: " eu " },
         { userId: b, value: "08.0" },
@@ -296,8 +292,8 @@ describe("/v1/identity-keys", () => {
     const key = await makeKey();
     const user = randomUUID();
     const secret = `secret-${randomUUID()}`;
-    await call("PATCH", `/${key.id}`, grantsWriteToken(), { label: "New" });
-    const added = await call("POST", `/${key.id}/values`, grantsWriteToken(), {
+    await call("PATCH", `/${key.id}`, grantsWriteTok, { label: "New" });
+    const added = await call("POST", `/${key.id}/values`, grantsWriteTok, {
       values: [{ userId: user, value: secret }],
     });
     await call("DELETE", `/${key.id}/values/${added.body.data[0].id}`);
@@ -323,8 +319,8 @@ describe("/v1/identity-keys", () => {
     const key = await makeKey();
     const user = randomUUID();
     const body = { values: [{ userId: user, value: "again" }] };
-    await call("POST", `/${key.id}/values`, grantsWriteToken(), body);
-    await call("POST", `/${key.id}/values`, grantsWriteToken(), body);
+    await call("POST", `/${key.id}/values`, grantsWriteTok, body);
+    await call("POST", `/${key.id}/values`, grantsWriteTok, body);
     const rows = await (
       await import("../../../support/sources.js")
     ).auditRows(key.id);
@@ -338,7 +334,7 @@ describe("/v1/identity-keys", () => {
   it("gives a value asked for by two users at once to exactly one", async () => {
     const key = await makeKey();
     const post = (user: string) =>
-      call("POST", `/${key.id}/values`, grantsWriteToken(), {
+      call("POST", `/${key.id}/values`, grantsWriteTok, {
         values: [{ userId: user, value: "contested" }],
       });
     const results = await Promise.all([post(randomUUID()), post(randomUUID())]);

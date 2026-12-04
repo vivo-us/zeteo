@@ -7,8 +7,6 @@ import { removeDashboardsOf } from "../support/panelDecisions.js";
 import { uniqueName } from "../support/savedQueries.js";
 import { removeSources } from "../support/sources.js";
 import { ENGINES } from "../support/engines.js";
-import { tokenFor } from "../support/tokens.js";
-import { randomUUID } from "crypto";
 import {
   grantTo,
   removeRunsOf,
@@ -19,8 +17,9 @@ import {
 import {
   callTool,
   connectMcp,
-  mcpToken,
+  mcpCaller,
   type McpSession,
+  mcpToken,
 } from "../support/mcp.js";
 
 const postgres = ENGINES.find((e) => e.type === "postgres")!;
@@ -28,7 +27,8 @@ const postgres = ENGINES.find((e) => e.type === "postgres")!;
 describe("MCP dashboard tools", () => {
   let source: SeededSource;
   let session: McpSession;
-  const userId = randomUUID();
+  let userId: string;
+  let userToken: string;
 
   const savedQuery = async (select: string[]) => {
     const made = await callTool(session.client, "create_saved_query", {
@@ -40,9 +40,12 @@ describe("MCP dashboard tools", () => {
   };
 
   beforeAll(async () => {
+    const caller = await mcpCaller([MCP_READ, DATA_READ]);
+    userId = caller.userId;
+    userToken = caller.token;
     source = await seedQuerySource(postgres, {}, "mcpdash");
     await grantTo({ type: "user", id: userId }, source.tables.orders!, "all");
-    session = await connectMcp(mcpToken([MCP_READ, DATA_READ], userId));
+    session = await connectMcp(caller.token);
   });
   afterAll(async () => {
     await session?.close();
@@ -106,11 +109,7 @@ describe("MCP dashboard tools", () => {
     expect(got.json.panels).toHaveLength(2);
     expect(got.json.owner).not.toHaveProperty("id");
 
-    const api = await dashboardsCall(
-      "GET",
-      `/${id}`,
-      tokenFor({ userId, permissions: [DATA_READ] })
-    );
+    const api = await dashboardsCall("GET", `/${id}`, userToken);
     expect(api.status).toBe(200);
     expect(api.body.name).toBe(created.json.name);
     expect(api.body.timeRange).toBe("last_30_days");
@@ -218,7 +217,7 @@ describe("MCP dashboard tools", () => {
   });
 
   it("deletes only the caller's own dashboards", async () => {
-    const other = await connectMcp(mcpToken([MCP_READ, DATA_READ]));
+    const other = await connectMcp(await mcpToken([MCP_READ, DATA_READ]));
     try {
       const made = await callTool(session.client, "create_dashboard", {
         name: uniqueName("mcpdash"),

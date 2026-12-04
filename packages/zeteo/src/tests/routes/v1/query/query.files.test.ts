@@ -4,9 +4,8 @@ import { initializeTereo, stopTereo } from "../../../../utils/tereo.js";
 import { DATA_READ } from "../../../../definitions/tereoDeclaration.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { fetchJson, BASE_URL } from "../../../support/http.js";
+import { serviceCaller } from "../../../support/callers.js";
 import { writeToken } from "../../../support/sources.js";
-import { tokenFor } from "../../../support/tokens.js";
-import { randomUUID } from "crypto";
 import {
   removeUploadSources,
   seedUploadSource,
@@ -53,13 +52,17 @@ const ORDERS: UploadTableSpec = {
 };
 
 describe("POST /v1/query: upload sources", () => {
-  const ownerId = randomUUID();
-  const ownerToken = tokenFor({ userId: ownerId, permissions: [DATA_READ] });
+  let ownerId: string;
+  let ownerToken: string;
   let source: SeededSource;
   let capped: SeededSource;
-  const users: string[] = [ownerId];
+  const users: string[] = [];
 
   beforeAll(async () => {
+    const owner = await serviceCaller([DATA_READ]);
+    ownerId = owner.userId;
+    ownerToken = owner.token;
+    users.push(ownerId);
     source = await seedUploadSource({ ownerId, tables: [CUSTOMERS, ORDERS] });
     capped = await seedUploadSource({
       ownerId,
@@ -70,7 +73,7 @@ describe("POST /v1/query: upload sources", () => {
     const res = await fetchJson(
       "POST",
       `${BASE_URL}/v1/sources/${source.id}/relations`,
-      writeToken(),
+      await writeToken(),
       {
         name: "customer",
         fromTableId: source.tables.orders!.id,
@@ -93,7 +96,7 @@ describe("POST /v1/query: upload sources", () => {
   });
 
   it("returns a granted user's rows, each type in its wire form", async () => {
-    const user = newQueryUser();
+    const user = await newQueryUser();
     users.push(user.id);
     await grantTo(user.principal, source.tables.orders!, "all");
     const res = await postQuery(user.token, {
@@ -147,7 +150,7 @@ describe("POST /v1/query: upload sources", () => {
   });
 
   it("answers 422 not_found_or_not_accessible for a table not granted", async () => {
-    const user = newQueryUser();
+    const user = await newQueryUser();
     users.push(user.id);
     await grantTo(user.principal, source.tables.orders!, "all");
     const res = await postQuery(user.token, {

@@ -8,12 +8,12 @@ import env from "../env.js";
 
 export const HIERARCHY_TTL_SECONDS = 30;
 
-/** Test mode: a user's reports, a JSON list of user ids (absent: none). */
-export const testReportsKey = (userId: string) =>
-  `zeteo:test:reports:${userId}`;
-/** Test mode: the users whose reports cannot be read (tereo unavailable). */
+/**
+ * Test hooks (`TEST_HOOKS`): the users whose reporting lines read as tereo
+ * being unavailable, or as too large. Tereo cannot be made to fail on
+ * request, nor to hold over 10,000 reports to one user within a test.
+ */
 export const TEST_REPORTS_UNAVAILABLE_KEY = "zeteo:test:reports_unavailable";
-/** Test mode: the users whose reports tereo refuses as too many. */
 export const TEST_REPORTS_TOO_LARGE_KEY = "zeteo:test:reports_too_large";
 
 /** Tereo could not say who is below a user: unreachable, erroring, or no such user. Fail closed. */
@@ -51,8 +51,7 @@ export const hierarchyCacheSize = (): number => cache.size;
 export const clearHierarchyCache = (): void => cache.clear();
 
 /**
- * `usersBelow` against tereo itself, whatever the mode: the ids of every user
- * below `userId` in tereo's reporting lines, at any depth, deactivated users
+ * The ids of every user below `userId` in tereo's reporting lines, at any depth, deactivated users
  * included, as tereo returns them. Cached 30 s per user in this process; a
  * failure is never cached.
  */
@@ -83,39 +82,31 @@ export const usersBelowFromTereo = async (
   return ids;
 };
 
-/**
- * The test-mode answer, from Redis so every process sharing it agrees, and
- * never cached: a test changes a user's reports and the next read sees it.
- * An unreadable seam is unavailable, like tereo.
- */
-const usersBelowInTestMode = async (userId: string): Promise<string[]> => {
-  assertNoTransaction("tereo listUserReports()");
-  let state: [number, number, string | null];
+/** Throws what a test asked for with the hooks on: tereo unavailable or the answer too large. */
+const injectedFailure = async (userId: string): Promise<void> => {
+  let state: [number, number];
   try {
     state = await withinRedisTimeout(
       Promise.all([
         redis.sismember(TEST_REPORTS_UNAVAILABLE_KEY, userId),
         redis.sismember(TEST_REPORTS_TOO_LARGE_KEY, userId),
-        redis.get(testReportsKey(userId)),
       ])
     );
   } catch (err) {
-    logger.warn({ err }, "test-mode reporting lines unreadable");
+    logger.warn({ err }, "test hooks for reporting lines unreadable");
     throw new HierarchyUnavailableError();
   }
-  const [unavailable, tooLarge, raw] = state;
-  if (unavailable === 1) throw new HierarchyUnavailableError();
-  if (tooLarge === 1) throw new HierarchyTooLargeError();
-  return raw === null ? [] : (JSON.parse(raw) as string[]);
+  if (state[0] === 1) throw new HierarchyUnavailableError();
+  if (state[1] === 1) throw new HierarchyTooLargeError();
 };
 
 /**
  * The ids of every user below `userId` in tereo's reporting lines, at any
  * depth, deactivated users included. Throws `HierarchyUnavailableError` or
- * `HierarchyTooLargeError`, never answers with a partial list. In test mode
- * the answer comes from Redis (`tests/support/hierarchy.ts`).
+ * `HierarchyTooLargeError`, never answers with a partial list. With the test
+ * hooks on, a test can make the read fail (`tests/support/hierarchy.ts`).
  */
-export const usersBelow = (userId: string): Promise<string[]> =>
-  env.TEREO_TEST_MODE
-    ? usersBelowInTestMode(userId)
-    : usersBelowFromTereo(userId);
+export const usersBelow = async (userId: string): Promise<string[]> => {
+  if (env.TEST_HOOKS) await injectedFailure(userId);
+  return usersBelowFromTereo(userId);
+};

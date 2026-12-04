@@ -15,12 +15,12 @@ export const runInTransactionScope = <T>(fn: () => Promise<T>): Promise<T> =>
   transactionScope.run(true, fn);
 
 /**
- * In test mode, throws when a call to tereo runs inside a `withTransaction`
- * transaction: the round trip would hold the transaction's row locks and its
- * connection. Production skips the check.
+ * With the test hooks on, throws when a call to tereo runs inside a
+ * `withTransaction` transaction: the round trip would hold the transaction's
+ * row locks and its connection. Production skips the check.
  */
 export const assertNoTransaction = (call: string): void => {
-  if (env.TEREO_TEST_MODE && transactionScope.getStore()) {
+  if (env.TEST_HOOKS && transactionScope.getStore()) {
     throw new Error(`${call} called inside a withTransaction transaction`);
   }
 };
@@ -29,7 +29,7 @@ export const assertNoTransaction = (call: string): void => {
 export const insideTransaction = (): boolean =>
   transactionScope.getStore() === true;
 
-/** In test mode, `target` with every method call checked by `assertNoTransaction`. */
+/** With the test hooks on, `target` with every method call checked by `assertNoTransaction`. */
 const guardTereoCalls = <T extends object>(name: string, target: T): T =>
   new Proxy(target, {
     get(t, prop, receiver) {
@@ -71,38 +71,32 @@ export const getTereo = (): CoreClient => {
 
 /**
  * Creates the client; the request handler and outbox reaper start separately,
- * with `getTereo().start()`. In test mode nothing reaches tereo, so the
- * connection values the SDK insists on may be absent from the environment.
+ * with `getTereo().start()`.
  */
 export const initializeTereo = async (): Promise<void> => {
   if (client) {
     logger.warn("tereo client already initialized");
     return;
   }
-  const testMode = env.TEREO_TEST_MODE;
-  // The placeholders apply only in test mode, which env.ts refuses in production.
+  const testHooks = env.TEST_HOOKS;
   const created = createCoreClient({
     service: SERVICE_SLUG,
-    url: env.TEREO_URL ?? (testMode ? "http://localhost:1" : undefined),
-    clientId: env.TEREO_CLIENT_ID ?? (testMode ? "test-client" : undefined),
-    clientSecret:
-      env.TEREO_CLIENT_SECRET ?? (testMode ? "test-secret" : undefined),
-    requestHandlerKey:
-      env.REQUEST_HANDLER_KEY ??
-      (testMode ? "test-request-handler-key-0123456789ab" : undefined),
+    url: env.TEREO_URL,
+    clientId: env.TEREO_CLIENT_ID,
+    clientSecret: env.TEREO_CLIENT_SECRET,
+    requestHandlerKey: env.REQUEST_HANDLER_KEY,
     redis,
     eventTypes: Object.values(AUDIT_EVENTS),
     outbox: {
       db: outboxDb,
       table: "core.core_outbox",
-      // In test mode tereo is a placeholder URL, so the reaper would only fail
-      // to deliver; rows stay in the outbox for tests to inspect.
-      dispatch: !testMode,
+      // With the test hooks on, rows stay in the outbox for tests to inspect
+      // instead of being sent to tereo.
+      dispatch: !testHooks,
     },
-    testMode,
   });
-  client = testMode ? guardClient(created) : created;
-  logger.info({ service: SERVICE_SLUG, testMode }, "tereo client created");
+  client = testHooks ? guardClient(created) : created;
+  logger.info({ service: SERVICE_SLUG, testHooks }, "tereo client created");
 };
 
 export const stopTereo = async (): Promise<void> => {

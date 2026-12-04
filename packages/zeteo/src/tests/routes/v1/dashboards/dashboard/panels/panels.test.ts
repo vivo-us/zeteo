@@ -318,7 +318,7 @@ describe("POST /v1/dashboards/:dashboardId/panels", () => {
 
   it("is a 403 for the caller's own saved query when their grants fall short", async () => {
     // Their own saved query, written directly: they hold too few columns to run it.
-    const none = newQueryUser();
+    const none = await newQueryUser();
     users.push(none.id);
     const sq = await savedQueryRow(none.id, source, chartedQuery(source));
     await grantTo(none.principal, source.tables.orders!, ["id"]);

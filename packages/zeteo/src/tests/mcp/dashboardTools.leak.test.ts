@@ -1,12 +1,11 @@
 // @module-tag int
 // @module-tag platform
 // @module-tag security
-import { DATA_READ, MCP_READ } from "../../definitions/tereoDeclaration.js";
-import { grantTo, newQueryUser, removeGrant } from "../support/queries.js";
+import { callTool, connectMcp, newMcpUser } from "../support/mcp.js";
 import { shareSavedPanelDirectly } from "../support/savedPanels.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { callTool, connectMcp, mcpToken } from "../support/mcp.js";
 import { shareDashboardDirectly } from "../support/dashboards.js";
+import { grantTo, removeGrant } from "../support/queries.js";
 import { db } from "../../utils/db/index.js";
 import {
   causeQueryOn,
@@ -34,10 +33,10 @@ const CHART = {
 const FIXTURE_NAMES = ["orders", "customers", "status", "region", "created_at"];
 
 const as = async <R>(
-  userId: string,
+  token: string,
   work: (c: Awaited<ReturnType<typeof connectMcp>>["client"]) => Promise<R>
 ) => {
-  const session = await connectMcp(mcpToken([MCP_READ, DATA_READ], userId));
+  const session = await connectMcp(token);
   try {
     return await work(session.client);
   } finally {
@@ -52,23 +51,25 @@ describe("MCP dashboard tools: seven causes of no access", () => {
   const everyone: Array<{
     cause: string;
     userId: string;
+    token: string;
     savedQueryId: string;
   }> = [];
 
   beforeAll(async () => {
     sources = await seedCauseSources({}, "mcpdleak");
     users.push(sources.owner.id);
-    cases = await setUpNoAccessCases(sources, sources.owner);
+    cases = await setUpNoAccessCases(sources, sources.owner, newMcpUser);
     users.push(...cases.map((c) => c.recipient.id));
     for (const c of cases) {
       everyone.push({
         cause: c.cause,
         userId: c.recipient.id,
+        token: c.recipient.token,
         savedQueryId: c.id,
       });
     }
     // 7. a time column the viewer cannot see: everything granted but orders.created_at
-    const noTime = newQueryUser();
+    const noTime = await newMcpUser();
     users.push(noTime.id);
     const orders = sources.source.tables.orders!;
     await grantTo(
@@ -87,6 +88,7 @@ describe("MCP dashboard tools: seven causes of no access", () => {
     everyone.push({
       cause: "a time column not granted",
       userId: noTime.id,
+      token: noTime.token,
       savedQueryId: own.id,
     });
   });
@@ -98,7 +100,7 @@ describe("MCP dashboard tools: seven causes of no access", () => {
   it("get_dashboard and get_saved_panel show the same body, with no chart, ids or fixture names", async () => {
     const dashboards: unknown[] = [];
     const panels: unknown[] = [];
-    for (const { cause, userId, savedQueryId } of everyone) {
+    for (const { cause, userId, token, savedQueryId } of everyone) {
       const dash = await dashboardWith(sources.owner.id, [
         {
           kind: "own",
@@ -126,7 +128,7 @@ describe("MCP dashboard tools: seven causes of no access", () => {
         { type: "user", id: userId },
         sources.owner.id
       );
-      const [d, p] = await as(userId, async (client) => [
+      const [d, p] = await as(token, async (client) => [
         await callTool(client, "get_dashboard", { id: dash.id }),
         await callTool(client, "get_saved_panel", { id: saved.id }),
       ]);
@@ -176,7 +178,7 @@ describe("MCP dashboard tools: seven causes of no access", () => {
   it("preview_panel gives the same tool error for the six causes of no access to a saved query", async () => {
     const bodies: unknown[] = [];
     for (const { cause, recipient, id } of cases) {
-      const call = await as(recipient.id, (client) =>
+      const call = await as(recipient.token, (client) =>
         callTool(client, "preview_panel", { savedQueryId: id, chart: CHART })
       );
       expect(call.isError, cause).toBe(true);
@@ -197,9 +199,10 @@ describe("MCP dashboard tools: seven causes of no access", () => {
 
 describe("MCP update_panel and remove_panel after the owner's access narrows", () => {
   let sources: Awaited<ReturnType<typeof seedCauseSources>>;
-  const owner = newQueryUser();
+  let owner: Awaited<ReturnType<typeof newMcpUser>>;
 
   beforeAll(async () => {
+    owner = await newMcpUser();
     sources = await seedCauseSources({}, "mcpdnarrow");
   });
   afterAll(async () => {
@@ -231,7 +234,7 @@ describe("MCP update_panel and remove_panel after the owner's access narrows", (
     for (const grant of wide) await removeGrant(grant);
     await grantTo(owner.principal, orders!, ["id"]);
 
-    const update = await as(owner.id, (client) =>
+    const update = await as(owner.token, (client) =>
       callTool(client, "update_panel", {
         dashboardId: dash.id,
         panelId: panelId,
@@ -244,7 +247,7 @@ describe("MCP update_panel and remove_panel after the owner's access narrows", (
     expect(update.json).not.toHaveProperty("problems");
     expect(update.text).not.toMatch(/customers|status|region|columns/);
 
-    const retitle = await as(owner.id, (client) =>
+    const retitle = await as(owner.token, (client) =>
       callTool(client, "update_panel", {
         dashboardId: dash.id,
         panelId: panelId,
@@ -254,12 +257,12 @@ describe("MCP update_panel and remove_panel after the owner's access narrows", (
     expect(retitle.isError).toBe(true);
     expect(retitle.json.error).toBe("saved_query_not_accessible");
 
-    const got = await as(owner.id, (client) =>
+    const got = await as(owner.token, (client) =>
       callTool(client, "get_dashboard", { id: dash.id })
     );
     expect(got.json.panels[0]).not.toHaveProperty("chart");
 
-    const removed = await as(owner.id, (client) =>
+    const removed = await as(owner.token, (client) =>
       callTool(client, "remove_panel", {
         dashboardId: dash.id,
         panelId: panelId,

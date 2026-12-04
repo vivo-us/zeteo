@@ -4,9 +4,9 @@ import { RUNS_READ } from "../../../../../definitions/tereoDeclaration.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BASE_URL, fetchJson } from "../../../../support/http.js";
 import { removeSources } from "../../../../support/sources.js";
+import { serviceCaller } from "../../../../support/callers.js";
 import { prisma } from "../../../../../utils/db/prisma.js";
 import { ENGINES } from "../../../../support/engines.js";
-import { tokenFor } from "../../../../support/tokens.js";
 import {
   savedQueryOf,
   shareDirectly,
@@ -25,12 +25,15 @@ const myRuns = (token: string, query = "") =>
 
 describe("GET /v1/me/runs", () => {
   let source: SeededSource;
-  const owner = newQueryUser();
-  const recipient = newQueryUser();
-  const other = newQueryUser();
+  let owner: Awaited<ReturnType<typeof newQueryUser>>;
+  let recipient: typeof owner;
+  let other: typeof owner;
   let savedId: string;
 
   beforeAll(async () => {
+    owner = await newQueryUser();
+    recipient = await newQueryUser();
+    other = await newQueryUser();
     source = await seedQuerySource(ENGINES[0]!);
     for (const u of [owner, recipient, other]) {
       await grantTo(u.principal, source.tables.orders!, ["id", "status"]);
@@ -67,7 +70,7 @@ describe("GET /v1/me/runs", () => {
 
   it("is open to a holder of only zeteo.data.read, and not to one without it", async () => {
     expect((await myRuns(other.token)).status).toBe(200);
-    const none = await myRuns(tokenFor({ permissions: [RUNS_READ] }));
+    const none = await myRuns((await serviceCaller([RUNS_READ])).token);
     expect(none.status).toBe(403);
   });
 

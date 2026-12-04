@@ -1,7 +1,7 @@
 // @module-tag int
 // @module-tag platform
 // @module-tag slow
-import { clearTestGroups, setTestGroups } from "../../../support/principals.js";
+import { humanCaller, serviceCaller } from "../../../support/callers.js";
 import { initializeTereo, stopTereo } from "../../../../utils/tereo.js";
 import { DATA_READ } from "../../../../definitions/tereoDeclaration.js";
 import { removeSources, writeToken } from "../../../support/sources.js";
@@ -10,11 +10,11 @@ import { grantsWriteToken } from "../../../support/grants.js";
 import type { Caller } from "../../../../middleware/auth.js";
 import type { JsonResponse } from "../../../support/http.js";
 import { afterAll, beforeAll, expect, it } from "vitest";
+import { createGroup } from "../../../support/tereo.js";
 import { runQuery } from "../../../../engine/index.js";
 import { fetchJson } from "../../../support/http.js";
 import { BASE_URL } from "../../../support/http.js";
 import env from "../../../../env.js";
-import { randomUUID } from "crypto";
 import {
   removePrincipalLimits,
   setPrincipalLimit,
@@ -55,7 +55,7 @@ describeEachEngine("POST /v1/query: limits", (engine) => {
 
   /** A user granted every portable table of `on`, and the slow and broken views. */
   const grantedUser = async (on: SeededSource) => {
-    const user = newQueryUser();
+    const user = await newQueryUser();
     users.push(user.id);
     for (const table of ["orders", "slow_orders", "broken_orders"]) {
       await grantTo(user.principal, on.tables[table]!, "all");
@@ -97,7 +97,6 @@ describeEachEngine("POST /v1/query: limits", (engine) => {
   afterAll(async () => {
     await stopTereo();
     await removePrincipalLimits(limited);
-    for (const id of users) await clearTestGroups(id);
     await removeRunsOf(users);
     await removeSources([
       source.id,
@@ -257,14 +256,21 @@ describeEachEngine("POST /v1/query: limits", (engine) => {
   });
 
   it("holds a user to their group's queryConcurrency 1, and lets a user with their own row of 3 run three", async () => {
-    const groupId = randomUUID();
-    limited.push(groupId);
+    const member = await humanCaller([DATA_READ]);
+    users.push(member.userId);
+    const group = await createGroup({ members: [member.userId] });
+    limited.push(group.id);
     await setPrincipalLimit(
-      { type: "group", id: groupId },
+      { type: "group", id: group.id },
       { queryConcurrency: 1 }
     );
-    const member = await grantedUser(roomy.source);
-    await setTestGroups(member.id, [{ id: groupId, organizationId: null }]);
+    for (const table of ["orders", "slow_orders", "broken_orders"]) {
+      await grantTo(
+        { type: "user", id: member.userId },
+        roomy.source.tables[table]!,
+        "all"
+      );
+    }
     const memberRuns = await Promise.all([
       slowQuery(member.token, roomy.source),
       slowQuery(member.token, roomy.source),
@@ -292,7 +298,7 @@ describeEachEngine("POST /v1/query: limits", (engine) => {
   });
 
   it("holds a service account to its own row, and applies a change to the runs that start after it", async () => {
-    const id = randomUUID();
+    const { token, userId: id } = await serviceCaller([DATA_READ]);
     users.push(id);
     limited.push(id);
     await grantTo(
@@ -300,7 +306,6 @@ describeEachEngine("POST /v1/query: limits", (engine) => {
       roomy.source.tables.slow_orders!,
       "all"
     );
-    const token = `test-token-${id}|client=${id}|perms=${DATA_READ}`;
     const limitId = await setPrincipalLimit(
       { type: "user", id },
       { queryConcurrency: 1 }
@@ -314,7 +319,7 @@ describeEachEngine("POST /v1/query: limits", (engine) => {
     const patched = await fetchJson(
       "PATCH",
       `${BASE_URL}/v1/principal-limits/${limitId}`,
-      grantsWriteToken(),
+      await grantsWriteToken(),
       { queryConcurrency: 2 }
     );
     expect(patched.status).toBe(200);
@@ -396,7 +401,7 @@ describeEachEngine("POST /v1/query: limits", (engine) => {
     const patched = await fetchJson(
       "PATCH",
       `${BASE_URL}/v1/sources/${changing.id}`,
-      writeToken(),
+      await writeToken(),
       { queryConcurrency: 2 }
     );
     expect(patched.status).toBe(200);
@@ -404,7 +409,7 @@ describeEachEngine("POST /v1/query: limits", (engine) => {
   });
 
   it("stops at the 10 MB size limit with truncatedBy bytes, the body under it", async () => {
-    const user = newQueryUser();
+    const user = await newQueryUser();
     users.push(user.id);
     await grantTo(user.principal, wide.tables.wide_rows!, "all");
     const res = await ask(user.token, wide, {

@@ -4,8 +4,8 @@ import { DATA_READ } from "../../../../definitions/tereoDeclaration.js";
 import { readCsv, readCsvValues } from "../../../support/pure/csv.js";
 import { describeEachEngine } from "../../../support/engines.js";
 import { removeSources } from "../../../support/sources.js";
+import { serviceCaller } from "../../../support/callers.js";
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { tokenFor } from "../../../support/tokens.js";
 import { performance } from "node:perf_hooks";
 import {
   eventually,
@@ -43,7 +43,7 @@ describeEachEngine("POST /v1/export", (engine) => {
   let off: SeededSource;
   /** The sales and probe schemas, for the trickle view. */
   let probe: SeededSource;
-  const user = newExportUser();
+  let user: Awaited<ReturnType<typeof newExportUser>>;
 
   const orders = (on: SeededSource = source, extra: object = {}) => ({
     source: on.slug,
@@ -59,6 +59,7 @@ describeEachEngine("POST /v1/export", (engine) => {
   };
 
   beforeAll(async () => {
+    user = await newExportUser();
     source = await seedQuerySource(
       engine,
       { exportEnabled: true, exportRowCap: 1_000_000 },
@@ -247,7 +248,7 @@ describeEachEngine("POST /v1/export", (engine) => {
 
   it("answers 403 without zeteo.exports.read", async () => {
     const res = await postExport({
-      token: tokenFor({ userId: user.id, permissions: [DATA_READ] }),
+      token: (await serviceCaller([DATA_READ])).token,
       body: orders(),
     });
     expect(res.status).toBe(403);

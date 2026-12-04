@@ -7,7 +7,6 @@ import { uniqueName } from "../support/savedQueries.js";
 import { removeSources } from "../support/sources.js";
 import { BAR, TABLE } from "../support/dashboards.js";
 import { ENGINES } from "../support/engines.js";
-import { randomUUID } from "crypto";
 import {
   grantTo,
   removeRunsOf,
@@ -18,8 +17,9 @@ import {
 import {
   callTool,
   connectMcp,
-  mcpToken,
+  mcpCaller,
   type McpSession,
+  mcpToken,
 } from "../support/mcp.js";
 
 const postgres = ENGINES.find((e) => e.type === "postgres")!;
@@ -27,7 +27,7 @@ const postgres = ENGINES.find((e) => e.type === "postgres")!;
 describe("MCP saved panel tools", () => {
   let source: SeededSource;
   let session: McpSession;
-  const userId = randomUUID();
+  let userId: string;
 
   const savedQuery = async () => {
     const made = await callTool(session.client, "create_saved_query", {
@@ -42,9 +42,11 @@ describe("MCP saved panel tools", () => {
   };
 
   beforeAll(async () => {
+    const caller = await mcpCaller([MCP_READ, DATA_READ]);
+    userId = caller.userId;
     source = await seedQuerySource(postgres, {}, "mcpsp");
     await grantTo({ type: "user", id: userId }, source.tables.orders!, "all");
-    session = await connectMcp(mcpToken([MCP_READ, DATA_READ], userId));
+    session = await connectMcp(caller.token);
   });
   afterAll(async () => {
     await session?.close();
@@ -253,7 +255,7 @@ describe("MCP saved panel tools", () => {
       savedQueryId: query,
       chart: BAR,
     });
-    const other = await connectMcp(mcpToken([MCP_READ, DATA_READ]));
+    const other = await connectMcp(await mcpToken([MCP_READ, DATA_READ]));
     try {
       const call = await callTool(other.client, "delete_saved_panel", {
         id: saved.json.id,

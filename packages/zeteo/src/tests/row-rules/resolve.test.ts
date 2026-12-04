@@ -1,6 +1,9 @@
 // @module-tag int
 // @module-tag platform
-import { ndjsonLines, newExportUser, postExport } from "../support/exports.js";
+import { createUser, deactivateUser, setReportsTo } from "../support/tereo.js";
+import { clearTestReports, failTestReports } from "../support/hierarchy.js";
+import { EXPORTS_READ } from "../../definitions/tereoDeclaration.js";
+import { ndjsonLines, postExport } from "../support/exports.js";
 import { savedQueriesCall } from "../support/savedQueries.js";
 import { closeAllSourcePools } from "../../sources/pools.js";
 import { describeEachEngine } from "../support/engines.js";
@@ -14,12 +17,8 @@ import {
   removeDashboardsOf,
 } from "../support/panelDecisions.js";
 import {
-  clearTestReports,
-  failTestReports,
-  setTestReports,
-} from "../support/hierarchy.js";
-import {
   grantTo,
+  humanQueryUser,
   newQueryUser,
   postQuery,
   removeRunsOf,
@@ -28,9 +27,49 @@ import {
 } from "../support/queries.js";
 
 // A rule with `below` keeps the rows of the caller's values and of the values
-// of everyone below them in tereo's reporting lines (stubbed through the
-// test-mode seam), deactivated users included. When tereo cannot say who is
+// of everyone below them in tereo's reporting lines (set in Tereo), deactivated users included. When tereo cannot say who is
 // below, the query is refused: never the caller's own rows, never every row.
+
+// Only a human has reporting lines, and a login takes a moment: the humans
+// are made once for the file, one after another (Tereo limits logins).
+type Person = Awaited<ReturnType<typeof humanQueryUser>>;
+let made: Promise<Record<string, Person | string>> | undefined;
+const people = () => {
+  made ??= (async () => {
+    const out: Record<string, Person | string> = {};
+    for (const name of ["director", "noOwn", "nobody", "down", "tooMany"]) {
+      out[name] = await humanQueryUser(name === "down" ? [EXPORTS_READ] : []);
+    }
+    for (const name of ["lone", "plain"]) out[name] = await newQueryUser();
+    // director > manager (deactivated), noOwn > rep; nobody > valueless.
+    // Set once: reporting lines are cached in the server for 30 seconds.
+    const [manager, rep, valueless] = await Promise.all([
+      createUser({ password: false }),
+      createUser({ password: false }),
+      createUser({ password: false }),
+    ]);
+    const { director, noOwn, nobody } = out as Record<string, Person>;
+    await setReportsTo(manager.id, director!.id);
+    await setReportsTo(noOwn!.id, director!.id);
+    await setReportsTo(rep.id, noOwn!.id);
+    await setReportsTo(valueless.id, nobody!.id);
+    await deactivateUser(manager.id);
+    out.managerId = manager.id;
+    out.repId = rep.id;
+    return out;
+  })();
+  return made as Promise<{
+    managerId: string;
+    repId: string;
+    director: Person;
+    noOwn: Person;
+    nobody: Person;
+    lone: Person;
+    down: Person;
+    tooMany: Person;
+    plain: Person;
+  }>;
+};
 
 describeEachEngine("row rules with below", (engine) => {
   let source: SeededSource;
@@ -40,33 +79,18 @@ describeEachEngine("row rules with below", (engine) => {
   let dashboardId: string;
   let panelId: string;
 
-  const director = newQueryUser();
-  /** Deactivated in tereo, still in the chain: tereo lists them, values kept. */
-  const manager = newQueryUser();
-  const rep = newQueryUser();
-  const otherRep = newQueryUser();
-  const lone = newQueryUser();
-  const noOwn = newQueryUser();
-  const nobody = newQueryUser();
-  const valueless = newQueryUser();
-  const down = newExportUser();
-  const tooMany = newQueryUser();
-  const plain = newQueryUser();
-  const reorg = newQueryUser();
-  const users = [
-    director,
-    manager,
-    rep,
-    otherRep,
-    lone,
-    noOwn,
-    nobody,
-    valueless,
-    down,
-    tooMany,
-    plain,
-    reorg,
-  ];
+  // The callers are humans: only a human has reporting lines. The people who
+  // are only below someone are users of Tereo who never sign in.
+  let director: Person;
+  let noOwn: Person;
+  let nobody: Person;
+  let lone: Person;
+  let down: Person;
+  let tooMany: Person;
+  let plain: Person;
+  let users: Person[];
+  let managerId: string;
+  let repId: string;
 
   const query = (token: string) =>
     postQuery(token, { source: source.slug, from: "orders", select: ["id"] });
@@ -81,6 +105,9 @@ describeEachEngine("row rules with below", (engine) => {
   };
 
   beforeAll(async () => {
+    ({ director, noOwn, nobody, lone, down, tooMany, plain, managerId, repId } =
+      await people());
+    users = [director, noOwn, nobody, lone, down, tooMany, plain];
     source = await seedQuerySource(
       engine,
       { exportEnabled: true, exportRowCap: 1_000_000 },
@@ -96,9 +123,8 @@ describeEachEngine("row rules with below", (engine) => {
     // A value means one person within its key: each order id held by one user.
     const held: Array<[{ id: string }, string]> = [
       [director, "1"],
-      [rep, "2"],
-      [otherRep, "4"],
-      [manager, "5"],
+      [{ id: repId }, "2"],
+      [{ id: managerId }, "5"],
       [lone, "6"],
       [plain, "7"],
       [down, "8"],
@@ -114,7 +140,7 @@ describeEachEngine("row rules with below", (engine) => {
     });
 
     const below = { id: { in: { identity: keyName, below: true } } };
-    for (const user of [director, lone, noOwn, nobody, down, tooMany, reorg]) {
+    for (const user of [director, lone, noOwn, nobody, down, tooMany]) {
       await grantTo(user.principal, orders, "all", {
         access: "rule",
         rule: below,
@@ -124,11 +150,6 @@ describeEachEngine("row rules with below", (engine) => {
       access: "rule",
       rule: { id: { in: { identity: keyName } } },
     });
-
-    await setTestReports(director.id, [manager.id, rep.id]);
-    await setTestReports(noOwn.id, [rep.id]);
-    await setTestReports(nobody.id, [valueless.id]);
-    await setTestReports(reorg.id, [rep.id]);
 
     // The dashboard's saved query is created while tereo answers.
     const created = await savedQueriesCall("POST", "", down.token, {
@@ -172,12 +193,6 @@ describeEachEngine("row rules with below", (engine) => {
 
   it("gives no row when neither the caller nor anyone below holds a value", async () => {
     expect(await ids(nobody.token)).toEqual([]);
-  });
-
-  it("follows a reorganisation at the next query", async () => {
-    expect(await ids(reorg.token)).toEqual([2]);
-    await setTestReports(reorg.id, [otherRep.id]);
-    expect(await ids(reorg.token)).toEqual([4]);
   });
 
   it("never asks tereo for a rule without below", async () => {

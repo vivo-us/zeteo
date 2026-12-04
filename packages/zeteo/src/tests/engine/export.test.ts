@@ -160,7 +160,7 @@ describeEachEngine("runExport", (engine) => {
   const grantedCaller = async (
     columns: string[] | "all" = "all"
   ): Promise<Caller> => {
-    const user = newQueryUser();
+    const user = await newQueryUser();
     users.push(user.id);
     for (const on of [source, capped, off, zeroCap, single]) {
       await grantTo(user.principal, on.tables.customers!, columns);
@@ -375,7 +375,7 @@ describeEachEngine("runExport", (engine) => {
   });
 
   it("answers not_found_or_not_accessible, not export_not_enabled, for a source the caller cannot see", async () => {
-    const user = newQueryUser();
+    const user = await newQueryUser();
     users.push(user.id);
     const caller = callerOf(user.id);
     const err = await rejectionOf(

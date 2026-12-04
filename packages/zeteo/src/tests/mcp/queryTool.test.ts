@@ -4,8 +4,6 @@ import { DATA_READ, MCP_READ } from "../../definitions/tereoDeclaration.js";
 import { describeEachEngine } from "../support/engines.js";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { removeSources } from "../support/sources.js";
-import { tokenFor } from "../support/tokens.js";
-import { randomUUID } from "crypto";
 import {
   grantTo,
   postQuery,
@@ -17,22 +15,27 @@ import {
 import {
   callTool,
   connectMcp,
-  mcpToken,
+  mcpCaller,
   type McpSession,
 } from "../support/mcp.js";
 
 describeEachEngine("MCP query tool", (engine) => {
   let source: SeededSource;
   let session: McpSession;
-  const userId = randomUUID();
-  const users = [userId];
+  let userId: string;
+  let userToken: string;
+  const users: string[] = [];
 
   beforeAll(async () => {
+    const caller = await mcpCaller([MCP_READ, DATA_READ]);
+    userId = caller.userId;
+    userToken = caller.token;
+    users.push(userId);
     source = await seedQuerySource(engine, {}, "mcpquery");
     const principal = { type: "user" as const, id: userId };
     await grantTo(principal, source.tables.orders!, "all");
     await grantTo(principal, source.tables.customers!, "all");
-    session = await connectMcp(mcpToken([MCP_READ, DATA_READ], userId));
+    session = await connectMcp(caller.token);
   });
   afterAll(async () => {
     await session?.close();
@@ -99,10 +102,7 @@ describeEachEngine("MCP query tool", (engine) => {
     };
     const call = await callTool(session.client, "query", body);
     expect(call.isError).toBe(false);
-    const api = await postQuery(
-      tokenFor({ userId, permissions: [DATA_READ] }),
-      body
-    );
+    const api = await postQuery(userToken, body);
     expect(api.status).toBe(200);
     const { runId: mcpRun, ...mcpResult } = call.json;
     const { runId: apiRun, ...apiResult } = api.body;
@@ -194,9 +194,9 @@ describeEachEngine("MCP query tool", (engine) => {
   });
 
   it("refuses a caller without zeteo.data.read before running anything", async () => {
-    const other = randomUUID();
-    users.push(other);
-    const without = await connectMcp(mcpToken([MCP_READ], other));
+    const other = await mcpCaller([MCP_READ]);
+    users.push(other.userId);
+    const without = await connectMcp(other.token);
     try {
       const call = await callTool(without.client, "query", {
         source: source.slug,
@@ -208,7 +208,7 @@ describeEachEngine("MCP query tool", (engine) => {
         error_description: "Requires the zeteo.data.read permission",
         request_id: expect.any(String),
       });
-      expect(await runsOf([other])).toEqual([]);
+      expect(await runsOf([other.userId])).toEqual([]);
     } finally {
       await without.close();
     }

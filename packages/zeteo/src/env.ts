@@ -70,7 +70,7 @@ const keyRing = z.string().transform((val, ctx) => {
   return keys;
 });
 
-/** Needed to reach tereo; test mode runs without it. */
+/** Needed to reach tereo. */
 const TEREO_CONNECTION = [
   "TEREO_URL",
   "TEREO_CLIENT_ID",
@@ -261,8 +261,11 @@ const EnvFields = z
     CURSOR_KEY_ID: z.string().min(1).optional(),
     // Encrypts what the SDK's request handler stores; 32 or more characters.
     REQUEST_HANDLER_KEY: z.string().min(32).optional(),
-    // Accepts the SDK's test tokens instead of tereo's. Refused in production.
-    TEREO_TEST_MODE: z
+    // Switches on the hooks the integration tests need in the server's own
+    // process: audit entries stay in the outbox instead of being sent to
+    // tereo, calls to tereo inside a transaction throw, and a test can make
+    // reading someone's reporting lines fail. Refused in production.
+    TEST_HOOKS: z
       .enum(["true", "false"])
       .default("false")
       .transform((v) => v === "true"),
@@ -361,22 +364,20 @@ const EnvFields = z
           "ZETEO_MASTER_KEY is the published development key, refused in production: generate one of your own",
       });
     }
-    if (val.NODE_ENV === "production" && val.TEREO_TEST_MODE) {
+    if (val.NODE_ENV === "production" && val.TEST_HOOKS) {
       ctx.addIssue({
         code: "custom",
-        path: ["TEREO_TEST_MODE"],
-        message: "TEREO_TEST_MODE is refused in production",
+        path: ["TEST_HOOKS"],
+        message: "TEST_HOOKS is refused in production",
       });
     }
-    if (!val.TEREO_TEST_MODE) {
-      for (const name of TEREO_CONNECTION) {
-        if (!val[name]) {
-          ctx.addIssue({
-            code: "custom",
-            path: [name],
-            message: `${name} is required unless TEREO_TEST_MODE is set`,
-          });
-        }
+    for (const name of TEREO_CONNECTION) {
+      if (!val[name]) {
+        ctx.addIssue({
+          code: "custom",
+          path: [name],
+          message: `${name} is required`,
+        });
       }
     }
     const uiTereoUrl = val.UI_TEREO_URL ?? val.TEREO_URL;

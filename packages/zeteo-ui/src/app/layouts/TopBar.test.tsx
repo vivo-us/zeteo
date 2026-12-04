@@ -6,7 +6,7 @@ import { TopBar } from "./TopBar";
 
 vi.mock("./ThemeToggleButton", () => ({ ThemeToggleButton: () => null }));
 
-const held = vi.hoisted(() => ({ permissions: ["admin"] as string[] }));
+const held = vi.hoisted(() => ({ permissions: ["tereo.admin"] as string[] }));
 vi.mock("@tereo-io/react", async () =>
   (await import("@/test/authMock")).mockTereo({
     permissions: () => held.permissions,
@@ -25,7 +25,7 @@ const adminButton = () => within(nav()).getByRole("button", { name: /Admin/ });
 
 describe("TopBar", () => {
   beforeEach(() => {
-    held.permissions = ["admin"];
+    held.permissions = ["tereo.admin"];
   });
 
   it("shows My Zeteo, Dashboards and Admin to an admin, in that order", () => {

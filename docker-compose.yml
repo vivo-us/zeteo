@@ -10,6 +10,11 @@
 # their credentials are the public defaults below.
 name: zeteo
 
+# `docker compose up` also starts the test Tereo (docker/test/tereo): a
+# released Tereo with zeteo's provisioning document, for zeteo to sign in to.
+include:
+  - path: docker/test/tereo/docker-compose.yml
+
 services:
   postgres:
     image: postgres:18-alpine
@@ -107,6 +112,8 @@ services:
     env_file:
       - path: packages/zeteo/.env
         required: false
+      # The test Tereo's client secret for zeteo (TEREO_CLIENT_SECRET).
+      - packages/zeteo/src/tests/fixtures/tereo-test.env
     environment:
       NODE_ENV: *node-env
       # One process serves HTTP and runs the scheduled jobs. The chart splits
@@ -127,8 +134,10 @@ services:
       # Signs list cursors (`id:base64 key`, 32 bytes); also local only.
       CURSOR_KEYS: ${CURSOR_KEYS:-local:CAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg=}
       CURSOR_KEY_ID: ${CURSOR_KEY_ID:-local}
-      # No tereo to reach locally: accept the SDK's test tokens.
-      TEREO_TEST_MODE: "true"
+      # The test Tereo of this stack; its secret is in the env_file above.
+      TEREO_URL: http://tereo:4001
+      TEREO_CLIENT_ID: zeteo
+      REQUEST_HANDLER_KEY: local-stack-request-handler-key-0123456789
       # Sources may reach this stack's own Postgres by its service name.
       SOURCE_ALLOWED_HOSTS: ${SOURCE_ALLOWED_HOSTS:-postgres}
       # The admin UI (packages/zeteo/docs/admin-ui.md) needs a real Tereo to
@@ -145,6 +154,8 @@ services:
       uploads-reader:
         condition: service_completed_successfully
       redis:
+        condition: service_healthy
+      tereo:
         condition: service_healthy
 
 volumes:

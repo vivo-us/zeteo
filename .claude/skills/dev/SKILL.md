@@ -95,8 +95,9 @@ For uploads also run `docker compose up -d uploads-reader` and set `UPLOADS_READ
 `/v1` and `/ui-config.json` to zeteo; see `packages/zeteo/docs/admin-ui.md`). `docker compose up` builds the
 image, runs `migrate`, then zeteo on `http://localhost:4201`, with no `.env`. Host ports move with
 `ZETEO_POSTGRES_PORT`, `ZETEO_REDIS_PORT`, `ZETEO_MSSQL_PORT` and `ZETEO_PORT`. There is no Tereo in this
-compose file: it runs zeteo with `TEREO_TEST_MODE`; `packages/zeteo-e2e/run.sh` and `local-instance/start.sh` use a real
-released Tereo image.
+compose file: point `packages/zeteo/.env`'s `TEREO_URL` and credentials at one (the test Tereo, `npm run test:tereo:up` in
+`packages/zeteo`, or `local-instance/start.sh`). The int suite starts its own Tereo (`docker/test/tereo`, a released image) on
+first run.
 
 ## After Prisma Schema Changes
 

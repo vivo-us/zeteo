@@ -1,15 +1,15 @@
 import type { PostgresSettings } from "../../adapters/postgres/settings.js";
 import { prisma } from "../../utils/db/prisma.js";
 import { fixtureSettings } from "./fixtureDb.js";
-import { tokenFor } from "./tokens.js";
+import { sharedToken } from "./callers.js";
 import { randomUUID } from "crypto";
 import {
   SOURCES_READ,
   SOURCES_WRITE,
 } from "../../definitions/tereoDeclaration.js";
 
-export const writeToken = () => tokenFor({ permissions: [SOURCES_WRITE] });
-export const readToken = () => tokenFor({ permissions: [SOURCES_READ] });
+export const writeToken = () => sharedToken([SOURCES_WRITE]);
+export const readToken = () => sharedToken([SOURCES_READ]);
 
 /** A slug no other test run uses. */
 export const uniqueSlug = (prefix = "test") =>

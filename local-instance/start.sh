@@ -205,10 +205,10 @@ if [[ $BUILD -eq 1 ]]; then
   export ZETEO_MIGRATE_IMAGE="${ZETEO_MIGRATE_IMAGE:-zeteo-migrate:local-instance}"
   docker build -f "$ROOT/docker/Dockerfile" --target migrate -t "$ZETEO_MIGRATE_IMAGE" "$ROOT"
   log "Pulling Tereo's image"
-  "${COMPOSE[@]}" pull --quiet tereo
+  "${COMPOSE[@]}" pull --quiet tereo tereo-migrate
 else
   log "Pulling Zeteo's and Tereo's images (${ZETEO_IMAGE:-ghcr.io/vivo-us/zeteo:latest})"
-  "${COMPOSE[@]}" pull --quiet zeteo zeteo-migrate tereo
+  "${COMPOSE[@]}" pull --quiet zeteo zeteo-migrate tereo tereo-migrate
 fi
 if demo_on; then
   log "Building the demo database's image (downloads Microsoft's AdventureWorks the first time)"

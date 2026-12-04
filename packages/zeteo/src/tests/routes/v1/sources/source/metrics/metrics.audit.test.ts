@@ -22,10 +22,11 @@ describe("/v1/sources/:sourceId/metrics: audit", () => {
   let app: Awaited<ReturnType<typeof startV1Routes>>;
   let source: SeededSource;
   const api = sourcesApi(() => app.url);
-  const editor = measureUser();
+  let editor: Awaited<ReturnType<typeof measureUser>>;
 
   beforeAll(async () => {
     app = await startV1Routes();
+    editor = await measureUser();
     source = await seedQuerySource(ENGINES[0]!, {}, "metrics");
     await grantTo(editor.principal, source.tables.orders!, "all");
     await setEditors(app.url, source.id, [editor.principal]);

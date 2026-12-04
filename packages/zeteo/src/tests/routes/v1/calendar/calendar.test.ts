@@ -12,13 +12,19 @@ import {
 
 describe("/v1/calendar", () => {
   let app: Awaited<ReturnType<typeof startV1Routes>>;
-  const user = newQueryUser();
+  let user: Awaited<ReturnType<typeof newQueryUser>>;
 
   const get = () => fetchJson("GET", `${app.url}/v1/calendar`, user.token);
-  const put = (body: unknown) =>
-    fetchJson("PUT", `${app.url}/v1/calendar`, calendarWriteToken(), body);
+  const put = async (body: unknown) =>
+    fetchJson(
+      "PUT",
+      `${app.url}/v1/calendar`,
+      await calendarWriteToken(),
+      body
+    );
 
   beforeAll(async () => {
+    user = await newQueryUser();
     app = await startV1Routes();
   });
   beforeEach(async () => {

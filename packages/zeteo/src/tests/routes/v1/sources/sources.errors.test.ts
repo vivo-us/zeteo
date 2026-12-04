@@ -72,15 +72,15 @@ describe("/v1/sources failure paths", () => {
   it.each(routes.filter(([method]) => method !== "GET"))(
     "%s /v1/sources%s answers 403 to a token that may only read",
     async (method, path, body) => {
-      const res = await call(method, path, readToken(), body);
+      const res = await call(method, path, await readToken(), body);
       expect(res.status).toBe(403);
       expect(res.body.error).toBe("forbidden");
     }
   );
 
   it("lets a read-only token list and get", async () => {
-    expect((await call("GET", "", readToken())).status).toBe(200);
-    expect((await call("GET", `/${ID}`, readToken())).status).toBe(404);
+    expect((await call("GET", "", await readToken())).status).toBe(200);
+    expect((await call("GET", `/${ID}`, await readToken())).status).toBe(404);
   });
 
   it("answers 422 host_not_allowed for a host outside SOURCE_ALLOWED_HOSTS, and stores nothing", async () => {
@@ -88,7 +88,7 @@ describe("/v1/sources failure paths", () => {
     const res = await call(
       "POST",
       "",
-      writeToken(),
+      await writeToken(),
       sourceBody(sourceSettings("ro", { host: "192.0.2.10" }), { slug })
     );
     expect(res.status).toBe(422);
@@ -101,7 +101,7 @@ describe("/v1/sources failure paths", () => {
     const res = await call(
       "POST",
       "",
-      writeToken(),
+      await writeToken(),
       sourceBody(sourceSettings("rw"), { slug })
     );
     expect(res.status).toBe(422);
@@ -130,7 +130,7 @@ describe("/v1/sources failure paths", () => {
       const res = await call(
         "POST",
         "",
-        writeToken(),
+        await writeToken(),
         sourceBody(sourceSettings("ro"))
       );
       expect(res.status).toBe(422);
@@ -145,7 +145,7 @@ describe("/v1/sources failure paths", () => {
     const res = await call(
       "POST",
       "",
-      writeToken(),
+      await writeToken(),
       sourceBody(sourceSettings("rw"), { allowWritableLogin: true })
     );
     expect(res.status).toBe(201);
@@ -166,7 +166,7 @@ describe("/v1/sources failure paths", () => {
     const res = await call(
       "POST",
       "",
-      writeToken(),
+      await writeToken(),
       sourceBody(sourceSettings("ro"), { allowWritableLogin: true })
     );
     expect(res.status).toBe(201);
@@ -182,7 +182,7 @@ describe("/v1/sources failure paths", () => {
     const res = await call(
       "POST",
       "",
-      writeToken(),
+      await writeToken(),
       sourceBody(sourceSettings("ro", { password }), { slug })
     );
     expect(res.status).toBe(502);
@@ -209,7 +209,7 @@ describe("/v1/sources failure paths", () => {
       const res = await call(
         "POST",
         "",
-        writeToken(),
+        await writeToken(),
         sourceBody(sourceSettings("ro", { port: silent.port }), { slug })
       );
       expect(res.status).toBe(502);
@@ -222,7 +222,7 @@ describe("/v1/sources failure paths", () => {
       const res = await call(
         "POST",
         "",
-        writeToken(),
+        await writeToken(),
         sourceBody(sourceSettings("ro"))
       );
       expect(res.status).toBe(201);
@@ -237,7 +237,11 @@ describe("/v1/sources failure paths", () => {
         },
       });
       const started = Date.now();
-      const tested = await call("POST", `/${res.body.id}/test`, writeToken());
+      const tested = await call(
+        "POST",
+        `/${res.body.id}/test`,
+        await writeToken()
+      );
       expect(tested.status).toBe(502);
       expect(tested.body.error).toBe("source_unreachable");
       expect(Date.now() - started).toBeLessThan(limit);
@@ -250,7 +254,7 @@ describe("/v1/sources failure paths", () => {
     const res = await call(
       "POST",
       "",
-      writeToken(),
+      await writeToken(),
       sourceBody(sourceSettings("ro", { port: 1 }), { slug })
     );
     expect(res.status).toBe(502);

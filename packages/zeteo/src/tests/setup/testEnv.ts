@@ -14,6 +14,37 @@ export const TEST_MASTER_KEY = Buffer.alloc(32, 7).toString("base64url");
 export const TEST_CURSOR_KEYS = `t1:${Buffer.alloc(32, 11).toString("base64")},t2:${Buffer.alloc(32, 12).toString("base64")}`;
 export const TEST_CURSOR_KEY_ID = "t1";
 
+/**
+ * What the test Tereo (docker/test/tereo) is provisioned with: its setup
+ * token and the secret of zeteo's own client, from `fixtures/tereo-test.env`.
+ */
+export const TEREO_TEST_ENV: Record<string, string> = parse(
+  readFileSync(
+    path.resolve(
+      path.dirname(fileURLToPath(import.meta.url)),
+      "../fixtures/tereo-test.env"
+    ),
+    "utf-8"
+  )
+);
+
+/** Where the test Tereo listens for a local run: `docker/test/tereo`'s published port. */
+export const DEFAULT_TEREO_PORT = "4231";
+
+/** The environment that points zeteo at the test Tereo (`TEREO_URL` when it is not the local one). */
+export const tereoConnection = (
+  env: Record<string, string | undefined> = process.env
+): Record<string, string> => ({
+  TEREO_URL:
+    env.TEREO_URL ??
+    `http://127.0.0.1:${env.TEST_TEREO_PORT ?? DEFAULT_TEREO_PORT}`,
+  TEREO_CLIENT_ID: "zeteo",
+  TEREO_CLIENT_SECRET: TEREO_TEST_ENV.TEREO_CLIENT_SECRET,
+  // Tests only: 40 characters.
+  REQUEST_HANDLER_KEY: "zeteo-test-request-handler-key-0123456789",
+  TEST_HOOKS: "true",
+});
+
 /** The MCP connector client the test environment allows. */
 export const TEST_MCP_CLIENT = "zeteo-test-connector";
 /** The one browser origin the test environment lets call the MCP endpoint. */
@@ -52,7 +83,12 @@ export function loadUnitTestEnv(): Record<string, string> {
     DATABASE_URL: "postgresql://unit:unit@127.0.0.1:1/unit",
     REDIS_URL: "redis://127.0.0.1:1",
     PUBLIC_URL: "http://localhost:4201",
-    TEREO_TEST_MODE: "true",
+    // Nothing listens there either: a unit test that reaches tereo fails at once.
+    TEREO_URL: "http://127.0.0.1:1",
+    TEREO_CLIENT_ID: "zeteo",
+    TEREO_CLIENT_SECRET: "unit-test-secret",
+    REQUEST_HANDLER_KEY: "zeteo-test-request-handler-key-0123456789",
+    TEST_HOOKS: "true",
     ZETEO_MASTER_KEY: TEST_MASTER_KEY,
     CURSOR_KEYS: TEST_CURSOR_KEYS,
     CURSOR_KEY_ID: TEST_CURSOR_KEY_ID,
@@ -72,9 +108,12 @@ export function loadUnitTestEnv(): Record<string, string> {
  */
 export function loadTestEnv(): Record<string, string> {
   if (process.env.DOCKER_TEST === "true") {
-    return Object.fromEntries(
-      Object.entries(process.env).filter(([, v]) => v !== undefined)
-    ) as Record<string, string>;
+    return {
+      ...tereoConnection(),
+      ...(Object.fromEntries(
+        Object.entries(process.env).filter(([, v]) => v !== undefined)
+      ) as Record<string, string>),
+    };
   }
   const here = path.dirname(fileURLToPath(import.meta.url));
   const envPath = path.resolve(here, "../../../.env");
@@ -110,7 +149,7 @@ export function loadTestEnv(): Record<string, string> {
       "mssql://sa:Zeteo-test-1@localhost:1463",
     NODE_ENV: "test",
     LOG_LEVEL: "silent",
-    TEREO_TEST_MODE: "true",
+    ...tereoConnection(),
     ZETEO_MASTER_KEY: TEST_MASTER_KEY,
     CURSOR_KEYS: TEST_CURSOR_KEYS,
     CURSOR_KEY_ID: TEST_CURSOR_KEY_ID,

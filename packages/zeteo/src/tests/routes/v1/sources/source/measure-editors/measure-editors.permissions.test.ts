@@ -3,9 +3,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { registerSource } from "../../../../../support/grants.js";
 import { removeSources } from "../../../../../support/sources.js";
+import { serviceCaller } from "../../../../../support/callers.js";
 import { startV1Routes } from "../../../../../support/v1App.js";
-import { tokenFor } from "../../../../../support/tokens.js";
-import { randomUUID } from "crypto";
 import {
   DATA_READ,
   MEASURES_WRITE,
@@ -13,12 +12,7 @@ import {
   UPLOADS_WRITE,
 } from "../../../../../../definitions/tereoDeclaration.js";
 import {
-  addToDirectory,
-  addUserToDirectory,
-  clearDirectory,
-} from "../../../../../support/principals.js";
-import {
-  measuresAdminToken,
+  measuresAdmin,
   measureUser,
   setEditors,
   sourcesApi,
@@ -28,35 +22,38 @@ import {
   csvOf,
   removeUploadSourcesOf,
 } from "../../../../../support/uploads.js";
+import {
+  createGroup,
+  createOrganization,
+  createUser,
+} from "../../../../../support/tereo.js";
 
 describe("/v1/sources/:sourceId/measure-editors: who may read and replace them", () => {
   let app: Awaited<ReturnType<typeof startV1Routes>>;
   let sourceId: string;
   const api = sourcesApi(() => app.url);
-  const editor = measureUser();
-  const stranger = measureUser();
+  let editor: Awaited<ReturnType<typeof measureUser>>;
+  let stranger: Awaited<ReturnType<typeof measureUser>>;
   const owners: string[] = [];
 
   const owner = async () => {
-    const id = randomUUID();
-    owners.push(id);
-    await addUserToDirectory(id);
-    return {
-      id,
-      token: tokenFor({
-        userId: id,
-        permissions: [UPLOADS_WRITE, DATA_READ, MEASURES_WRITE],
-      }),
-    };
+    const caller = await serviceCaller([
+      UPLOADS_WRITE,
+      DATA_READ,
+      MEASURES_WRITE,
+    ]);
+    owners.push(caller.userId);
+    return { id: caller.userId, token: caller.token };
   };
 
   beforeAll(async () => {
     app = await startV1Routes();
+    editor = await measureUser();
+    stranger = await measureUser();
     sourceId = await registerSource(app.url);
     await setEditors(app.url, sourceId, [editor.principal]);
   });
   afterAll(async () => {
-    await clearDirectory();
     await removeUploadSourcesOf(owners);
     await removeSources([sourceId]);
     await app.close();
@@ -66,7 +63,7 @@ describe("/v1/sources/:sourceId/measure-editors: who may read and replace them",
     const res = await api(
       "PUT",
       `/${sourceId}/measure-editors`,
-      measuresAdminToken(),
+      (await measuresAdmin()).token,
       { principals: [editor.principal] }
     );
     expect(res.status, JSON.stringify(res.body)).toBe(200);
@@ -95,7 +92,7 @@ describe("/v1/sources/:sourceId/measure-editors: who may read and replace them",
     const res = await api(
       "PUT",
       `/${sourceId}/measure-editors`,
-      tokenFor({ permissions: [SOURCES_READ] }),
+      (await serviceCaller([SOURCES_READ])).token,
       { principals: [] }
     );
     expect(res.status).toBe(403);
@@ -109,8 +106,7 @@ describe("/v1/sources/:sourceId/measure-editors: who may read and replace them",
       me.id,
       csvOf(["id"], [["1"]])
     );
-    const someone = randomUUID();
-    await addUserToDirectory(someone);
+    const someone = (await createUser({ password: false })).id;
     const put = await api("PUT", `/${upload.id}/measure-editors`, me.token, {
       principals: [{ type: "user", id: someone }],
     });
@@ -141,16 +137,9 @@ describe("/v1/sources/:sourceId/measure-editors: who may read and replace them",
       me.id,
       csvOf(["id"], [["1"]])
     );
-    const foreign = randomUUID();
-    await addToDirectory([
-      {
-        type: "group",
-        id: foreign,
-        name: "Elsewhere",
-        status: "active",
-        organizationId: randomUUID(),
-      },
-    ]);
+    const foreign = (
+      await createGroup({ organizationId: (await createOrganization()).id })
+    ).id;
     const res = await api("PUT", `/${upload.id}/measure-editors`, me.token, {
       principals: [{ type: "group", id: foreign }],
     });

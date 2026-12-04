@@ -1,14 +1,14 @@
 // @module-tag int
 // @module-tag platform
+import { humanCaller, serviceCaller } from "../../../../../support/callers.js";
 import { auditRows, removeSources } from "../../../../../support/sources.js";
 import { postQuery, removeRunsOf } from "../../../../../support/queries.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { registerSource } from "../../../../../support/grants.js";
 import { startV1Routes } from "../../../../../support/v1App.js";
 import { prisma } from "../../../../../../utils/db/prisma.js";
-import { tokenFor } from "../../../../../support/tokens.js";
+import { absentId } from "../../../../../support/tereo.js";
 import env from "../../../../../../env.js";
-import { randomUUID } from "crypto";
 import {
   DATA_READ,
   MEASURES_WRITE,
@@ -17,35 +17,24 @@ import {
   SOURCES_WRITE,
 } from "../../../../../../definitions/tereoDeclaration.js";
 import {
-  addToDirectory,
-  addUserToDirectory,
-  clearDirectory,
-} from "../../../../../support/principals.js";
-import {
   createUploadSource,
   csvOf,
   removeUploadSourcesOf,
   sourcesCall,
 } from "../../../../../support/uploads.js";
 
-const userToken = (id: string) =>
-  tokenFor({ userId: id, permissions: [DATA_READ, UPLOADS_WRITE] });
-const adminId = randomUUID();
-const admin = tokenFor({
-  userId: adminId,
-  permissions: [DATA_READ, SOURCES_READ, SOURCES_WRITE],
-});
+let admin: string;
 const CSV = csvOf(["id"], [["1"]]);
 
 let app: Awaited<ReturnType<typeof startV1Routes>>;
 const call = (method: string, path: string, token: string, body?: unknown) =>
   sourcesCall(app.url, method, path, token, body);
 const users: string[] = [];
-const user = async () => {
-  const id = randomUUID();
-  users.push(id);
-  await addUserToDirectory(id);
-  return { id, token: userToken(id) };
+/** A human user: the one an upload source is transferred to must be one. */
+const user = async (extra: string[] = []) => {
+  const caller = await humanCaller([DATA_READ, UPLOADS_WRITE, ...extra]);
+  users.push(caller.userId);
+  return { id: caller.userId, token: caller.token };
 };
 const grantsOn = (tableId: string) =>
   prisma.grant.findMany({
@@ -57,10 +46,10 @@ let databaseSourceId: string;
 
 beforeAll(async () => {
   app = await startV1Routes();
+  admin = (await serviceCaller([DATA_READ, SOURCES_READ, SOURCES_WRITE])).token;
   databaseSourceId = await registerSource(app.url);
 });
 afterAll(async () => {
-  await clearDirectory();
   await removeRunsOf(users);
   await removeUploadSourcesOf(users);
   await removeSources([databaseSourceId]);
@@ -137,20 +126,11 @@ describe("POST /v1/sources/:sourceId/transfer", () => {
 
   it("refuses a service account, an unknown user and the owner, changing nothing", async () => {
     const from = await user();
-    const robot = randomUUID();
+    const robotCaller = await serviceCaller([]);
+    const robot = robotCaller.userId;
     users.push(robot);
-    await addToDirectory([
-      {
-        type: "user",
-        id: robot,
-        name: "Robot",
-        email: "robot@example.com",
-        status: "active",
-        user_type: "service_account",
-      },
-    ]);
     const source = await createUploadSource(app.url, from.token, from.id, CSV);
-    for (const target of [robot, randomUUID(), from.id]) {
+    for (const target of [robot, absentId(), from.id]) {
       const res = await call("POST", `/${source.id}/transfer`, from.token, {
         userId: target,
       });
@@ -260,7 +240,7 @@ describe("POST /v1/sources/:sourceId/transfer", () => {
       userId: stranger.id,
     });
     expect(res.status).toBe(403);
-    const nobody = tokenFor({ permissions: [] });
+    const nobody = (await serviceCaller([])).token;
     const refused = await call("POST", `/${source.id}/transfer`, nobody, {
       userId: stranger.id,
     });
@@ -278,26 +258,18 @@ describe("POST /v1/sources/:sourceId/transfer", () => {
     expect(res.body.error).toBe("not_an_upload_source");
   });
   it("keeps the measure editors; the new owner edits measures, the previous one only if listed", async () => {
-    const from = await user();
-    const to = await user();
-    const listed = randomUUID();
-    const editorToken = (id: string) =>
-      tokenFor({
-        userId: id,
-        permissions: [DATA_READ, UPLOADS_WRITE, MEASURES_WRITE],
-      });
+    const from = await user([MEASURES_WRITE]);
+    const to = await user([MEASURES_WRITE]);
+    const listed = (await serviceCaller([])).userId;
     const source = await createUploadSource(
       app.url,
       from.token,
       from.id,
       csvOf(["id", "amount"], [["1", "5"]])
     );
-    const put = await call(
-      "PUT",
-      `/${source.id}/measure-editors`,
-      editorToken(from.id),
-      { principals: [{ type: "user", id: listed }] }
-    );
+    const put = await call("PUT", `/${source.id}/measure-editors`, from.token, {
+      principals: [{ type: "user", id: listed }],
+    });
     expect(put.status, JSON.stringify(put.body)).toBe(200);
     const res = await call("POST", `/${source.id}/transfer`, from.token, {
       userId: to.id,
@@ -319,14 +291,14 @@ describe("POST /v1/sources/:sourceId/transfer", () => {
     const byNew = await call(
       "POST",
       `/${source.id}/measures`,
-      editorToken(to.id),
+      to.token,
       measure("by_new_owner")
     );
     expect(byNew.status, JSON.stringify(byNew.body)).toBe(201);
     const byPrevious = await call(
       "POST",
       `/${source.id}/measures`,
-      editorToken(from.id),
+      from.token,
       measure("by_previous_owner")
     );
     expect(byPrevious.status).toBe(403);

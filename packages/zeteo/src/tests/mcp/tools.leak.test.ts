@@ -17,7 +17,7 @@ import {
 import {
   callTool,
   connectMcp,
-  mcpToken,
+  mcpCaller,
   type McpSession,
 } from "../support/mcp.js";
 
@@ -52,10 +52,11 @@ describe("MCP discovery tools: what the caller may not see", () => {
   let session: McpSession;
 
   beforeAll(async () => {
+    const caller = await mcpCaller([MCP_READ, DATA_READ]);
+    const userId = caller.userId;
     visible = await seedQuerySource(postgres, {}, "mcpseen");
     // A slug far from the visible one, so neither error carries a suggestion.
     hidden = await seedQuerySource(postgres, {}, "zzhidden");
-    const userId = randomUUID();
     await grantTo({ type: "user", id: userId }, visible.tables.orders!, [
       "id",
       "status",
@@ -78,7 +79,7 @@ describe("MCP discovery tools: what the caller may not see", () => {
         metricBody("hidden_trivial", { measure: "hidden_chain" }),
       ]
     );
-    session = await connectMcp(mcpToken([MCP_READ, DATA_READ], userId));
+    session = await connectMcp(caller.token);
   });
   afterAll(async () => {
     await session?.close();

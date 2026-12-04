@@ -9,7 +9,10 @@ const base = {
   NODE_ENV: "test",
   DATABASE_URL: "postgresql://x/y",
   REDIS_URL: "redis://x",
-  TEREO_TEST_MODE: "true",
+  TEREO_URL: "http://tereo.example.com",
+  TEREO_CLIENT_ID: "zeteo",
+  TEREO_CLIENT_SECRET: "secret",
+  REQUEST_HANDLER_KEY: "k".repeat(32),
 };
 
 describe("env schema", () => {
@@ -187,28 +190,21 @@ describe("env schema", () => {
     ).toThrow(/TRUST_PROXY/);
   });
 
-  it("requires the tereo connection unless test mode is on", () => {
-    const { TEREO_TEST_MODE: _testMode, ...bare } = base;
+  it("requires the tereo connection", () => {
+    const { TEREO_URL: _url, ...bare } = base;
     expect(() => parseEnv(bare)).toThrow(/TEREO_URL/);
-    expect(
-      parseEnv({
-        ...bare,
-        TEREO_URL: "http://core.example.com",
-        TEREO_CLIENT_ID: "zeteo",
-        TEREO_CLIENT_SECRET: "secret",
-        REQUEST_HANDLER_KEY: "k".repeat(32),
-      })
-    ).toMatchObject({ TEREO_TEST_MODE: false });
+    expect(parseEnv(base)).toMatchObject({ TEST_HOOKS: false });
   });
 
-  it("refuses TEREO_TEST_MODE in production", () => {
+  it("refuses TEST_HOOKS in production", () => {
     expect(() =>
       parseEnv({
         ...base,
         NODE_ENV: "production",
         PUBLIC_URL: "https://zeteo.example.com",
+        TEST_HOOKS: "true",
       })
-    ).toThrow(/TEREO_TEST_MODE/);
+    ).toThrow(/TEST_HOOKS/);
   });
 
   describe("ZETEO_MASTER_KEY", () => {
@@ -221,9 +217,7 @@ describe("env schema", () => {
     };
 
     it("is required outside NODE_ENV=test", () => {
-      expect(() => parseEnv({ ...dev, TEREO_TEST_MODE: "true" })).toThrow(
-        /ZETEO_MASTER_KEY/
-      );
+      expect(() => parseEnv({ ...dev })).toThrow(/ZETEO_MASTER_KEY/);
       expect(parseEnv({ ...dev, ZETEO_MASTER_KEY: key }).ZETEO_MASTER_KEY).toBe(
         key
       );
@@ -284,7 +278,6 @@ describe("admin UI settings", () => {
   const prod = {
     ...base,
     NODE_ENV: "production",
-    TEREO_TEST_MODE: "false",
     PUBLIC_URL: "https://zeteo.example.com",
     ZETEO_MASTER_KEY: Buffer.alloc(32, 9).toString("base64url"),
     CURSOR_KEYS,
@@ -390,10 +383,8 @@ describe("admin UI settings", () => {
     ).toBe("http://tereo.internal");
   });
 
-  it("needs a Tereo URL once UI_CLIENT_ID is set", () => {
-    expect(() => parseEnv({ ...base, UI_CLIENT_ID: "ui" })).toThrow(
-      /UI_TEREO_URL/
-    );
+  it("takes TEREO_URL as the browser's Tereo URL once UI_CLIENT_ID is set", () => {
+    expect(parseEnv({ ...base, UI_CLIENT_ID: "ui" }).UI_CLIENT_ID).toBe("ui");
     expect(parseEnv(base).UI_CLIENT_ID).toBeUndefined();
   });
 

@@ -13,6 +13,11 @@ import {
   tableOf,
 } from "../../../support/grants.js";
 
+let grantsWriteTok: string;
+beforeAll(async () => {
+  grantsWriteTok = await grantsWriteToken();
+});
+
 describe("grant audit entries", () => {
   let app: Awaited<ReturnType<typeof startV1Routes>>;
   let sourceId: string;
@@ -20,7 +25,7 @@ describe("grant audit entries", () => {
   let columns: Awaited<ReturnType<typeof columnsOf>>;
 
   const call = (method: string, path: string, body?: unknown) =>
-    fetchJson(method, `${app.url}/v1/grants${path}`, grantsWriteToken(), body);
+    fetchJson(method, `${app.url}/v1/grants${path}`, grantsWriteTok, body);
 
   beforeAll(async () => {
     app = await startV1Routes();

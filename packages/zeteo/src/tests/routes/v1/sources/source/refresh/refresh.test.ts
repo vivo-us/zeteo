@@ -3,9 +3,9 @@
 import { sealSettings } from "../../../../../../utils/crypto/envelope.js";
 import { closeSourcePool } from "../../../../../../sources/pools.js";
 import { LOAD_LOCKING } from "../../../../../../uploads/loading.js";
+import { serviceCaller } from "../../../../../support/callers.js";
 import { startV1Routes } from "../../../../../support/v1App.js";
 import { prisma } from "../../../../../../utils/db/prisma.js";
-import { tokenFor } from "../../../../../support/tokens.js";
 import { fetchJson } from "../../../../../support/http.js";
 import { redis } from "../../../../../../utils/redis.js";
 import { randomUUID } from "crypto";
@@ -61,14 +61,18 @@ describe("POST /v1/sources/:sourceId/refresh", () => {
   let app: Awaited<ReturnType<typeof startV1Routes>>;
   const created: string[] = [];
 
-  const call = (method: string, path: string, token = writeToken()) =>
-    fetchJson(method, `${app.url}/v1/sources${path}`, token);
+  const call = async (method: string, path: string, token?: string) =>
+    fetchJson(
+      method,
+      `${app.url}/v1/sources${path}`,
+      token ?? (await writeToken())
+    );
 
   const newSource = async () => {
     const res = await fetchJson(
       "POST",
       `${app.url}/v1/sources`,
-      writeToken(),
+      await writeToken(),
       sourceBody(sourceSettings("ro"), { schemas: ["sales"] })
     );
     created.push(res.body.id);
@@ -101,9 +105,9 @@ describe("POST /v1/sources/:sourceId/refresh", () => {
 
   it("answers 403 to a read-only caller, 404 to an unknown source and 409 to an archived one", async () => {
     const id = await newSource();
-    expect((await call("POST", `/${id}/refresh`, readToken())).status).toBe(
-      403
-    );
+    expect(
+      (await call("POST", `/${id}/refresh`, await readToken())).status
+    ).toBe(403);
     expect((await call("POST", `/${randomUUID()}/refresh`)).status).toBe(404);
     await call("POST", `/${id}/archive`);
     const res = await call("POST", `/${id}/refresh`);
@@ -149,18 +153,11 @@ describe("POST /v1/sources/:sourceId/refresh", () => {
 
 describe("POST /v1/sources/:sourceId/refresh of a Google Sheets source (Sync now)", () => {
   let app: Awaited<ReturnType<typeof startV1Routes>>;
-  const ownerId = randomUUID();
-  const owner = tokenFor({
-    userId: ownerId,
-    permissions: [DATA_READ, UPLOADS_WRITE],
-  });
-  const otherId = randomUUID();
-  const other = tokenFor({
-    userId: otherId,
-    permissions: [DATA_READ, UPLOADS_WRITE],
-  });
-  const granteeId = randomUUID();
-  const grantee = tokenFor({ userId: granteeId, permissions: [DATA_READ] });
+  let ownerId: string;
+  let owner: string;
+  let other: string;
+  let granteeId: string;
+  let grantee: string;
   const sheets = new Map<string, FakeSpreadsheet>();
   const made: string[] = [];
 
@@ -194,6 +191,12 @@ describe("POST /v1/sources/:sourceId/refresh of a Google Sheets source (Sync now
 
   beforeAll(async () => {
     app = await startV1Routes();
+    ({ userId: ownerId, token: owner } = await serviceCaller([
+      DATA_READ,
+      UPLOADS_WRITE,
+    ]));
+    ({ token: other } = await serviceCaller([DATA_READ, UPLOADS_WRITE]));
+    ({ userId: granteeId, token: grantee } = await serviceCaller([DATA_READ]));
   });
   beforeEach(() => {
     serveSheets(google, sheets);

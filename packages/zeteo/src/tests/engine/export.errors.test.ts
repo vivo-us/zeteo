@@ -37,7 +37,7 @@ describeEachEngine("runExport: recording the end", (engine) => {
   const users: string[] = [];
 
   const grantedCaller = async (): Promise<Caller> => {
-    const user = newQueryUser();
+    const user = await newQueryUser();
     users.push(user.id);
     await grantTo(user.principal, source.tables.customers!, "all");
     return {

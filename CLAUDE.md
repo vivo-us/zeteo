@@ -129,7 +129,7 @@ One ordinary package:
 `charts/zeteo` is the Helm chart (separate `api` and `worker` Deployments, a migration hook Job, PodDisruptionBudgets; README there; CI runs `helm lint --strict` and renders each `charts/zeteo/ci/*-values.yaml`), released at the image's version. `docker/Dockerfile` has two published targets: `runtime` (`ghcr.io/vivo-us/zeteo`, no Prisma CLI, which is a dev dependency) and `migrate` (`ghcr.io/vivo-us/zeteo-migrate`, the CLI and the migrations; compose, e2e and local-instance run it, `ZETEO_MIGRATE_IMAGE`).
 
 `packages/zeteo-e2e` is the end-to-end workspace (`npm run test:e2e`; CI runs it in its `e2e` job): a released
-Tereo image (`TEREO_IMAGE`, default `ghcr.io/vivo-us/tereo:0.8.4`), zeteo's own image built from
+Tereo image (`TEREO_IMAGE`, default `ghcr.io/vivo-us/tereo:0.9.1`, with `TEREO_MIGRATE_IMAGE`, default `ghcr.io/vivo-us/tereo-migrate:0.9.1`), zeteo's own image built from
 the checkout, and a TLS source Postgres, with real sign-ins, then a Playwright test of the admin UI
 in Chromium (`npm run test:e2e -- --browser` runs only that); see [packages/zeteo-e2e/README.md](packages/zeteo-e2e/README.md).
 `local-instance/` is the instance a person runs to try Zeteo (`local-instance/start.sh`, compose
@@ -189,8 +189,8 @@ source.
 - **Errors**: `AppError` subclasses from `utils/errors.ts` — never `res.status(400).json(...)`
   directly. The body is `{ error: <code>, error_description, ...details, request_id }`.
 - **Auth**: `authenticate` then `requirePermission()` from `middleware/auth.ts` on every protected
-  route. `TEREO_TEST_MODE` (refused in production) accepts the SDK's `test-token-…` tokens; tests
-  build them with `tests/support/tokens.ts`. A change that must be audited runs in `withTransaction`, and
+  route. The integration tests run against a real Tereo (`docker/test/tereo`) with tokens from it:
+  `serviceCaller` and `humanCaller` in `tests/support/callers.ts`; `TEST_HOOKS` (refused in production) is the only seam. A change that must be audited runs in `withTransaction`, and
   nothing calls tereo over the network inside it.
 - **Catalogue ids are stable**: grants reference table, column and relation ids, so a refresh
   never deletes a row or changes an id, description or declared relation; what disappears gets

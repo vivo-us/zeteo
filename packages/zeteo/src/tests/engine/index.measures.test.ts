@@ -23,13 +23,8 @@ const THIS_YEAR = { relative: { unit: "year", offset: 0, startOf: true } };
 const PAID = { status: { eq: "paid" } };
 
 describeEachEngine("runQuery: measures", (engine) => {
-  const user = newQueryUser();
-  const caller: Caller = {
-    userId: user.id,
-    organizationId: null,
-    permissions: [DATA_READ],
-    isServiceAccount: false,
-  };
+  let user: Awaited<ReturnType<typeof newQueryUser>>;
+  let caller: Caller;
   const author = randomUUID();
   let source: SeededSource;
 
@@ -59,6 +54,13 @@ describeEachEngine("runQuery: measures", (engine) => {
     });
 
   beforeAll(async () => {
+    user = await newQueryUser();
+    caller = {
+      userId: user.id,
+      organizationId: null,
+      permissions: [DATA_READ],
+      isServiceAccount: false,
+    };
     await initializeTereo();
     source = await seedQuerySource(engine, {}, "measures");
     for (const table of ["orders", "customers", "accounts"]) {

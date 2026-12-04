@@ -3,10 +3,10 @@
 import { recordStagingForTest } from "../../../../support/recordStaging.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { stageSheets } from "../../../../../uploads/staging.js";
+import { serviceCaller } from "../../../../support/callers.js";
 import { removeRunsOf } from "../../../../support/queries.js";
 import { startV1Routes } from "../../../../support/v1App.js";
 import { prisma } from "../../../../../utils/db/prisma.js";
-import { tokenFor } from "../../../../support/tokens.js";
 import { fetchJson } from "../../../../support/http.js";
 import { randomUUID } from "crypto";
 import {
@@ -28,18 +28,12 @@ import {
   sourcesCall,
 } from "../../../../support/uploads.js";
 
-const ownerId = randomUUID();
-const owner = tokenFor({
-  userId: ownerId,
-  permissions: [DATA_READ, UPLOADS_WRITE],
-});
-const granteeId = randomUUID();
-const grantee = tokenFor({ userId: granteeId, permissions: [DATA_READ] });
-const adminId = randomUUID();
-const admin = tokenFor({
-  userId: adminId,
-  permissions: [DATA_READ, SOURCES_READ, SOURCES_WRITE],
-});
+let ownerId: string;
+let owner: string;
+let granteeId: string;
+let grantee: string;
+let adminId: string;
+let admin: string;
 
 const databaseSources: string[] = [];
 
@@ -48,6 +42,16 @@ const call = (method: string, path: string, token: string, body?: unknown) =>
   sourcesCall(app.url, method, path, token, body);
 
 beforeAll(async () => {
+  ({ userId: ownerId, token: owner } = await serviceCaller([
+    DATA_READ,
+    UPLOADS_WRITE,
+  ]));
+  ({ userId: granteeId, token: grantee } = await serviceCaller([DATA_READ]));
+  ({ userId: adminId, token: admin } = await serviceCaller([
+    DATA_READ,
+    SOURCES_READ,
+    SOURCES_WRITE,
+  ]));
   app = await startV1Routes();
 });
 afterAll(async () => {

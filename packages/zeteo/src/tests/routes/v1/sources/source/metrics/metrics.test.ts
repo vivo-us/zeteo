@@ -10,7 +10,7 @@ import { randomUUID } from "crypto";
 import {
   createMeasures,
   measureBody,
-  measuresAdminToken,
+  measuresAdmin,
   measureUser,
   metricBody,
   setEditors,
@@ -28,12 +28,14 @@ const ROAS = { div: [{ measure: "revenue" }, { measure: "spend" }] };
 describe("/v1/sources/:sourceId/metrics", () => {
   let app: Awaited<ReturnType<typeof startV1Routes>>;
   let source: SeededSource;
-  const editor = measureUser();
-  const reader = newQueryUser();
+  let editor: Awaited<ReturnType<typeof measureUser>>;
+  let reader: Awaited<ReturnType<typeof newQueryUser>>;
   const api = sourcesApi(() => app.url);
 
   beforeAll(async () => {
     app = await startV1Routes();
+    editor = await measureUser();
+    reader = await newQueryUser();
     source = await seedQuerySource(ENGINES[0]!, {}, "metrics");
     for (const who of [editor.principal, reader.principal]) {
       for (const table of ["orders", "ad_spend"]) {
@@ -101,7 +103,7 @@ describe("/v1/sources/:sourceId/metrics", () => {
     const admin = await api(
       "GET",
       `/${source.id}/metrics`,
-      measuresAdminToken()
+      (await measuresAdmin()).token
     );
     expect(admin.status).toBe(200);
     for (const item of admin.body.data) {
@@ -144,7 +146,7 @@ describe("/v1/sources/:sourceId/metrics", () => {
     const listed = await api(
       "GET",
       `/${source.id}/metrics`,
-      measuresAdminToken()
+      (await measuresAdmin()).token
     );
     expect(
       listed.body.data.find(
@@ -246,7 +248,7 @@ describe("/v1/sources/:sourceId/metrics", () => {
     const res = await api(
       "GET",
       `/${randomUUID()}/metrics`,
-      measuresAdminToken()
+      (await measuresAdmin()).token
     );
     expect(res.status).toBe(404);
   });

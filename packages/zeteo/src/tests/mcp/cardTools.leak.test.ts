@@ -1,15 +1,13 @@
 // @module-tag int
 // @module-tag platform
 // @module-tag security
-import { DATA_READ, MCP_READ } from "../../definitions/tereoDeclaration.js";
+import { callTool, connectMcp, newMcpUser } from "../support/mcp.js";
 import { shareSavedPanelDirectly } from "../support/savedPanels.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { callTool, connectMcp, mcpToken } from "../support/mcp.js";
 import { shareDashboardDirectly } from "../support/dashboards.js";
 import { removeSources } from "../support/sources.js";
 import { ENGINES } from "../support/engines.js";
 import { db } from "../../utils/db/index.js";
-import { randomUUID } from "crypto";
 import {
   removeNoAccessCases,
   seedCauseSources,
@@ -22,7 +20,6 @@ import {
 } from "../support/panelDecisions.js";
 import {
   grantTo,
-  newQueryUser,
   removeRunsOf,
   seedQuerySource,
   type SeededSource,
@@ -42,10 +39,10 @@ const postgres = ENGINES.find((e) => e.type === "postgres")!;
 const FIXTURE_NAMES = ["orders", "customers", "status", "region"];
 
 const as = async <R>(
-  userId: string,
+  token: string,
   work: (c: Awaited<ReturnType<typeof connectMcp>>["client"]) => Promise<R>
 ) => {
-  const session = await connectMcp(mcpToken([MCP_READ, DATA_READ], userId));
+  const session = await connectMcp(token);
   try {
     return await work(session.client);
   } finally {
@@ -61,7 +58,7 @@ describe("MCP card tools: a viewer without access", () => {
   beforeAll(async () => {
     sources = await seedCauseSources({}, "mcpcleak");
     users.push(sources.owner.id);
-    cases = await setUpNoAccessCases(sources, sources.owner);
+    cases = await setUpNoAccessCases(sources, sources.owner, newMcpUser);
     users.push(...cases.map((c) => c.recipient.id));
   });
   afterAll(async () => {
@@ -80,7 +77,7 @@ describe("MCP card tools: a viewer without access", () => {
         sources.owner.id
       );
       const panelId = dash.panels[0]!.id;
-      const [layout, run] = await as(recipient.id, async (client) => [
+      const [layout, run] = await as(recipient.token, async (client) => [
         await callTool(client, "card_dashboard", { dashboardId: dash.id }),
         await callTool(client, "card_dashboard", {
           dashboardId: dash.id,
@@ -127,7 +124,7 @@ describe("MCP card tools: a viewer without access", () => {
         sources.owner.id
       );
       const [card, preview, byPanel] = await as(
-        recipient.id,
+        recipient.token,
         async (client) => [
           await callTool(client, "card_panel_rows", {
             savedQueryId: id,
@@ -157,9 +154,9 @@ describe("MCP card tools: a viewer without access", () => {
     const dash = await dashboardWith(sources.owner.id, [
       { kind: "own", savedQueryId: cases[0]!.id, chart: CHART },
     ]);
-    const stranger = newQueryUser();
+    const stranger = await newMcpUser();
     users.push(stranger.id);
-    const [get, layout, run] = await as(stranger.id, async (client) => [
+    const [get, layout, run] = await as(stranger.token, async (client) => [
       await callTool(client, "get_dashboard", { id: dash.id }),
       await callTool(client, "card_dashboard", { dashboardId: dash.id }),
       await callTool(client, "card_dashboard", {
@@ -179,9 +176,13 @@ describe("MCP card tools: a viewer without access", () => {
 
 describe("MCP card tools: a query that is not saved", () => {
   let source: SeededSource;
-  const userId = randomUUID();
+  let userId: string;
+  let token: string;
 
   beforeAll(async () => {
+    const user = await newMcpUser();
+    userId = user.id;
+    token = user.token;
     source = await seedQuerySource(postgres, {}, "mcpcqleak");
     await grantTo({ type: "user", id: userId }, source.tables.orders!, [
       "id",
@@ -200,7 +201,7 @@ describe("MCP card tools: a query that is not saved", () => {
         from: "orders",
         select: ["id", column],
       };
-      const [card, direct] = await as(userId, async (client) => [
+      const [card, direct] = await as(token, async (client) => [
         await callTool(client, "card_panel_rows", {
           query,
           chart: { type: "table", version: 1 },

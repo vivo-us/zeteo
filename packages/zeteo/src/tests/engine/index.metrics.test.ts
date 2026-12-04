@@ -53,13 +53,8 @@ const MONTHS: [period: string, revenue: string | null, spend: string | null][] =
 const iso = (v: unknown) => new Date(v as string).toISOString();
 
 describeEachEngine("runQuery: metric queries", (engine) => {
-  const user = newQueryUser();
-  const caller: Caller = {
-    userId: user.id,
-    organizationId: null,
-    permissions: [DATA_READ, EXPORTS_READ],
-    isServiceAccount: false,
-  };
+  let user: Awaited<ReturnType<typeof newQueryUser>>;
+  let caller: Caller;
   const author = randomUUID();
   let source: SeededSource;
 
@@ -160,6 +155,13 @@ describeEachEngine("runQuery: metric queries", (engine) => {
     );
 
   beforeAll(async () => {
+    user = await newQueryUser();
+    caller = {
+      userId: user.id,
+      organizationId: null,
+      permissions: [DATA_READ, EXPORTS_READ],
+      isServiceAccount: false,
+    };
     await initializeTereo();
     source = await seedQuerySource(
       engine,
@@ -501,7 +503,7 @@ describeEachEngine("runQuery: metric queries", (engine) => {
       const res = await fetchJson(
         "PUT",
         `${BASE_URL}/v1/calendar`,
-        calendarWriteToken(),
+        await calendarWriteToken(),
         {
           workingDays: [1, 2, 3, 4, 5],
           holidays: [],

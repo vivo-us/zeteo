@@ -1,11 +1,10 @@
 // @module-tag int
 // @module-tag platform
-import { addToDirectory, clearDirectory } from "../../../support/principals.js";
 import { columnsOf, registerSource, tableOf } from "../../../support/grants.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { removeSources } from "../../../support/sources.js";
+import { orgHuman } from "../../../support/orgCallers.js";
 import { startV1Routes } from "../../../support/v1App.js";
-import { tokenFor } from "../../../support/tokens.js";
 import { fetchJson } from "../../../support/http.js";
 import { randomUUID } from "crypto";
 import {
@@ -15,10 +14,21 @@ import {
   GRANTS_WRITE,
 } from "../../../../definitions/tereoDeclaration.js";
 import {
+  serviceCaller,
+  sharedToken,
+  tokenOf,
+} from "../../../support/callers.js";
+import {
   removeUploadSources,
   seedUploadSource,
   type UploadTableSpec,
 } from "../../../support/uploads.js";
+import {
+  createGroup,
+  createOrganization,
+  setUserPermissions,
+  type TestUser,
+} from "../../../support/tereo.js";
 
 const TABLE = (name: string): UploadTableSpec => ({
   name,
@@ -29,17 +39,14 @@ const TABLE = (name: string): UploadTableSpec => ({
   rows: [["1", "Acme"]],
 });
 
-const ORG = randomUUID();
-const ownerId = randomUUID();
-const owner = tokenFor({
-  userId: ownerId,
-  org: ORG,
-  permissions: [DATA_READ, UPLOADS_WRITE],
-});
+let ORG: string;
+let ownerId: string;
+let ownerUser: TestUser;
+let owner: string;
 const otherOwnerId = randomUUID();
-const admin = tokenFor({ permissions: [GRANTS_READ, GRANTS_WRITE] });
+let admin: string;
 /** A caller with no permissions: the 403 bodies owners must not tell apart from. */
-const nobody = tokenFor({ permissions: [] });
+let nobody: string;
 
 /** A response body without its `request_id`, to compare two 403s. */
 const bodyOf = (res: { body: Record<string, unknown> }) => {
@@ -68,25 +75,21 @@ describe("/v1/grants (upload sources)", () => {
       allColumns: true,
       ...overrides,
     });
-  const group = async (org: string | null) => {
-    const id = randomUUID();
-    await addToDirectory([
-      {
-        type: "group",
-        id,
-        name: `Group ${id.slice(0, 6)}`,
-        status: "active",
-        organizationId: org,
-      },
-    ]);
-    return id;
-  };
+  const group = async (organizationId?: string) =>
+    (await createGroup({ organizationId })).id;
   /** The 403 a caller without any permission gets for the same request. */
   const forbidden = async (method: string, path: string, body?: unknown) =>
     bodyOf(await call(method, path, nobody, body));
 
   beforeAll(async () => {
     app = await startV1Routes();
+    ORG = (await createOrganization()).id;
+    const human = await orgHuman(ORG, [DATA_READ, UPLOADS_WRITE]);
+    ownerId = human.userId;
+    ownerUser = human.user;
+    owner = human.token;
+    admin = (await serviceCaller([GRANTS_READ, GRANTS_WRITE])).token;
+    nobody = await sharedToken([]);
     own = await seedUploadSource({
       ownerId,
       tables: [TABLE("customers"), TABLE("orders")],
@@ -101,7 +104,6 @@ describe("/v1/grants (upload sources)", () => {
   afterAll(async () => {
     await removeUploadSources([own.id, others.id]);
     await removeSources([databaseSourceId]);
-    await clearDirectory();
     await app.close();
   });
 
@@ -148,7 +150,7 @@ describe("/v1/grants (upload sources)", () => {
     expect(user.status).toBe(201);
     expect(user.body.createdBy).toBe(ownerId);
 
-    for (const org of [ORG, null]) {
+    for (const org of [ORG, undefined]) {
       const res = await grant(owner, own.tables.customers!.id, {
         principalType: "group",
         principalId: await group(org),
@@ -165,7 +167,10 @@ describe("/v1/grants (upload sources)", () => {
   });
 
   it("refuses the owner a group of another organization, or one unknown, with 422 group_not_allowed", async () => {
-    for (const principalId of [await group(randomUUID()), randomUUID()]) {
+    for (const principalId of [
+      await group((await createOrganization()).id),
+      randomUUID(),
+    ]) {
       const res = await grant(owner, own.tables.customers!.id, {
         principalType: "group",
         principalId: principalId,
@@ -178,7 +183,7 @@ describe("/v1/grants (upload sources)", () => {
   it("lets an admin grant to a group of any organization", async () => {
     const res = await grant(admin, own.tables.customers!.id, {
       principalType: "group",
-      principalId: await group(randomUUID()),
+      principalId: await group((await createOrganization()).id),
     });
     expect(res.status).toBe(201);
   });
@@ -229,19 +234,24 @@ describe("/v1/grants (upload sources)", () => {
   });
 
   it("refuses an owner who no longer holds zeteo.uploads.write", async () => {
-    const lapsed = tokenFor({ userId: ownerId, permissions: [DATA_READ] });
-    const res = await grant(lapsed, own.tables.customers!.id);
-    expect(res.status).toBe(403);
-    expect(bodyOf(res)).toEqual(
-      await forbidden("POST", "", {
-        principalType: "user",
-        principalId: randomUUID(),
-        tableId: own.tables.customers!.id,
-        allColumns: true,
-      })
-    );
-    const list = await call("GET", `?filter[sourceId]=${own.id}`, lapsed);
-    expect(list.status).toBe(403);
+    await setUserPermissions(ownerId, [DATA_READ]);
+    try {
+      const lapsed = await tokenOf(ownerUser);
+      const res = await grant(lapsed, own.tables.customers!.id);
+      expect(res.status).toBe(403);
+      expect(bodyOf(res)).toEqual(
+        await forbidden("POST", "", {
+          principalType: "user",
+          principalId: randomUUID(),
+          tableId: own.tables.customers!.id,
+          allColumns: true,
+        })
+      );
+      const list = await call("GET", `?filter[sourceId]=${own.id}`, lapsed);
+      expect(list.status).toBe(403);
+    } finally {
+      await setUserPermissions(ownerId, [DATA_READ, UPLOADS_WRITE]);
+    }
   });
 
   it("locks the owner grant against removal and narrowing, for owners and admins", async () => {

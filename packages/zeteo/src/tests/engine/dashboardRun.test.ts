@@ -59,11 +59,13 @@ vi.mock(import("../../sources/pools.js"), async (importOriginal) => {
 describe("runQuery from a dashboard", () => {
   let source: SeededSource;
   let seeded: SeededDashboardQuery;
-  const owner = newQueryUser();
-  const viewer = newQueryUser();
-  const users = [owner.id, viewer.id];
+  let owner: Awaited<ReturnType<typeof newQueryUser>>;
+  let viewer: Awaited<ReturnType<typeof newQueryUser>>;
+  const users = () => [owner.id, viewer.id];
 
   beforeAll(async () => {
+    owner = await newQueryUser();
+    viewer = await newQueryUser();
     await initializeTereo();
     source = await seedQuerySource(ENGINES[0]!, {}, "dashrun");
     for (const u of [owner, viewer]) {
@@ -76,8 +78,8 @@ describe("runQuery from a dashboard", () => {
     opened.count = 0;
   });
   afterAll(async () => {
-    await removePrincipalLimits(users);
-    await removeRunsOf(users);
+    await removePrincipalLimits(users());
+    await removeRunsOf(users());
     await removeDashboardsOf([owner.id]);
     await removeSources([source.id]);
     await closeAllSourcePools();
@@ -95,7 +97,7 @@ describe("runQuery from a dashboard", () => {
     // Each viewer's run is recorded, against the dashboard.
     expect(a.runId).toBeDefined();
     expect(b.runId).toBeDefined();
-    const runs = (await runsOf(users)).filter((r) =>
+    const runs = (await runsOf(users())).filter((r) =>
       [a.runId, b.runId].includes(r.id)
     );
     expect(runs.map((r) => r.entryPoint)).toEqual(["dashboard", "dashboard"]);

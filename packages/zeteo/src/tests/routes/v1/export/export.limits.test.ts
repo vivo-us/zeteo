@@ -27,9 +27,10 @@ const MB = 1024 * 1024;
 describeEachEngine("POST /v1/export", (engine) => {
   let source: SeededSource;
   let app: Awaited<ReturnType<typeof startV1Routes>>;
-  const user = newExportUser();
+  let user: Awaited<ReturnType<typeof newExportUser>>;
 
   beforeAll(async () => {
+    user = await newExportUser();
     source = await seedQuerySource(
       engine,
       {

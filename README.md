@@ -111,7 +111,7 @@ Works today: the service starts and connects to Postgres and Redis, `GET /health
 process is up, and `GET /health/ready` answers `200` until the process starts to shut down, then
 `503` with `{"status":"draining"}` (neither checks Postgres or Redis; requests that need them answer
 `503`). Requests sign in with a Tereo token
-(`authenticate`, `requirePermission`; `TEREO_TEST_MODE=true` accepts the SDK's test tokens locally),
+(`authenticate`, `requirePermission`; the integration tests run against a real Tereo),
 and changes write audit entries to Tereo's outbox.
 
 - **Sources.** Administrators register, list, change, archive and test Postgres and Azure SQL

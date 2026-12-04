@@ -1,18 +1,13 @@
 // @module-tag int
 // @module-tag platform
+import { humanCaller, serviceCaller } from "../../../support/callers.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startV1Routes } from "../../../support/v1App.js";
 import { auditRows } from "../../../support/sources.js";
-import { tokenFor } from "../../../support/tokens.js";
-import { randomUUID } from "crypto";
 import {
   DATA_READ,
   UPLOADS_WRITE,
 } from "../../../../definitions/tereoDeclaration.js";
-import {
-  addUserToDirectory,
-  clearDirectory,
-} from "../../../support/principals.js";
 import {
   csvOf,
   uploadTablesOf,
@@ -21,12 +16,10 @@ import {
   stageFile,
 } from "../../../support/uploads.js";
 
-const ownerId = randomUUID();
-const owner = tokenFor({
-  userId: ownerId,
-  permissions: [DATA_READ, UPLOADS_WRITE],
-});
-const nextId = randomUUID();
+let ownerId: string;
+let owner: string;
+let nextId: string;
+let nextToken: string;
 
 // Cell values that must never reach an audit entry.
 const SECRET = "cell-secret-7f3a";
@@ -42,10 +35,17 @@ const call = (method: string, path: string, body?: unknown) =>
 
 beforeAll(async () => {
   app = await startV1Routes();
-  await addUserToDirectory(nextId);
+  ({ userId: ownerId, token: owner } = await serviceCaller([
+    DATA_READ,
+    UPLOADS_WRITE,
+  ]));
+  // The new owner of a transfer must be a human user.
+  ({ userId: nextId, token: nextToken } = await humanCaller([
+    DATA_READ,
+    UPLOADS_WRITE,
+  ]));
 });
 afterAll(async () => {
-  await clearDirectory();
   await removeUploadSourcesOf([ownerId, nextId]);
   await app.close();
 });
@@ -96,10 +96,6 @@ describe("/v1/sources audit (upload)", () => {
     expect(
       (await call("POST", `/${id}/transfer`, { userId: nextId })).status
     ).toBe(200);
-    const nextToken = tokenFor({
-      userId: nextId,
-      permissions: [DATA_READ, UPLOADS_WRITE],
-    });
     expect(
       (await sourcesCall(app.url, "DELETE", `/${id}`, nextToken)).status
     ).toBe(204);

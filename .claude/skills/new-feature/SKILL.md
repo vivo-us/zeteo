@@ -100,7 +100,7 @@ Rules: `src/tests/README.md`. Two projects, `unit` (no server) and `int` (one re
 
 - [ ] `tests/routes/v1/<URL path>/<folder>.test.ts`, with `.validation.unit`, `.permissions` and
       `.audit` files beside it as in `tests/routes/v1/sources/`; `// @module-tag` lines first
-- [ ] Tokens from `tests/support/tokens.ts` (`TEREO_TEST_MODE`); a client per permission level
+- [ ] Callers from `tests/support/callers.ts` (a real Tereo's tokens): `serviceCaller(permissions)` per permission level
 - [ ] Cover: create, read, update, remove, list with paging, sort and filters (`invalid_cursor` on a foreign cursor); 403 without the
       permission, 400 on bad input, 404 on unknown or unseen ids
 - [ ] The audit outbox row for each mutation, and none after a rollback

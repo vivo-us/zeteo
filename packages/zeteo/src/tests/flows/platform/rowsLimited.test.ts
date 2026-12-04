@@ -31,11 +31,13 @@ import {
 
 describe("results say when the caller's rows are limited", () => {
   let source: SeededSource;
-  const limited = newExportUser();
-  const unlimited = newExportUser();
-  const users = [limited, unlimited];
+  let limited: Awaited<ReturnType<typeof newExportUser>>;
+  let unlimited: Awaited<ReturnType<typeof newExportUser>>;
+  const users = () => [limited, unlimited];
 
   beforeAll(async () => {
+    limited = await newExportUser();
+    unlimited = await newExportUser();
     source = await seedQuerySource(
       ENGINES[0]!,
       { exportEnabled: true, exportRowCap: 1_000_000 },
@@ -51,7 +53,7 @@ describe("results say when the caller's rows are limited", () => {
     await grantTo(unlimited.principal, customers!, "all");
   });
   afterAll(async () => {
-    const ids = users.map((u) => u.id);
+    const ids = users().map((u) => u.id);
     await removeDashboardsOf(ids);
     await removeRunsOf(ids);
     await removeSources([source.id]);
