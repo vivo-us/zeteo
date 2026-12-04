@@ -261,8 +261,8 @@ in `local-instance/provisioning/clients.json`. More in [docs/mcp.md](../packages
 
 ## What's inside
 
-`docker-compose.yml` (project `zeteo-local`): Tereo (`ghcr.io/vivo-us/tereo:0.9.1`, or
-`TEREO_IMAGE`, and `ghcr.io/vivo-us/tereo-migrate:0.9.1`, or `TEREO_MIGRATE_IMAGE`, for its migrations) with its Postgres and Redis, provisioned with Zeteo's
+`docker-compose.yml` (project `zeteo-local`): Tereo (`ghcr.io/vivo-us/tereo:0.9.2`, or
+`TEREO_IMAGE`, and `ghcr.io/vivo-us/tereo-migrate:0.9.2`, or `TEREO_MIGRATE_IMAGE`, for its migrations) with its Postgres and Redis, provisioned with Zeteo's
 `packages/zeteo/tereo-provisioning.json` and this folder's `provisioning/clients.json` (the admin
 UI's login client `zeteo-ui`, which `start.sh` points at your Zeteo port, and `zeteo-mcp`); Zeteo
 (`ghcr.io/vivo-us/zeteo:latest`, which each release moves; `zeteo:local-instance` with `--build`;
