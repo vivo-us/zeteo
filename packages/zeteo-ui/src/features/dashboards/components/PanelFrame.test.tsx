@@ -1,6 +1,7 @@
 import { makePanel, makeResult } from "@/features/dashboards/testing/fixtures";
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
 import { PanelFrame } from "./PanelFrame";
 
 vi.mock("./charts/Chart", () => ({
@@ -62,5 +63,90 @@ describe("PanelFrame", () => {
       />
     );
     expect(screen.queryByText("Rows limited")).toBeNull();
+  });
+
+  describe("an editor's actions", () => {
+    /** Resizes every observed panel to `width` pixels. */
+    let resize: (width: number) => void = () => {};
+
+    const stubResizes = () =>
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          constructor(private callback: ResizeObserverCallback) {}
+          observe() {
+            resize = (width) =>
+              this.callback(
+                [{ contentRect: { width } } as ResizeObserverEntry],
+                this as unknown as ResizeObserver
+              );
+          }
+          unobserve() {}
+          disconnect() {}
+        }
+      );
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    const renderWithActions = () =>
+      render(
+        <PanelFrame
+          panel={makePanel()}
+          run={{ state: "ok", result: makeResult(), loading: false }}
+          now={Date.now()}
+          actions={
+            <>
+              <button type="button">Save as saved panel</button>
+              <button type="button">Remove panel</button>
+            </>
+          }
+        />
+      );
+
+    it("shows them in the header of a wide panel", () => {
+      stubResizes();
+      renderWithActions();
+      act(() => resize(800));
+      expect(
+        screen.getByRole("button", { name: "Remove panel" })
+      ).toBeVisible();
+      expect(
+        screen.queryByRole("button", { name: "Panel actions" })
+      ).toBeNull();
+    });
+
+    it("folds them into a menu on a narrow panel, where each stays reachable", async () => {
+      stubResizes();
+      renderWithActions();
+      act(() => resize(200));
+      expect(screen.queryByRole("button", { name: "Remove panel" })).toBeNull();
+
+      const trigger = screen.getByRole("button", { name: "Panel actions" });
+      expect(screen.queryByRole("group", { name: "Panel actions" })).toBeNull();
+      await userEvent.click(trigger);
+      const menu = screen.getByRole("group", { name: "Panel actions" });
+      expect(
+        within(menu).getByRole("button", { name: "Save as saved panel" })
+      ).toBeVisible();
+      await userEvent.click(
+        within(menu).getByRole("button", { name: "Remove panel" })
+      );
+      expect(screen.queryByRole("group", { name: "Panel actions" })).toBeNull();
+    });
+
+    it("unfolds them again when the panel is widened", () => {
+      stubResizes();
+      renderWithActions();
+      act(() => resize(200));
+      act(() => resize(600));
+      expect(
+        screen.getByRole("button", { name: "Remove panel" })
+      ).toBeVisible();
+      expect(
+        screen.queryByRole("button", { name: "Panel actions" })
+      ).toBeNull();
+    });
   });
 });
