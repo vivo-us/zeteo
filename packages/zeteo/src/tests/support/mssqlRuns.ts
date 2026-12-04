@@ -1,5 +1,6 @@
 import { AzureSqlPreparedQuery } from "../../adapters/azure-sql/runQuery.js";
 import { DEFAULT_CALENDAR, type Calendar } from "../../calendar/calendar.js";
+import type { AzureSqlSettings } from "../../adapters/azure-sql/settings.js";
 import { AzureSqlConnection } from "../../adapters/azure-sql/connect.js";
 import { buildVisibleCatalog } from "../../grants/visibleCatalog.js";
 import type { VisibleCatalog } from "../../grants/visibleCatalog.js";
@@ -115,9 +116,12 @@ export const useMssqlRuns = () => {
   const sources: string[] = [];
   const opened: SourceConnection[] = [];
 
-  const connectWith = async (options = OPTIONS) => {
+  const connectWith = async (
+    options = OPTIONS,
+    overrides: Partial<AzureSqlSettings> = {}
+  ) => {
     const conn = await azureSqlAdapter.connect(
-      mssqlFixtureSettings("ro"),
+      mssqlFixtureSettings("ro", overrides),
       await mssqlFixtureTarget(),
       options
     );

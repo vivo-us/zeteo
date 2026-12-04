@@ -69,19 +69,42 @@ describe("azure-sql settings", () => {
     }
   });
 
-  it("defaults the port and verifies TLS", () => {
-    expect(settings.port).toBe(1433);
-    expect(settings.tls).toBe("verify");
+  it("refuses an application intent other than read-write or read-only", () => {
+    for (const applicationIntent of [
+      "ReadOnly",
+      "readonly",
+      "read_only",
+      "READ-ONLY",
+      "",
+      true,
+    ]) {
+      expect(
+        azureSqlSettingsSchema.safeParse({ ...settings, applicationIntent })
+          .success
+      ).toBe(false);
+    }
   });
 
-  it("redacts the password", () => {
-    const redacted = azureSqlAdapter.redact(settings);
+  it("defaults the port, verifies TLS and reads from the primary", () => {
+    expect(settings.port).toBe(1433);
+    expect(settings.tls).toBe("verify");
+    expect(settings.applicationIntent).toBe("read-write");
+  });
+
+  it("redacts the password and keeps the application intent", () => {
+    const redacted = azureSqlAdapter.redact(
+      azureSqlSettingsSchema.parse({
+        ...settings,
+        applicationIntent: "read-only",
+      })
+    );
     expect(redacted).toEqual({
       host: "sales.database.windows.net",
       port: 1433,
       database: "sales",
       user: "reader",
       tls: "verify",
+      applicationIntent: "read-only",
     });
   });
 
@@ -120,6 +143,22 @@ describe("toMssqlConfig", () => {
     });
     expect(config.options).not.toHaveProperty("instanceName");
     expect(typeof config.options?.connector).toBe("function");
+  });
+
+  it("read-write: sends no read-only intent", () => {
+    expect(toMssqlConfig(settings, target, options).options).toMatchObject({
+      readOnlyIntent: false,
+    });
+  });
+
+  it("read-only: sends the read-only intent at login", () => {
+    expect(
+      toMssqlConfig(
+        { ...settings, applicationIntent: "read-only" },
+        target,
+        options
+      ).options
+    ).toMatchObject({ readOnlyIntent: true });
   });
 
   it("verify: checks the certificate", () => {

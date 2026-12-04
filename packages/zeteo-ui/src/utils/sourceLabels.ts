@@ -24,6 +24,15 @@ const TLS_NAMES: Record<string, string> = {
 export const tlsName = (tls: unknown): string =>
   typeof tls === "string" ? (TLS_NAMES[tls] ?? tls) : "—";
 
+const INTENT_NAMES: Record<string, string> = {
+  "read-write": "Primary (read-write)",
+  "read-only": "Read-only replica",
+};
+
+/** An Azure SQL source's application intent in words. */
+export const intentName = (intent: unknown): string =>
+  typeof intent === "string" ? (INTENT_NAMES[intent] ?? intent) : "—";
+
 const count = new Intl.NumberFormat();
 
 /** A whole number with grouping: 50000 → "50,000". */

@@ -477,6 +477,74 @@ describe("SourceForm", { timeout: 20_000 }, () => {
       expect(post.mock.calls[0][1].settings).not.toHaveProperty("ca");
     });
 
+    it("offers the read-only replica for Azure SQL only, and sends the choice", async () => {
+      const user = userEvent.setup();
+      renderCreate();
+      expect(maybeField("Read from")).not.toBeInTheDocument();
+      await chooseDatabase(user, "Azure SQL");
+      expect(
+        screen.getByText(/needs a tier with read scale-out/)
+      ).toBeInTheDocument();
+      await user.click(field("Read from"));
+      await waitFor(() =>
+        expect(optionTexts()).toEqual([
+          "Primary (read-write)",
+          "Read-only replica",
+        ])
+      );
+      await user.click(
+        within(document.body).getByText("Read-only replica", {
+          selector: ".k-search-list-option",
+        })
+      );
+      await fillBasics(user);
+      await user.click(screen.getByRole("button", { name: "Create source" }));
+      await waitFor(() => expect(post).toHaveBeenCalled());
+      expect(post.mock.calls[0][1].settings).toMatchObject({
+        applicationIntent: "read-only",
+      });
+    });
+
+    // PostgreSQL's settings, sent without it, are checked whole above.
+    it("sends read-write for Azure SQL unless the replica is chosen", async () => {
+      const user = userEvent.setup();
+      renderCreate();
+      await chooseDatabase(user, "Azure SQL");
+      await fillBasics(user);
+      await user.click(screen.getByRole("button", { name: "Create source" }));
+      await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+      expect(post.mock.calls[0][1].settings).toMatchObject({
+        applicationIntent: "read-write",
+      });
+    });
+
+    it("keeps an Azure SQL source's stored intent when its connection is changed", async () => {
+      const user = userEvent.setup();
+      renderEdit(
+        makeSource({
+          type: "azure-sql",
+          settings: {
+            host: "db.example.test",
+            port: 1433,
+            database: "orders",
+            user: "reader",
+            tls: "verify",
+            applicationIntent: "read-only",
+          },
+        })
+      );
+      await user.click(
+        screen.getByRole("button", { name: "Change connection" })
+      );
+      expect(field("Read from")).toHaveValue("Read-only replica");
+      await type(user, "Password", "s3cret");
+      await user.click(screen.getByRole("button", { name: "Save changes" }));
+      await waitFor(() => expect(patch).toHaveBeenCalled());
+      expect(patch.mock.calls[0][1].settings).toMatchObject({
+        applicationIntent: "read-only",
+      });
+    });
+
     it("drops a typed CA when the type is switched to Azure SQL", async () => {
       const user = userEvent.setup();
       renderCreate();

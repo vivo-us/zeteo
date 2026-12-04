@@ -12,6 +12,7 @@ import { useNavigate } from "react-router";
 import { slugify } from "@/utils/slugify";
 import "./styles.css";
 import {
+  APPLICATION_INTENTS,
   ConnectionFields,
   DEFAULT_PORT,
   TLS_MODES,
@@ -112,6 +113,7 @@ const shownPaths = (
         "settings.password",
         "settings.tls",
         ...(type === "postgres" && tls === "verify" ? ["settings.ca"] : []),
+        ...(type === "azure-sql" ? ["settings.applicationIntent"] : []),
       ]
     : []),
   ...NUMBER_FIELDS.map((f) => f.key),
@@ -141,6 +143,11 @@ const connectionOf = (source: Source): ConnectionState => {
     password: "",
     tls: isTls(source.type as DatabaseType, s.tls) ? s.tls : "verify",
     ca: "",
+    applicationIntent:
+      typeof s.applicationIntent === "string" &&
+      APPLICATION_INTENTS.includes(s.applicationIntent)
+        ? s.applicationIntent
+        : "read-write",
   };
 };
 
@@ -163,7 +170,11 @@ const buildSettings = (
         // The CA field shows only for verified TLS; a hidden one is not sent.
         ...(c.tls === "verify" && c.ca.trim() && { ca: c.ca }),
       }
-    : { ...base, tls: c.tls as "verify" | "trust-server-certificate" };
+    : {
+        ...base,
+        tls: c.tls as "verify" | "trust-server-certificate",
+        applicationIntent: c.applicationIntent as "read-write" | "read-only",
+      };
 };
 
 interface SourceFormProps {
@@ -279,7 +290,12 @@ export const SourceForm = ({
 
   const changeType = (next: DatabaseType) => {
     loginChanged();
-    edited("settings.port", "settings.tls", "settings.ca");
+    edited(
+      "settings.port",
+      "settings.tls",
+      "settings.ca",
+      "settings.applicationIntent"
+    );
     setConn((c) => ({
       ...emptyConnection(next),
       host: c.host,

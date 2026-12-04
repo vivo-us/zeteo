@@ -21,6 +21,9 @@ export interface LoginFinding {
   detail: string;
 }
 
+/** Whether the connected database takes writes, as the server reports it. */
+export type Updateability = "read_only" | "read_write";
+
 export interface SnapshotColumn {
   name: string;
   type: ColumnType;
@@ -101,6 +104,12 @@ export interface SourceConnection {
   /** Inspects the login across the whole connected database, not a schema list. */
   checkLogin(): Promise<LoginFinding[]>;
   readSchema(schemas: string[]): Promise<SchemaSnapshot>;
+  /**
+   * Whether the session reached a read-only copy of the database (a read
+   * scale-out replica) or one that takes writes; null when the server answers
+   * neither. Only sources that can be pointed at a replica have it.
+   */
+  readUpdateability?(): Promise<Updateability | null>;
   /**
    * The bytes on disk of the tables and materialized views in the listed
    * schemas (indexes and TOAST included), or null when the source will not

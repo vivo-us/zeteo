@@ -1,6 +1,11 @@
-import { formatCount, sourceTypeName, tlsName } from "@/utils/sourceLabels";
 import type { SourceType } from "@/types/sources";
 import { describe, expect, it } from "vitest";
+import {
+  formatCount,
+  intentName,
+  sourceTypeName,
+  tlsName,
+} from "@/utils/sourceLabels";
 
 describe("sourceLabels", () => {
   it("names a source type by its product", () => {
@@ -19,6 +24,13 @@ describe("sourceLabels", () => {
     expect(tlsName("something-new")).toBe("something-new");
     expect(tlsName(undefined)).toBe("—");
     expect(tlsName({ mode: "verify" })).toBe("—");
+  });
+
+  it("says an application intent in words, and a dash for none", () => {
+    expect(intentName("read-write")).toBe("Primary (read-write)");
+    expect(intentName("read-only")).toBe("Read-only replica");
+    expect(intentName("something-new")).toBe("something-new");
+    expect(intentName(undefined)).toBe("—");
   });
 
   it("groups the digits of a count", () => {

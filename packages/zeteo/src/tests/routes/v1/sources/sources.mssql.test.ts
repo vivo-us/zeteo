@@ -80,6 +80,7 @@ describe("/v1/sources with azure-sql", () => {
       database: "zeteo_fixture",
       user: "zeteo_ro",
       tls: "trust-server-certificate",
+      applicationIntent: "read-write",
     });
     expect(JSON.stringify(res.body)).not.toContain(settings.password);
 
@@ -149,7 +150,12 @@ describe("/v1/sources with azure-sql", () => {
     const res = await create();
     const settings = mssqlSourceSettings("ro");
     const changed = await call("PATCH", `/${res.body.id}`, {
-      settings: { ...settings, ...READER, tls: "trust-server-certificate" },
+      settings: {
+        ...settings,
+        ...READER,
+        tls: "trust-server-certificate",
+        applicationIntent: "read-only",
+      },
     });
     expect(changed.status).toBe(200);
     const rows = await auditRows(res.body.id);
@@ -159,6 +165,7 @@ describe("/v1/sources with azure-sql", () => {
       database: "zeteo_fixture",
       user: "zeteo_ro",
       tls: "trust-server-certificate",
+      applicationIntent: "read-write",
     };
     const createdEntry = rows.find(
       (r) => r.payload.metadata.event === "zeteo.source.created"
@@ -175,8 +182,33 @@ describe("/v1/sources with azure-sql", () => {
     expect(updated?.payload.metadata.settings).toEqual({
       ...redacted,
       user: READER.user,
+      applicationIntent: "read-only",
     });
     expect(JSON.stringify(rows)).not.toContain(settings.password);
     expect(JSON.stringify(rows)).not.toContain(READER.password);
+  });
+
+  // A standalone SQL Server ignores the intent, so the session lands on the
+  // primary and the test says so; on Azure with read scale-out it says
+  // read_only.
+  it("registers a source with a read-only intent, which connects, reads its catalogue and says where the session landed", async () => {
+    const res = await create("ro", {
+      settings: {
+        ...mssqlSourceSettings("ro"),
+        applicationIntent: "read-only",
+      },
+    });
+    expect(res.status).toBe(201);
+    expect(res.body.settings.applicationIntent).toBe("read-only");
+    const tables = await call("GET", `/${res.body.id}/tables`);
+    expect(tables.body.data.length).toBeGreaterThan(0);
+
+    const tested = await call("POST", `/${res.body.id}/test`);
+    expect(tested.status).toBe(200);
+    expect(tested.body).toEqual({
+      ok: true,
+      findings: [],
+      updateability: "read_write",
+    });
   });
 });

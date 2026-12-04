@@ -1,4 +1,3 @@
-import type { LoginFinding, SourceAdapter } from "../adapters/types.js";
 import type { Source } from "../../prisma/generated/client/index.js";
 import { AUDIT_EVENTS } from "../definitions/tereoDeclaration.js";
 import { isUploadSource, storedType, typeOf } from "./types.js";
@@ -11,6 +10,12 @@ import { closeSourcePool } from "./pools.js";
 import { logger } from "../utils/logger.js";
 import { db } from "../utils/db/index.js";
 import { randomUUID } from "crypto";
+import type {
+  LoginFinding,
+  SourceAdapter,
+  SourceConnection,
+  Updateability,
+} from "../adapters/types.js";
 import {
   ConflictError,
   NotADatabaseSourceError,
@@ -126,19 +131,28 @@ const parseSettings = (adapter: SourceAdapter, settings: unknown): unknown => {
 };
 
 /** Connects to the settings' destination for one login check and always closes the connection. */
-const inspectLogin = async (
+const withCheckConnection = async <T>(
   adapter: SourceAdapter,
-  settings: unknown
-): Promise<LoginFinding[]> => {
+  settings: unknown,
+  run: (connection: SourceConnection) => Promise<T>
+): Promise<T> => {
   const connection = await connectChecked(adapter, settings, CHECK_POOL_SIZE);
   try {
-    return await connection.checkLogin();
+    return await run(connection);
   } finally {
     await connection.close().catch((err: unknown) => {
       logger.warn({ err }, "closing a source check connection failed");
     });
   }
 };
+
+const inspectLogin = (
+  adapter: SourceAdapter,
+  settings: unknown
+): Promise<LoginFinding[]> =>
+  withCheckConnection(adapter, settings, (connection) =>
+    connection.checkLogin()
+  );
 
 /**
  * What to record for a login check: refuses a login with findings unless the
@@ -376,12 +390,23 @@ export const archiveSource = async (
   });
 };
 
+export interface SourceTestResult {
+  findings: LoginFinding[];
+  /** For a source that can reach a read-only replica: where the session landed. */
+  updateability?: Updateability;
+}
+
 /** Runs the login check against the stored settings on a fresh connection; changes nothing. */
-export const testSource = async (id: string): Promise<LoginFinding[]> => {
+export const testSource = async (id: string): Promise<SourceTestResult> => {
   const row = await requireActive(id);
   const adapter = adapterFor(typeOf(row));
-  return inspectLogin(
+  return withCheckConnection(
     adapter,
-    readSettings(adapter, row.id, row.sealedSettings)
+    readSettings(adapter, row.id, row.sealedSettings),
+    async (connection) => {
+      const findings = await connection.checkLogin();
+      const updateability = await connection.readUpdateability?.();
+      return { findings, ...(updateability && { updateability }) };
+    }
   );
 };

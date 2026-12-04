@@ -1,6 +1,6 @@
 import { FormGrid, Input, SearchSelect, TextArea } from "@kosmeo-ui/react";
+import { intentName, tlsName } from "@/utils/sourceLabels";
 import type { DatabaseType } from "@/types/sources";
-import { tlsName } from "@/utils/sourceLabels";
 
 export interface ConnectionState {
   host: string;
@@ -10,6 +10,8 @@ export interface ConnectionState {
   password: string;
   tls: string;
   ca: string;
+  /** Azure SQL only. */
+  applicationIntent: string;
 }
 
 export const DEFAULT_PORT: Record<DatabaseType, string> = {
@@ -22,6 +24,8 @@ export const TLS_MODES: Record<DatabaseType, string[]> = {
   "azure-sql": ["verify", "trust-server-certificate"],
 };
 
+export const APPLICATION_INTENTS = ["read-write", "read-only"];
+
 export const emptyConnection = (type: DatabaseType): ConnectionState => ({
   host: "",
   port: DEFAULT_PORT[type],
@@ -30,6 +34,7 @@ export const emptyConnection = (type: DatabaseType): ConnectionState => ({
   password: "",
   tls: "verify",
   ca: "",
+  applicationIntent: "read-write",
 });
 
 interface ConnectionFieldsProps {
@@ -111,6 +116,24 @@ export const ConnectionFields = ({
       />
       <FieldError message={errorFor("settings.tls")} />
     </div>
+    {type === "azure-sql" && (
+      <div>
+        <SearchSelect<string>
+          label="Read from"
+          value={value.applicationIntent}
+          options={APPLICATION_INTENTS}
+          getOptionLabel={intentName}
+          getOptionKey={(intent) => intent}
+          onSelect={(applicationIntent) => onChange({ applicationIntent })}
+        />
+        <div className="z-source-field-note">
+          The read-only replica needs a tier with read scale-out (Premium,
+          Business Critical, Hyperscale) and can be a few seconds behind. Other
+          servers use the primary.
+        </div>
+        <FieldError message={errorFor("settings.applicationIntent")} />
+      </div>
+    )}
     {type === "postgres" && value.tls === "verify" && (
       <div className="z-source-ca">
         <TextArea

@@ -47,6 +47,7 @@ export const mssqlFixtureSettings = (
   database: MSSQL_FIXTURE_DATABASE,
   ...MSSQL_FIXTURE_LOGINS[login],
   tls: "trust-server-certificate",
+  applicationIntent: "read-write",
   ...overrides,
 });
 
@@ -60,6 +61,7 @@ export const mssqlAdminSettings = (): AzureSqlSettings => {
     user,
     password,
     tls: "trust-server-certificate",
+    applicationIntent: "read-write",
   };
 };
 

@@ -521,6 +521,24 @@ const rowsParsed = () => {
 const PACKET_ROWS = 3;
 
 describe("azure-sql openQuery: the row stream", () => {
+  // A standalone SQL Server ignores the intent, as an Azure SQL tier without
+  // read scale-out does: the session lands on the database as it is.
+  it("connects and queries with a read-only application intent", async () => {
+    const replica = await connectWith(OPTIONS, {
+      applicationIntent: "read-only",
+    });
+    const stream = await open(
+      { from: "orders", select: ["id"] },
+      5000,
+      replica
+    );
+    expect(await drain(stream)).toEqual(
+      Array.from({ length: 12 }, (_, i) => [i + 1])
+    );
+    await stream.close();
+    expect(await replica.readUpdateability?.()).toBe("read_write");
+  });
+
   it("knows its columns once open and returns [] after the end, however often asked", async () => {
     const single = await connectWith({ ...OPTIONS, poolSize: 1 });
     const stream = await open({ from: "orders", select: ["id"] }, 5000, single);
