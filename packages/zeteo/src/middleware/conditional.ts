@@ -44,6 +44,23 @@ const mark = (handler: RequestHandler, kind: Kind): RequestHandler => {
   return handler;
 };
 
+const VERSIONED = "versionedRepresentation";
+
+/**
+ * Makes `representation`, not the JSON sent, what the response's ETag (and an
+ * update's `If-Match` on it) is computed over: for a set sent a page at a
+ * time (a resource's shares, a source's measure editors), whose version is
+ * the whole set's, whichever page was asked for.
+ */
+export const versionAs = (res: Response, representation: unknown): void => {
+  res.locals[VERSIONED] = representation;
+};
+
+const versionedOf = (
+  res: { locals: Record<string, unknown> },
+  body: unknown
+) => (VERSIONED in res.locals ? res.locals[VERSIONED] : body);
+
 const logFailure = (err: unknown) =>
   logger.error({ err }, "Could not compute an ETag");
 
@@ -58,7 +75,7 @@ export const withEtagOf = (version: VersionOf): RequestHandler =>
       res.json = json;
       if (res.statusCode === 200) {
         try {
-          res.setHeader("ETag", etagOf(version(body)));
+          res.setHeader("ETag", etagOf(version(versionedOf(res, body))));
         } catch (err) {
           logFailure(err);
         }
@@ -78,9 +95,10 @@ export const withEtag = withEtagOf(whole);
  */
 const representation = (read: RequestHandler, req: Request): Promise<unknown> =>
   new Promise((resolve, reject) => {
+    const locals: Record<string, unknown> = {};
     const stub: { statusCode: number } & Record<string, unknown> = {
       statusCode: 200,
-      locals: {},
+      locals,
       status(code: number) {
         stub.statusCode = code;
         return stub;
@@ -89,8 +107,8 @@ const representation = (read: RequestHandler, req: Request): Promise<unknown> =>
       set: () => stub,
       type: () => stub,
       getHeader: () => undefined,
-      json: (body: unknown) => resolve(body),
-      send: (body: unknown) => resolve(body),
+      json: (body: unknown) => resolve(versionedOf({ locals }, body)),
+      send: (body: unknown) => resolve(versionedOf({ locals }, body)),
     };
     Promise.resolve(read(req, stub as unknown as Response, reject)).catch(
       reject

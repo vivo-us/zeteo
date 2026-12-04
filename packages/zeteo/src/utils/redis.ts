@@ -8,11 +8,18 @@ const QUIT_TIMEOUT_MS = 2_000;
 /**
  * The one Redis client. It connects in `initializeRedis()`, not on import, so
  * a module that only imports it (a unit test) opens no socket.
+ *
+ * Every command fails after `REDIS_COMMAND_TIMEOUT_MS`, one queued while the
+ * client reconnects included, so a stalled Redis cannot hang a job or a call
+ * outside `withinRedisTimeout`. Nothing sends a blocking command (`BLPOP`,
+ * `XREAD BLOCK`) on it; a subscriber, such as the tereo SDK's, takes a
+ * `duplicate()`, whose `SUBSCRIBE` is answered at once.
  */
 export const redis = new Redis(env.REDIS_URL, {
   lazyConnect: true,
   maxRetriesPerRequest: null,
   retryStrategy: redisRetryStrategy,
+  commandTimeout: env.REDIS_COMMAND_TIMEOUT_MS,
 });
 
 redis.on("error", (err) => {

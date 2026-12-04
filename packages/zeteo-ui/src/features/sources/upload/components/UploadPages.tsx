@@ -1,8 +1,6 @@
+import { LimitSections } from "@/features/sources/components/LimitSections";
 import { Badge, BorderedSection, Button, Tooltip } from "@kosmeo-ui/react";
-import { FILE_COLUMN_TYPES, type UpdateColumn } from "../api/types";
-import { useRemoveTable, useUpdateColumn } from "../api/uploads";
-import { LimitSections } from "../../components/LimitSections";
-import { useSourceContext } from "../../components/context";
+import { useSourceContext } from "@/features/sources/hooks/context";
 import { faTrash } from "@fortawesome/free-solid-svg-icons";
 import { Facts, When, type Row } from "@/components/Facts";
 import { ConfirmButton } from "@/components/ConfirmButton";
@@ -19,6 +17,14 @@ import { type Table } from "@/types/tables";
 import { useNavigate } from "react-router";
 import { formatBytes } from "./labels";
 import "./styles.css";
+import {
+  useRemoveTable,
+  useUpdateColumn,
+} from "@/features/sources/upload/api/uploads";
+import {
+  FILE_COLUMN_TYPES,
+  type UpdateColumn,
+} from "@/features/sources/upload/api/types";
 import {
   TableView,
   TablesList,

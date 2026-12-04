@@ -1,9 +1,9 @@
-import { renderWithProviders } from "@/test/render";
+import type { Group } from "@/features/grants/utils/rowRuleModel";
+import { renderWithProviders } from "@/testing/render";
 import userEvent from "@testing-library/user-event";
 import { RowRuleBuilder } from "./RowRuleBuilder";
 import { describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
-import type { Group } from "../rowRuleModel";
 import { useState } from "react";
 import {
   emptyRule,
@@ -12,7 +12,7 @@ import {
   toRule,
   newCondition,
   newGroup,
-} from "../rowRuleModel";
+} from "@/features/grants/utils/rowRuleModel";
 
 const columns = [
   { name: "status", type: "text", inGrant: true },

@@ -37,8 +37,12 @@ describe("GET /v1/identity-keys/:keyId/missing", () => {
   let groupId: string;
   const extraSources: string[] = [];
 
-  const missing = (id: string, token = grantsReadTok) =>
-    fetchJson("GET", `${app.url}/v1/identity-keys/${id}/missing`, token);
+  const missing = (id: string, token = grantsReadTok, search = "") =>
+    fetchJson(
+      "GET",
+      `${app.url}/v1/identity-keys/${id}/missing${search}`,
+      token
+    );
 
   const ruleGrant = async (
     principalType: "user" | "group",
@@ -66,9 +70,15 @@ describe("GET /v1/identity-keys/:keyId/missing", () => {
     groupId = (await createGroup()).id;
     sourceId = await registerSource(app.url);
     orders = await tableOf(sourceId, "orders");
+    const actorKey = randomUUID();
     keyId = (
       await prisma.identityKey.create({
-        data: { name: keyName, label: "Rep", createdBy: randomUUID() },
+        data: {
+          name: keyName,
+          label: "Rep",
+          createdBy: actorKey,
+          updatedBy: actorKey,
+        },
       })
     ).id;
   });
@@ -82,7 +92,13 @@ describe("GET /v1/identity-keys/:keyId/missing", () => {
   it("is empty when no grant uses the key", async () => {
     const res = await missing(keyId);
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ users: [] });
+    expect(res.body).toEqual({
+      data: [],
+      hasMore: false,
+      limit: 50,
+      nextCursor: null,
+      prevCursor: null,
+    });
   });
 
   it("lists the users a rule names who hold no value, directly or through a group", async () => {
@@ -112,11 +128,37 @@ describe("GET /v1/identity-keys/:keyId/missing", () => {
       { userId: without, viaGrantIds: [withoutGrant, groupGrant].sort() },
       { userId: member, viaGrantIds: [groupGrant] },
     ].sort((a, b) => a.userId.localeCompare(b.userId));
-    expect(res.body).toEqual({ users: expected });
+    expect(res.body.data).toEqual(expected);
     expect(
-      (res.body.users as { userId: string }[]).map((u) => u.userId)
+      (res.body.data as { userId: string }[]).map((u) => u.userId)
     ).not.toContain(withValue);
     expect(withValueGrant).toBeTypeOf("string");
+
+    // A page at a time, and filtered by user.
+    const first = await missing(
+      keyId,
+      grantsReadTok,
+      "?limit=1&includeTotal=true"
+    );
+    expect(first.body).toMatchObject({
+      data: [expected[0]],
+      hasMore: true,
+      total: 2,
+    });
+    const second = await missing(
+      keyId,
+      grantsReadTok,
+      `?limit=1&cursor=${first.body.nextCursor}`
+    );
+    expect(second.body).toMatchObject({ data: [expected[1]], hasMore: false });
+    const one = await missing(
+      keyId,
+      grantsReadTok,
+      `?filter[userId]=${member}`
+    );
+    expect(one.body.data).toEqual([
+      { userId: member, viaGrantIds: [groupGrant] },
+    ]);
   });
 
   it("leaves out grants on an archived source and grants of no column", async () => {
@@ -158,11 +200,12 @@ describe("GET /v1/identity-keys/:keyId/missing", () => {
         },
         identityKeyIds: [keyId],
         createdBy: noColumns,
+        updatedBy: noColumns,
       },
     });
 
     const listed = (
-      (await missing(keyId)).body.users as { userId: string }[]
+      (await missing(keyId)).body.data as { userId: string }[]
     ).map((u) => u.userId);
     expect(listed).not.toContain(onArchived);
     expect(listed).not.toContain(noColumns);

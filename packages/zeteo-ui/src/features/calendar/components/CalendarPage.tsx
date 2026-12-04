@@ -1,5 +1,3 @@
-import type { Calendar, CalendarBody, Holiday } from "../api/types";
-import { useCalendar, useSaveCalendar } from "../api/useCalendar";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faTrash } from "@fortawesome/free-solid-svg-icons";
 import { AddHolidaysDialog } from "./AddHolidaysDialog";
@@ -10,6 +8,15 @@ import { useState, type ReactNode } from "react";
 import { timeZoneOptions } from "./timeZones";
 import { useAuth } from "@tereo-io/react";
 import "./styles.css";
+import {
+  useCalendar,
+  useSaveCalendar,
+} from "@/features/calendar/api/useCalendar";
+import type {
+  Calendar,
+  CalendarBody,
+  Holiday,
+} from "@/features/calendar/api/types";
 import {
   BorderedSection,
   Button,

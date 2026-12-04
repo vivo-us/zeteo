@@ -245,6 +245,8 @@ paths:
       description: |
         Whether the process is up. It checks no dependency, so a Postgres or Redis outage does not
         fail it. Public: it names no version and takes no token.
+
+        **Required permissions:** none; public.
       operationId: getLiveness
       security: []
       responses:
@@ -264,6 +266,8 @@ paths:
         load balancer stops sending to it before it exits. It checks no dependency: a Postgres or
         Redis outage would otherwise take every replica out of rotation at once, and requests fail
         with `503 temporarily_unavailable` instead. Public: it names no version and takes no token.
+
+        **Required permissions:** none; public.
       operationId: getReadiness
       security: []
       responses:
@@ -293,7 +297,8 @@ paths:
         and is listed too when held, verbatim. `name` and `email` come from tereo's directory and
         are `null` when it cannot be reached or does not know the user; the answer is still `200`.
 
-        **Required permissions:** none beyond a valid token.
+        **Required permissions:** none; any signed-in caller, who is shown only themselves. No
+        permission is checked, so it never answers `403`.
       operationId: getMe
       security:
         - BearerAuth: []
@@ -306,6 +311,34 @@ paths:
                 $ref: '#/components/schemas/Me'
         '401':
           $ref: '#/components/responses/UnauthorizedResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
+        '500':
+          $ref: '#/components/responses/ServerErrorResponse'
+  /v1/ui-config:
+    get:
+      tags:
+        - Platform
+      summary: The admin UI's runtime settings
+      description: |
+        What the admin UI needs before it can sign anyone in: the Tereo URL the browser calls
+        (`UI_TEREO_URL`, else `TEREO_URL`), the UI's login client id (`UI_CLIENT_ID`) and whether
+        Uploads are on (`UPLOADS_READER_URL` is set; never its value). Sent with
+        `Cache-Control: no-cache`. `404 not_found` while `UI_CLIENT_ID` is unset. Public: it takes no
+        token, and counts against the per-address rate limit.
+
+        **Required permissions:** none; public.
+      operationId: getUiConfig
+      security: []
+      responses:
+        '200':
+          description: The UI's settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UiConfig'
+        '404':
+          $ref: '#/components/responses/NotFoundResponse'
         '429':
           $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
@@ -820,6 +853,7 @@ paths:
         - BearerAuth:
             - zeteo.sources.write
       parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
         - $ref: '#/components/parameters/SourceIdParam'
       responses:
         '200':
@@ -2180,8 +2214,9 @@ paths:
         against their own visible catalogue, in full: a measure whose home table, columns or relations
         they are not granted is absent. A measure editor also sees the ones they cannot use, redacted
         (name, description, home table and `usable: false`, never the formula or filter). Editors and
-        those who see every measure get `usedBy`. `canEdit` and `canManageEditors` say whether the
-        caller may change the measures and their editors.
+        those who see every measure get `usedBy`. Paged in memory by name (unique in a source, and the
+        tie-breaker: a redacted measure has no id). Whether the caller may change the measures and
+        their editors is `GET /v1/sources/{sourceId}/measure-access`.
 
         A source the caller has nothing of is `404 not_found`.
 
@@ -2196,13 +2231,89 @@ paths:
             - zeteo.measures.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - $ref: '#/components/parameters/CursorParam'
+        - name: sort
+          in: query
+          required: false
+          description: The field to order by; names are unique in a source. Default `name`
+          schema:
+            type: string
+            enum:
+              - name
+            default: name
+        - name: sortDir
+          in: query
+          required: false
+          description: Default `asc` for this list
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: asc
+        - $ref: '#/components/parameters/IncludeTotalParam'
+        - name: filter[name]
+          in: query
+          required: false
+          description: The measure's name. Repeat the filter to add clauses (all must hold)
+          schema:
+            type: string
+            maxLength: 500
+        - name: filter[name_op]
+          in: query
+          required: false
+          description: How `filter[name]` compares
+          schema:
+            type: string
+            enum:
+              - equals
+              - contains
+              - startsWith
+            default: equals
+        - name: filter[table]
+          in: query
+          required: false
+          description: The measure's home table. Repeat the filter to add clauses (all must hold)
+          schema:
+            type: string
+            maxLength: 500
+        - name: filter[table_op]
+          in: query
+          required: false
+          description: How `filter[table]` compares
+          schema:
+            type: string
+            enum:
+              - equals
+              - contains
+              - startsWith
+            default: equals
+        - name: filter[usable]
+          in: query
+          required: false
+          description: Whether the caller can use it. Repeat the filter to add clauses (all must hold)
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+        - name: filter[usable_op]
+          in: query
+          required: false
+          description: How `filter[usable]` compares
+          schema:
+            type: string
+            enum:
+              - equals
+            default: equals
       responses:
         '200':
           description: The measures
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ListMeasuresResponse'
+                $ref: '#/components/schemas/MeasuresPage'
         '400':
           $ref: '#/components/responses/BadRequestResponse'
         '401':
@@ -2322,6 +2433,7 @@ paths:
             - zeteo.data.read
             - zeteo.measures.write
       parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
         - $ref: '#/components/parameters/SourceIdParam'
       requestBody:
         required: true
@@ -2365,7 +2477,7 @@ paths:
           $ref: '#/components/responses/NotFoundResponse'
         '409':
           $ref: '#/components/responses/RowRuleConflictResponse'
-          description: Conflict - `source_archived`, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response)
+          description: Conflict - `source_archived`, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response), or, with an `Idempotency-Key`, `idempotency_key_reused`, `idempotency_key_in_progress` or `idempotency_response_not_stored`
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '422':
@@ -2571,8 +2683,8 @@ paths:
         (`zeteo.sources.read`, or the owner of an upload source) get each in full, with whether it is
         `broken`. Anyone else gets the ones whose measures are all in their own visible catalogue. A
         measure editor also sees the others, redacted (name, description and `usable: false`, never
-        the formula). Editors and those who see every metric get `usedBy`. `canEdit` and
-        `canManageEditors` are as for measures.
+        the formula). Editors and those who see every metric get `usedBy`. Paged by name, as measures
+        are; what the caller may change is `GET /v1/sources/{sourceId}/measure-access`.
 
         A source the caller has nothing of is `404 not_found`.
 
@@ -2587,13 +2699,71 @@ paths:
             - zeteo.measures.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - $ref: '#/components/parameters/CursorParam'
+        - name: sort
+          in: query
+          required: false
+          description: The field to order by; names are unique in a source. Default `name`
+          schema:
+            type: string
+            enum:
+              - name
+            default: name
+        - name: sortDir
+          in: query
+          required: false
+          description: Default `asc` for this list
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: asc
+        - $ref: '#/components/parameters/IncludeTotalParam'
+        - name: filter[name]
+          in: query
+          required: false
+          description: The metric's name. Repeat the filter to add clauses (all must hold)
+          schema:
+            type: string
+            maxLength: 500
+        - name: filter[name_op]
+          in: query
+          required: false
+          description: How `filter[name]` compares
+          schema:
+            type: string
+            enum:
+              - equals
+              - contains
+              - startsWith
+            default: equals
+        - name: filter[usable]
+          in: query
+          required: false
+          description: Whether the caller can use it. Repeat the filter to add clauses (all must hold)
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+        - name: filter[usable_op]
+          in: query
+          required: false
+          description: How `filter[usable]` compares
+          schema:
+            type: string
+            enum:
+              - equals
+            default: equals
       responses:
         '200':
           description: The metrics
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ListMetricsResponse'
+                $ref: '#/components/schemas/MetricsPage'
         '400':
           $ref: '#/components/responses/BadRequestResponse'
         '401':
@@ -2698,6 +2868,7 @@ paths:
             - zeteo.data.read
             - zeteo.measures.write
       parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
         - $ref: '#/components/parameters/SourceIdParam'
       requestBody:
         required: true
@@ -2743,7 +2914,7 @@ paths:
           $ref: '#/components/responses/NotFoundResponse'
         '409':
           $ref: '#/components/responses/RowRuleConflictResponse'
-          description: Conflict - `source_archived`, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response)
+          description: Conflict - `source_archived`, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response), or, with an `Idempotency-Key`, `idempotency_key_reused`, `idempotency_key_in_progress` or `idempotency_response_not_stored`
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '422':
@@ -2922,6 +3093,56 @@ paths:
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
           $ref: '#/components/responses/ServiceUnavailableResponse'
+  /v1/sources/{sourceId}/measure-access:
+    get:
+      tags:
+        - Measures
+      summary: What the caller may do with a source's measures
+      description: |
+        Whether the caller may create, change and delete the source's measures and metrics
+        (`canEdit`: `zeteo.measures.write`, an editor of the source, and the source not archived), and
+        replace its editor list (`canManageEditors`: `zeteo.sources.write` or the upload source's
+        owner, and the source not archived). For a UI deciding which actions to offer; each change
+        checks again. Sent with `Cache-Control: no-store`.
+
+        A source whose measures the caller would not be shown is `404 not_found`, as for
+        `GET /v1/sources/{sourceId}/measures`.
+
+        **Required permissions:** `zeteo.data.read`, `zeteo.sources.read` or `zeteo.measures.write` (`403 forbidden` without).
+      operationId: getMeasureAccess
+      security:
+        - BearerAuth:
+            - zeteo.data.read
+        - BearerAuth:
+            - zeteo.sources.read
+        - BearerAuth:
+            - zeteo.measures.write
+      parameters:
+        - $ref: '#/components/parameters/SourceIdParam'
+      responses:
+        '200':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
+          description: What the caller may do
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeasureAccess'
+        '400':
+          $ref: '#/components/responses/BadRequestResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
+        '500':
+          $ref: '#/components/responses/ServerErrorResponse'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableResponse'
   /v1/sources/{sourceId}/measure-editors:
     get:
       tags:
@@ -2930,6 +3151,9 @@ paths:
       description: |
         The users and groups that may create, change and delete the source's measures, with names
         from tereo's directory. Read by those who manage the list and by the editors on it.
+
+        A page of the set; its `ETag` is the whole set's, whichever page was read, so an update's
+        `If-Match` sends it back as read.
 
         **Required permissions:** `zeteo.sources.write`, `zeteo.measures.write` or `zeteo.uploads.write`
         (`403 forbidden` without), and being someone who manages the list or an editor of the source
@@ -2944,6 +3168,66 @@ paths:
             - zeteo.uploads.write
       parameters:
         - $ref: '#/components/parameters/SourceIdParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - $ref: '#/components/parameters/CursorParam'
+        - name: sort
+          in: query
+          required: false
+          description: The field to order by, then by `id`. Default `name` (ignoring case; a principal Tereo does not know, with no name, last)
+          schema:
+            type: string
+            enum:
+              - name
+              - addedAt
+            default: name
+        - name: sortDir
+          in: query
+          required: false
+          description: Default `asc` for this list
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: asc
+        - $ref: '#/components/parameters/IncludeTotalParam'
+        - name: filter[type]
+          in: query
+          required: false
+          description: Users or groups. Repeat the filter to add clauses (all must hold); with `in`, comma separated values
+          schema:
+            type: string
+            enum:
+              - user
+              - group
+        - name: filter[type_op]
+          in: query
+          required: false
+          description: How `filter[type]` compares
+          schema:
+            type: string
+            enum:
+              - equals
+              - in
+            default: equals
+        - name: filter[name]
+          in: query
+          required: false
+          description: The principal's name, ignoring case. Repeat the filter to add clauses (all must hold)
+          schema:
+            type: string
+            maxLength: 500
+        - name: filter[name_op]
+          in: query
+          required: false
+          description: How `filter[name]` compares
+          schema:
+            type: string
+            enum:
+              - equals
+              - contains
+              - startsWith
+            default: equals
       responses:
         '200':
           headers:
@@ -2953,7 +3237,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ListMeasureEditorsResponse'
+                $ref: '#/components/schemas/MeasureEditorsPage'
         '400':
           $ref: '#/components/responses/BadRequestResponse'
         '401':
@@ -4015,13 +4299,52 @@ paths:
             - zeteo.grants.read
       parameters:
         - $ref: '#/components/parameters/IdentityKeyIdParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - $ref: '#/components/parameters/CursorParam'
+        - name: sort
+          in: query
+          required: false
+          description: The field to order by. Default `userId`
+          schema:
+            type: string
+            enum:
+              - userId
+            default: userId
+        - name: sortDir
+          in: query
+          required: false
+          description: Default `asc` for this list
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: asc
+        - $ref: '#/components/parameters/IncludeTotalParam'
+        - name: filter[userId]
+          in: query
+          required: false
+          description: The user. Repeat the filter to add clauses (all must hold); with `in`, comma separated values
+          schema:
+            type: string
+            format: uuid
+        - name: filter[userId_op]
+          in: query
+          required: false
+          description: How `filter[userId]` compares
+          schema:
+            type: string
+            enum:
+              - equals
+              - in
+            default: equals
       responses:
         '200':
           description: The users
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MissingIdentityValuesResponse'
+                $ref: '#/components/schemas/MissingIdentityValuesPage'
         '400':
           $ref: '#/components/responses/BadRequestResponse'
         '401':
@@ -4459,6 +4782,8 @@ paths:
         - BearerAuth:
             - zeteo.data.read
             - zeteo.uploads.write
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
       requestBody:
         required: true
         content:
@@ -4482,6 +4807,8 @@ paths:
           $ref: '#/components/responses/UnauthorizedResponse'
         '403':
           $ref: '#/components/responses/ForbiddenResponse'
+        '409':
+          $ref: '#/components/responses/ConflictResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '429':
@@ -4674,6 +5001,8 @@ paths:
       security:
         - BearerAuth:
             - zeteo.data.read
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
       requestBody:
         required: true
         content:
@@ -4734,7 +5063,7 @@ paths:
                 $ref: '#/components/schemas/Error'
         '409':
           $ref: '#/components/responses/RowRuleConflictResponse'
-          description: Conflict - `source_archived`, the source was archived while the query ran, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response)
+          description: Conflict - `source_archived`, the source was archived while the query ran, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response), or, with an `Idempotency-Key`, `idempotency_key_reused`, `idempotency_key_in_progress` or `idempotency_response_not_stored`
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '422':
@@ -4835,6 +5164,7 @@ paths:
         - BearerAuth:
             - zeteo.exports.read
       parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
         - name: format
           in: query
           required: false
@@ -4960,7 +5290,7 @@ paths:
                 $ref: '#/components/schemas/Error'
         '409':
           $ref: '#/components/responses/RowRuleConflictResponse'
-          description: Conflict - `source_archived`, the source was archived as the export started, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response)
+          description: Conflict - `source_archived`, the source was archived as the export started, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response), or, with an `Idempotency-Key`, `idempotency_key_reused`, `idempotency_key_in_progress` or `idempotency_response_not_stored`
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '422':
@@ -5730,6 +6060,8 @@ paths:
         - BearerAuth:
             - zeteo.data.read
             - zeteo.uploads.write
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
       requestBody:
         required: true
         content:
@@ -5761,6 +6093,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '409':
+          $ref: '#/components/responses/ConflictResponse'
         '413':
           description: Payload too large - `file_too_large`, over `UPLOAD_MAX_BYTES` (`maxBytes`), or an xlsx whose content inflates past twice that (`maxUncompressedBytes` too); nothing is left behind
           content:
@@ -6564,6 +6898,7 @@ paths:
         - BearerAuth:
             - zeteo.data.read
       parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
         - $ref: '#/components/parameters/SavedQueryIdParam'
       requestBody:
         required: false
@@ -6588,7 +6923,7 @@ paths:
           $ref: '#/components/responses/NotFoundResponse'
         '409':
           $ref: '#/components/responses/RowRuleConflictResponse'
-          description: Conflict - `source_archived`, the source was archived while the query ran, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response)
+          description: Conflict - `source_archived`, the source was archived while the query ran, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response), or, with an `Idempotency-Key`, `idempotency_key_reused`, `idempotency_key_in_progress` or `idempotency_response_not_stored`
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '422':
@@ -6647,6 +6982,7 @@ paths:
         - BearerAuth:
             - zeteo.exports.read
       parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
         - $ref: '#/components/parameters/SavedQueryIdParam'
         - name: format
           in: query
@@ -6745,7 +7081,7 @@ paths:
           $ref: '#/components/responses/NotFoundResponse'
         '409':
           $ref: '#/components/responses/RowRuleConflictResponse'
-          description: Conflict - `source_archived`, the source was archived as the export started, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response)
+          description: Conflict - `source_archived`, the source was archived as the export started, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response), or, with an `Idempotency-Key`, `idempotency_key_reused`, `idempotency_key_in_progress` or `idempotency_response_not_stored`
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '422':
@@ -6789,6 +7125,9 @@ paths:
       description: |
         For its owner, or a holder of `zeteo.saved_queries.read`. Anyone else gets `404 not_found`.
 
+        A page of the set; its `ETag` is the whole set's, whichever page was read, so an update's
+        `If-Match` sends it back as read.
+
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: listSavedQueryShares
       security:
@@ -6796,6 +7135,66 @@ paths:
             - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/SavedQueryIdParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - $ref: '#/components/parameters/CursorParam'
+        - name: sort
+          in: query
+          required: false
+          description: The field to order by, then by `id`. Default `name` (ignoring case; a principal Tereo does not know, with no name, last)
+          schema:
+            type: string
+            enum:
+              - name
+              - sharedAt
+            default: name
+        - name: sortDir
+          in: query
+          required: false
+          description: Default `asc` for this list
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: asc
+        - $ref: '#/components/parameters/IncludeTotalParam'
+        - name: filter[type]
+          in: query
+          required: false
+          description: Users or groups. Repeat the filter to add clauses (all must hold); with `in`, comma separated values
+          schema:
+            type: string
+            enum:
+              - user
+              - group
+        - name: filter[type_op]
+          in: query
+          required: false
+          description: How `filter[type]` compares
+          schema:
+            type: string
+            enum:
+              - equals
+              - in
+            default: equals
+        - name: filter[name]
+          in: query
+          required: false
+          description: The principal's name, ignoring case. Repeat the filter to add clauses (all must hold)
+          schema:
+            type: string
+            maxLength: 500
+        - name: filter[name_op]
+          in: query
+          required: false
+          description: How `filter[name]` compares
+          schema:
+            type: string
+            enum:
+              - equals
+              - contains
+              - startsWith
+            default: equals
       responses:
         '200':
           headers:
@@ -6805,7 +7204,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ListSharesResponse'
+                $ref: '#/components/schemas/SharesPage'
         '400':
           $ref: '#/components/responses/BadRequestResponse'
         '401':
@@ -6981,13 +7380,73 @@ paths:
             - zeteo.dashboards.read
       parameters:
         - $ref: '#/components/parameters/SavedQueryIdParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - $ref: '#/components/parameters/CursorParam'
+        - name: sort
+          in: query
+          required: false
+          description: The field to order by, then by `id`. Default `name`
+          schema:
+            type: string
+            enum:
+              - name
+              - type
+            default: name
+        - name: sortDir
+          in: query
+          required: false
+          description: Default `asc` for this list
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: asc
+        - $ref: '#/components/parameters/IncludeTotalParam'
+        - name: filter[type]
+          in: query
+          required: false
+          description: Dashboards or saved panels. Repeat the filter to add clauses (all must hold); with `in`, comma separated values
+          schema:
+            type: string
+            enum:
+              - dashboard
+              - saved_panel
+        - name: filter[type_op]
+          in: query
+          required: false
+          description: How `filter[type]` compares
+          schema:
+            type: string
+            enum:
+              - equals
+              - in
+            default: equals
+        - name: filter[name]
+          in: query
+          required: false
+          description: The name, ignoring case. Repeat the filter to add clauses (all must hold)
+          schema:
+            type: string
+            maxLength: 500
+        - name: filter[name_op]
+          in: query
+          required: false
+          description: How `filter[name]` compares
+          schema:
+            type: string
+            enum:
+              - equals
+              - contains
+              - startsWith
+            default: equals
       responses:
         '200':
           description: The dashboards and saved panels
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ListSavedQueryUsesResponse'
+                $ref: '#/components/schemas/SavedQueryUsesPage'
         '400':
           $ref: '#/components/responses/BadRequestResponse'
         '401':
@@ -7497,6 +7956,7 @@ paths:
         - BearerAuth:
             - zeteo.data.read
       parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
         - $ref: '#/components/parameters/DashboardIdParam'
       requestBody:
         required: false
@@ -7541,6 +8001,8 @@ paths:
           $ref: '#/components/responses/ForbiddenResponse'
         '404':
           $ref: '#/components/responses/NotFoundResponse'
+        '409':
+          $ref: '#/components/responses/ConflictResponse'
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '429':
@@ -7557,6 +8019,9 @@ paths:
       description: |
         For its owner, or a holder of `zeteo.dashboards.read`. Anyone else gets `404 not_found`.
 
+        A page of the set; its `ETag` is the whole set's, whichever page was read, so an update's
+        `If-Match` sends it back as read.
+
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: listDashboardShares
       security:
@@ -7564,6 +8029,66 @@ paths:
             - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/DashboardIdParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - $ref: '#/components/parameters/CursorParam'
+        - name: sort
+          in: query
+          required: false
+          description: The field to order by, then by `id`. Default `name` (ignoring case; a principal Tereo does not know, with no name, last)
+          schema:
+            type: string
+            enum:
+              - name
+              - sharedAt
+            default: name
+        - name: sortDir
+          in: query
+          required: false
+          description: Default `asc` for this list
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: asc
+        - $ref: '#/components/parameters/IncludeTotalParam'
+        - name: filter[type]
+          in: query
+          required: false
+          description: Users or groups. Repeat the filter to add clauses (all must hold); with `in`, comma separated values
+          schema:
+            type: string
+            enum:
+              - user
+              - group
+        - name: filter[type_op]
+          in: query
+          required: false
+          description: How `filter[type]` compares
+          schema:
+            type: string
+            enum:
+              - equals
+              - in
+            default: equals
+        - name: filter[name]
+          in: query
+          required: false
+          description: The principal's name, ignoring case. Repeat the filter to add clauses (all must hold)
+          schema:
+            type: string
+            maxLength: 500
+        - name: filter[name_op]
+          in: query
+          required: false
+          description: How `filter[name]` compares
+          schema:
+            type: string
+            enum:
+              - equals
+              - contains
+              - startsWith
+            default: equals
       responses:
         '200':
           headers:
@@ -7573,7 +8098,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ListSharesResponse'
+                $ref: '#/components/schemas/SharesPage'
         '400':
           $ref: '#/components/responses/BadRequestResponse'
         '401':
@@ -8462,6 +8987,7 @@ paths:
         - BearerAuth:
             - zeteo.data.read
       parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
         - $ref: '#/components/parameters/SavedPanelIdParam'
       requestBody:
         required: false
@@ -8486,7 +9012,7 @@ paths:
           $ref: '#/components/responses/NotFoundResponse'
         '409':
           $ref: '#/components/responses/RowRuleConflictResponse'
-          description: Conflict - `source_archived`, the source was archived while the query ran, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response)
+          description: Conflict - `source_archived`, the source was archived while the query ran, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response), or, with an `Idempotency-Key`, `idempotency_key_reused`, `idempotency_key_in_progress` or `idempotency_response_not_stored`
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '422':
@@ -8525,6 +9051,9 @@ paths:
       description: |
         For its owner, or a holder of `zeteo.dashboards.read`. Anyone else gets `404 not_found`.
 
+        A page of the set; its `ETag` is the whole set's, whichever page was read, so an update's
+        `If-Match` sends it back as read.
+
         **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
       operationId: listSavedPanelShares
       security:
@@ -8532,6 +9061,66 @@ paths:
             - zeteo.data.read
       parameters:
         - $ref: '#/components/parameters/SavedPanelIdParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - $ref: '#/components/parameters/CursorParam'
+        - name: sort
+          in: query
+          required: false
+          description: The field to order by, then by `id`. Default `name` (ignoring case; a principal Tereo does not know, with no name, last)
+          schema:
+            type: string
+            enum:
+              - name
+              - sharedAt
+            default: name
+        - name: sortDir
+          in: query
+          required: false
+          description: Default `asc` for this list
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: asc
+        - $ref: '#/components/parameters/IncludeTotalParam'
+        - name: filter[type]
+          in: query
+          required: false
+          description: Users or groups. Repeat the filter to add clauses (all must hold); with `in`, comma separated values
+          schema:
+            type: string
+            enum:
+              - user
+              - group
+        - name: filter[type_op]
+          in: query
+          required: false
+          description: How `filter[type]` compares
+          schema:
+            type: string
+            enum:
+              - equals
+              - in
+            default: equals
+        - name: filter[name]
+          in: query
+          required: false
+          description: The principal's name, ignoring case. Repeat the filter to add clauses (all must hold)
+          schema:
+            type: string
+            maxLength: 500
+        - name: filter[name_op]
+          in: query
+          required: false
+          description: How `filter[name]` compares
+          schema:
+            type: string
+            enum:
+              - equals
+              - contains
+              - startsWith
+            default: equals
       responses:
         '200':
           headers:
@@ -8541,7 +9130,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ListSharesResponse'
+                $ref: '#/components/schemas/SharesPage'
         '400':
           $ref: '#/components/responses/BadRequestResponse'
         '401':
@@ -8815,8 +9404,13 @@ components:
         `409 idempotency_key_reused`; one sent while the first still runs is
         `409 idempotency_key_in_progress`. A `5xx`, `401`, `403`, `408`, `409`, `412`, `425` or `429`
         answer is not kept: a retry with the key runs again. A response over 1 MB is sent but not
-        kept (`409 idempotency_response_not_stored` on a repeat). `503 temporarily_unavailable` while
-        the keys cannot be checked.
+        kept (`409 idempotency_response_not_stored` on a repeat). A streamed response (an export, a
+        dashboard's run) reaches the client as it is written and is kept once it has ended, when it
+        is at most 1 MB (a gzipped one is unzipped on a repeat that does not accept gzip; a CSV
+        export's trailers are sent again); a stream cut before its end keeps nothing, and the key is
+        free again at once. An upload is compared by the bytes of its multipart body. A read takes a
+        key too: a repeat gets the kept answer instead of running again. `503
+        temporarily_unavailable` while the keys cannot be checked.
       schema:
         type: string
         minLength: 1
@@ -9138,6 +9732,23 @@ components:
           description: Held permissions starting with `zeteo.` (and a bare `admin`, if held), sorted, not expanded along their ladders
           items:
             type: string
+    UiConfig:
+      type: object
+      required:
+        - tereoUrl
+        - clientId
+        - uploads
+      properties:
+        tereoUrl:
+          type: string
+          format: uri
+          description: The Tereo origin the browser signs in with
+        clientId:
+          type: string
+          description: The admin UI's login client id in Tereo
+        uploads:
+          type: boolean
+          description: Whether Uploads are on
     SourceType:
       type: string
       enum:
@@ -10041,6 +10652,7 @@ components:
         - rowRuleProblems
         - createdBy
         - createdAt
+        - updatedBy
         - updatedAt
       properties:
         id:
@@ -10130,6 +10742,10 @@ components:
         createdAt:
           type: string
           format: date-time
+        updatedBy:
+          type: string
+          format: uuid
+          description: Who last changed it; its creator until someone does
         updatedAt:
           type: string
           format: date-time
@@ -10293,6 +10909,7 @@ components:
         - valueCount
         - createdBy
         - createdAt
+        - updatedBy
         - updatedAt
       properties:
         id:
@@ -10321,6 +10938,10 @@ components:
         createdAt:
           type: string
           format: date-time
+        updatedBy:
+          type: string
+          format: uuid
+          description: Who last changed it; its creator until someone does
         updatedAt:
           type: string
           format: date-time
@@ -10516,6 +11137,7 @@ components:
         - exportConcurrency
         - createdBy
         - createdAt
+        - updatedBy
         - updatedAt
       properties:
         id:
@@ -10549,6 +11171,10 @@ components:
         createdAt:
           type: string
           format: date-time
+        updatedBy:
+          type: string
+          format: uuid
+          description: Who last changed it; its creator until someone does
         updatedAt:
           type: string
           format: date-time
@@ -13259,16 +13885,29 @@ components:
                 - string
                 - 'null'
               description: From tereo's directory; null when it could not be looked up
-    ListSavedQueryUsesResponse:
+    SavedQueryUsesPage:
       type: object
       required:
         - data
+        - hasMore
+        - limit
+        - nextCursor
+        - prevCursor
       properties:
         data:
           type: array
-          description: Dashboards, then saved panels, each newest first
           items:
             $ref: '#/components/schemas/SavedQueryUse'
+        hasMore:
+          $ref: '#/components/schemas/HasMore'
+        limit:
+          $ref: '#/components/schemas/PageLimit'
+        nextCursor:
+          $ref: '#/components/schemas/NextCursor'
+        prevCursor:
+          $ref: '#/components/schemas/PrevCursor'
+        total:
+          $ref: '#/components/schemas/Total'
     RelativeDate:
       type: object
       additionalProperties: false
@@ -13810,23 +14449,15 @@ components:
         usable:
           type: boolean
           const: false
-    ListMeasuresResponse:
+    MeasuresPage:
       type: object
       required:
         - data
-        - canEdit
-        - canManageEditors
+        - hasMore
+        - limit
+        - nextCursor
+        - prevCursor
       properties:
-        canEdit:
-          type: boolean
-          description: |
-            Whether the caller may create, change and delete the source's measures now: `zeteo.measures.write`,
-            an editor of the source, and the source not archived.
-        canManageEditors:
-          type: boolean
-          description: |
-            Whether the caller may replace the source's editor list now: `zeteo.sources.write` or the
-            upload source's owner, and the source not archived.
         data:
           type: array
           description: A `Measure`, or a `RedactedMeasure` (told apart by its `id`, which a redacted one lacks)
@@ -13834,6 +14465,16 @@ components:
             anyOf:
               - $ref: '#/components/schemas/Measure'
               - $ref: '#/components/schemas/RedactedMeasure'
+        hasMore:
+          $ref: '#/components/schemas/HasMore'
+        limit:
+          $ref: '#/components/schemas/PageLimit'
+        nextCursor:
+          $ref: '#/components/schemas/NextCursor'
+        prevCursor:
+          $ref: '#/components/schemas/PrevCursor'
+        total:
+          $ref: '#/components/schemas/Total'
     CreateMeasureRequest:
       type: object
       additionalProperties: false
@@ -14005,19 +14646,15 @@ components:
         usable:
           type: boolean
           const: false
-    ListMetricsResponse:
+    MetricsPage:
       type: object
       required:
         - data
-        - canEdit
-        - canManageEditors
+        - hasMore
+        - limit
+        - nextCursor
+        - prevCursor
       properties:
-        canEdit:
-          type: boolean
-          description: 'Whether the caller may create, change and delete the source''s metrics now: `zeteo.measures.write`, an editor of the source, and the source not archived'
-        canManageEditors:
-          type: boolean
-          description: Whether the caller may replace the source's editor list now
         data:
           type: array
           description: A `Metric`, or a `RedactedMetric` (told apart by its `id`, which a redacted one lacks)
@@ -14025,6 +14662,16 @@ components:
             anyOf:
               - $ref: '#/components/schemas/Metric'
               - $ref: '#/components/schemas/RedactedMetric'
+        hasMore:
+          $ref: '#/components/schemas/HasMore'
+        limit:
+          $ref: '#/components/schemas/PageLimit'
+        nextCursor:
+          $ref: '#/components/schemas/NextCursor'
+        prevCursor:
+          $ref: '#/components/schemas/PrevCursor'
+        total:
+          $ref: '#/components/schemas/Total'
     CreateMetricRequest:
       type: object
       additionalProperties: false
@@ -14082,6 +14729,22 @@ components:
           $ref: '#/components/schemas/MeasureDescription'
         formula:
           $ref: '#/components/schemas/MetricFormula'
+    MeasureAccess:
+      type: object
+      required:
+        - canEdit
+        - canManageEditors
+      properties:
+        canEdit:
+          type: boolean
+          description: |
+            Whether the caller may create, change and delete the source's measures and metrics now:
+            `zeteo.measures.write`, an editor of the source, and the source not archived.
+        canManageEditors:
+          type: boolean
+          description: |
+            Whether the caller may replace the source's editor list now: `zeteo.sources.write` or the
+            upload source's owner, and the source not archived.
     MeasureEditor:
       type: object
       description: A user or group that may create, change and delete the source's measures (when it also holds `zeteo.measures.write`). A group has no `email` key.
@@ -14109,15 +14772,29 @@ components:
         addedAt:
           type: string
           format: date-time
-    ListMeasureEditorsResponse:
+    MeasureEditorsPage:
       type: object
       required:
         - data
+        - hasMore
+        - limit
+        - nextCursor
+        - prevCursor
       properties:
         data:
           type: array
           items:
             $ref: '#/components/schemas/MeasureEditor'
+        hasMore:
+          $ref: '#/components/schemas/HasMore'
+        limit:
+          $ref: '#/components/schemas/PageLimit'
+        nextCursor:
+          $ref: '#/components/schemas/NextCursor'
+        prevCursor:
+          $ref: '#/components/schemas/PrevCursor'
+        total:
+          $ref: '#/components/schemas/Total'
     ReplaceMeasureEditorsRequest:
       type: object
       additionalProperties: false
@@ -14130,6 +14807,15 @@ components:
           description: The whole editor list; each principal once
           items:
             $ref: '#/components/schemas/SharePrincipal'
+    ListMeasureEditorsResponse:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/MeasureEditor'
     CalendarDate:
       type: string
       pattern: ^\d{4}-\d{2}-\d{2}$
@@ -14386,14 +15072,18 @@ components:
                 type: string
                 format: uuid
                 description: The other user, who holds a value equal to it after trimming and ignoring case, or as a number
-    MissingIdentityValuesResponse:
+    MissingIdentityValuesPage:
       type: object
       required:
-        - users
+        - data
+        - hasMore
+        - limit
+        - nextCursor
+        - prevCursor
       properties:
-        users:
+        data:
           type: array
-          description: Users a grant whose rule uses the key reaches (directly, or through a group) who hold no value under it, by user id
+          description: Users a grant whose rule uses the key reaches (directly, or through a group) who hold no value under it
           items:
             type: object
             required:
@@ -14409,6 +15099,16 @@ components:
                   type: string
                   format: uuid
                 description: The grants that reach them
+        hasMore:
+          $ref: '#/components/schemas/HasMore'
+        limit:
+          $ref: '#/components/schemas/PageLimit'
+        nextCursor:
+          $ref: '#/components/schemas/NextCursor'
+        prevCursor:
+          $ref: '#/components/schemas/PrevCursor'
+        total:
+          $ref: '#/components/schemas/Total'
     DiscoveredMeasure:
       type: object
       required:
@@ -14578,6 +15278,29 @@ components:
             A calculation. Row-level when it holds no aggregate (computed per row, nameable in `where`
             and `groupBy`); group-level when every column sits inside an aggregate (nameable in `having`
             and `orderBy`). A mix of the two is refused (`invalid_grouping`).
+    SharesPage:
+      type: object
+      required:
+        - data
+        - hasMore
+        - limit
+        - nextCursor
+        - prevCursor
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Share'
+        hasMore:
+          $ref: '#/components/schemas/HasMore'
+        limit:
+          $ref: '#/components/schemas/PageLimit'
+        nextCursor:
+          $ref: '#/components/schemas/NextCursor'
+        prevCursor:
+          $ref: '#/components/schemas/PrevCursor'
+        total:
+          $ref: '#/components/schemas/Total'
     ChartColumn:
       type: string
       minLength: 1

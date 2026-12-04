@@ -11,7 +11,8 @@
       and is listed too when held, verbatim. `name` and `email` come from tereo's directory and
       are `null` when it cannot be reached or does not know the user; the answer is still `200`.
 
-      **Required permissions:** none beyond a valid token.
+      **Required permissions:** none; any signed-in caller, who is shown only themselves. No
+      permission is checked, so it never answers `403`.
     operationId: getMe
     security:
       - BearerAuth: []

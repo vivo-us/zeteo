@@ -1,13 +1,19 @@
 import { send, sendVersioned, sendVersionedOrNull } from "../send.js";
 import type { SharePrincipal } from "../types/savedQueries.js";
 import type { UpdateOptions, WithVersion } from "../etag.js";
+import type { Page } from "../types/common.js";
 import type { CallContext } from "../send.js";
+import { listQuery } from "../listQuery.js";
 import type {
-  ListMeasuresResponse,
+  ListMeasureEditorsOptions,
+  ListMeasuresOptions,
   Measure,
+  MeasureAccess,
+  MeasureEditor,
   MeasureEditors,
   MeasureInput,
   PreviewMeasureRequest,
+  RedactedMeasure,
   PreviewMeasureResponse,
   UpdateMeasureRequest,
 } from "../types/measures.js";
@@ -40,9 +46,19 @@ export const measuresCalls = (ctx: CallContext) => {
       ifMatch: options?.ifMatch,
     });
   return {
-    /** The source's measures as the caller may see them, some of them redacted. */
-    list: (sourceId: string): Promise<ListMeasuresResponse> =>
-      send(ctx, { op: "listMeasures", params: { sourceId } }),
+    /** A page of the source's measures as the caller may see them, some of them redacted (`paginate` follows it). */
+    list: (
+      sourceId: string,
+      options?: ListMeasuresOptions
+    ): Promise<Page<Measure | RedactedMeasure>> =>
+      send(ctx, {
+        op: "listMeasures",
+        params: { sourceId },
+        query: listQuery(options),
+      }),
+    /** Whether the caller may change the source's measures and metrics, and its editor list. */
+    access: (sourceId: string): Promise<MeasureAccess> =>
+      send(ctx, { op: "getMeasureAccess", params: { sourceId } }),
     /**
      * Refused as a `ZeteoError` when the measure does not plan (400 with the
      * query error code and `path`), or with `measure_name_taken` (409).
@@ -102,9 +118,20 @@ export const measuresCalls = (ctx: CallContext) => {
         once: false,
         signal: options?.signal,
       }),
-    /** The users and groups that may change the source's measures. */
-    editors: (sourceId: string): Promise<WithVersion<MeasureEditors>> =>
-      sendVersioned(ctx, { op: "listMeasureEditors", params: { sourceId } }),
+    /**
+     * A page of the users and groups that may change the source's measures.
+     * Its `version` is the whole list's, whichever page, to send back as
+     * `ifMatch` to `replaceEditors`.
+     */
+    editors: (
+      sourceId: string,
+      options?: ListMeasureEditorsOptions
+    ): Promise<WithVersion<Page<MeasureEditor>>> =>
+      sendVersioned(ctx, {
+        op: "listMeasureEditors",
+        params: { sourceId },
+        query: listQuery(options),
+      }),
     /** Replaces the whole editor list; repeating it after a 5xx is harmless. */
     replaceEditors: (
       sourceId: string,

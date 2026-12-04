@@ -9,12 +9,15 @@ import { sealSettings } from "../../utils/crypto/envelope.js";
 import { removeRunsOf } from "../support/queries.js";
 import { prisma } from "../../utils/db/prisma.js";
 import { logger } from "../../utils/logger.js";
+import { db } from "../../utils/db/index.js";
 import { redis } from "../../utils/redis.js";
 import { randomUUID } from "crypto";
 import {
   INTERRUPTED_AFTER_MS,
   closeInterruptedExports,
-  deleteOldRuns,
+  maintainRunPartitions,
+  monthStart,
+  partitionName,
   runHousekeeping,
   startRunsHousekeepingJob,
 } from "../../jobs/runsHousekeeping.js";
@@ -35,6 +38,7 @@ import {
   afterAll,
   afterEach,
   beforeAll,
+  beforeEach,
   describe,
   expect,
   it,
@@ -78,7 +82,30 @@ describe("runs housekeeping", () => {
     });
   };
   const reload = (id: string) =>
-    prisma.queryRun.findUniqueOrThrow({ where: { id } });
+    prisma.queryRun.findFirstOrThrow({ where: { id } });
+
+  // query_runs has partitions from the migration's month on only: the runs
+  // these tests date around NOW need their own, which only they use.
+  const oldMonths = () =>
+    Array.from({ length: 48 }, (_, i) =>
+      monthStart(new Date("2017-01-01T00:00:00Z"), i)
+    );
+  const ensureOldPartitions = async () => {
+    for (const month of oldMonths()) {
+      await prisma.$transaction((tx) =>
+        db.queryRuns.createPartition(
+          partitionName(month),
+          month,
+          monthStart(month, 1),
+          tx
+        )
+      );
+    }
+  };
+  const partitionNames = async () =>
+    (await db.queryRuns.listPartitions()).map((p) => p.name);
+
+  beforeEach(ensureOldPartitions);
 
   beforeAll(async () => {
     await initializeTereo();
@@ -92,6 +119,7 @@ describe("runs housekeeping", () => {
         sealedSettings: sealSettings(sourceSettings("ro"), sourceId) as object,
         schemas: ["sales"],
         createdBy: randomUUID(),
+        updatedBy: randomUUID(),
       },
     });
   });
@@ -102,6 +130,11 @@ describe("runs housekeeping", () => {
     await removeRunsOf(users.splice(0));
   });
   afterAll(async () => {
+    for (const month of oldMonths()) {
+      await prisma.$transaction((tx) =>
+        db.queryRuns.dropPartition(partitionName(month), tx)
+      );
+    }
     await removeSources([sourceId]);
     await stopTereo();
   });
@@ -224,6 +257,8 @@ describe("runs housekeeping", () => {
       const saved = await prisma.savedQuery.create({
         data: {
           ownerId: randomUUID(),
+          createdBy: randomUUID(),
+          updatedBy: randomUUID(),
           sourceId,
           name: `house ${randomUUID()}`,
           query: { from: "customers" },
@@ -328,47 +363,60 @@ describe("runs housekeeping", () => {
     });
   });
 
-  describe("deleteOldRuns", () => {
-    it("deletes runs older than the retention and keeps newer ones, and a running one however old", async () => {
-      const old = await newRun(91 * DAY, { outcome: "ok" });
-      const oldQuery = await newRun(200 * DAY, {
+  describe("maintainRunPartitions", () => {
+    it("drops the months that ended before the retention with their runs, and keeps later ones and one holding a running export", async () => {
+      // NOW less 90 days is 2020-03-03: February ended before it, March did not.
+      const february = await newRun(100 * DAY, { outcome: "ok" });
+      const november = await newRun(200 * DAY, {
         outcome: "failed",
         entryPoint: "api",
       });
-      const recent = await newRun(89 * DAY, { outcome: "ok" });
-      const running = await newRun(200 * DAY);
-      expect(await deleteOldRuns(90, NOW)).toBe(2);
+      const march = await newRun(91 * DAY, { outcome: "ok" });
+      const running = await newRun(300 * DAY);
+      const { dropped } = await maintainRunPartitions(90, NOW);
+      expect(dropped).toEqual(
+        expect.arrayContaining(["query_runs_2020_02", "query_runs_2019_11"])
+      );
+      expect(dropped).not.toContain("query_runs_2020_03");
+      expect(dropped).not.toContain("query_runs_2019_08");
       const left = await prisma.queryRun.findMany({
-        where: { id: { in: [old.id, oldQuery.id, recent.id, running.id] } },
+        where: {
+          id: { in: [february.id, november.id, march.id, running.id] },
+        },
         select: { id: true },
       });
       expect(left.map((r) => r.id).sort()).toEqual(
-        [recent.id, running.id].sort()
+        [march.id, running.id].sort()
       );
-      expect(await auditRows(old.id)).toHaveLength(0);
+      const names = await partitionNames();
+      expect(names).toContain("query_runs_2019_08");
+      expect(names).not.toContain("query_runs_2020_02");
+      expect(await auditRows(february.id)).toHaveLength(0);
     });
 
-    it("deletes in batches until none are left", async () => {
-      const userId = randomUUID();
-      users.push(userId);
-      const at = new Date(NOW.getTime() - 100 * DAY);
-      await prisma.queryRun.createMany({
-        data: Array.from({ length: 2300 }, () => ({
-          userId,
-          sourceId,
-          entryPoint: "api" as const,
-          query: {},
-          durationMs: 0,
-          outcome: "ok" as const,
-          createdAt: at,
-        })),
-      });
-      expect(await deleteOldRuns(90, NOW)).toBe(2300);
+    it("creates the missing partitions of this month and the three ahead", async () => {
+      await prisma.$transaction((tx) =>
+        db.queryRuns.dropPartition("query_runs_2020_09", tx)
+      );
+      const { created } = await maintainRunPartitions(0, NOW);
+      expect(created).toEqual(["query_runs_2020_09"]);
+      expect(await partitionNames()).toEqual(
+        expect.arrayContaining([
+          "query_runs_2020_06",
+          "query_runs_2020_07",
+          "query_runs_2020_08",
+          "query_runs_2020_09",
+        ])
+      );
+      const september = await newRun(-100 * DAY, { outcome: "ok" });
+      expect((await reload(september.id)).createdAt.toISOString()).toBe(
+        "2020-09-09T12:00:00.000Z"
+      );
     });
 
     it("keeps everything with a retention of 0", async () => {
       const old = await newRun(1000 * DAY, { outcome: "ok" });
-      expect(await deleteOldRuns(0, NOW)).toBe(0);
+      expect((await maintainRunPartitions(0, NOW)).dropped).toEqual([]);
       expect((await reload(old.id)).id).toBe(old.id);
     });
   });

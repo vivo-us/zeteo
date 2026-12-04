@@ -154,11 +154,13 @@ export const connectHost = async (kind: CardKind): Promise<CardHost> => {
       return outcome.value;
     },
     openLink: (url) => {
+      // A host may refuse to open links; the card has nowhere to say so.
       void app.openLink({ url }).catch(() => undefined);
     },
     theme: () => theme,
     onThemeChange: themes.on,
     reportSize: (height) => {
+      // Best effort: a host that ignores it keeps the card at its own height.
       void app.sendSizeChanged({ height }).catch(() => undefined);
     },
   };

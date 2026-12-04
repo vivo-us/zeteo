@@ -12,8 +12,8 @@ import { signIn } from "../support/oauth.js";
 
 // Uploads in a real browser: a CSV is uploaded, previewed, turned into a
 // source the signed-in user owns, and queried through the API with the
-// owner's grant. Needs UPLOADS_READER_URL on the zeteo container
-// (docker-compose.yml). Not run by CI, like the rest of e2e/.
+// owner's grant. Needs UPLOADS_READER_URL on the zeteo container, which this
+// workspace's docker-compose.yml sets, so CI's e2e job runs it too.
 
 test("a CSV is uploaded, previewed, created as an upload source and queried", async ({
   browser,

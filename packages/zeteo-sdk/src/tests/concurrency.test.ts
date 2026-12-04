@@ -65,14 +65,13 @@ describe("idempotency keys and If-Match in the SDK", () => {
       expect(a).not.toBe(b);
     });
 
-    it("sends none with a POST that only reads", async () => {
+    it("sends one with a POST that only reads, so a repeat is answered as the first", async () => {
       t.stub.respond(() => ({ body: { columns: [], rows: [] } }));
       await t.client.query.run({ source: "s", from: "t", select: ["id"] });
       await t.client.savedQueries.run(ID);
-      expect(t.stub.requests.map((r) => r.headers["idempotency-key"])).toEqual([
-        undefined,
-        undefined,
-      ]);
+      for (const request of t.stub.requests) {
+        expect(request.headers["idempotency-key"]).toMatch(UUID);
+      }
     });
 
     it("sends none with a GET, PATCH or DELETE", async () => {

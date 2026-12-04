@@ -1,24 +1,25 @@
 # Admin UI
 
-The admin UI is a web page served from zeteo's own origin. Its build (`packages/zeteo-ui`) ships
-in zeteo's image, and zeteo serves it at `/` once `UI_CLIENT_ID` names its login client in Tereo;
+The admin UI is a web page served from Zeteo's own origin. Its build (`packages/zeteo-ui`) ships
+in Zeteo's image, and Zeteo serves it at `/` once `UI_CLIENT_ID` names its login client in Tereo;
 without `UI_CLIENT_ID` the image runs as an API only and `/` is a JSON `404`. This document covers
-turning it on, what each screen does, local development, and what zeteo provides for it:
-`GET /v1/me`, `GET /v1/principals` (and `/all`), `POST /v1/principals/lookup`, the public `GET /ui-config.json`,
+turning it on, what each screen does, local development, and what Zeteo provides for it:
+`GET /v1/me`, `GET /v1/principals` (and `/all`), `POST /v1/principals/lookup`, the public `GET /v1/ui-config`,
 a content security policy on every response, and the serving of the build. The server side is
 exercised end to end by `packages/zeteo-e2e/tests/me.e2e.test.ts`, `directory.e2e.test.ts` and
 `uiSignIn.e2e.test.ts`, and the UI itself in Chromium by `packages/zeteo-e2e/browser/admin.spec.ts`.
 
 ## Turning it on
 
-| Variable       | Default                  | Meaning                                                                                                                                                                                                                                                                                                                                                                                               |
-| -------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `UI_CLIENT_ID` | unset (off)              | The OAuth client id of the UI's login client in Tereo, 1 to 64 characters. Unset, the UI is not served and `/ui-config.json` answers `404`                                                                                                                                                                                                                                                            |
-| `UI_TEREO_URL` | `TEREO_URL`              | The Tereo URL the browser calls. It is published to browsers at `/ui-config.json`. It must be `https` when `PUBLIC_URL` is `https` (a page served over https cannot call an http origin: browsers block mixed content); under an `http` `PUBLIC_URL` an `http` URL is accepted, in production too. It may carry no credentials, query or fragment. Set it whenever `TEREO_URL` is an internal address |
-| `UI_DIST_PATH` | `packages/zeteo-ui/dist` | The UI build to serve; a relative path resolves from `packages/zeteo`. Without an `index.html` there the UI is not served, and the start log says why                                                                                                                                                                                                                                                 |
+| Variable       | Default                  | Meaning                                                                                                                                                                                                                                                                                                                                                                                             |
+| -------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `UI_CLIENT_ID` | unset (off)              | The OAuth client id of the UI's login client in Tereo, 1 to 64 characters. Unset, the UI is not served and `/v1/ui-config` answers `404`                                                                                                                                                                                                                                                            |
+| `UI_TEREO_URL` | `TEREO_URL`              | The Tereo URL the browser calls. It is published to browsers at `/v1/ui-config`. It must be `https` when `PUBLIC_URL` is `https` (a page served over https cannot call an http origin: browsers block mixed content); under an `http` `PUBLIC_URL` an `http` URL is accepted, in production too. It may carry no credentials, query or fragment. Set it whenever `TEREO_URL` is an internal address |
+| `UI_DIST_PATH` | `packages/zeteo-ui/dist` | The UI build to serve; a relative path resolves from `packages/zeteo`. Without an `index.html` there the UI is not served, and the start log says why                                                                                                                                                                                                                                               |
 
-`GET /ui-config.json` returns `{ "tereoUrl": "...", "clientId": "...", "uploads": true }`,
-needs no sign-in and answers whenever `UI_CLIENT_ID` is set, build or not. `uploads` is true
+`GET /v1/ui-config` returns `{ "tereoUrl": "...", "clientId": "...", "uploads": true }`,
+needs no sign-in (it is mounted before `authenticate`, and counts against the per-address rate
+limit) and answers whenever `UI_CLIENT_ID` is set, build or not. `uploads` is true
 when `UPLOADS_READER_URL` is set (its value is never sent); the UI shows Uploads only
 then.
 
@@ -26,7 +27,7 @@ then.
 
 The UI signs in with [`@tereo-io/react`](https://www.npmjs.com/package/@tereo-io/react): the
 authorization code flow with PKCE, as a public client. A deploy declares the client in a
-provisioning document of Tereo (`PROVISIONING_PATH`), next to zeteo's own:
+provisioning document of Tereo (`PROVISIONING_PATH`), next to Zeteo's own:
 
 ```json
 {
@@ -48,23 +49,23 @@ provisioning document of Tereo (`PROVISIONING_PATH`), next to zeteo's own:
 }
 ```
 
-- `clientId` is the value of `UI_CLIENT_ID`; `audience: ["zeteo"]` is what makes zeteo accept the
+- `clientId` is the value of `UI_CLIENT_ID`; `audience: ["zeteo"]` is what makes Zeteo accept the
   token.
 - `liveEvents: true` lets the page open Tereo's socket and hear when the person's permissions
   change. It replaces a core scope: the client asks for none of core's own scopes.
 - `redirectUris` is `<zeteo's origin>/callback` and `postLogoutRedirectUris` `<zeteo's origin>/`,
   each matched exactly, port included.
-- Tereo's `CORS_ALLOWED_ORIGINS` must list zeteo's public origin
+- Tereo's `CORS_ALLOWED_ORIGINS` must list Zeteo's public origin
   (`https://zeteo.example.com`): the browser exchanges its code and renews its token at Tereo from
   that origin, and without the entry it cannot do either.
-- **Same site.** zeteo and Tereo must be on the same site (for example `zeteo.example.com` and
+- **Same site.** Zeteo and Tereo must be on the same site (for example `zeteo.example.com` and
   `tereo.example.com`; `localhost` and `127.0.0.1` with different ports count as one). Tereo's
   refresh cookie is `SameSite`, so a page on another site cannot renew its session.
 
 ## Where the session lives
 
 The access and ID tokens are kept in `localStorage` (the package's design), so any script on
-zeteo's origin can read them; the content security policy below is what keeps other scripts out.
+Zeteo's origin can read them; the content security policy below is what keeps other scripts out.
 The refresh token is never in the page: Tereo sets it in an httpOnly cookie on its own origin and
 the page renews its tokens with that cookie. Tabs share one session, and only one of them renews
 it at a time.
@@ -76,7 +77,7 @@ a visit to Tereo's sign-in page. A person who opens a page signed out lands on `
 ## The screens
 
 Sign-in goes through Tereo's own sign-in page and back to `/callback`. Each section shows only to
-someone holding its permission; a person with no zeteo admin permission at all sees a "No access"
+someone holding its permission; a person with no Zeteo admin permission at all sees a "No access"
 page and no sections.
 
 - **Sources** (`zeteo.sources.read`, changes with `.write`): the registered databases with their
@@ -103,7 +104,7 @@ page and no sections.
   table of holidays on the right (Add holidays opens a dialog to add them row by row or paste a list;
   remove per row), noting this year or next when it has none. Details:
   [calendar.md](calendar.md).
-- **Tables** and **Relations**: the catalogue as zeteo last read it. A table's page shows its
+- **Tables** and **Relations**: the catalogue as Zeteo last read it. A table's page shows its
   columns and relations and edits the table's and columns' descriptions; Relations lists the
   relations read from the database and declares, renames or removes the ones it lacks.
 - **Shared with** (`zeteo.grants.read`, changes with `.write`): every grant on the source's
@@ -182,7 +183,7 @@ page and no sections.
 
 - **Measures** tab on a source (`/sources/<id>/measures`): name, table, description, used-by counts and a
   Broken pill with the server's message; rows an editor may not use show "Not usable by you" and no
-  formula. `zeteo.measures.write`, for an editor of the source (the list's `canEdit`), adds New and
+  formula. `zeteo.measures.write`, for an editor of the source (`canEdit` of `GET /v1/sources/{id}/measure-access`), adds New and
   Edit (a page of its own, `/sources/<id>/measures/new` and `/sources/<id>/measures/<measureId>/edit`:
   name, table, description, Fixed and date column on the left, JSON editors for `formula` and `where`
   on the right, the server's plan errors, the
@@ -223,19 +224,19 @@ lands on `/signed-out`; the next sign-in asks for the password again.
 again whenever Tereo reports that they changed (over the socket `liveEvents` opens) or a renewed
 token arrives. A role granted or removed in Tereo therefore shows or hides sections within moments,
 without a reload, and removing the last one turns the page into "No access". `GET /v1/me` reads
-the permissions fresh from Tereo each time (zeteo drops its cached token introspection for that
-route), so the answer after a change is never stale. zeteo itself decides each request from the
-token it is sent, whatever the UI shows. The UI applies the same ladder as zeteo (`admin` covers
+the permissions fresh from Tereo each time (Zeteo drops its cached token introspection for that
+route), so the answer after a change is never stale. Zeteo itself decides each request from the
+token it is sent, whatever the UI shows. The UI applies the same ladder as Zeteo (`admin` covers
 everything, `x.admin` everything under `x.`, and read < write < archive < delete within one area),
-so it never hides a control zeteo would allow.
+so it never hides a control Zeteo would allow.
 
-If the account cannot be loaded after signing in, the UI says so with zeteo's reason. If a stored
+If the account cannot be loaded after signing in, the UI says so with Zeteo's reason. If a stored
 session cannot be renewed (Tereo or the network failed, rather than refusing it), it says the
 session could not be restored, and **Try again** reloads the page.
 
 ## Development setup
 
-In development the UI runs on its own dev server, on port 4200, and zeteo in development mode on
+In development the UI runs on its own dev server, on port 4200, and Zeteo in development mode on
 4201:
 
 ```sh
@@ -245,14 +246,14 @@ cd packages/zeteo && npm run dev           # http://localhost:4201
 npm run dev -w zeteo-ui                    # http://localhost:4200, from the root
 ```
 
-The dev server forwards `/v1` and `/ui-config.json` to zeteo, so `/ui-config.json` answers only
-with `UI_CLIENT_ID` set. The page calls Tereo from the dev server's origin, so:
+The dev server forwards `/v1` to Zeteo, so `/v1/ui-config` answers only with `UI_CLIENT_ID`
+set. The page calls Tereo from the dev server's origin, so:
 
 - The login client's `redirectUris` include `http://localhost:4200/callback` and its
   `postLogoutRedirectUris` `http://localhost:4200/`.
 - Tereo's `CORS_ALLOWED_ORIGINS` lists `http://localhost:4200`, for the code exchange and token
   renewal.
-- zeteo's `CORS_ALLOWED_ORIGINS` lists it as well, for example
+- Zeteo's `CORS_ALLOWED_ORIGINS` lists it as well, for example
   `CORS_ALLOWED_ORIGINS=http://localhost:4201,http://localhost:4200` (the value replaces the
   default, `PUBLIC_URL`'s origin, so list that too if you still need it).
 
@@ -261,13 +262,14 @@ hash comes from the browser's `crypto.subtle`, which browsers offer only in a se
 https, or `localhost` and loopback addresses over plain http. Opened over plain http under any
 other host name (a LAN address, a container name), the page says sign-in needs https and stops.
 
-The root `docker-compose.yml` runs zeteo in test mode, with no Tereo to sign in to; its zeteo
-service lists the two UI variables, commented out, for a stack that has one.
+The root `docker-compose.yml` runs Zeteo against the test Tereo (`docker/test/tereo/`), which has
+no login client for the UI; its Zeteo service lists the two UI variables, commented out, for a
+stack whose Tereo has one.
 
 ## Reserved paths and the content security policy
 
-The UI may not use these prefixes, which zeteo answers itself: `/v1`, `/health` (its probes), `/mcp`,
-`/.well-known`, `/assets` and `/ui-config.json`. The UI's routes include `/dashboards`, `/dashboards/<id>`,
+The UI may not use these prefixes, which Zeteo answers itself: `/v1`, `/health` (its probes), `/mcp`,
+`/.well-known` and `/assets`. The UI's routes include `/dashboards`, `/dashboards/<id>`,
 `/dashboards/<id>/display`, `/saved-panels` and `/admin/dashboards`, all clear of them. Any other path that is not a file of the build
 gets the UI's `index.html`. Page routes whose last path segment contains a dot (`/sources/a.b`)
 are not answered by the app shell: they are taken for files and answer `404` when the build has no
@@ -323,10 +325,10 @@ The two `/all` calls read the whole directory from Tereo on every call, page by 
 or 100 groups a page), at most 5000 users and 5000 groups: past either, the answer has the first
 5000 and `truncated: true`. They are sorted by name, case-insensitively, a principal without a
 name last. Each counts as one search against the 60 a minute, takes no query parameters, waits
-on Tereo for at most 20 seconds, and is never cached by zeteo; the UI keeps its answer for five
+on Tereo for at most 20 seconds, and is never cached by Zeteo; the UI keeps its answer for five
 minutes.
 
-When zeteo cannot reach Tereo's directory, these calls answer `502 tereo_unreachable`. A search
+When Zeteo cannot reach Tereo's directory, these calls answer `502 tereo_unreachable`. A search
 or a lookup waits on Tereo for at most five seconds in all, retries included; past that it is
 `502 tereo_unreachable` too, never a partial answer and never `orphaned`. (`GET /v1/me` stops
 waiting for the name at two seconds and answers without it.)
@@ -341,12 +343,12 @@ The SDK has the same calls: `zeteo.me.get()`, `zeteo.me.allPrincipals()`,
 ## Privacy
 
 Holders of `zeteo.grants.read` or `zeteo.runs.read` can read the name and email of any Tereo user,
-not only of users with grants in zeteo: search and lookup go to Tereo's directory with zeteo's
+not only of users with grants in Zeteo: search and lookup go to Tereo's directory with Zeteo's
 service account. Give those permissions accordingly.
 
-Known limitation. zeteo's own log lines never carry the search text, a name or an email. The
+Known limitation. Zeteo's own log lines never carry the search text, a name or an email. The
 request handler underneath (`@dianemo/core`, reached through `@tereo-io/sdk`) logs a failed request
 to Tereo (a 5xx, a 429, a timeout, a dropped connection) with its parameters, so during a Tereo
-outage a search fragment can appear in zeteo's error log. It also logs Tereo's 4xx answers with
-their parameters at debug level, and a request zeteo abandons at the five-second directory budget
+outage a search fragment can appear in Zeteo's error log. It also logs Tereo's 4xx answers with
+their parameters at debug level, and a request Zeteo abandons at the five-second directory budget
 may be logged with its parameters as well. The current versions have no option to suppress it.

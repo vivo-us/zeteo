@@ -77,6 +77,8 @@ describe("panel decisions: seven causes of no access look the same", () => {
     await grantTo(noTime.principal, sources.source.tables.customers!, "all");
     const own = await db.savedQueries.create({
       ownerId: sources.owner.id,
+      createdBy: sources.owner.id,
+      updatedBy: sources.owner.id,
       sourceId: sources.source.id,
       name: "time leak",
       description: "",
@@ -147,6 +149,8 @@ describe("panel decisions: seven causes of no access look the same", () => {
     const owner = sources.owner;
     const query = await db.savedQueries.create({
       ownerId: owner.id,
+      createdBy: owner.id,
+      updatedBy: owner.id,
       sourceId: sources.source.id,
       name: "refs query",
       description: "private",
@@ -156,6 +160,8 @@ describe("panel decisions: seven causes of no access look the same", () => {
     users.push(none.id);
     const panel = await db.savedPanels.create({
       ownerId: owner.id,
+      createdBy: owner.id,
+      updatedBy: owner.id,
       name: "refs panel",
       description: "",
       savedQueryId: query.id,
@@ -184,6 +190,8 @@ describe("panel decisions: seven causes of no access look the same", () => {
     users.push(dashOwner.id);
     const theirs = await db.savedQueries.create({
       ownerId: third.id,
+      createdBy: third.id,
+      updatedBy: third.id,
       sourceId: sources.source.id,
       name: "third party query",
       description: "",

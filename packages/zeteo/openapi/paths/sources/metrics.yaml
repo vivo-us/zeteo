@@ -8,8 +8,8 @@
       (`zeteo.sources.read`, or the owner of an upload source) get each in full, with whether it is
       `broken`. Anyone else gets the ones whose measures are all in their own visible catalogue. A
       measure editor also sees the others, redacted (name, description and `usable: false`, never
-      the formula). Editors and those who see every metric get `usedBy`. `canEdit` and
-      `canManageEditors` are as for measures.
+      the formula). Editors and those who see every metric get `usedBy`. Paged by name, as measures
+      are; what the caller may change is `GET /v1/sources/{sourceId}/measure-access`.
 
       A source the caller has nothing of is `404 not_found`.
 
@@ -24,13 +24,51 @@
           - zeteo.measures.write
     parameters:
       - $ref: "../../components/parameters.yaml#/SourceIdParam"
+      - $ref: "../../components/parameters.yaml#/LimitParam"
+      - $ref: "../../components/parameters.yaml#/CursorParam"
+      - name: sort
+        in: query
+        required: false
+        description: The field to order by; names are unique in a source. Default `name`
+        schema: { type: string, enum: [name], default: name }
+      - name: sortDir
+        in: query
+        required: false
+        description: Default `asc` for this list
+        schema: { type: string, enum: [asc, desc], default: asc }
+      - $ref: "../../components/parameters.yaml#/IncludeTotalParam"
+      - name: filter[name]
+        in: query
+        required: false
+        description: The metric's name. Repeat the filter to add clauses (all must hold)
+        schema: { type: string, maxLength: 500 }
+      - name: filter[name_op]
+        in: query
+        required: false
+        description: How `filter[name]` compares
+        schema:
+          {
+            type: string,
+            enum: [equals, contains, startsWith],
+            default: equals,
+          }
+      - name: filter[usable]
+        in: query
+        required: false
+        description: Whether the caller can use it. Repeat the filter to add clauses (all must hold)
+        schema: { type: string, enum: ["true", "false"] }
+      - name: filter[usable_op]
+        in: query
+        required: false
+        description: How `filter[usable]` compares
+        schema: { type: string, enum: [equals], default: equals }
     responses:
       "200":
         description: The metrics
         content:
           application/json:
             schema:
-              $ref: "../../components/measures/schemas.yaml#/ListMetricsResponse"
+              $ref: "../../components/measures/schemas.yaml#/MetricsPage"
       "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
       "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
       "429":

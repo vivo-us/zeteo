@@ -1,8 +1,8 @@
+import { makeSource, SOURCE_ID } from "@/testing/fixtures/sources";
 import { screen, waitFor, within } from "@testing-library/react";
-import { makeSource, SOURCE_ID } from "@/test/fixtures/sources";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { renderWithProviders } from "@/testing/render";
 import { SourceDetailPage } from "./SourceDetailPage";
-import { renderWithProviders } from "@/test/render";
 import userEvent from "@testing-library/user-event";
 import { SourceLayout } from "./SourceLayout";
 import { Route, Routes } from "react-router";
@@ -12,7 +12,7 @@ const post = vi.hoisted(() => vi.fn());
 const patch = vi.hoisted(() => vi.fn());
 const held = vi.hoisted(() => ({ permissions: ["zeteo.sources.write"] }));
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({
+  (await import("@/testing/authMock")).mockTereo({
     permissions: () => held.permissions,
     api: { get, post, patch },
   })

@@ -13,6 +13,7 @@ export const principalLimitView = (
   exportConcurrency: row.exportConcurrency,
   createdBy: row.createdBy,
   createdAt: row.createdAt.toISOString(),
+  updatedBy: row.updatedBy,
   updatedAt: row.updatedAt.toISOString(),
 });
 

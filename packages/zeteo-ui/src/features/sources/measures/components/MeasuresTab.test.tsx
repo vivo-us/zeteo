@@ -1,18 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { SOURCE_ID } from "@/test/fixtures/sources";
-import { renderWithProviders } from "@/test/render";
+import { SOURCE_ID } from "@/testing/fixtures/sources";
+import { renderWithProviders } from "@/testing/render";
 import userEvent from "@testing-library/user-event";
 import { screen } from "@testing-library/react";
 import { MeasuresTab } from "./MeasuresTab";
 import {
   makeMeasure,
   makeRedactedMeasure,
-} from "@/features/sources/measures/testFixtures";
+} from "@/features/sources/measures/testing/fixtures";
 
 const get = vi.hoisted(() => vi.fn());
 const del = vi.hoisted(() => vi.fn());
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({ api: { get, delete: del } })
+  (await import("@/testing/authMock")).mockTereo({ api: { get, delete: del } })
 );
 
 const measures = [
@@ -29,7 +29,8 @@ const measures = [
 const respond = (flags: { canEdit: boolean; canManageEditors: boolean }) =>
   get.mockReset().mockImplementation(async (url: string) => {
     if (url.endsWith("/measures"))
-      return { data: { data: measures, ...flags } };
+      return { data: { data: measures, hasMore: false, nextCursor: null } };
+    if (url.endsWith("/measure-access")) return { data: flags };
     return { data: { data: [], nextCursor: null } };
   });
 

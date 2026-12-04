@@ -1,11 +1,10 @@
-/** Paths the app shell never answers: the API, probes, MCP and the UI's own files and settings. */
+/** Paths the app shell never answers: the API (with the UI's settings), probes, MCP and the UI's own files. */
 export const RESERVED_PREFIXES = [
   "/v1",
   "/health",
   "/mcp",
   "/.well-known",
   "/assets",
-  "/ui-config.json",
 ];
 
 /** Whether `path` is one of the prefixes or under one, whatever its case. */

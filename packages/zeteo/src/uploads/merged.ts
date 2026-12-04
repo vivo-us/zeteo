@@ -354,7 +354,12 @@ export const saveMergedTable = async (
       const table = existing
         ? await db.uploadSources.updateTable(
             existing.id,
-            { name: input.name, lastSyncedAt: now, lastSeenAt: now },
+            {
+              name: input.name,
+              lastSyncedAt: now,
+              lastSeenAt: now,
+              updatedBy: caller.userId,
+            },
             tx
           )
         : await db.uploadSources.createTable(

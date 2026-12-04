@@ -1,14 +1,14 @@
-import { formatNumber } from "@/features/dashboards/charts/toOption";
-import { problemText } from "@/features/dashboards/editing";
-import { Chart } from "@/features/dashboards/charts/Chart";
 import { CardToolError, type CardHost } from "./host";
 import { useEffect, useState } from "react";
 import { Spinner } from "@kosmeo-ui/react";
-import type {
-  ChartProblem,
-  ChartSettings,
-  ResultColumn,
-} from "@/features/dashboards/api/types";
+import {
+  Chart,
+  formatNumber,
+  problemText,
+  type ChartProblem,
+  type ChartSettings,
+  type ResultColumn,
+} from "@/features/dashboards";
 
 /** What `card_panel_rows` returns. */
 interface PanelRows {

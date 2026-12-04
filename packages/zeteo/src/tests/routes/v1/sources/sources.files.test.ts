@@ -443,7 +443,12 @@ describe("GET /v1/sources (upload)", () => {
       data: [
         { principalType: "user" as const, principalId: reader, tableId },
         { principalType: "group" as const, principalId: team, tableId },
-      ].map((g) => ({ ...g, allColumns: true, createdBy: otherId })),
+      ].map((g) => ({
+        ...g,
+        allColumns: true,
+        createdBy: otherId,
+        updatedBy: otherId,
+      })),
     });
     const shared = await call("GET", "?mine=true", other);
     expect(shared.body.data[0].shareCount).toBe(2);
@@ -490,6 +495,7 @@ describe("the owner CHECK on sources", () => {
     sealedSettings: {},
     schemas: ["public"],
     createdBy: ownerId,
+    updatedBy: ownerId,
   });
 
   it("refuses an upload source without an owner", async () => {

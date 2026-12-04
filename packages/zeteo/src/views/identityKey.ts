@@ -11,6 +11,7 @@ export const identityKeyView = (row: IdentityKey, valueCount: number) => ({
   valueCount,
   createdBy: row.createdBy,
   createdAt: row.createdAt.toISOString(),
+  updatedBy: row.updatedBy,
   updatedAt: row.updatedAt.toISOString(),
 });
 

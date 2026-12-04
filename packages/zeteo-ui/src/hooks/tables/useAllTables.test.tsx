@@ -2,13 +2,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
 import { MAX_PAGES, useAllTables } from "./useAllTables";
-import { makeTable } from "@/test/fixtures/tables";
+import { makeTable } from "@/testing/fixtures/tables";
 import { AxiosError, CanceledError } from "axios";
 import type { ReactNode } from "react";
 
 const get = vi.hoisted(() => vi.fn());
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({ api: { get } })
+  (await import("@/testing/authMock")).mockTereo({ api: { get } })
 );
 
 const makeWrapper = () => {

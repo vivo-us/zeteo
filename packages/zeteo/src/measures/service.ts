@@ -504,6 +504,43 @@ const brokenOf = (
  * redacted. A source the caller has nothing of is not found. With them,
  * whether the caller may change the measures and their editors.
  */
+/** What the caller may do with a source's measures and metrics now. */
+export interface MeasureAccess {
+  /** Whether the caller may create, change and delete measures and metrics: an editor, on a source not archived. */
+  canEdit: boolean;
+  /** Whether the caller may replace the editor list: `zeteo.sources.write` or the upload's owner, on a source not archived. */
+  canManageEditors: boolean;
+}
+
+/**
+ * What the caller may do with the source's measures and metrics; a source
+ * whose measures they would not be shown is not found, as `listMeasures`
+ * answers it.
+ */
+export const measureAccess = async (
+  caller: Caller,
+  sourceId: string
+): Promise<MeasureAccess> => {
+  const source = await db.sources.findById(sourceId);
+  if (!source) throw new NotFoundError("Source not found");
+  const [editor, access] = await Promise.all([
+    isMeasureEditor(caller, source),
+    loadAccess(caller),
+  ]);
+  if (
+    !seesAllMeasures(caller, source) &&
+    !editor &&
+    !(await loadCatalogs(source, access)).mine
+  ) {
+    throw new NotFoundError("Source not found");
+  }
+  const open = !source.archivedAt;
+  return {
+    canEdit: open && editor,
+    canManageEditors: open && mayManageEditors(caller, source),
+  };
+};
+
 export const listMeasures = async (
   caller: Caller,
   sourceId: string

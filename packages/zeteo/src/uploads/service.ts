@@ -378,6 +378,7 @@ export const createUploadSource = async (
                 sealedSettings: {},
                 schemas: [schemaFor(id)],
                 createdBy: caller.userId,
+                updatedBy: caller.userId,
                 ...(sheets
                   ? {
                       syncIntervalMinutes: input.syncIntervalMinutes ?? 60,
@@ -477,6 +478,7 @@ export const changeUploadSource = async (
   await db.uploadSources.updateSource(
     id,
     {
+      updatedBy: caller.userId,
       ...(change.syncIntervalMinutes !== undefined && {
         syncIntervalMinutes: change.syncIntervalMinutes,
       }),
@@ -527,11 +529,23 @@ export const deleteUploadSource = async (
     inDrop(id, "all", async (tx) => {
       const row = await lockChangeable(tx, caller, id);
       const now = new Date();
-      await db.uploadSources.updateSource(id, { archivedAt: now }, tx);
+      await db.uploadSources.updateSource(
+        id,
+        {
+          archivedAt: now,
+          archivedBy: caller.userId,
+          updatedBy: caller.userId,
+        },
+        tx
+      );
       await db.uploadSources.markTablesMissing(id, now, tx);
       // Owner grants are locked only while the source lives: once it is
       // deleted they are ordinary grants, which an admin may remove.
-      await db.uploadSources.clearOwnerGrantFlags({ sourceId: id }, tx);
+      await db.uploadSources.clearOwnerGrantFlags(
+        { sourceId: id },
+        caller.userId,
+        tx
+      );
       await releaseAllClaims(tx, id);
       // Its measures, metrics and their editors go with the source.
       await lockSourceMeasures(tx, id);
@@ -662,7 +676,7 @@ export const addTables = async (
       if (vendorFileId && row.syncIntervalMinutes === null) {
         await db.uploadSources.updateSource(
           id,
-          { syncIntervalMinutes: 60 },
+          { syncIntervalMinutes: 60, updatedBy: caller.userId },
           tx
         );
       }
@@ -876,6 +890,7 @@ export const reuploadTable = async (
           rowCount: loaded!.rowCount,
           lastSyncedAt: now,
           lastSeenAt: now,
+          updatedBy: caller.userId,
           ...(filename !== undefined && {
             origin: fileOrigin(filename, input.key),
           }),
@@ -970,6 +985,7 @@ export const removeTable = async (
         tableId,
         {
           missingSince: table.missingSince ?? now,
+          updatedBy: caller.userId,
           ...(origin?.kind === "google-sheets" && {
             origin: { ...origin, removed: true },
           }),
@@ -1118,6 +1134,7 @@ export const changeColumn = async (
         db.uploadSources.updateColumn(
           columnId,
           {
+            updatedBy: caller.userId,
             ...(retype && {
               type: change.type,
               nativeType: NATIVE_TYPE[change.type!],
@@ -1205,7 +1222,11 @@ export const changeColumn = async (
         const now = new Date();
         await db.uploadSources.updateTable(
           tableId,
-          { rowCount: loaded!.rowCount, lastSyncedAt: now },
+          {
+            rowCount: loaded!.rowCount,
+            lastSyncedAt: now,
+            updatedBy: caller.userId,
+          },
           tx
         );
         await checkQuota(tx, row.ownerId);
@@ -1251,7 +1272,11 @@ export const transferUploadSource = async (
     const row = await lockChangeable(tx, caller, id);
     if (row.ownerId === userId) throw alreadyOwnerError(NOUN);
     const tableIds = await db.uploadSources.listTableIds(id, tx);
-    await db.uploadSources.clearOwnerGrantFlags({ tableIds }, tx);
+    await db.uploadSources.clearOwnerGrantFlags(
+      { tableIds },
+      caller.userId,
+      tx
+    );
     const removed = keepAccess
       ? []
       : await db.uploadSources.listUserGrantIds(tableIds, row.ownerId, tx);
@@ -1261,7 +1286,11 @@ export const transferUploadSource = async (
       const reset = await giveOwnerGrant(tx, tableId, userId, caller.userId);
       if (reset) rowAccessReset.push(reset);
     }
-    await db.uploadSources.updateSource(id, { ownerId: userId }, tx);
+    await db.uploadSources.updateSource(
+      id,
+      { ownerId: userId, updatedBy: caller.userId },
+      tx
+    );
     // The source now counts against the new owner's quota.
     await checkQuota(tx, userId);
     audit(tx, {

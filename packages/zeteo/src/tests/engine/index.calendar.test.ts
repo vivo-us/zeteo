@@ -213,7 +213,12 @@ describeEachEngine("runQuery: grouping in the calendar's zone", (engine) => {
       groupBy: ["week"],
     });
     const dashboard = await prisma.dashboard.create({
-      data: { ownerId: user.id, name: uniqueName("dashboard") },
+      data: {
+        ownerId: user.id,
+        createdBy: user.id,
+        updatedBy: user.id,
+        name: uniqueName("dashboard"),
+      },
     });
     // Wednesday 2026-07-15 in Los Angeles: the previous week is 07-06 to 07-12.
     const now = new Date("2026-07-15T19:00:00Z");
@@ -226,6 +231,8 @@ describeEachEngine("runQuery: grouping in the calendar's zone", (engine) => {
         const saved = await prisma.savedQuery.create({
           data: {
             ownerId: user.id,
+            createdBy: user.id,
+            updatedBy: user.id,
             sourceId: source.id,
             name: uniqueName(),
             query,

@@ -89,7 +89,7 @@ reads again (at most five reads; the fifth is applied). The catalogue therefore 
 newest read of the current settings. A wait for the lock longer than `DB_LOCK_TIMEOUT_MS` answers
 `503 temporarily_unavailable`. The write may run for up to 120 seconds, longer than an ordinary
 change (`DB_TRANSACTION_TIMEOUT_MS`), so a source with thousands of tables can be refreshed; its
-statements may then run as long as the transaction does (every other statement on zeteo's own
+statements may then run as long as the transaction does (every other statement on Zeteo's own
 database is cut off at `DB_STATEMENT_TIMEOUT_MS`, 30 s by default).
 Declaring and removing a relation take the same lock, so while a long refresh holds it they wait
 `DB_LOCK_TIMEOUT_MS` and then answer `503 temporarily_unavailable`; retry them.

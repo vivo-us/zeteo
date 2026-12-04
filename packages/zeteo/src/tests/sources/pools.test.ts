@@ -55,6 +55,7 @@ const newSource = async (
         : sealSettings(settings, id)) as object,
       schemas: ["public"],
       createdBy: randomUUID(),
+      updatedBy: randomUUID(),
       ...limits,
     },
   });

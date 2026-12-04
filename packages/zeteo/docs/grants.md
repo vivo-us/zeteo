@@ -24,8 +24,8 @@ organization.
 
 `{ id, principalType, principalId, principalStatus, source: { id, slug }, table: { id,
 schemaName, name, missing }, allColumns, columns: [{ id, name, missing }], ownerGrant,
-rowAccess, rowRule, rowRuleDescription, rowRuleProblems, createdBy, createdAt,
-updatedAt }`. The row fields say which rows the grant reaches ([row-rules.md](row-rules.md)).
+rowAccess, rowRule, rowRuleDescription, rowRuleProblems, createdBy, createdAt, updatedBy,
+updatedAt }`; `updatedBy` is who last changed it (its creator until someone does). The row fields say which rows the grant reaches ([row-rules.md](row-rules.md)).
 
 - `principalType` is `user` or `group`; `principalId` is the Tereo id. A grant does not need its
   principal to exist when it is created, and a user's id and a group's id with the same value are
@@ -96,7 +96,7 @@ Zeteo reads a user's groups from Tereo (that is how a group's grants reach its m
 core role `user_resolver`, and a group by id under `group_resolver`; its provisioning document
 requests both. `group_resolver` is read-only access to every group, global and in every
 organization: list and search them, each one's roles, its members' names, emails and active flag,
-its SCIM skipped members' names and emails, and `auth.group.*` webhook events; zeteo only reads a
+its SCIM skipped members' names and emails, and `auth.group.*` webhook events; Zeteo only reads a
 group by id. Without `group_resolver` Tereo refuses every group lookup, so each group principal
 is `unknown`. Tereo archives groups rather than deleting them, and an archived group is `active`:
 Tereo still knows it, though it lists only a user's unarchived groups, so its grants reach no one.
@@ -117,7 +117,7 @@ or a group its own limits instead, under the same permissions as grants:
 | `DELETE /v1/principal-limits/:principalLimitId`                                                                      | `zeteo.grants.write` | `204`            |
 
 The row: `{ id, principalType, principalId, principalStatus, queryConcurrency,
-exportConcurrency, createdBy, createdAt, updatedAt }`, with `principalStatus` as for a grant
+exportConcurrency, createdBy, createdAt, updatedBy, updatedAt }`, with `principalStatus` as for a grant
 ([above](#principal-statuses)) and a limit the row does not set shown as `null`.
 
 - Create takes `{ principalType, principalId, queryConcurrency?, exportConcurrency? }` with at

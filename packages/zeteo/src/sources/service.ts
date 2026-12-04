@@ -200,6 +200,7 @@ export const createSource = async (
           sealedSettings: sealed as unknown as Prisma.InputJsonObject,
           writableLoginAllowed: verdict.overridden,
           createdBy: actorId,
+          updatedBy: actorId,
           ...optionalColumns(input),
           name: input.name,
           schemas: input.schemas,
@@ -310,6 +311,7 @@ export const updateSource = async (
   const count = await db.sources.updateActive(
     id,
     {
+      updatedBy: actorId,
       ...optionalColumns(input),
       ...(input.syncIntervalMinutes !== undefined && {
         syncIntervalMinutes: input.syncIntervalMinutes,
@@ -363,7 +365,7 @@ export const archiveSource = async (
   if (!row) throw new NotFoundError("Source not found");
   // An upload source is archived by deleting it, which also drops its data.
   refuseUploadSource(row);
-  const count = await db.sources.archive(id, new Date(), tx);
+  const count = await db.sources.archive(id, new Date(), actorId, tx);
   if (count === 0) throw new SourceArchivedError();
   audit(tx, {
     action: AUDIT_EVENTS.sourceArchived,

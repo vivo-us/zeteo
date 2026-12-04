@@ -1,7 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toApiError, useZeteoApi, type ApiError } from "@/lib/api";
 import type { PrincipalRef } from "@/components/principals";
 import type { MeasureEditor } from "./types";
+import {
+  fetchAllPages,
+  toApiError,
+  useZeteoApi,
+  type ApiError,
+} from "@/lib/api";
 
 const editorsKey = (sourceId: string) => [
   "sources",
@@ -9,24 +14,18 @@ const editorsKey = (sourceId: string) => [
   "measure-editors",
 ];
 
-/** A source's measure editors. */
+/** A source's measure editors, all of them. */
 export const useMeasureEditors = (sourceId: string) => {
   const api = useZeteoApi();
   return useQuery<MeasureEditor[], ApiError>({
     queryKey: editorsKey(sourceId),
     retry: false,
-    queryFn: async ({ signal }) => {
-      try {
-        return (
-          await api.get<{ data: MeasureEditor[] }>(
-            `/v1/sources/${sourceId}/measure-editors`,
-            { signal }
-          )
-        ).data.data;
-      } catch (err) {
-        throw toApiError(err);
-      }
-    },
+    queryFn: ({ signal }) =>
+      fetchAllPages<MeasureEditor>(
+        api,
+        `/v1/sources/${sourceId}/measure-editors`,
+        { signal }
+      ),
   });
 };
 

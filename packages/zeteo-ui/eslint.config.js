@@ -20,8 +20,7 @@ const crossFeatureZones = featureNames.map((feature) => ({
   message: `Feature "${feature}" cannot import another feature. Move what both need to components/, hooks/ or lib/, or compose the screen in app/.`,
 }));
 
-// app/ imports a feature only through its barrel. app/routes/ would be exempt
-// for lazy per-route imports, but this UI keeps its routes in app/ itself.
+// app/ imports a feature only through its barrel.
 const appToFeatureBarrelOnly = {
   target: "./src/app",
   from: "./src/features",
@@ -69,6 +68,19 @@ export default tseslint.config(
           zones: [
             ...crossFeatureZones,
             appToFeatureBarrelOnly,
+            // The MCP card is a second app: feature barrels only, and never app/.
+            {
+              target: "./src/mcp-card",
+              from: "./src/features",
+              except: featureNames.map((feature) => `./${feature}/index.ts`),
+              message:
+                "The MCP card imports features through their barrel (@/features/<name>), not deep paths.",
+            },
+            {
+              target: "./src/mcp-card",
+              from: "./src/app",
+              message: "The MCP card never imports from the app.",
+            },
             {
               target: "./src/features",
               from: "./src/app",
@@ -82,10 +94,31 @@ export default tseslint.config(
                 "./src/lib",
                 "./src/types",
                 "./src/utils",
+                "./src/testing",
               ],
               from: ["./src/features", "./src/app"],
               message:
-                "Shared code (components, hooks, lib, types, utils) cannot import from features or app.",
+                "Shared code (components, hooks, lib, types, utils, testing) cannot import from features or app.",
+            },
+          ],
+        },
+      ],
+      // Vite resolves `@/…` without extensions; relative imports stay inside a folder.
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "^\\.\\./",
+              message: "Import from another folder through `@/`.",
+            },
+            {
+              regex: "\\.(js|jsx|ts|tsx)$",
+              message: "Imports carry no extension in the UI.",
+            },
+            {
+              group: ["react-router-dom"],
+              message: "Import from react-router (v7).",
             },
           ],
         },

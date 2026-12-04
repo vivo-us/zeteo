@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import type { IdentityValue, MissingUser } from "@/types/identity";
 import {
+  fetchAllPages,
   toApiError,
   useCursorList,
   useZeteoApi,
@@ -23,17 +24,10 @@ export const useMissingValues = (keyId: string, enabled: boolean) => {
     queryKey: ["identity-keys", keyId, "missing"],
     enabled,
     retry: false,
-    queryFn: async () => {
-      try {
-        return (
-          await api.get<{ users: MissingUser[] }>(
-            `/v1/identity-keys/${keyId}/missing`
-          )
-        ).data.users;
-      } catch (err) {
-        throw toApiError(err);
-      }
-    },
+    queryFn: ({ signal }) =>
+      fetchAllPages<MissingUser>(api, `/v1/identity-keys/${keyId}/missing`, {
+        signal,
+      }),
   });
 };
 

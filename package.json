@@ -1,7 +1,7 @@
 {
   "name": "zeteo",
   "version": "0.1.0",
-  "description": "A query service for apps built on tereo — admins register databases as sources and grant tables and columns to tereo users and groups; people query through a validated JSON query language over HTTP or MCP",
+  "description": "A query service for apps built on Tereo — admins register databases as sources and grant tables and columns to Tereo users and groups; people query through a validated JSON query language over HTTP or MCP",
   "author": "VIVO",
   "license": "Apache-2.0",
   "private": true,

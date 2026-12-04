@@ -1,20 +1,18 @@
-import { TIME_RANGE_LABELS } from "@/features/dashboards/timeRanges";
 import { useEffect, useState, type CSSProperties } from "react";
-import { PANEL_COPY } from "@/features/dashboards/panelCopy";
-import { Chart } from "@/features/dashboards/charts/Chart";
 import { CardToolError, type CardHost } from "./host";
 import { Button, Spinner } from "@kosmeo-ui/react";
-import type {
-  ChartSettings,
-  PanelResult,
-  PanelState,
-  TimeRangeKey,
-} from "@/features/dashboards/api/types";
 import {
+  Chart,
   GRID_COLUMNS,
   GRID_GAP,
   GRID_ROW_HEIGHT,
-} from "@/features/dashboards/grid";
+  PANEL_COPY,
+  TIME_RANGE_LABELS,
+  type ChartSettings,
+  type PanelResult,
+  type PanelState,
+  type TimeRangeKey,
+} from "@/features/dashboards";
 
 /** At most this many panels' rows are asked for in one call (the tool allows 1-4). */
 export const ROWS_BATCH = 4;

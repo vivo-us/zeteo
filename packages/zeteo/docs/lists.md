@@ -75,6 +75,29 @@ used when `sort` and `sortDir` are absent.
 | `GET /v1/dashboards` (`scope`)                             | `createdAt` desc, `updatedAt`, `name`        | `name`, `ownerId` (with `scope=all` only), `theme`, `createdAt`, `updatedAt`                                                                                                                     | yes              |
 | `GET /v1/saved-panels` (`scope`)                           | `createdAt` desc, `updatedAt`, `name`        | `name`, `ownerId`, `savedQueryId` (with `scope=all` only), `createdAt`, `updatedAt`                                                                                                              | yes              |
 
+### Lists read whole and paged in memory
+
+These hold a few rows per parent, or rows worked out on each request (names from Tereo, group
+members), so each request reads them whole and pages them in memory (`memoryPage` in
+`src/utils/cursor.ts`): the same parameters, order, filters, signed cursors and answer as the
+lists above. Text sorts ignoring case, a missing name last when ascending.
+
+| List                                                                                                   | Sort (default first)         | Filters                                                                                      | Total |
+| ------------------------------------------------------------------------------------------------------ | ---------------------------- | -------------------------------------------------------------------------------------------- | ----- |
+| `GET /v1/sources/:sourceId/measures`, `GET /v1/sources/:sourceId/metrics`                              | `name` asc (unique: no `id`) | `name` (equals, contains, startsWith), `table` (measures only, as `name`), `usable` (equals) | yes   |
+| `GET /v1/sources/:sourceId/measure-editors`                                                            | `name` asc, `addedAt`        | `type` (equals, in), `name` (equals, contains, startsWith)                                   | yes   |
+| `GET /v1/saved-queries/:id/shares`, `GET /v1/dashboards/:id/shares`, `GET /v1/saved-panels/:id/shares` | `name` asc, `sharedAt`       | `type` (equals, in), `name` (equals, contains, startsWith)                                   | yes   |
+| `GET /v1/saved-queries/:id/dashboards`                                                                 | `name` asc, `type`           | `type` (equals, in: `dashboard`, `saved_panel`), `name`                                      | yes   |
+| `GET /v1/identity-keys/:keyId/missing`                                                                 | `userId` asc                 | `userId` (equals, in)                                                                        | yes   |
+
+The shares and the measure editors are replaced whole by `PUT`: their `ETag` is the whole list's,
+whichever page was read, so the `PUT`'s `If-Match` sends it back as read, and the `PUT` answers the
+whole list it wrote.
+
+`GET /v1/catalog` is not a list: it is the caller's whole visible catalogue, a document the planner
+and the MCP tools describe whole. Nor is `GET /v1/sources/:sourceId/merged-tables/columns`, the
+computed columns and labels of one merge.
+
 ### The directory lists (Tereo's users and groups)
 
 | List                                                  | Sort       | Filters                                                                                                      | Total |
@@ -83,11 +106,11 @@ used when `sort` and `sortDir` are absent.
 | `GET /v1/principals/all`, `GET /v1/me/principals/all` | `name` asc | `type`, `name` as above, both optional                                                                       | no    |
 
 These answer like every list (`limit` 1 to 200, default 50, `sortDir`, signed cursors, `prevCursor`), but their rows
-come from Tereo, whose user and group lists cannot be paged under zeteo's filter and order. So each request
+come from Tereo, whose user and group lists cannot be paged under Zeteo's filter and order. So each request
 reads the matches from Tereo (a search reads up to 500 of them, in Tereo's pages of at most 200 users and 100
 groups; `/all` reads up to 5,000 users and 5,000 groups and keeps that read in the process for 15 seconds, so
 one walk through the pages asks Tereo once), sorts them by name (ignoring case, a principal without one last)
-then `id`, and cuts the page the cursor names. The cursor is zeteo's own, signed and bound as above, holding the
+then `id`, and cuts the page the cursor names. The cursor is Zeteo's own, signed and bound as above, holding the
 name and id of the row it continues from; Tereo's cursors are not passed on, and `prevCursor` works. Matches
 past a search's 500th are not reachable. Every request counts against the caller's 60 searches a minute.
 `POST /v1/principals/lookup` answers for the ids it is given and is not a list.

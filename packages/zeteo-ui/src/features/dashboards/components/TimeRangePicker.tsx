@@ -1,6 +1,9 @@
-import { TIME_RANGE_KEYS, type TimeRangeKey } from "../api/types";
-import { TIME_RANGE_LABELS } from "../timeRanges";
+import { TIME_RANGE_LABELS } from "@/features/dashboards/utils/timeRanges";
 import { SearchSelect } from "@kosmeo-ui/react";
+import {
+  TIME_RANGE_KEYS,
+  type TimeRangeKey,
+} from "@/features/dashboards/api/types";
 
 interface Option {
   value: TimeRangeKey | null;

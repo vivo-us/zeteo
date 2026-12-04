@@ -71,6 +71,7 @@ describe("refreshSource", () => {
         ) as object,
         schemas: ["sales"],
         createdBy: randomUUID(),
+        updatedBy: randomUUID(),
       },
     });
   });

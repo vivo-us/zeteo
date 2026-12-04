@@ -67,7 +67,17 @@ export const createSource = (
 
 export const updateSource = (
   id: string,
-  data: Prisma.SourceUncheckedUpdateInput,
+  data: Prisma.SourceUncheckedUpdateInput & { updatedBy: string },
+  tx?: Client
+): Promise<Source> => clientOf(tx).source.update({ where: { id }, data });
+
+/** What a sync records on the source; not an edit, so `updatedBy` stays. */
+export const recordSync = (
+  id: string,
+  data: Pick<
+    Prisma.SourceUncheckedUpdateInput,
+    "lastSyncAttemptAt" | "lastSyncError" | "lastRefreshedAt" | "status"
+  >,
   tx?: Client
 ): Promise<Source> => clientOf(tx).source.update({ where: { id }, data });
 
@@ -379,6 +389,7 @@ export const giveOwnerGrant = async (
       allColumns: true,
       ownerGrant: true,
       createdBy: actorId,
+      updatedBy: actorId,
     },
     update: {
       allColumns: true,
@@ -387,6 +398,7 @@ export const giveOwnerGrant = async (
       rowRule: PrismaRuntime.DbNull,
       rowRuleDescription: null,
       identityKeyIds: [],
+      updatedBy: actorId,
     },
   });
   await tx.grantColumn.deleteMany({ where: { grantId: grant.id } });
@@ -396,6 +408,7 @@ export const giveOwnerGrant = async (
 /** Clears the owner-grant flag of every grant on the source's tables; with `tableIds`, on those tables only. */
 export const clearOwnerGrantFlags = async (
   where: { sourceId: string } | { tableIds: string[] },
+  updatedBy: string,
   tx?: Client
 ): Promise<void> => {
   await clientOf(tx).grant.updateMany({
@@ -405,7 +418,7 @@ export const clearOwnerGrantFlags = async (
         : { tableId: { in: where.tableIds } }),
       ownerGrant: true,
     },
-    data: { ownerGrant: false },
+    data: { ownerGrant: false, updatedBy },
   });
 };
 

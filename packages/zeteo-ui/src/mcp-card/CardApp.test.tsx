@@ -1,17 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen, waitFor } from "@testing-library/react";
-import type { ChartSettings } from "@/features/dashboards/api/types";
 import { CANCELLED, readKind, readToolResult } from "./host";
-import { stubResizeObserver } from "@/test/echartsMock";
+import { stubResizeObserver } from "@/testing/echartsMock";
 import { existsSync, readFileSync } from "node:fs";
-import { fakeCardHost } from "@/test/cardHost";
+import { fakeCardHost } from "@/testing/cardHost";
 import { fileURLToPath } from "node:url";
 import { CardApp } from "./CardApp";
 import path from "node:path";
 import {
   DARK_PALETTE,
   LIGHT_PALETTE,
-} from "@/features/dashboards/charts/theme";
+  type ChartSettings,
+} from "@/features/dashboards";
 
 const echarts = vi.hoisted(() => ({
   instance: { setOption: vi.fn(), resize: vi.fn(), dispose: vi.fn() },

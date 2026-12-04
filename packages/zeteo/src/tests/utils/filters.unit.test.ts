@@ -148,6 +148,23 @@ describe("parseFilters", () => {
       { "filter[name]": Array(MAX_CLAUSES_PER_FILTER + 1).fill("a") },
       `At most ${MAX_CLAUSES_PER_FILTER} values for "name"`,
     ],
+    [
+      {
+        "filter[createdAt_gte]": Array(MAX_CLAUSES_PER_FILTER + 1).fill(
+          "2026-01-01T00:00:00Z"
+        ),
+      },
+      `At most ${MAX_CLAUSES_PER_FILTER} values for "createdAt"`,
+    ],
+    [
+      {
+        "filter[createdAt_gte]": Array(MAX_CLAUSES_PER_FILTER).fill(
+          "2026-01-01T00:00:00Z"
+        ),
+        "filter[createdAt_lt]": "2027-01-01T00:00:00Z",
+      },
+      `At most ${MAX_CLAUSES_PER_FILTER} values for "createdAt"`,
+    ],
   ])("refuses %o", (query, message) => {
     expect(issues(query)).toContain(message);
   });

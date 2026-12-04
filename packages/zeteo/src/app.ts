@@ -1,11 +1,11 @@
 import { hostHeaderValidation, originValidation } from "@tereo-io/mcp";
 import { createRequestIdMiddleware } from "./utils/requestId.js";
 import { errorHandler, NotFoundError } from "./utils/errors.js";
-import { uiConfigRouter, uiEnabled } from "./ui/config.js";
 import { uriLength } from "./middleware/uriLength.js";
 import { MCP_PATH, MCP_PATHS } from "./mcp/paths.js";
 import express, { type Router } from "express";
 import { cspDirectives } from "./ui/csp.js";
+import { uiEnabled } from "./ui/config.js";
 import { uiRouter } from "./ui/serve.js";
 import routes from "./routes/index.js";
 import helmet from "helmet";
@@ -67,7 +67,6 @@ export const createApp = (mcpRouter: Router | null) => {
   }
 
   uiEnabled();
-  app.use(uiConfigRouter);
 
   // JSON bodies are parsed per area, each with its own limit.
   app.use(routes);

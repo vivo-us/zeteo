@@ -1,16 +1,16 @@
-import { makeMeasure } from "@/features/sources/measures/testFixtures";
+import { makeMeasure } from "@/features/sources/measures/testing/fixtures";
 import { SourceMeasuresPage, SourceTablesPage } from "./SourceTabs";
-import { makeSource, SOURCE_ID } from "@/test/fixtures/sources";
+import { makeSource, SOURCE_ID } from "@/testing/fixtures/sources";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { renderWithProviders } from "@/test/render";
-import { makeTable } from "@/test/fixtures/tables";
+import { renderWithProviders } from "@/testing/render";
+import { makeTable } from "@/testing/fixtures/tables";
 import { screen } from "@testing-library/react";
 import { SourceLayout } from "./SourceLayout";
 import { Route, Routes } from "react-router";
 
 const get = vi.hoisted(() => vi.fn());
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({
+  (await import("@/testing/authMock")).mockTereo({
     permissions: ["zeteo.sources.read", "zeteo.measures.write"],
     api: { get },
   })
@@ -66,17 +66,15 @@ describe("SourceTablesPage (database)", () => {
 
 describe("SourceMeasuresPage", () => {
   it("lists the measures, with write actions for a measures writer who is an editor", async () => {
-    get.mockReset().mockImplementation(async (url: string) =>
-      url === `/v1/sources/${SOURCE_ID}/measures`
-        ? {
-            data: {
-              data: [makeMeasure()],
-              canEdit: true,
-              canManageEditors: false,
-            },
-          }
-        : { data: makeSource() }
-    );
+    get.mockReset().mockImplementation(async (url: string) => {
+      if (url === `/v1/sources/${SOURCE_ID}/measures`) {
+        return { data: { data: [makeMeasure()], nextCursor: null } };
+      }
+      if (url === `/v1/sources/${SOURCE_ID}/measure-access`) {
+        return { data: { canEdit: true, canManageEditors: false } };
+      }
+      return { data: makeSource() };
+    });
     renderWithProviders(
       <Routes>
         <Route path="/sources/:sourceId" element={<SourceLayout />}>

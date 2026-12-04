@@ -44,9 +44,8 @@ export interface RedactedMeasure {
 
 export type MeasureListItem = Measure | RedactedMeasure;
 
-/** The list, and what the caller may change. */
-export interface MeasureList {
-  data: MeasureListItem[];
+/** `GET /v1/sources/:id/measure-access`: what the caller may change of the measures and metrics. */
+export interface MeasureAccess {
   /** Creating, changing and deleting: an editor holding `zeteo.measures.write`, on a source not archived. */
   canEdit: boolean;
   /** Replacing the editor list: a sources admin or the upload's owner, on a source not archived. */
@@ -105,12 +104,6 @@ export interface RedactedMetric {
 }
 
 export type MetricListItem = Metric | RedactedMetric;
-
-export interface MetricList {
-  data: MetricListItem[];
-  canEdit: boolean;
-  canManageEditors: boolean;
-}
 
 export const isRedactedMetric = (m: MetricListItem): m is RedactedMetric =>
   !("id" in m);

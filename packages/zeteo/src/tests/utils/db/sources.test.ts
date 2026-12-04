@@ -17,6 +17,7 @@ const newSource = async (overrides: Record<string, unknown> = {}) => {
       sealedSettings: {},
       schemas: ["public"],
       createdBy: actor,
+      updatedBy: actor,
       ...overrides,
     },
   });

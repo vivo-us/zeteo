@@ -26,6 +26,7 @@ const newSource = async () => {
       sealedSettings: {},
       schemas: [],
       createdBy: ownerId,
+      updatedBy: ownerId,
     },
   });
   sources.push(id);

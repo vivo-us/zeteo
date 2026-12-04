@@ -132,6 +132,7 @@ describe("syncSource", () => {
         tableId: before.id,
         allColumns: false,
         createdBy: ownerId,
+        updatedBy: ownerId,
         columns: { create: [{ columnId: amount.id }] },
       },
     });
@@ -286,6 +287,7 @@ describe("syncSource", () => {
         tableId: notes.id,
         allColumns: true,
         createdBy: ownerId,
+        updatedBy: ownerId,
       },
     });
     const restored = sheet.tab(2);
@@ -338,6 +340,7 @@ describe("syncSource", () => {
         tableId: notes.id,
         allColumns: true,
         createdBy: ownerId,
+        updatedBy: ownerId,
       },
     });
     await removeTable(owner, id, notes.id);

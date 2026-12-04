@@ -1,7 +1,7 @@
+import { SourceTestRoutes } from "@/features/sources/testing/SourceTestRoutes";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, within } from "@testing-library/react";
-import { SourceTestRoutes } from "@/test/sourceRoutes";
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/testing/render";
 import userEvent from "@testing-library/user-event";
 import {
   FS_ID,
@@ -12,12 +12,12 @@ import {
   sheetsOrders,
   uploadGet,
   type UploadTable,
-} from "@/test/fixtures/upload";
+} from "@/testing/fixtures/upload";
 
 const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({
+  (await import("@/testing/authMock")).mockTereo({
     permissions: ["zeteo.data.read", "zeteo.uploads.write"],
     api: { get, post },
   })

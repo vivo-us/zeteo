@@ -31,6 +31,7 @@ Grant:
       rowRuleProblems,
       createdBy,
       createdAt,
+      updatedBy,
       updatedAt,
     ]
   properties:
@@ -96,6 +97,12 @@ Grant:
       description: "What keeps the rule from applying, for an admin: `column_missing:<name>` (a column the rule reads is gone from the table), `column_unknown:<id>`, `identity_key_unknown:<id>`. Empty when the rule can be applied or there is none"
     createdBy: { type: string, format: uuid }
     createdAt: { type: string, format: date-time }
+    updatedBy:
+      {
+        type: string,
+        format: uuid,
+        description: Who last changed it; its creator until someone does,
+      }
     updatedAt: { type: string, format: date-time }
 
 RowAccess:
@@ -231,6 +238,7 @@ PrincipalLimit:
       exportConcurrency,
       createdBy,
       createdAt,
+      updatedBy,
       updatedAt,
     ]
   properties:
@@ -255,6 +263,12 @@ PrincipalLimit:
       description: Exports the principal may run at once; null when this row does not set it
     createdBy: { type: string, format: uuid }
     createdAt: { type: string, format: date-time }
+    updatedBy:
+      {
+        type: string,
+        format: uuid,
+        description: Who last changed it; its creator until someone does,
+      }
     updatedAt: { type: string, format: date-time }
 
 ListPrincipalLimitsResponse:
@@ -297,7 +311,17 @@ IdentityKey:
   type: object
   description: A named key under which users hold identity values, for row rules
   required:
-    [id, name, label, description, valueCount, createdBy, createdAt, updatedAt]
+    [
+      id,
+      name,
+      label,
+      description,
+      valueCount,
+      createdBy,
+      createdAt,
+      updatedBy,
+      updatedAt,
+    ]
   properties:
     id: { type: string, format: uuid }
     name:
@@ -321,6 +345,12 @@ IdentityKey:
       }
     createdBy: { type: string, format: uuid }
     createdAt: { type: string, format: date-time }
+    updatedBy:
+      {
+        type: string,
+        format: uuid,
+        description: Who last changed it; its creator until someone does,
+      }
     updatedAt: { type: string, format: date-time }
 
 IdentityKeyName:
@@ -434,13 +464,13 @@ AddIdentityValuesResponse:
               description: "The other user, who holds a value equal to it after trimming and ignoring case, or as a number",
             }
 
-MissingIdentityValuesResponse:
+MissingIdentityValuesPage:
   type: object
-  required: [users]
+  required: [data, hasMore, limit, nextCursor, prevCursor]
   properties:
-    users:
+    data:
       type: array
-      description: Users a grant whose rule uses the key reaches (directly, or through a group) who hold no value under it, by user id
+      description: Users a grant whose rule uses the key reaches (directly, or through a group) who hold no value under it
       items:
         type: object
         required: [userId, viaGrantIds]
@@ -452,6 +482,11 @@ MissingIdentityValuesResponse:
               items: { type: string, format: uuid },
               description: The grants that reach them,
             }
+    hasMore: { $ref: "../pagination.yaml#/HasMore" }
+    limit: { $ref: "../pagination.yaml#/PageLimit" }
+    nextCursor: { $ref: "../pagination.yaml#/NextCursor" }
+    prevCursor: { $ref: "../pagination.yaml#/PrevCursor" }
+    total: { $ref: "../pagination.yaml#/Total" }
 
 EffectiveAccess:
   type: object

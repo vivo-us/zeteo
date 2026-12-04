@@ -1,7 +1,7 @@
+import { useDeleteSavedQuery } from "@/features/saved-queries/api/useDeleteSavedQuery";
+import { useAllSavedQueries } from "@/features/saved-queries/api/useAllSavedQueries";
 import { TransferDialog } from "@/components/sharing/TransferDialog";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useDeleteSavedQuery } from "../api/useDeleteSavedQuery";
-import { useAllSavedQueries } from "../api/useAllSavedQueries";
 import { ShareDialog } from "@/components/sharing/ShareDialog";
 import { useAllSources } from "@/hooks/sources/useAllSources";
 import { ConfirmButton } from "@/components/ConfirmButton";

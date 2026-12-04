@@ -1,6 +1,7 @@
 // @module-tag int
 // @module-tag platform
 import { STAGING_SCHEMA } from "../../../../../uploads/storage.js";
+import type { JsonResponse } from "../../../../support/http.js";
 import { serviceCaller } from "../../../../support/callers.js";
 import { startV1Routes } from "../../../../support/v1App.js";
 import { uniqueSlug } from "../../../../support/sources.js";
@@ -120,8 +121,10 @@ const post = async (token: string, body: unknown) => {
     body: JSON.stringify(body),
   });
   const text = await res.text();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return { status: res.status, body: (text ? JSON.parse(text) : null) as any };
+  return {
+    status: res.status,
+    body: (text ? JSON.parse(text) : null) as JsonResponse["body"],
+  };
 };
 
 /** An upload source with one table from a spreadsheet (none when `vendorFileId` is null). */
@@ -142,6 +145,7 @@ const makeSource = async (
       sealedSettings: {},
       schemas: [],
       createdBy: owner,
+      updatedBy: owner,
       ...(fields.archivedAt && { archivedAt: fields.archivedAt }),
     },
   });
@@ -372,6 +376,7 @@ describe("POST /v1/uploads/links", () => {
         sealedSettings: {},
         schemas: ["public"],
         createdBy: owner,
+        updatedBy: owner,
       },
     });
     const res = await post(adminCaller.token, {

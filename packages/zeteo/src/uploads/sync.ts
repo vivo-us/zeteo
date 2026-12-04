@@ -3,10 +3,12 @@ import { dropStagingTables, stageTable, toUnreadable } from "./staging.js";
 import { readSpreadsheet, type SpreadsheetTab } from "../google/sheets.js";
 import { assertUploadsOn, matchColumns, writeColumns } from "./service.js";
 import { dropStoredTable, CastFailedError, swapIn } from "./storage.js";
+import { AUDIT_EVENTS } from "../definitions/tereoDeclaration.js";
 import { withinRedisTimeout } from "../utils/redisTimeout.js";
 import { originOf, type SheetsOrigin } from "./origin.js";
 import { isUploadSource } from "../sources/types.js";
 import type { Prisma } from "../utils/db/prisma.js";
+import { audit } from "../utils/transaction.js";
 import { logger } from "../utils/logger.js";
 import { db } from "../utils/db/index.js";
 import { redis } from "../utils/redis.js";
@@ -40,8 +42,10 @@ import {
  * then each table loaded as a re-upload would be (columns matched to the
  * sheet's headers) and swapped in in its own transaction. A table that fails
  * (its spreadsheet unshared, a value that no longer casts, an emptied tab)
- * keeps its data and its error, which its owner sees; the others sync. Syncs
- * are logged, not audited.
+ * keeps its data and its error, which its owner sees; the others sync. Each
+ * table synced or marked missing is audited (`zeteo.source.table_synced`) in
+ * its own swap's transaction, as the caller of Sync now or the system user
+ * for a scheduled sync; a failed table changes no data and is only logged.
  */
 
 /** Why a table's sync failed, as its owner sees it. */
@@ -202,7 +206,8 @@ const syncTable = async (
   tab: SpreadsheetTab,
   revived: boolean,
   spreadsheetTitle: string,
-  now: Date
+  now: Date,
+  actorId: string
 ): Promise<number | null> => {
   const locator = locatorOf(table);
   const key = `sheet:${locator.sheetId}`;
@@ -258,7 +263,13 @@ const syncTable = async (
       const current = await db.uploadSources.findTableOrigin(table.id, tx);
       const origin = sheetsOriginOf(current);
       await swapIn(tx, sourceId, planned.name, loaded[0]!.physicalName);
-      await writeColumns(tx, table.id, planned.columns, columns, now);
+      const { added, missing } = await writeColumns(
+        tx,
+        table.id,
+        planned.columns,
+        columns,
+        now
+      );
       await db.uploadSources.updateTable(
         table.id,
         {
@@ -275,6 +286,20 @@ const syncTable = async (
         tx
       );
       await checkQuota(tx, row.ownerId!);
+      audit(tx, {
+        action: AUDIT_EVENTS.sourceTableSynced,
+        resourceType: "source",
+        resourceId: sourceId,
+        actorId,
+        metadata: {
+          slug: row.slug,
+          type: "upload",
+          table: { id: table.id, name: table.name, rowCount },
+          outcome: revived ? "revived" : "synced",
+          columnsAdded: added,
+          columnsMissing: missing,
+        },
+      });
     });
     return rowCount;
   } finally {
@@ -294,9 +319,14 @@ const lockSyncedSource = async (
 };
 
 /** Marks missing a table whose tab is gone, dropping its data, in its own transaction. */
-const markGone = async (sourceId: string, table: SourceTable, now: Date) => {
+const markGone = async (
+  sourceId: string,
+  table: SourceTable,
+  now: Date,
+  actorId: string
+) => {
   await inSwap(sourceId, [], [table.id], async (tx) => {
-    await lockSyncedSource(tx, sourceId);
+    const row = await lockSyncedSource(tx, sourceId);
     await dropStoredTable(tx, sourceId, table.name);
     await db.uploadSources.updateTable(
       table.id,
@@ -308,6 +338,18 @@ const markGone = async (sourceId: string, table: SourceTable, now: Date) => {
       tx
     );
     await db.uploadSources.markTableColumnsMissing(table.id, now, tx);
+    audit(tx, {
+      action: AUDIT_EVENTS.sourceTableSynced,
+      resourceType: "source",
+      resourceId: sourceId,
+      actorId,
+      metadata: {
+        slug: row.slug,
+        type: "upload",
+        table: { id: table.id, name: table.name, rowCount: 0 },
+        outcome: "missing",
+      },
+    });
   });
 };
 
@@ -320,7 +362,8 @@ const syncSpreadsheet = async (
   sourceId: string,
   spreadsheetId: string,
   group: CatalogTable[],
-  now: Date
+  now: Date,
+  actorId: string
 ): Promise<Outcome[]> => {
   const live = group.filter((t) => t.missingSince === null);
   const missing = group.filter((t) => t.missingSince !== null);
@@ -356,7 +399,7 @@ const syncSpreadsheet = async (
     try {
       if (!tab) {
         if (revived) continue;
-        await markGone(sourceId, table, now);
+        await markGone(sourceId, table, now, actorId);
         outcomes.push({ table, kind: "missing" });
         continue;
       }
@@ -366,7 +409,8 @@ const syncSpreadsheet = async (
         tab,
         revived,
         spreadsheetTitle,
-        now
+        now,
+        actorId
       );
       if (rowCount !== null) outcomes.push({ table, kind: "synced", rowCount });
     } catch (err) {
@@ -406,7 +450,7 @@ const recordRun = async (sourceId: string, outcomes: Outcome[], now: Date) => {
     ? null
     : new Date(Math.min(...synced.map((d) => d!.getTime())));
   await db.uploadSources
-    .updateSource(sourceId, {
+    .recordSync(sourceId, {
       lastSyncAttemptAt: now,
       lastSyncError:
         failing.length > 0 ? { tables: failing } : PrismaRuntime.DbNull,
@@ -430,7 +474,7 @@ const sync = async (
   const outcomes: Outcome[] = [];
   for (const [spreadsheetId, group] of bySpreadsheet(tables)) {
     outcomes.push(
-      ...(await syncSpreadsheet(sourceId, spreadsheetId, group, now))
+      ...(await syncSpreadsheet(sourceId, spreadsheetId, group, now, actorId))
     );
   }
   await recordRun(sourceId, outcomes, now);

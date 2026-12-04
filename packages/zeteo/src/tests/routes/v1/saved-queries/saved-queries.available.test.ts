@@ -164,7 +164,13 @@ describe("saved queries available for dashboards", () => {
       availableForDashboards: true,
     });
     const dash = await prisma.dashboard.create({
-      data: { ownerId: owner.id, name: uniqueName("d"), description: "" },
+      data: {
+        ownerId: owner.id,
+        createdBy: owner.id,
+        updatedBy: owner.id,
+        name: uniqueName("d"),
+        description: "",
+      },
     });
     await prisma.dashboardPanel.create({
       data: {
@@ -180,6 +186,8 @@ describe("saved queries available for dashboards", () => {
     const panel = await prisma.savedPanel.create({
       data: {
         ownerId: owner.id,
+        createdBy: owner.id,
+        updatedBy: owner.id,
         name: uniqueName("p"),
         savedQueryId: id,
         chart: { version: 1, type: "table" },

@@ -1,5 +1,5 @@
 import "@/features/sources/tables/components/styles.css";
-import { fromPage, useSourceBack } from "./sourceBack";
+import { fromPage, useSourceBack } from "@/features/sources/hooks/sourceBack";
 import { PageHeader } from "@/components/PageHeader";
 import { Link, NavLink } from "react-router";
 import type { ReactNode } from "react";

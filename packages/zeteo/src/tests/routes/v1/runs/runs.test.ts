@@ -168,6 +168,8 @@ describe("GET /v1/runs", () => {
     const saved = await prisma.savedQuery.create({
       data: {
         ownerId: owner.id,
+        createdBy: owner.id,
+        updatedBy: owner.id,
         sourceId: source.id,
         name: `admin view ${randomUUID().slice(0, 8)}`,
         query,

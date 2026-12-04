@@ -1,9 +1,9 @@
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
+import { useDeleteGrant } from "@/features/grants/api/useDeleteGrant";
 import { usePrincipalNames } from "@/components/principals";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { tableLabel } from "@/hooks/tables/useAllTables";
-import { useDeleteGrant } from "../api/useDeleteGrant";
-import type { Grant } from "../api/types";
+import type { Grant } from "@/features/grants/api/types";
 
 interface GrantDeleteButtonProps {
   grant: Grant;

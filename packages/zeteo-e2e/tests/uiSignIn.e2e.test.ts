@@ -95,8 +95,8 @@ describe("signing in from a page on zeteo's origin", () => {
 // and the image carries the UI's build. The browser test (packages/zeteo-e2e/browser/) signs
 // in through it.
 describe("zeteo with the admin UI configured", () => {
-  it("/ui-config.json publishes Tereo's host-facing URL and the client id", async () => {
-    const res = await requestJson("GET", `${stack.zeteoUrl}/ui-config.json`);
+  it("/v1/ui-config publishes Tereo's host-facing URL and the client id", async () => {
+    const res = await requestJson("GET", `${stack.zeteoUrl}/v1/ui-config`);
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("no-cache");
     expect(res.body).toEqual({
@@ -125,7 +125,7 @@ describe("zeteo with the admin UI configured", () => {
       fetch(`${stack.zeteoUrl}/health/live`),
       fetch(`${stack.zeteoUrl}/`),
       fetch(`${stack.zeteoUrl}/v1/me`),
-      fetch(`${stack.zeteoUrl}/ui-config.json`),
+      fetch(`${stack.zeteoUrl}/v1/ui-config`),
     ];
     const tereoOrigin = new URL(stack.tereoUrl).origin;
     for (const res of await Promise.all(calls)) {

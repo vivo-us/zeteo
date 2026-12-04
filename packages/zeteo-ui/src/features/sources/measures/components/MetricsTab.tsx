@@ -1,3 +1,4 @@
+import { useMeasureAccess } from "@/features/sources/measures/api/useMeasureAccess";
 import { useDeleteMetric } from "@/features/sources/measures/api/useDeleteMetric";
 import { useMetrics } from "@/features/sources/measures/api/useMetrics";
 import { MeasureEditorsDialog } from "./MeasureEditorsDialog";
@@ -52,7 +53,7 @@ const FILTERS: InfiniteScrollMenuFilter[] = [
 
 interface MetricsTabProps {
   sourceId: string;
-  /** May hold `zeteo.measures.write`; the list's `canEdit` decides whether the actions show. */
+  /** May hold `zeteo.measures.write`; the measure access's `canEdit` decides whether the actions show. */
   canWrite: boolean;
   /** Replaces the editor list (shared with measures): a sources admin, or an upload's owner. */
   canManageEditors: boolean;
@@ -65,9 +66,11 @@ export const MetricsTab = ({
   canManageEditors,
 }: MetricsTabProps) => {
   const { data: list, isLoading, error } = useMetrics(sourceId);
-  const data = list?.data ?? [];
-  const canEdit = canWrite && !!list?.canEdit;
-  const joinHint = canWrite && !!list && !list.canEdit && list.canManageEditors;
+  const data = list ?? [];
+  const { data: access } = useMeasureAccess(sourceId);
+  const canEdit = canWrite && !!access?.canEdit;
+  const joinHint =
+    canWrite && !!access && !access.canEdit && access.canManageEditors;
   const del = useDeleteMetric(sourceId);
   const navigate = useNavigate();
   const base = `/sources/${sourceId}/metrics`;

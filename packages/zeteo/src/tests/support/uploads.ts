@@ -61,6 +61,7 @@ export const seedUploadSource = async ({
       sealedSettings: {},
       schemas: [schema],
       createdBy: ownerId,
+      updatedBy: ownerId,
       ...fields,
     },
   });
@@ -110,6 +111,7 @@ export const seedUploadSource = async ({
               allColumns: true,
               ownerGrant: true,
               createdBy: ownerId,
+              updatedBy: ownerId,
             },
           });
           return t;

@@ -1,4 +1,4 @@
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/testing/render";
 import { screen } from "@testing-library/react";
 import { MergedDetail } from "./MergedDetail";
 import { describe, expect, it } from "vitest";

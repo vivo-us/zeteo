@@ -1,11 +1,11 @@
-import { makeSavedQuery } from "@/test/fixtures/savedQueries";
-import { renderWithProviders } from "@/test/render";
+import { makeSavedQuery } from "@/testing/fixtures/savedQueries";
+import { renderWithProviders } from "@/testing/render";
 import { describe, expect, it, vi } from "vitest";
 import { SavedQueryCard } from "./SavedQueryCard";
 import { screen } from "@testing-library/react";
 
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({
+  (await import("@/testing/authMock")).mockTereo({
     permissions: ["zeteo.data.read"],
   })
 );

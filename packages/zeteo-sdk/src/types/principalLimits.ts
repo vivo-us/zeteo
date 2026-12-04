@@ -10,6 +10,8 @@ export interface PrincipalLimit {
   exportConcurrency: number | null;
   createdBy: string;
   createdAt: string;
+  /** Who last changed it; its creator until someone does. */
+  updatedBy: string;
   updatedAt: string;
 }
 

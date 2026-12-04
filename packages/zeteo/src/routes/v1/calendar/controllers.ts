@@ -1,12 +1,12 @@
 import { withTransaction } from "../../../utils/transaction.js";
 import { validateBody } from "../../../utils/validateReq.js";
 import type { Weekday } from "../../../calendar/calendar.js";
+import { announce } from "../../../utils/invalidation.js";
 import { calendarView } from "../../../views/calendar.js";
 import { callerOf } from "../../../middleware/auth.js";
 import { PutCalendarSchema } from "./schemas.js";
 import type { Request, Response } from "express";
 import {
-  clearCalendarCache,
   loadStoredCalendar,
   replaceCalendar,
 } from "../../../calendar/service.js";
@@ -25,6 +25,6 @@ export const putCalendar = async (req: Request, res: Response) => {
       userId
     )
   );
-  clearCalendarCache();
+  await announce("calendar");
   res.status(200).json(calendarView(await loadStoredCalendar()));
 };

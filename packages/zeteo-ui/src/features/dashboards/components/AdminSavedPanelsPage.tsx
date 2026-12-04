@@ -1,7 +1,10 @@
-import { useAllSavedPanels, useDeleteSavedPanel } from "../api/useSavedPanels";
+import type { SavedPanel } from "@/features/dashboards/api/types";
 import { usedByWarning } from "@/utils/usedBy";
-import type { SavedPanel } from "../api/types";
 import { AdminList } from "./AdminList";
+import {
+  useAllSavedPanels,
+  useDeleteSavedPanel,
+} from "@/features/dashboards/api/useSavedPanels";
 
 /** All saved panels: every saved panel, for those holding `zeteo.dashboards.read`. */
 export const AdminSavedPanelsPage = () => (

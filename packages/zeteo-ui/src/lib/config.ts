@@ -1,3 +1,5 @@
+import axios, { type AxiosResponse } from "axios";
+
 export interface UiConfig {
   tereoUrl: string;
   clientId: string;
@@ -12,7 +14,7 @@ export class ConfigError extends Error {
   }
 }
 
-const CONFIG_PATH = "/ui-config.json";
+const CONFIG_PATH = "/v1/ui-config";
 
 const parseConfig = (body: unknown): UiConfig => {
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
@@ -52,11 +54,14 @@ const parseConfig = (body: unknown): UiConfig => {
 };
 
 const fetchConfig = async (): Promise<UiConfig> => {
-  let res: Response;
+  let res: AxiosResponse<unknown>;
   try {
-    res = await fetch(CONFIG_PATH, {
-      credentials: "same-origin",
+    // A plain request: sign-in, and so the authenticated client, needs this first.
+    res = await axios.get<unknown>(CONFIG_PATH, {
       headers: { Accept: "application/json" },
+      validateStatus: () => true,
+      // The raw text, so a body that is not JSON is told apart below.
+      transformResponse: (data: unknown) => data,
     });
   } catch {
     throw new ConfigError(`${CONFIG_PATH} could not be fetched`);
@@ -70,7 +75,7 @@ const fetchConfig = async (): Promise<UiConfig> => {
   }
   let body: unknown;
   try {
-    body = await res.json();
+    body = JSON.parse(String(res.data));
   } catch {
     throw new ConfigError(`${CONFIG_PATH} is not JSON`);
   }

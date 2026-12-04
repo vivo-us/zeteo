@@ -1,5 +1,6 @@
 // @module-tag int
 // @module-tag platform
+import { BASE_URL, fetchWithHeaders } from "../../../../../support/http.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { removeSources } from "../../../../../support/sources.js";
 import { orgHuman } from "../../../../../support/orgCallers.js";
@@ -81,10 +82,45 @@ describe("/v1/saved-queries/:savedQueryId/shares", () => {
     ]);
     const listed = await savedQueriesCall("GET", `/${id}/shares`, owner.token);
     expect(listed.status).toBe(200);
-    expect(listed.body).toEqual({ data: res.body.data });
+    expect(listed.body).toMatchObject({ data: res.body.data, hasMore: false });
     const seen = await savedQueriesCall("GET", `/${id}`, recipient.token);
     expect(seen.status).toBe(200);
     expect(seen.body.accessible).toBe(true);
+  });
+
+  it("lists the shares a page at a time, each page with the whole list's ETag", async () => {
+    const owner = await user();
+    const [a, b] = [await user(), await user()];
+    const id = await savedQueryOf(owner.token, source);
+    expect(
+      (await put(id, owner.token, [a.principal, b.principal])).status
+    ).toBe(200);
+    const page = (search: string) =>
+      fetchWithHeaders(
+        "GET",
+        `${BASE_URL}/v1/saved-queries/${id}/shares${search}`,
+        owner.token
+      );
+    const first = await page("?limit=1&sort=sharedAt&includeTotal=true");
+    expect(first.status).toBe(200);
+    expect(first.body).toMatchObject({ hasMore: true, total: 2 });
+    const second = await page(
+      `?limit=1&sort=sharedAt&cursor=${first.body.nextCursor}`
+    );
+    expect(second.body.hasMore).toBe(false);
+    expect(
+      [...first.body.data, ...second.body.data].map((s) => s.id).sort()
+    ).toEqual([a.id, b.id].sort());
+    expect(second.headers.get("etag")).toBe(first.headers.get("etag"));
+    // That ETag is the one a replacement checks.
+    const replaced = await fetchWithHeaders(
+      "PUT",
+      `${BASE_URL}/v1/saved-queries/${id}/shares`,
+      owner.token,
+      { principals: [a.principal] },
+      { "If-Match": first.headers.get("etag")! }
+    );
+    expect(replaced.status).toBe(200);
   });
 
   it("warns of each newly added user who cannot run it, and only them", async () => {

@@ -219,7 +219,7 @@ takes a column path only.
   `sum`, `avg`, `min` and `max` take an expression where they took a path, and then need `as`;
   `count` and `countDistinct` stay paths.
 - By name elsewhere: a calculation's `as` works in `groupBy` and `orderBy`, in `having` when it
-  is group-level, and in `where` when it is row-level (zeteo puts the calculation itself into the
+  is group-level, and in `where` when it is row-level (Zeteo puts the calculation itself into the
   WHERE clause, since SQL cannot name a select alias there). A `where` key that names a
   calculation or an aggregate is read as that item, any other as a column path; a calculation's
   or aggregate's name that is also a column is `422 duplicate_output_name`: pick another `as`.
@@ -712,8 +712,16 @@ take the lock, Redis being away, is skipped. Each sweep:
 1. closes every export still `running` 15 minutes after it started (its 10-minute limit and a
    margin, so its process has died) as `failed` with `interrupted`, each with its
    `zeteo.export.run` audit entry; one that fails to close is logged and the rest go on;
-2. deletes runs older than `QUERY_RUNS_RETENTION_DAYS` (default 90, 0 keeps them all), 1,000 at a
-   time, never one still `running`. The deletion writes no audit entry: Tereo's audit log, where
-   every run's `zeteo.query.run` or `zeteo.export.run` entry stays, is the lasting record.
+2. keeps the run log's monthly partitions. `runs.query_runs` is range-partitioned by UTC month on
+   `created_at` (`query_runs_YYYY_MM`); the sweep creates any missing partition of this month and
+   the three ahead, and drops each partition whose month ended `QUERY_RUNS_RETENTION_DAYS` (default
+   90, 0 keeps them all) or more ago, with its runs, keeping one that still holds a `running`
+   export until it is closed. A run is therefore kept at least `QUERY_RUNS_RETENTION_DAYS`, and up
+   to a month longer. Each partition is created or dropped in its own transaction; one that fails
+   is logged and tried again the next hour. A run whose month has no partition yet (the job
+   stopped, or the clock moved) gets it before it is written: each process checks a month once and
+   creates its partition when missing. There is no default partition: one holding rows would stop
+   that month's partition from being created. Dropping writes no audit entry: Tereo's audit log, where every
+   run's `zeteo.query.run` or `zeteo.export.run` entry stays, is the lasting record.
 
 The job is not started in the test suite's shared server.

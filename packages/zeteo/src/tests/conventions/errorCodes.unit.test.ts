@@ -6,8 +6,8 @@ import { fileURLToPath } from "url";
 import ts from "typescript";
 import path from "path";
 
-// Every error code the HTTP API can answer with resolves to a status and is
-// shaped like a code. Codes and statuses are read from the source: each
+// Every error code the HTTP API can answer with resolves to a status, is
+// shaped like a code and is listed in docs/errors.md (standards 5.15). Codes and statuses are read from the source: each
 // AppError construction resolved through its class's constructor down to
 // AppError, the helpers that take a code and throw with it
 // (`mapUniqueViolation`), and the `{ status, code }` literals of
@@ -16,6 +16,10 @@ const SRC = fileURLToPath(new URL("../..", import.meta.url));
 const ERRORS_FILE = path.join(SRC, "utils/errors.ts");
 const QUERY_ERRORS_FILE = path.join(SRC, "engine/errors.ts");
 const CODE = /^[a-z][a-z0-9]*(_[a-z0-9]+)+$|^[a-z]+$/;
+const ERRORS_DOC = readFileSync(
+  new URL("../../../docs/errors.md", import.meta.url),
+  "utf8"
+);
 
 interface Pair {
   status: number | undefined;
@@ -215,6 +219,14 @@ describe("error codes", () => {
     expect(
       pairs.filter((p) => p.status === undefined).map(describePair)
     ).toEqual([]);
+  });
+
+  it("lists every code in docs/errors.md", () => {
+    const listed = new Set(
+      [...ERRORS_DOC.matchAll(/`([a-z][a-z0-9_]*)`/g)].map((m) => m[1])
+    );
+    const missing = pairs.filter((p) => !listed.has(p.code));
+    expect(missing.map(describePair)).toEqual([]);
   });
 
   it("shapes every code as lower snake case", () => {

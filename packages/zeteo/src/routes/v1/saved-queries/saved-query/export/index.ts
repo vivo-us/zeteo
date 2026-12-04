@@ -1,4 +1,5 @@
 import { EXPORTS_READ } from "../../../../../definitions/tereoDeclaration.js";
+import { idempotentStream } from "../../../../../middleware/idempotency.js";
 import { requirePermission } from "../../../../../middleware/auth.js";
 import { exportSavedQuery } from "./controllers.js";
 import express, { Router } from "express";
@@ -11,6 +12,7 @@ exportRouter.post(
   "/",
   requirePermission(EXPORTS_READ),
   json64k,
+  idempotentStream,
   exportSavedQuery
 );
 

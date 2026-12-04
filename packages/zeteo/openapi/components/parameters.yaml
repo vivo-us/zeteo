@@ -135,8 +135,13 @@ IdempotencyKeyParam:
     `409 idempotency_key_reused`; one sent while the first still runs is
     `409 idempotency_key_in_progress`. A `5xx`, `401`, `403`, `408`, `409`, `412`, `425` or `429`
     answer is not kept: a retry with the key runs again. A response over 1 MB is sent but not
-    kept (`409 idempotency_response_not_stored` on a repeat). `503 temporarily_unavailable` while
-    the keys cannot be checked.
+    kept (`409 idempotency_response_not_stored` on a repeat). A streamed response (an export, a
+    dashboard's run) reaches the client as it is written and is kept once it has ended, when it
+    is at most 1 MB (a gzipped one is unzipped on a repeat that does not accept gzip; a CSV
+    export's trailers are sent again); a stream cut before its end keeps nothing, and the key is
+    free again at once. An upload is compared by the bytes of its multipart body. A read takes a
+    key too: a repeat gets the kept answer instead of running again. `503
+    temporarily_unavailable` while the keys cannot be checked.
   schema:
     type: string
     minLength: 1

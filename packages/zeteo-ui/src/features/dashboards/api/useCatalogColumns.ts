@@ -1,5 +1,5 @@
+import type { CatalogSourceColumns } from "@/features/dashboards/utils/editing";
 import { toApiError, useZeteoApi, type ApiError } from "@/lib/api";
-import type { CatalogSourceColumns } from "../editing";
 import { useQuery } from "@tanstack/react-query";
 
 /** The caller's catalogue with its columns and relations (the key My Zeteo's catalogue uses). */

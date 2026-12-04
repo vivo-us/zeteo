@@ -1,8 +1,8 @@
-# zeteo plugin for Claude Code
+# Zeteo plugin for Claude Code
 
-Gives Claude the zeteo MCP server and two skills: `zeteo-querying` (the query
+Gives Claude the Zeteo MCP server and two skills: `zeteo-querying` (the query
 language and saved queries) and `zeteo-dashboards` (dashboards, panels, charts).
-The skills' descriptions are always in Claude's context, so it knows what zeteo
+The skills' descriptions are always in Claude's context, so it knows what Zeteo
 is for before calling a tool.
 
 ## Install
@@ -20,7 +20,7 @@ echo '{"mcp_url":"https://<your zeteo>/mcp"}' | claude plugin configure zeteo --
 ```
 
 Zeteo's MCP endpoint must be on (`MCP_ALLOWED_CLIENTS`), and you sign in through
-tereo when the server first connects.
+Tereo when the server first connects.
 
 ## The reference files
 

@@ -1,3 +1,5 @@
+import { boolFilter, textFilter } from "../../../../../utils/listFilters.js";
+import { defineList } from "../../../../../utils/cursor.js";
 import { noNul } from "../../../../../utils/text.js";
 import { z } from "zod";
 import {
@@ -27,3 +29,23 @@ export const CreateMeasureSchema = z.strictObject({
   fixed: MeasureFieldsShape.fixed.optional(),
   dateColumn: MeasureFieldsShape.dateColumn.optional(),
 });
+
+/**
+ * A source's measures as the caller may see them, read whole and paged in
+ * memory. A redacted measure has only its name, description, table and
+ * `usable`, so the name, unique in the source, is the tie-breaker.
+ */
+export const measuresList = defineList({
+  sortFields: { name: "name" },
+  defaultSort: "name",
+  defaultDir: "asc",
+  tiebreaker: "name",
+  total: true,
+  filters: {
+    name: textFilter(["equals", "contains", "startsWith"]),
+    table: textFilter(["equals", "contains", "startsWith"]),
+    usable: boolFilter(),
+  },
+});
+
+export const ListMeasuresQuerySchema = measuresList.schema();

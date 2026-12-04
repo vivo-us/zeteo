@@ -1,10 +1,10 @@
-import { makeRelation } from "@/features/sources/relations/testFixtures";
-import { makeMeasure } from "@/features/sources/measures/testFixtures";
+import { makeRelation } from "@/features/sources/relations/testing/fixtures";
+import { makeMeasure } from "@/features/sources/measures/testing/fixtures";
+import { optionTexts, pickOption } from "@/testing/searchSelect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { optionTexts, pickOption } from "@/test/searchSelect";
 import { screen, waitFor } from "@testing-library/react";
-import { SOURCE_ID } from "@/test/fixtures/sources";
-import { renderWithProviders } from "@/test/render";
+import { SOURCE_ID } from "@/testing/fixtures/sources";
+import { renderWithProviders } from "@/testing/render";
 import userEvent from "@testing-library/user-event";
 import { MeasureForm } from "./MeasureForm";
 import {
@@ -13,13 +13,13 @@ import {
   makeColumn,
   makeTable,
   makeTableDetail,
-} from "@/test/fixtures/tables";
+} from "@/testing/fixtures/tables";
 
 const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());
 const patch = vi.hoisted(() => vi.fn());
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({ api: { get, post, patch } })
+  (await import("@/testing/authMock")).mockTereo({ api: { get, post, patch } })
 );
 
 const label = (text: string) => new RegExp(`^${text}( \\*)?$`);

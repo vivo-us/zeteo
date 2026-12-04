@@ -109,7 +109,8 @@ const rows: Row[] = [
   {
     name: "sources.test",
     op: "testSource",
-    retried: false,
+    // Keyed, so a repeat is answered as the first.
+    retried: true,
     params: { sourceId: ID },
     call: (c) => sourcesCalls(c).test(ID),
   },

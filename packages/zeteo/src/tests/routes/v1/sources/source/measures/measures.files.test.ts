@@ -237,6 +237,8 @@ describe("/v1/sources/:sourceId/measures: upload sources", () => {
     const saved = await prisma.savedQuery.create({
       data: {
         ownerId,
+        createdBy: ownerId,
+        updatedBy: ownerId,
         sourceId: source.id,
         name: `sold ${randomUUID().slice(0, 8)}`,
         query: {

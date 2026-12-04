@@ -46,11 +46,11 @@ const ID2 = "22222222-2222-4222-8222-222222222222";
 const query = { source: "s", from: "t", select: ["id"] };
 
 describe("operations against the API description", () => {
-  it("lists the same 113 operations as the description", () => {
+  it("lists the same 115 operations as the description", () => {
     const { found, blocks } = operationsInSpec();
     // A method block without an operationId would otherwise go unnoticed.
-    expect(blocks).toBe(113);
-    expect(Object.keys(found)).toHaveLength(113);
+    expect(blocks).toBe(115);
+    expect(Object.keys(found)).toHaveLength(115);
     expect(found).toEqual(OPERATIONS);
   });
 
@@ -79,6 +79,7 @@ describe("operations against the API description", () => {
       ],
       ["runs.list", (c) => c.runs.list()],
       ["me.get", (c) => c.me.get()],
+      ["ui.config", (c) => c.ui.config()],
       ["me.runs", (c) => c.me.runs()],
       ["me.principals", (c) => c.me.principals({ type: "user", name: "ad" })],
       ["me.allPrincipals", (c) => c.me.allPrincipals()],
@@ -118,6 +119,7 @@ describe("operations against the API description", () => {
       ],
       ["savedQueries.dashboards", (c) => c.savedQueries.dashboards(ID)],
       ["measures.list", (c) => c.measures.list(ID)],
+      ["measures.access", (c) => c.measures.access(ID)],
       [
         "measures.create",
         (c) =>

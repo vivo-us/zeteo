@@ -272,11 +272,28 @@ SavedQueryUse:
             description: From tereo's directory; null when it could not be looked up,
           }
 
-ListSavedQueryUsesResponse:
+SavedQueryUsesPage:
   type: object
-  required: [data]
+  required: [data, hasMore, limit, nextCursor, prevCursor]
   properties:
     data:
       type: array
-      description: Dashboards, then saved panels, each newest first
       items: { $ref: "#/SavedQueryUse" }
+    hasMore: { $ref: "../pagination.yaml#/HasMore" }
+    limit: { $ref: "../pagination.yaml#/PageLimit" }
+    nextCursor: { $ref: "../pagination.yaml#/NextCursor" }
+    prevCursor: { $ref: "../pagination.yaml#/PrevCursor" }
+    total: { $ref: "../pagination.yaml#/Total" }
+
+SharesPage:
+  type: object
+  required: [data, hasMore, limit, nextCursor, prevCursor]
+  properties:
+    data:
+      type: array
+      items: { $ref: "#/Share" }
+    hasMore: { $ref: "../pagination.yaml#/HasMore" }
+    limit: { $ref: "../pagination.yaml#/PageLimit" }
+    nextCursor: { $ref: "../pagination.yaml#/NextCursor" }
+    prevCursor: { $ref: "../pagination.yaml#/PrevCursor" }
+    total: { $ref: "../pagination.yaml#/Total" }

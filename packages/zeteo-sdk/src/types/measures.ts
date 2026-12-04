@@ -1,4 +1,9 @@
-import type { PrincipalType } from "./common.js";
+import type {
+  IdFilter,
+  ListOptions,
+  PrincipalType,
+  TextFilter,
+} from "./common.js";
 import type {
   BucketUnit,
   CalcExpr,
@@ -80,11 +85,17 @@ export interface RedactedMeasure {
   usable: false;
 }
 
-export interface ListMeasuresResponse {
-  data: (Measure | RedactedMeasure)[];
-  /** Whether the caller may create, change and delete measures now: `zeteo.measures.write`, an editor, and the source not archived. */
+/** Ordered by name, unique in a source (a redacted measure has no `id`). */
+export type ListMeasuresOptions = ListOptions<
+  "name",
+  { name?: TextFilter; table?: TextFilter; usable?: boolean }
+>;
+
+/** What the caller may do with a source's measures and metrics now. */
+export interface MeasureAccess {
+  /** Whether the caller may create, change and delete measures and metrics: `zeteo.measures.write`, an editor, and the source not archived. */
   canEdit: boolean;
-  /** Whether the caller may replace the editor list now: `zeteo.sources.write` or the upload's owner, and the source not archived. */
+  /** Whether the caller may replace the editor list: `zeteo.sources.write` or the upload's owner, and the source not archived. */
   canManageEditors: boolean;
 }
 
@@ -111,9 +122,15 @@ export interface MeasureEditor {
   addedAt: string;
 }
 
+/** The whole editor list, as a replacement answers it. */
 export interface MeasureEditors {
   data: MeasureEditor[];
 }
+
+export type ListMeasureEditorsOptions = ListOptions<
+  "name" | "addedAt",
+  { type?: IdFilter<PrincipalType>; name?: TextFilter }
+>;
 
 /**
  * What a metric needs to be saved: a formula over measures of any tables of
@@ -158,13 +175,11 @@ export interface RedactedMetric {
   usable: false;
 }
 
-export interface ListMetricsResponse {
-  data: (Metric | RedactedMetric)[];
-  /** Whether the caller may create, change and delete metrics now. */
-  canEdit: boolean;
-  /** Whether the caller may replace the editor list now. */
-  canManageEditors: boolean;
-}
+/** Ordered by name, as measures are. */
+export type ListMetricsOptions = ListOptions<
+  "name",
+  { name?: TextFilter; usable?: boolean }
+>;
 
 /** A draft metric, not saved, and the optional bucket and range of the metric query it runs in. */
 export interface PreviewMetricRequest {

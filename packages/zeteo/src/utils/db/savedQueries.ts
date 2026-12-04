@@ -18,6 +18,8 @@ export type SavedQueryRow = SavedQuery & {
 
 export interface SavedQueryInput {
   ownerId: string;
+  createdBy: string;
+  updatedBy: string;
   sourceId: string;
   name: string;
   description: string;
@@ -36,7 +38,7 @@ export type SavedQueryChanges = Partial<
     | "availableForDashboards"
     | "availableOrganizationId"
   >
->;
+> & { updatedBy: string };
 
 export const findById = (
   id: string,
@@ -204,11 +206,12 @@ export const transfer = async (
   tx: Db,
   id: string,
   newOwnerId: string,
-  keepAccessFor: string | null
+  keepAccessFor: string | null,
+  actorId: string
 ): Promise<SavedQuery> => {
   const updated = await tx.savedQuery.update({
     where: { id },
-    data: { ownerId: newOwnerId },
+    data: { ownerId: newOwnerId, updatedBy: actorId },
   });
   await tx.savedQueryShare.deleteMany({
     where: {

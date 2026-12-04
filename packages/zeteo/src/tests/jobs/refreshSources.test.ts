@@ -81,6 +81,7 @@ describe("refreshStaleSources", () => {
         sealedSettings: sealSettings(sourceSettings("ro"), id) as object,
         schemas: ["sales"],
         createdBy: randomUUID(),
+        updatedBy: randomUUID(),
         lastRefreshedAt:
           hoursAgo === null ? null : new Date(NOW.getTime() - hoursAgo * HOUR),
         ...extra,
@@ -135,6 +136,7 @@ describe("refreshStaleSources", () => {
           sealedSettings: {},
           schemas: [],
           createdBy: randomUUID(),
+          updatedBy: randomUUID(),
           lastRefreshedAt:
             hoursAgo === null
               ? null
@@ -443,6 +445,7 @@ describe("refreshStaleSources of Google Sheets sources", () => {
           sealedSettings: sealSettings(sourceSettings("ro"), id) as object,
           schemas: ["sales"],
           createdBy: ownerId,
+          updatedBy: ownerId,
           // 25 hours and 2 hours ago: only the first is due.
           lastRefreshedAt: new Date(now.getTime() - (i === 0 ? 25 : 2) * HOUR),
         },

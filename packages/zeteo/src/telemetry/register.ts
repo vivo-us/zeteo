@@ -2,7 +2,7 @@ import { initOtel, shutdownOtel } from "./index.js";
 import "dotenv/config";
 
 // Reads .env, so a local run's OTEL_* settings apply: this module runs before
-// the entry point's own preload.ts.
+// the entry point's own preload.ts and env.ts, so it reads process.env itself.
 
 // NodeSDK auto-creates an OTLPLogExporter when OTEL_EXPORTER_OTLP_ENDPOINT
 // is set and no explicit loggerProvider / OTEL_LOGS_EXPORTER are configured.

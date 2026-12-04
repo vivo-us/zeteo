@@ -53,13 +53,14 @@ export const createKey = (
     label: string;
     description: string | null;
     createdBy: string;
+    updatedBy: string;
   },
   tx?: Prisma.TransactionClient
 ): Promise<IdentityKey> => (tx ?? prisma).identityKey.create({ data });
 
 export const updateKey = (
   id: string,
-  data: { label?: string; description?: string | null },
+  data: { label?: string; description?: string | null; updatedBy: string },
   tx?: Prisma.TransactionClient
 ): Promise<IdentityKey> =>
   (tx ?? prisma).identityKey.update({ where: { id }, data });

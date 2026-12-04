@@ -9,13 +9,13 @@ const held = vi.hoisted(() => ({
   permissions: ["zeteo.runs.read"] as string[],
 }));
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({
+  (await import("@/testing/authMock")).mockTereo({
     permissions: () => held.permissions,
     api: { get },
   })
 );
 vi.mock("@/lib/config", async () =>
-  (await import("@/test/uiConfig")).mockConfig()
+  (await import("@/testing/uiConfig")).mockConfig()
 );
 
 describe("app routes", () => {

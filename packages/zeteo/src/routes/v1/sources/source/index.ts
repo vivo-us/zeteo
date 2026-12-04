@@ -3,6 +3,7 @@ import { deleteSource, getSource, updateSource } from "./controllers.js";
 import { allowOwnerOr } from "../../../../middleware/uploadOwner.js";
 import { sourceVersion } from "../../../../middleware/versions.js";
 import measureEditorsRouter from "./measure-editors/index.js";
+import measureAccessRouter from "./measure-access/index.js";
 import mergedTablesRouter from "./merged-tables/index.js";
 import relationsRouter from "./relations/index.js";
 import measuresRouter from "./measures/index.js";
@@ -24,6 +25,7 @@ const sourceRouter = Router({ mergeParams: true });
 const json64k = express.json({ limit: "64kb" });
 
 sourceRouter.use("/archive", archiveRouter);
+sourceRouter.use("/measure-access", measureAccessRouter);
 sourceRouter.use("/measure-editors", measureEditorsRouter);
 sourceRouter.use("/measures", measuresRouter);
 sourceRouter.use("/merged-tables", mergedTablesRouter);

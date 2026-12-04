@@ -1,4 +1,4 @@
-import { useMergedColumns, useSaveMergedTable } from "../api/merged";
+import type { UnionColumn } from "@/features/sources/upload/api/merged";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useAllTables } from "@/hooks/tables/useAllTables";
 import type { MergedDetail, Table } from "@/types/tables";
@@ -10,12 +10,15 @@ import { isUploadType } from "@/utils/sourceLabels";
 import { useTable } from "@/hooks/tables/useTable";
 import { sourceHref } from "@/utils/sourceLabels";
 import { useUuidParam } from "@/lib/useUuidParam";
-import type { UnionColumn } from "../api/merged";
 import { NotFound } from "@/components/NotFound";
 import { nameProblem } from "@/utils/queryName";
 import type { Source } from "@/types/sources";
 import { useNavigate } from "react-router";
 import "./styles.css";
+import {
+  useMergedColumns,
+  useSaveMergedTable,
+} from "@/features/sources/upload/api/merged";
 import {
   Badge,
   BorderedSection,

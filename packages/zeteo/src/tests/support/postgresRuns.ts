@@ -46,6 +46,7 @@ export const usePostgresRuns = () => {
         sealedSettings: sealSettings(sourceSettings("ro"), id) as object,
         schemas: ["sales", "probe"],
         createdBy: randomUUID(),
+        updatedBy: randomUUID(),
       },
     });
     await refreshSource(id, randomUUID());

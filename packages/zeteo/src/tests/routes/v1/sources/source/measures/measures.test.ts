@@ -179,6 +179,8 @@ describe("/v1/sources/:sourceId/measures", () => {
     const saved = await prisma.savedQuery.create({
       data: {
         ownerId: editor.id,
+        createdBy: editor.id,
+        updatedBy: editor.id,
         sourceId: source.id,
         name: `uses ${randomUUID().slice(0, 8)}`,
         query: {
@@ -193,7 +195,12 @@ describe("/v1/sources/:sourceId/measures", () => {
       },
     });
     const dashboard = await prisma.dashboard.create({
-      data: { ownerId: editor.id, name: `d ${randomUUID().slice(0, 8)}` },
+      data: {
+        ownerId: editor.id,
+        createdBy: editor.id,
+        updatedBy: editor.id,
+        name: `d ${randomUUID().slice(0, 8)}`,
+      },
     });
     try {
       await prisma.dashboardPanel.create({

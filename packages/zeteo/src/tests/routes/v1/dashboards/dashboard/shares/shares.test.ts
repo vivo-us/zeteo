@@ -87,7 +87,7 @@ describe("/v1/dashboards/:dashboardId/shares", () => {
       ],
     });
     const listed = await dashboardsCall("GET", `/${id}/shares`, owner.token);
-    expect(listed.body).toEqual({ data: res.body.data });
+    expect(listed.body).toMatchObject({ data: res.body.data, hasMore: false });
     expect(
       (await dashboardsCall("GET", `/${id}`, recipient.token)).status
     ).toBe(200);

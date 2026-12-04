@@ -77,6 +77,7 @@ describe("GET /v1/catalog: rows limited", () => {
         name: `status_${randomUUID().slice(0, 8)}`,
         label: "order desk",
         createdBy: admin.id,
+        updatedBy: admin.id,
       },
     });
     keyIds.push(key.id);

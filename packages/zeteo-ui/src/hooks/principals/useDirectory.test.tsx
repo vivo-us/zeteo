@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 
 const get = vi.hoisted(() => vi.fn());
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({ api: { get } })
+  (await import("@/testing/authMock")).mockTereo({ api: { get } })
 );
 
 const directory = {

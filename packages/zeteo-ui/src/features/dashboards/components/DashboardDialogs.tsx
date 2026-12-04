@@ -1,9 +1,13 @@
-import type { Dashboard, DashboardTheme, TimeRangeKey } from "../api/types";
-import { useSaveDashboard } from "../api/useSaveDashboard";
+import { useSaveDashboard } from "@/features/dashboards/api/useSaveDashboard";
 import { ErrorNotice } from "@/components/ErrorNotice";
 import { toApiError, type ApiError } from "@/lib/api";
 import { TimeRangePicker } from "./TimeRangePicker";
 import { useState, type ReactNode } from "react";
+import type {
+  Dashboard,
+  DashboardTheme,
+  TimeRangeKey,
+} from "@/features/dashboards/api/types";
 import {
   Alert,
   Button,

@@ -1,16 +1,13 @@
-export {
-  TablesPage,
-  TablesList,
-} from "@/features/sources/tables/components/TablesPage";
+export { TablesPage, TablesList } from "./components/TablesPage";
 export {
   TablePage,
   TableView,
   type ColumnEditing,
   type ColumnTypeChoice,
-} from "@/features/sources/tables/components/TablePage";
+} from "./components/TablePage";
 export { useTable } from "@/hooks/tables/useTable";
 export { useAllTables, tableLabel } from "@/hooks/tables/useAllTables";
-export { useCanEditCatalogue } from "@/features/sources/tables/api/useCanEditCatalogue";
+export { useCanEditCatalogue } from "./hooks/useCanEditCatalogue";
 export type {
   Table,
   TableDetail,

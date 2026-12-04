@@ -200,8 +200,11 @@ group_not_allowed`. (Saved queries' sharing answers the same rule as `400 invali
 
 Changes are audited under the sources' events, with `type: "upload"` in the metadata:
 `zeteo.source.created`, `.updated` (a rename or a column change), `.tablesAdded`,
-`.table_reuploaded`, `.table_removed`, `.transferred` and `.deleted`; audit metadata never
-carries cell data.
+`.table_reuploaded`, `.table_removed`, `.transferred` and `.deleted`; a Google Sheets sync
+writes `zeteo.source.table_synced` for each table it reloads or marks missing (`outcome`
+`synced`, `revived` or `missing`), in that table's own transaction, as the caller of
+`POST /v1/sources/:id/refresh` or the system user for a scheduled sync; a table whose sync failed
+changed nothing and is not audited. Audit metadata never carries cell data.
 
 ## The reader role (operators)
 

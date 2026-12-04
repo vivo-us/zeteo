@@ -89,17 +89,17 @@ describe("/v1/sources/:sourceId/metrics", () => {
   it("lists the metrics a reader may use in full, without usedBy", async () => {
     const res = await api("GET", `/${source.id}/metrics`, reader.token);
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({
-      canEdit: false,
-      canManageEditors: false,
-    });
+    expect(res.body).toMatchObject({ hasMore: false, nextCursor: null });
+    expect(
+      (await api("GET", `/${source.id}/measure-access`, reader.token)).body
+    ).toEqual({ canEdit: false, canManageEditors: false });
     const roas = res.body.data.find((m: { name: string }) => m.name === "roas");
     expect(roas).toMatchObject({ formula: ROAS, usable: true });
     expect(roas).not.toHaveProperty("usedBy");
     expect(roas).not.toHaveProperty("broken");
   });
 
-  it("lists every metric to an admin with usedBy and broken, and to an editor with canEdit", async () => {
+  it("lists every metric to an admin with usedBy and broken, and lets an editor edit", async () => {
     const admin = await api(
       "GET",
       `/${source.id}/metrics`,
@@ -112,7 +112,7 @@ describe("/v1/sources/:sourceId/metrics", () => {
         broken: null,
       });
     }
-    const own = await api("GET", `/${source.id}/metrics`, editor.token);
+    const own = await api("GET", `/${source.id}/measure-access`, editor.token);
     expect(own.body.canEdit).toBe(true);
   });
 
@@ -182,6 +182,8 @@ describe("/v1/sources/:sourceId/metrics", () => {
     await prisma.savedQuery.create({
       data: {
         ownerId: editor.id,
+        createdBy: editor.id,
+        updatedBy: editor.id,
         sourceId: source.id,
         name: `uses ${randomUUID().slice(0, 8)}`,
         query: {
@@ -201,6 +203,8 @@ describe("/v1/sources/:sourceId/metrics", () => {
     await prisma.savedQuery.create({
       data: {
         ownerId: editor.id,
+        createdBy: editor.id,
+        updatedBy: editor.id,
         sourceId: source.id,
         name: `uses ${randomUUID().slice(0, 8)}`,
         query: { source: source.slug, metrics: ["spend"] },

@@ -20,6 +20,8 @@ const query = { source: "x", from: "t", select: ["a"] };
 const newQuery = (ownerId: string, name: string) =>
   db.savedQueries.create({
     ownerId,
+    createdBy: ownerId,
+    updatedBy: ownerId,
     sourceId,
     name,
     description: "",
@@ -36,6 +38,7 @@ describe("saved queries repository", () => {
         sealedSettings: {},
         schemas: [],
         createdBy: owner,
+        updatedBy: owner,
       },
     });
     sourceId = source.id;
@@ -136,7 +139,7 @@ describe("saved queries repository", () => {
   it("transfer changes the owner and can keep the old owner's access", async () => {
     const sq = await newQuery(owner, `transfer ${suffix}`);
     await prisma.$transaction((tx) =>
-      db.savedQueries.transfer(tx, sq.id, other, owner)
+      db.savedQueries.transfer(tx, sq.id, other, owner, owner)
     );
     expect((await db.savedQueries.findById(sq.id))?.ownerId).toBe(other);
     expect(await db.savedQueries.listShares(sq.id)).toMatchObject([
@@ -209,8 +212,7 @@ describe("saved queries repository", () => {
     });
     await db.savedQueries.remove(sq.id);
     expect(
-      (await prisma.queryRun.findUnique({ where: { id: run.id } }))
-        ?.savedQueryId
+      (await prisma.queryRun.findFirst({ where: { id: run.id } }))?.savedQueryId
     ).toBeNull();
     expect(
       await prisma.savedQueryShare.count({ where: { savedQueryId: sq.id } })

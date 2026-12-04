@@ -1,15 +1,15 @@
-import { UploadOriginsPage } from "../upload/components/UploadOrigins";
+import { UploadOriginsPage } from "@/features/sources/upload/components/UploadOrigins";
 import { MeasuresTab, MetricsTab } from "@/features/sources/measures";
+import { useSourceContext } from "@/features/sources/hooks/context";
 import { TableView, TablesList } from "@/features/sources/tables";
 import { isUploadType, sourceHref } from "@/utils/sourceLabels";
 import { RelationsList } from "@/features/sources/relations";
 import { useUuidParam } from "@/lib/useUuidParam";
 import { NotFound } from "@/components/NotFound";
-import { useSourceContext } from "./context";
 import {
   UploadTablePage,
   UploadTables,
-} from "../upload/components/UploadPages";
+} from "@/features/sources/upload/components/UploadPages";
 
 /** Tables: a database source's, or an upload's with its rows and loads. */
 export const SourceTablesPage = () => {

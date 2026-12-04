@@ -12,7 +12,9 @@ const row = {
   timeRange: null,
   refreshSeconds: null,
   theme: "auto" as const,
+  createdBy: "o1",
   createdAt: new Date("2026-01-01T00:00:00Z"),
+  updatedBy: "o1",
   updatedAt: new Date("2026-01-02T00:00:00Z"),
   panels: [],
 };

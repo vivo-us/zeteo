@@ -1,15 +1,20 @@
-import { USER_ID, GRANT_ID, GROUP_ID, makeGrant } from "@/test/fixtures/grants";
 import { EffectiveAccessDialog } from "./EffectiveAccessDialog";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/testing/render";
 import userEvent from "@testing-library/user-event";
-import { pickOption } from "@/test/searchSelect";
+import { pickOption } from "@/testing/searchSelect";
+import {
+  USER_ID,
+  GRANT_ID,
+  GROUP_ID,
+  makeGrant,
+} from "@/testing/fixtures/grants";
 
 const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({ api: { get, post } })
+  (await import("@/testing/authMock")).mockTereo({ api: { get, post } })
 );
 
 const effective = (over: object) => ({

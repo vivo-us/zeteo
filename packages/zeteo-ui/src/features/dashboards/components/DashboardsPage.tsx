@@ -1,12 +1,12 @@
+import { useCreateDashboard } from "@/features/dashboards/api/useSaveDashboard";
 import { isTab, TABS, dashboardsHref, type DashboardsTab } from "./tabs";
+import { useDashboards } from "@/features/dashboards/api/useDashboards";
+import type { DashboardSummary } from "@/features/dashboards/api/types";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { useCreateDashboard } from "../api/useSaveDashboard";
 import { Button, Card, Spinner } from "@kosmeo-ui/react";
 import { formatRelative } from "@/utils/formatRelative";
 import { ErrorNotice } from "@/components/ErrorNotice";
 import { PageHeader } from "@/components/PageHeader";
-import { useDashboards } from "../api/useDashboards";
-import type { DashboardSummary } from "../api/types";
 import { SavedPanelsPage } from "./SavedPanelsPage";
 import { formatDate } from "@/utils/formatDate";
 import { NameDialog } from "./DashboardDialogs";

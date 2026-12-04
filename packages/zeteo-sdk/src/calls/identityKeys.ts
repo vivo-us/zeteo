@@ -8,7 +8,8 @@ import type {
   IdentityValue,
   ListIdentityKeysOptions,
   ListIdentityValuesOptions,
-  MissingIdentityValues,
+  ListMissingIdentityValuesOptions,
+  MissingIdentityValue,
   NewIdentityValue,
   AddIdentityValuesResult,
   UpdateIdentityKeyRequest,
@@ -77,7 +78,14 @@ export const identityKeysCalls = (ctx: CallContext) => ({
       });
     },
   },
-  /** Users a rule using the key reaches who hold no value under it. */
-  missing: (keyId: string): Promise<MissingIdentityValues> =>
-    send(ctx, { op: "listMissingIdentityValues", params: { keyId } }),
+  /** A page of the users a rule using the key reaches who hold no value under it. */
+  missing: (
+    keyId: string,
+    options?: ListMissingIdentityValuesOptions
+  ): Promise<Page<MissingIdentityValue>> =>
+    send(ctx, {
+      op: "listMissingIdentityValues",
+      params: { keyId },
+      query: listQuery(options),
+    }),
 });

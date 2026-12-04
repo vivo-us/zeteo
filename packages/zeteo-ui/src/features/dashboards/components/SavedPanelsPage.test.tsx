@@ -1,19 +1,19 @@
+import type { SavedPanel } from "@/features/dashboards/api/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { renderWithProviders } from "@/testing/render";
 import { SavedPanelsPage } from "./SavedPanelsPage";
-import { renderWithProviders } from "@/test/render";
 import userEvent from "@testing-library/user-event";
 import { screen } from "@testing-library/react";
-import type { SavedPanel } from "../api/types";
 
 const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({
+  (await import("@/testing/authMock")).mockTereo({
     permissions: ["zeteo.data.read"],
     api: { get, post },
   })
 );
-vi.mock("../charts/Chart", () => ({
+vi.mock("./charts/Chart", () => ({
   Chart: ({ chart }: { chart: { type: string } }) => (
     <div data-testid="chart">{chart.type} chart</div>
   ),

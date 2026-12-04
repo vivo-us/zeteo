@@ -1,13 +1,12 @@
-import type { Grant, ReplaceGrant, ReplaceRows, RowAccess } from "../api/types";
 import { faUser, faUserGroup } from "@fortawesome/free-solid-svg-icons";
+import { useReplaceGrant } from "@/features/grants/api/useReplaceGrant";
 import { tableLabel, useAllTables } from "@/hooks/tables/useAllTables";
+import { useCreateGrant } from "@/features/grants/api/useCreateGrant";
 import { useIdentityKeys } from "@/hooks/identity/useIdentityKeys";
 import { PeoplePicker } from "@/components/sharing/PeoplePicker";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useAllSources } from "@/hooks/sources/useAllSources";
 import { ExistingGrantNotice } from "./ExistingGrantNotice";
-import { useReplaceGrant } from "../api/useReplaceGrant";
-import { useCreateGrant } from "../api/useCreateGrant";
 import { ErrorNotice } from "@/components/ErrorNotice";
 import { useTable } from "@/hooks/tables/useTable";
 import { RowRuleBuilder } from "./RowRuleBuilder";
@@ -16,6 +15,21 @@ import { type Table } from "@/types/tables";
 import { useAuth } from "@tereo-io/react";
 import { useState } from "react";
 import "./styles.css";
+import {
+  emptyRule,
+  isComplete,
+  locate,
+  parseRule,
+  toRule,
+  type Group,
+  type RuleColumn,
+} from "@/features/grants/utils/rowRuleModel";
+import type {
+  Grant,
+  ReplaceGrant,
+  ReplaceRows,
+  RowAccess,
+} from "@/features/grants/api/types";
 import {
   PrincipalCell,
   PrincipalPicker,
@@ -38,15 +52,6 @@ import {
   type ChooserColumn,
   type ColumnChoice,
 } from "./ColumnChooser";
-import {
-  emptyRule,
-  isComplete,
-  locate,
-  parseRule,
-  toRule,
-  type Group,
-  type RuleColumn,
-} from "../rowRuleModel";
 
 const NEEDS_SOURCES = "Choosing a table needs the Read sources permission.";
 const NO_COLUMN_LIST =

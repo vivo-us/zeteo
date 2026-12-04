@@ -27,6 +27,7 @@ export type {
   PrincipalType,
   SourceType,
   HealthStatus,
+  UiConfig,
 } from "./types/common.js";
 export type {
   Path,
@@ -76,6 +77,8 @@ export type {
   SavedQueryShare,
   SavedQueryShares,
   SavedQueryUse,
+  ListSharesOptions,
+  ListSavedQueryUsesOptions,
   ReplaceSharesResponse,
   TransferSavedQueryRequest,
   TransferSavedQueryResponse,
@@ -151,7 +154,8 @@ export type {
   NewIdentityValue,
   AddIdentityValuesResult,
   IdentityValueWarning,
-  MissingIdentityValues,
+  MissingIdentityValue,
+  ListMissingIdentityValuesOptions,
   EffectiveAccess,
   EffectiveAccessOptions,
   EffectiveAccessWarning,
@@ -222,12 +226,14 @@ export type {
   UpdateMetricRequest,
   Metric,
   RedactedMetric,
-  ListMetricsResponse,
+  ListMetricsOptions,
   PreviewMetricRequest,
-  ListMeasuresResponse,
+  ListMeasuresOptions,
+  MeasureAccess,
   PreviewMeasureRequest,
   PreviewMeasureResponse,
   MeasureEditor,
   MeasureEditors,
+  ListMeasureEditorsOptions,
 } from "./types/measures.js";
 export type { Holiday, CalendarInput, Calendar } from "./types/calendar.js";

@@ -22,7 +22,10 @@ import {
 const installed = new WeakSet<AxiosInstance>();
 const UPDATES = new Set(["patch", "put", "delete"]);
 
-/** `POST`s that only read, or stage a file: no key (as in zeteo's docs). */
+/**
+ * `POST`s that only read, or stage a file: no key. Zeteo takes one on every
+ * `POST`, but a fresh key per click would only keep a response nobody replays.
+ */
 const NO_KEY =
   /^\/v1\/(query|export|principals\/lookup|uploads)$|\/(run|export|preview|test)$/;
 

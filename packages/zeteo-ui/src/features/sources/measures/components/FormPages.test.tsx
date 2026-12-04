@@ -1,16 +1,16 @@
-import { makeMeasure } from "@/features/sources/measures/testFixtures";
+import { makeMeasure } from "@/features/sources/measures/testing/fixtures";
 import { MeasureEditPage, MeasureNewPage } from "./FormPages";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Route, Routes, useLocation } from "react-router";
-import { SOURCE_ID } from "@/test/fixtures/sources";
-import { renderWithProviders } from "@/test/render";
+import { SOURCE_ID } from "@/testing/fixtures/sources";
+import { renderWithProviders } from "@/testing/render";
 import userEvent from "@testing-library/user-event";
 import { screen } from "@testing-library/react";
 import { MeasuresTab } from "./MeasuresTab";
 
 const get = vi.hoisted(() => vi.fn());
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({ api: { get } })
+  (await import("@/testing/authMock")).mockTereo({ api: { get } })
 );
 
 const MEASURE_ID = "a1111111-1c7a-4a53-9d0e-6a3b1f2c4d01";
@@ -19,9 +19,9 @@ const measure = makeMeasure({ id: MEASURE_ID, name: "paid_revenue" });
 const respond = (canEdit: boolean) =>
   get.mockReset().mockImplementation(async (url: string) => {
     if (url.endsWith("/measures"))
-      return {
-        data: { data: [measure], canEdit, canManageEditors: true },
-      };
+      return { data: { data: [measure], hasMore: false, nextCursor: null } };
+    if (url.endsWith("/measure-access"))
+      return { data: { canEdit, canManageEditors: true } };
     return { data: { data: [], nextCursor: null } };
   });
 

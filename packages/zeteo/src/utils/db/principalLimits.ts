@@ -65,6 +65,7 @@ export const create = (
     queryConcurrency: number | null;
     exportConcurrency: number | null;
     createdBy: string;
+    updatedBy: string;
   },
   tx: Prisma.TransactionClient
 ): Promise<PrincipalLimit> => tx.principalLimit.create({ data });
@@ -79,7 +80,11 @@ export const lock = async (
 
 export const update = (
   id: string,
-  data: { queryConcurrency: number | null; exportConcurrency: number | null },
+  data: {
+    queryConcurrency: number | null;
+    exportConcurrency: number | null;
+    updatedBy: string;
+  },
   tx: Prisma.TransactionClient
 ): Promise<PrincipalLimit> => tx.principalLimit.update({ where: { id }, data });
 

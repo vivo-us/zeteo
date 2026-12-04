@@ -1,6 +1,6 @@
-import { useDeleteDashboard } from "../api/useSaveDashboard";
-import { useAllDashboards } from "../api/useDashboards";
-import type { DashboardSummary } from "../api/types";
+import { useDeleteDashboard } from "@/features/dashboards/api/useSaveDashboard";
+import { useAllDashboards } from "@/features/dashboards/api/useDashboards";
+import type { DashboardSummary } from "@/features/dashboards/api/types";
 import { AdminList } from "./AdminList";
 
 /** All dashboards: every dashboard, for those holding `zeteo.dashboards.read`. */

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { UserMenu } from "./UserMenu";
 
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({
+  (await import("@/testing/authMock")).mockTereo({
     permissions: ["tereo.admin"],
     me: { name: "Ada Lovelace", email: "ada@x.test" },
   })

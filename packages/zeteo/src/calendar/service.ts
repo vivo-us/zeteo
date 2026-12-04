@@ -1,5 +1,6 @@
 import { DEFAULT_CALENDAR, type Calendar, type Weekday } from "./calendar.js";
 import { AUDIT_EVENTS } from "../definitions/tereoDeclaration.js";
+import { onInvalidate } from "../utils/invalidation.js";
 import type { Prisma } from "../utils/db/prisma.js";
 import { audit } from "../utils/transaction.js";
 import { db } from "../utils/db/index.js";
@@ -25,10 +26,11 @@ const CACHE_TTL_MS = 30_000;
 
 let cached: { at: number; value: StoredCalendar } | null = null;
 
-/** Drops this process's cached calendar. `replaceCalendar` calls it; tests may too. */
+/** Drops this process's cached calendar; announced after a change, so every pod does. */
 export const clearCalendarCache = (): void => {
   cached = null;
 };
+onInvalidate("calendar", clearCalendarCache);
 
 const readStored = async (): Promise<StoredCalendar> => {
   const stored = await db.calendar.load();
@@ -49,7 +51,8 @@ const readStored = async (): Promise<StoredCalendar> => {
 
 /**
  * The calendar with its change time, cached in this process for 30 seconds. A
- * change made through another process shows here within that time.
+ * change is announced to every pod (`announce("calendar")`), which drops its
+ * copy at once; one that missed it shows the change within the 30 seconds.
  */
 export const loadStoredCalendar = async (): Promise<StoredCalendar> => {
   if (cached && Date.now() - cached.at < CACHE_TTL_MS) return cached.value;
@@ -63,7 +66,7 @@ export const loadCalendar = async (): Promise<Calendar> =>
 
 /**
  * Replaces the whole calendar: the one row and every holiday. The caller
- * opens `tx` and calls `clearCalendarCache` once it commits.
+ * opens `tx` and calls `announce("calendar")` once it commits.
  */
 export const replaceCalendar = async (
   tx: Prisma.TransactionClient,

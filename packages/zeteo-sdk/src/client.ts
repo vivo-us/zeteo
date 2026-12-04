@@ -21,6 +21,7 @@ import { runsCalls } from "./calls/runs.js";
 import RequestHandler from "@dianemo/core";
 import type { Transport } from "./send.js";
 import { zeteoPlugin } from "./plugin.js";
+import { uiCalls } from "./calls/ui.js";
 import { meCalls } from "./calls/me.js";
 import type { Redis } from "ioredis";
 import {
@@ -52,6 +53,7 @@ const buildCalls = (ctx: CallContext) => ({
   export: exportCalls(ctx),
   runs: runsCalls(ctx),
   me: meCalls(ctx),
+  ui: uiCalls(ctx),
   savedQueries: savedQueriesCalls(ctx),
   savedPanels: savedPanelsCalls(ctx),
   dashboards: dashboardsCalls(ctx),

@@ -1,3 +1,4 @@
+import { useMeasureAccess } from "@/features/sources/measures/api/useMeasureAccess";
 import { useMeasures } from "@/features/sources/measures/api/useMeasures";
 import { useMetrics } from "@/features/sources/measures/api/useMetrics";
 import { ErrorNotice } from "@/components/ErrorNotice";
@@ -34,11 +35,14 @@ export const MeasureEditPage = () => {
   const sourceId = useUuidParam("sourceId");
   const measureId = useUuidParam("measureId");
   const { data, isLoading, error } = useMeasures(sourceId ?? "");
+  const access = useMeasureAccess(sourceId ?? "");
   if (!sourceId || !measureId) return <NotFound />;
-  if (isLoading) return <Spinner size="lg" />;
-  if (!data) return <ErrorNotice error={error} />;
-  const measure = data.data.find((m) => !isRedacted(m) && m.id === measureId);
-  if (!data.canEdit || !measure || isRedacted(measure)) return <NotFound />;
+  if (isLoading || access.isLoading) return <Spinner size="lg" />;
+  if (!data || !access.data)
+    return <ErrorNotice error={error ?? access.error} />;
+  const measure = data.find((m) => !isRedacted(m) && m.id === measureId);
+  if (!access.data.canEdit || !measure || isRedacted(measure))
+    return <NotFound />;
   return (
     <MeasureForm
       key={measure.id}
@@ -68,13 +72,15 @@ export const MetricEditPage = () => {
   const sourceId = useUuidParam("sourceId");
   const metricId = useUuidParam("metricId");
   const { data, isLoading, error } = useMetrics(sourceId ?? "");
+  const access = useMeasureAccess(sourceId ?? "");
   if (!sourceId || !metricId) return <NotFound />;
-  if (isLoading) return <Spinner size="lg" />;
-  if (!data) return <ErrorNotice error={error} />;
-  const metric = data.data.find(
-    (m) => !isRedactedMetric(m) && m.id === metricId
-  );
-  if (!data.canEdit || !metric || isRedactedMetric(metric)) return <NotFound />;
+  if (isLoading || access.isLoading) return <Spinner size="lg" />;
+  if (!data || !access.data)
+    return <ErrorNotice error={error ?? access.error} />;
+  const metric = data.find((m) => !isRedactedMetric(m) && m.id === metricId);
+  if (!access.data.canEdit || !metric || isRedactedMetric(metric)) {
+    return <NotFound />;
+  }
   return (
     <MetricForm
       key={metric.id}

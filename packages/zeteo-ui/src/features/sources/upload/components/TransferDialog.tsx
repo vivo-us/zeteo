@@ -1,8 +1,8 @@
+import { useTransferSource } from "@/features/sources/upload/api/uploads";
 import { PeoplePicker } from "@/components/sharing/PeoplePicker";
 import { Button, Checkbox, Modal } from "@kosmeo-ui/react";
 import type { Principal } from "@/components/principals";
 import { ErrorNotice } from "@/components/ErrorNotice";
-import { useTransferSource } from "../api/uploads";
 import type { Source } from "@/types/sources";
 import { useState } from "react";
 import "./styles.css";

@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/testing/render";
 import { GoogleKeyDialog } from "./GoogleKeyDialog";
 import userEvent from "@testing-library/user-event";
 import { screen } from "@testing-library/react";
 
 const put = vi.hoisted(() => vi.fn());
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({ api: { put } })
+  (await import("@/testing/authMock")).mockTereo({ api: { put } })
 );
 
 describe("GoogleKeyDialog", () => {

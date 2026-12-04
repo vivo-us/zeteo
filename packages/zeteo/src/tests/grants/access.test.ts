@@ -47,6 +47,7 @@ const newSource = async (name: string, archived = false) => {
       sealedSettings: {},
       schemas: ["public"],
       createdBy: actor,
+      updatedBy: actor,
       archivedAt: archived ? new Date() : null,
     },
   });
@@ -91,6 +92,7 @@ const grant = (
       tableId,
       allColumns: columnIds === "all",
       createdBy: actor,
+      updatedBy: actor,
       ...(columnIds !== "all" && {
         columns: { create: columnIds.map((columnId) => ({ columnId })) },
       }),
@@ -212,6 +214,7 @@ describe("loadAccess row rules", () => {
         name: `access_${randomUUID().slice(0, 8)}`,
         label: "Key",
         createdBy: actor,
+        updatedBy: actor,
       },
     });
     keyIds.push(key.id);
@@ -238,6 +241,7 @@ describe("loadAccess row rules", () => {
         rowRuleDescription: rowRule ? "Paid only" : null,
         identityKeyIds,
         createdBy: actor,
+        updatedBy: actor,
         ...(columnIds !== "all" && {
           columns: { create: columnIds.map((columnId) => ({ columnId })) },
         }),

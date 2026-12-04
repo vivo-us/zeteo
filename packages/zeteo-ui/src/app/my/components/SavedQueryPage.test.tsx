@@ -1,24 +1,24 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/testing/render";
 import userEvent from "@testing-library/user-event";
 import { SavedQueryPage } from "./SavedQueryPage";
-import { makeRun } from "@/test/fixtures/runs";
+import { makeRun } from "@/testing/fixtures/runs";
 import { Route, Routes } from "react-router";
-import { TEST_ME } from "@/test/authMock";
+import { TEST_ME } from "@/testing/authMock";
 import {
   OWNER_ID,
   SAVED_ID,
   makeSavedQuery,
   makeShare,
-} from "@/test/fixtures/savedQueries";
+} from "@/testing/fixtures/savedQueries";
 
 const get = vi.hoisted(() => vi.fn());
 const del = vi.hoisted(() => vi.fn());
 const patch = vi.hoisted(() => vi.fn());
 const held = vi.hoisted(() => ({ permissions: ["zeteo.data.read"] }));
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({
+  (await import("@/testing/authMock")).mockTereo({
     permissions: () => held.permissions,
     api: { get, delete: del, patch },
   })

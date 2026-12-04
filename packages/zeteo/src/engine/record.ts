@@ -92,10 +92,13 @@ const runMetadata = (
  * `zeteo.export.run` for an export) in one transaction, and returns the run's
  * id. The query is kept in the row only; neither holds any of the result.
  */
-export const recordRun = (run: RunRecord): Promise<string> =>
-  withTransaction(async (tx) => {
+export const recordRun = async (run: RunRecord): Promise<string> => {
+  const createdAt = new Date();
+  await db.queryRuns.ensurePartitionFor(createdAt);
+  return withTransaction(async (tx) => {
     const id = await db.queryRuns.create(
       {
+        createdAt,
         userId: run.caller.userId,
         sourceId: run.sourceId,
         entryPoint: run.entryPoint,
@@ -124,6 +127,7 @@ export const recordRun = (run: RunRecord): Promise<string> =>
     });
     return id;
   });
+};
 
 /** An export about to send its first row. */
 export type ExportStart = Pick<
@@ -137,10 +141,13 @@ export type ExportStart = Pick<
  * Writes an export's run as `running`, with its `zeteo.export.started` audit
  * entry, in one transaction, and returns the run's id.
  */
-export const recordExportStart = (run: ExportStart): Promise<string> =>
-  withTransaction(async (tx) => {
+export const recordExportStart = async (run: ExportStart): Promise<string> => {
+  const createdAt = new Date();
+  await db.queryRuns.ensurePartitionFor(createdAt);
+  return withTransaction(async (tx) => {
     const id = await db.queryRuns.create(
       {
+        createdAt,
         userId: run.caller.userId,
         sourceId: run.sourceId,
         entryPoint: "export",
@@ -170,6 +177,7 @@ export const recordExportStart = (run: ExportStart): Promise<string> =>
     });
     return id;
   });
+};
 
 /** How an export ended. */
 export type ExportEnd = Pick<

@@ -1,15 +1,15 @@
-import { makeMetric } from "@/features/sources/measures/testFixtures";
+import { makeMetric } from "@/features/sources/measures/testing/fixtures";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
-import { SOURCE_ID } from "@/test/fixtures/sources";
-import { renderWithProviders } from "@/test/render";
+import { SOURCE_ID } from "@/testing/fixtures/sources";
+import { renderWithProviders } from "@/testing/render";
 import userEvent from "@testing-library/user-event";
 import { MetricForm } from "./MetricForm";
 
 const post = vi.hoisted(() => vi.fn());
 const patch = vi.hoisted(() => vi.fn());
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({ api: { post, patch } })
+  (await import("@/testing/authMock")).mockTereo({ api: { post, patch } })
 );
 
 const label = (text: string) => new RegExp(`^${text}( \\*)?$`);

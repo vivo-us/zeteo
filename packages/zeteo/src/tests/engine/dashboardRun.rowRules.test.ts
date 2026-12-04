@@ -98,6 +98,7 @@ describe("a dashboard panel under row rules", () => {
         name: `dash_${randomUUID().slice(0, 8)}`,
         label: "Order",
         createdBy: owner.id,
+        updatedBy: owner.id,
       },
     });
     keyId = key.id;

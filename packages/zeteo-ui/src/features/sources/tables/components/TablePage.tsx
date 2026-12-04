@@ -1,4 +1,4 @@
-import { useCanEditCatalogue } from "@/features/sources/tables/api/useCanEditCatalogue";
+import { useCanEditCatalogue } from "@/features/sources/tables/hooks/useCanEditCatalogue";
 import { useUpdateTable } from "@/features/sources/tables/api/useUpdateTable";
 import { tableLabel, useAllTables } from "@/hooks/tables/useAllTables";
 import { useMemo, useState, type ReactNode } from "react";

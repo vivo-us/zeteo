@@ -1,6 +1,6 @@
+import { LIMIT_USER_ID, makeLimit } from "@/features/limits/testing/fixtures";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { LIMIT_USER_ID, makeLimit } from "../testFixtures";
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/testing/render";
 import userEvent from "@testing-library/user-event";
 import { screen } from "@testing-library/react";
 import { LimitForm } from "./LimitForm";
@@ -8,7 +8,7 @@ import { LimitForm } from "./LimitForm";
 const post = vi.hoisted(() => vi.fn());
 const patch = vi.hoisted(() => vi.fn());
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({ api: { post, patch } })
+  (await import("@/testing/authMock")).mockTereo({ api: { post, patch } })
 );
 // Searching is not under test: a picker that chooses the user on one click.
 vi.mock("@/components/principals", async () => {

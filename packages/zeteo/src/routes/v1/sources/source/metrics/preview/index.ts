@@ -1,3 +1,4 @@
+import { idempotent } from "../../../../../../middleware/idempotency.js";
 import { requirePermission } from "../../../../../../middleware/auth.js";
 import { previewMetric } from "./controllers.js";
 import express, { Router } from "express";
@@ -13,6 +14,7 @@ previewRouter.post(
   requirePermission(MEASURES_WRITE),
   requirePermission(DATA_READ),
   express.json({ limit: "64kb" }),
+  idempotent,
   previewMetric
 );
 

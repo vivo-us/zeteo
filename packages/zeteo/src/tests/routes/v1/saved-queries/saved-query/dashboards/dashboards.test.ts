@@ -49,6 +49,8 @@ describe("GET /v1/saved-queries/:savedQueryId/dashboards", () => {
     const dashboard = await prisma.dashboard.create({
       data: {
         ownerId: owner.id,
+        createdBy: owner.id,
+        updatedBy: owner.id,
         name: uniqueName("dash"),
         panels: {
           create: [
@@ -62,6 +64,8 @@ describe("GET /v1/saved-queries/:savedQueryId/dashboards", () => {
     const panel = await prisma.savedPanel.create({
       data: {
         ownerId: owner.id,
+        createdBy: owner.id,
+        updatedBy: owner.id,
         name: uniqueName("panel"),
         savedQueryId: id,
         chart: { type: "table" },

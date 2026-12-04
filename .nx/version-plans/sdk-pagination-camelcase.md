@@ -1,5 +1,5 @@
 ---
-"@zeteo-io/sdk": minor
+"@zeteo-io/sdk": major
 ---
 
 The SDK follows Zeteo's list pagination (standard 5.15) and camelCase API fields. Breaking:

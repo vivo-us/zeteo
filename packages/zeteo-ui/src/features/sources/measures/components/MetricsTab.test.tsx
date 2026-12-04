@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { SOURCE_ID } from "@/test/fixtures/sources";
-import { renderWithProviders } from "@/test/render";
+import { SOURCE_ID } from "@/testing/fixtures/sources";
+import { renderWithProviders } from "@/testing/render";
 import userEvent from "@testing-library/user-event";
 import { screen } from "@testing-library/react";
 import { MetricsTab } from "./MetricsTab";
@@ -8,12 +8,12 @@ import {
   makeMeasure,
   makeMetric,
   makeRedactedMetric,
-} from "@/features/sources/measures/testFixtures";
+} from "@/features/sources/measures/testing/fixtures";
 
 const get = vi.hoisted(() => vi.fn());
 const del = vi.hoisted(() => vi.fn());
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({ api: { get, delete: del } })
+  (await import("@/testing/authMock")).mockTereo({ api: { get, delete: del } })
 );
 
 const respond = (canEdit: boolean, canManageEditors = false) =>
@@ -22,11 +22,13 @@ const respond = (canEdit: boolean, canManageEditors = false) =>
       return {
         data: {
           data: [makeMetric(), makeRedactedMetric()],
-          canEdit,
-          canManageEditors,
+          hasMore: false,
+          nextCursor: null,
         },
       };
-    return { data: { data: [makeMeasure()], canEdit, nextCursor: null } };
+    if (url.endsWith("/measure-access"))
+      return { data: { canEdit, canManageEditors } };
+    return { data: { data: [makeMeasure()], nextCursor: null } };
   });
 
 describe("MetricsTab", () => {

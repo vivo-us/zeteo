@@ -1,10 +1,10 @@
-import { filterOptionChecked, toggleFilterOption } from "@/test/whoFilter";
+import { filterOptionChecked, toggleFilterOption } from "@/testing/whoFilter";
+import { makeSource, SOURCE_ID } from "@/testing/fixtures/sources";
 import { screen, waitFor, within } from "@testing-library/react";
-import { makeSource, SOURCE_ID } from "@/test/fixtures/sources";
+import { RUN_USER_ID, makeRun } from "@/testing/fixtures/runs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { RUN_USER_ID, makeRun } from "@/test/fixtures/runs";
 import { useLocation, useNavigate } from "react-router";
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/testing/render";
 import userEvent from "@testing-library/user-event";
 import { RunsPage } from "./RunsPage";
 
@@ -14,7 +14,7 @@ const held = vi.hoisted(() => ({
   permissions: ["zeteo.runs.read", "zeteo.sources.read"],
 }));
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({
+  (await import("@/testing/authMock")).mockTereo({
     permissions: () => held.permissions,
     api: { get, post },
   })

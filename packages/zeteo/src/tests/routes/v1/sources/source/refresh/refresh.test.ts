@@ -307,6 +307,7 @@ describe("POST /v1/sources/:sourceId/refresh of a Google Sheets source (Sync now
         tableId: table.id,
         allColumns: true,
         createdBy: ownerId,
+        updatedBy: ownerId,
       },
     });
     sheet.failWith = "GGL_0009";

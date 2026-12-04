@@ -37,7 +37,6 @@ export default defineConfig(({ mode }) => {
       // the same paths so the code is identical in both.
       proxy: {
         "/v1": zeteo,
-        "/ui-config.json": zeteo,
       },
     },
   };

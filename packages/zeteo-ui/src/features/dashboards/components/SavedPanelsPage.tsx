@@ -1,4 +1,7 @@
 import { TransferDialog } from "@/components/sharing/TransferDialog";
+import { PANEL_COPY } from "@/features/dashboards/utils/panelCopy";
+import type { SavedPanel } from "@/features/dashboards/api/types";
+import { usePreview } from "@/features/dashboards/api/usePreview";
 import { ShareDialog } from "@/components/sharing/ShareDialog";
 import { RowsLimitedPill } from "@/components/RowsLimitedPill";
 import { PanelEditor, type EditorValue } from "./PanelEditor";
@@ -7,14 +10,18 @@ import { ErrorNotice } from "@/components/ErrorNotice";
 import { IconAction } from "@/components/IconAction";
 import { WarnDialog } from "@/components/WarnDialog";
 import { NameDialog } from "./DashboardDialogs";
-import type { SavedPanel } from "../api/types";
-import { usePreview } from "../api/usePreview";
 import { usedByWarning } from "@/utils/usedBy";
 import { CHART_TYPES } from "./ChartFields";
-import { PANEL_COPY } from "../panelCopy";
-import { Chart } from "../charts/Chart";
+import { Chart } from "./charts/Chart";
 import { useState } from "react";
 import "./styles.css";
+import {
+  useCopySavedPanel,
+  useCreateSavedPanel,
+  useDeleteSavedPanel,
+  useSavedPanels,
+  useUpdateSavedPanel,
+} from "@/features/dashboards/api/useSavedPanels";
 import {
   faCopy,
   faEye,
@@ -23,13 +30,6 @@ import {
   faShareNodes,
   faTrash,
 } from "@fortawesome/free-solid-svg-icons";
-import {
-  useCopySavedPanel,
-  useCreateSavedPanel,
-  useDeleteSavedPanel,
-  useSavedPanels,
-  useUpdateSavedPanel,
-} from "../api/useSavedPanels";
 import {
   BorderedSection,
   Button,

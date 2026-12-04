@@ -130,6 +130,8 @@ async function readRows(
     resolveDone = resolve;
     rejectDone = reject;
   });
+  // A caller who never awaits `done` must not see an unhandled rejection;
+  // one who does still gets it.
   done.catch(() => undefined);
 
   const source = lines(body, maxLineBytes);
@@ -143,6 +145,8 @@ async function readRows(
       rejectDone(failure);
     }
     body.destroy();
+    // Closing the reader of a destroyed body may reject; the failure that
+    // matters is already recorded above.
     void source.return(undefined).catch(() => undefined);
     return failure;
   };

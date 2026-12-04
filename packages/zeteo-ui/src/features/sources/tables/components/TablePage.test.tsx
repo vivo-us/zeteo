@@ -1,8 +1,8 @@
-import { makeRelation } from "@/features/sources/relations/testFixtures";
+import { makeRelation } from "@/features/sources/relations/testing/fixtures";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { makeSource, SOURCE_ID } from "@/test/fixtures/sources";
+import { makeSource, SOURCE_ID } from "@/testing/fixtures/sources";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/testing/render";
 import userEvent from "@testing-library/user-event";
 import { Link, Route, Routes } from "react-router";
 import { TablePage } from "./TablePage";
@@ -11,14 +11,14 @@ import {
   makeTable,
   ORDERS_ID,
   CUSTOMERS_ID,
-} from "@/test/fixtures/tables";
+} from "@/testing/fixtures/tables";
 
 const get = vi.hoisted(() => vi.fn());
 const patch = vi.hoisted(() => vi.fn());
 const held = vi.hoisted(() => ({ permissions: ["zeteo.sources.write"] }));
 const sourceOver = vi.hoisted(() => ({ archivedAt: null as string | null }));
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({
+  (await import("@/testing/authMock")).mockTereo({
     permissions: () => held.permissions,
     api: { get, patch },
   })

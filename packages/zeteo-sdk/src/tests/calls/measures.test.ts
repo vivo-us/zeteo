@@ -36,17 +36,65 @@ const measure: Measure = {
 describe("measures", () => {
   const t = useStubbedClient();
 
-  it("list sends GET /v1/sources/{id}/measures", async () => {
-    t.stub.respond(() => ({
-      body: { data: [measure], canEdit: true, canManageEditors: false },
-    }));
-    const out = await t.client.measures.list(SRC);
-    expect(out.data).toEqual([measure]);
-    expect(out.canEdit).toBe(true);
-    expect(out.canManageEditors).toBe(false);
+  it("list sends GET /v1/sources/{id}/measures with its paging and filters", async () => {
+    const page = {
+      data: [measure],
+      hasMore: false,
+      limit: 10,
+      nextCursor: null,
+      prevCursor: null,
+    };
+    t.stub.respond(() => ({ body: page }));
+    const out = await t.client.measures.list(SRC, {
+      limit: 10,
+      filter: { name: { startsWith: "total" }, usable: true },
+    });
+    expect(out).toEqual(page);
     expect(t.stub.requests[0]).toMatchObject({
       method: "GET",
       path: `/v1/sources/${SRC}/measures`,
+      query: {
+        limit: "10",
+        "filter[name]": "total",
+        "filter[name_op]": "startsWith",
+        "filter[usable]": "true",
+      },
+    });
+  });
+
+  it("access sends GET /v1/sources/{id}/measure-access", async () => {
+    t.stub.respond(() => ({
+      body: { canEdit: true, canManageEditors: false },
+    }));
+    expect(await t.client.measures.access(SRC)).toEqual({
+      canEdit: true,
+      canManageEditors: false,
+    });
+    expect(t.stub.requests[0]).toMatchObject({
+      method: "GET",
+      path: `/v1/sources/${SRC}/measure-access`,
+    });
+  });
+
+  it("editors reads a page, with the whole list's version", async () => {
+    t.stub.respond(() => ({
+      body: {
+        data: [],
+        hasMore: true,
+        limit: 1,
+        nextCursor: "n",
+        prevCursor: null,
+      },
+      headers: { etag: '"v1"' },
+    }));
+    const page = await t.client.measures.editors(SRC, {
+      limit: 1,
+      sort: "addedAt",
+    });
+    expect(page).toMatchObject({ hasMore: true, version: '"v1"' });
+    expect(t.stub.requests[0]).toMatchObject({
+      path: `/v1/sources/${SRC}/measure-editors`,
+      query: { limit: "1", sort: "addedAt" },
     });
   });
 

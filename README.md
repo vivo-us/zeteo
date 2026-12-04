@@ -47,9 +47,14 @@ in [local-instance/README.md](local-instance/README.md).
 
 ### Develop
 
-`npm run dev` and `docker compose up` run Zeteo in test mode, for working on its code: requests
-sign in with the SDK's `test-token-…` tokens and there is no admin UI (that needs a Tereo, as in
-_Try it_ above).
+`npm run dev` and `docker compose up` run Zeteo against the test Tereo (`docker/test/tereo/`), a
+released Tereo image provisioned with Zeteo's document and the test clients, for working on its
+code: requests sign in with tokens that Tereo issues. `docker compose up` starts that Tereo itself;
+for `npm run dev`, `npm run test:tereo:up` in `packages/zeteo` starts it on port 4231, where
+`.env.example`'s `TEREO_URL` points, and you set `TEREO_CLIENT_SECRET` (from
+`packages/zeteo/src/tests/fixtures/tereo-test.env`) and a `REQUEST_HANDLER_KEY` in `.env`. Neither
+serves the admin UI, which needs a Tereo login client and a user to sign in as, as in _Try it_
+above.
 
 ```sh
 npm install
@@ -58,6 +63,7 @@ docker compose up -d mssql                               # only for the Azure SQ
 cp packages/zeteo/.env.example packages/zeteo/.env     # then set ZETEO_MASTER_KEY and CURSOR_KEYS (generators in the file)
 cd packages/zeteo
 npx prisma generate && npx prisma migrate deploy
+npm run test:tereo:up                                    # the test Tereo on http://127.0.0.1:4231
 npm run dev                                              # http://localhost:4201/health/ready
 ```
 
@@ -69,7 +75,7 @@ npm run format && npm run sort-imports && npm run lint && npm run check
 
 The tests: `npm run test:unit` and `npm run test:int` in `packages/zeteo` (the int suite needs the
 three containers above), `docker/test/run.sh` for the whole suite in isolated stacks, as CI runs
-it, and `npm run test:e2e` for the end-to-end run against a released tereo image, which CI runs in its `e2e` job
+it, and `npm run test:e2e` for the end-to-end run against a released Tereo image, which CI runs in its `e2e` job
 (it ends with a Playwright test of the admin UI in Chromium; `npx playwright install chromium` once).
 
 Conventions for contributors and for Claude Code are in [CONTRIBUTING.md](CONTRIBUTING.md) and
@@ -79,11 +85,13 @@ Conventions for contributors and for Claude Code are in [CONTRIBUTING.md](CONTRI
 
 Zeteo ships as the image `ghcr.io/vivo-us/zeteo` (the admin UI and the MCP preview card are in it),
 which runs as a non-root user and needs Postgres and Redis. Apply the database migrations once per
-deploy by running the same image's `./migrate.sh` (compose's `migrate` service does), not on every
-replica's start. The required configuration is `DATABASE_URL`, `REDIS_URL`, `PUBLIC_URL`,
+deploy with the migrate image, `ghcr.io/vivo-us/zeteo-migrate`, published with the same tags
+(compose's `migrate` service and the Helm chart's hook Job run it), not on every replica's start. The required configuration is `DATABASE_URL`, `REDIS_URL`, `PUBLIC_URL`,
 `ZETEO_MASTER_KEY` and the Tereo connection (`TEREO_URL`, `TEREO_CLIENT_ID`, `TEREO_CLIENT_SECRET`,
 `REQUEST_HANDLER_KEY`); everything else, including how to turn on the admin UI, MCP and Uploads, is
-in [docs/configuration.md](packages/zeteo/docs/configuration.md). There is no Helm chart yet.
+in [docs/configuration.md](packages/zeteo/docs/configuration.md). On Kubernetes, deploy with the
+Helm chart in `charts/zeteo` ([charts/zeteo/README.md](charts/zeteo/README.md)): separate `api` and
+`worker` Deployments and the migration hook Job.
 
 ## Documentation
 
@@ -169,7 +177,8 @@ and changes write audit entries to Tereo's outbox.
   using metrics, and business hours.
   ([docs/measures.md](packages/zeteo/docs/measures.md), [docs/calendar.md](packages/zeteo/docs/calendar.md))
 - **Run log.** Every query and export is recorded, with an audit entry in Tereo; a job closes
-  exports whose process died and deletes runs older than `QUERY_RUNS_RETENTION_DAYS` (90).
+  exports whose process died and drops the run log's monthly partitions older than
+  `QUERY_RUNS_RETENTION_DAYS` (90).
 - **MCP.** With `MCP_ALLOWED_CLIENTS` set, `/mcp` serves these tools to an AI signed in through
   Tereo: `list_sources`, `list_tables` and `describe_table` to discover what it may
   query, and `query`, which runs the same engine as `POST /v1/query` (100 rows by default, at most

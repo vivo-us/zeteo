@@ -1,10 +1,10 @@
-import { useRefreshSource } from "../../api/useRefreshSource";
-import type { SourceAccess } from "../../components/access";
+import { useDeleteUploadSource } from "@/features/sources/upload/api/uploads";
+import { useRefreshSource } from "@/features/sources/api/useRefreshSource";
+import { SourceForm } from "@/features/sources/components/SourceForm";
+import type { SourceAccess } from "@/features/sources/hooks/access";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import type { Source, SyncSummary } from "@/types/sources";
 import { useAllTables } from "@/hooks/tables/useAllTables";
-import { SourceForm } from "../../components/SourceForm";
-import { useDeleteUploadSource } from "../api/uploads";
 import { ErrorNotice } from "@/components/ErrorNotice";
 import { sourceHref } from "@/utils/sourceLabels";
 import { TransferDialog } from "./TransferDialog";

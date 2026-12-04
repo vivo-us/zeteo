@@ -36,7 +36,7 @@ audit) applies; this page covers what is particular to this type.
   are refused.
 
 The connection goes to the address the network rules approved ([sources.md](sources.md), _Network
-allowlist_): zeteo resolves `host` once, checks it, and dials that address itself; the driver never
+allowlist_): Zeteo resolves `host` once, checks it, and dials that address itself; the driver never
 resolves the name. The name is still what the login packet and the certificate check use.
 
 **Connection policy.** Azure SQL's `Redirect` connection policy answers the login by sending the
@@ -44,7 +44,7 @@ client on to another host and port, which no rule has checked. Zeteo refuses the
 source fails as `source_unreachable`. Use the `Proxy` policy on the logical server (the default for
 connections from outside Azure; `Default` means `Redirect` for connections from inside Azure).
 
-Each request zeteo sends for a catalogue read or the login check is bounded by the query timeout
+Each request Zeteo sends for a catalogue read or the login check is bounded by the query timeout
 (15 s) and cancelled on the server when it runs past it. A catalogue read is one request; the login
 check is several in turn, each with the full timeout, so the whole check can take longer.
 
@@ -139,7 +139,7 @@ A query runs as one request: the compiled `SELECT`, with every value a typed par
 nothing else in the request: no `SET`, no transaction.
 
 **What keeps it read-only.** SQL Server has no read-only transaction. A query cannot write
-because the statement zeteo sends is always a single `SELECT` built from the catalogue (no text
+because the statement Zeteo sends is always a single `SELECT` built from the catalogue (no text
 from the request reaches it, and identifiers are bracketed with `]` doubled), and because the
 login is checked when the source is registered and refreshed (above): a login that can write is
 refused. Keep the login read-only; it is the boundary.
@@ -213,4 +213,4 @@ are read ahead, so the server waits on the connection); they are stopped the sam
 A source's queries and exports run on the database it names. To keep exports and heavy reads off a primary,
 point the source at a readable secondary or a copy that has its own hostname (a geo-replica, a
 named replica in Hyperscale, or a database copy). Read scale-out replicas reached with
-`ApplicationIntent=ReadOnly` are not supported: zeteo does not send that intent.
+`ApplicationIntent=ReadOnly` are not supported: Zeteo does not send that intent.

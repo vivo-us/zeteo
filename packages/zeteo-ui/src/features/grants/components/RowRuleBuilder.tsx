@@ -15,7 +15,7 @@ import {
   type Op,
   type RelativeUnitChoice,
   type RuleColumn,
-} from "../rowRuleModel";
+} from "@/features/grants/utils/rowRuleModel";
 
 interface RowRuleBuilderProps {
   /** All of the table's columns; those the grant does not include are marked. */

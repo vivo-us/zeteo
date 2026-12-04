@@ -84,6 +84,8 @@ export interface Grant {
   rowRuleProblems: string[];
   createdBy: string;
   createdAt: string;
+  /** Who last changed it; its creator until someone does. */
+  updatedBy: string;
   updatedAt: string;
 }
 
@@ -126,6 +128,8 @@ export interface IdentityKey {
   valueCount: number;
   createdBy: string;
   createdAt: string;
+  /** Who last changed it; its creator until someone does. */
+  updatedBy: string;
   updatedAt: string;
 }
 
@@ -195,9 +199,16 @@ export interface AddIdentityValuesResult {
 }
 
 /** Users a grant whose rule uses the key reaches who hold no value under it. */
-export interface MissingIdentityValues {
-  users: { userId: string; viaGrantIds: string[] }[];
+/** A user a rule using the key reaches who holds no value under it, and the grants that reach them. */
+export interface MissingIdentityValue {
+  userId: string;
+  viaGrantIds: string[];
 }
+
+export type ListMissingIdentityValuesOptions = ListOptions<
+  "userId",
+  { userId?: IdFilter }
+>;
 
 export interface EffectiveAccessOptions {
   userId: string;

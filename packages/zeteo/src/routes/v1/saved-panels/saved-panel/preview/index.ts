@@ -1,4 +1,5 @@
 import { DATA_READ } from "../../../../../definitions/tereoDeclaration.js";
+import { idempotent } from "../../../../../middleware/idempotency.js";
 import { requirePermission } from "../../../../../middleware/auth.js";
 import { previewSavedPanel } from "./controllers.js";
 import express, { Router } from "express";
@@ -11,6 +12,7 @@ previewRouter.post(
   "/",
   requirePermission(DATA_READ),
   json64k,
+  idempotent,
   previewSavedPanel
 );
 

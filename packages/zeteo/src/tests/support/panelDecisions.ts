@@ -33,6 +33,8 @@ export const savedQueryRow = (
 ) =>
   db.savedQueries.create({
     ownerId,
+    createdBy: ownerId,
+    updatedBy: ownerId,
     sourceId: on.id,
     name: uniqueName("query"),
     description: "",
@@ -48,6 +50,8 @@ export const savedPanelRow = (
 ) =>
   db.savedPanels.create({
     ownerId,
+    createdBy: ownerId,
+    updatedBy: ownerId,
     name: uniqueName("panel"),
     description: "",
     savedQueryId,
@@ -62,6 +66,8 @@ export const dashboardWith = async (
 ) => {
   const dashboard = await db.dashboards.create({
     ownerId,
+    createdBy: ownerId,
+    updatedBy: ownerId,
     name: uniqueName("dashboard"),
     description: "",
   });

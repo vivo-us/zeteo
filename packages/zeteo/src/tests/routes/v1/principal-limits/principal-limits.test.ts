@@ -69,6 +69,7 @@ describe("/v1/principal-limits", () => {
         exportConcurrency: 2,
         createdBy: expect.any(String),
         createdAt: expect.any(String),
+        updatedBy: res.body.createdBy,
         updatedAt: expect.any(String),
       });
     });

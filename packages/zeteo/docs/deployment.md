@@ -53,6 +53,9 @@ endpoint is configured through the standard variables, and does nothing otherwis
 | `OTEL_SDK_DISABLED=true`                                            | Off even with an endpoint                                         |
 | `OTEL_LOG_LEVEL`                                                    | The SDK's own diagnostics (default `warn`, written as JSON lines) |
 | `DEPLOY_ENV`                                                        | The `deployment.environment.name` attribute (default `NODE_ENV`)  |
+| `OTEL_SERVICE_VERSION`                                              | The `service.version` attribute (default the package's version)   |
+
+These are read before `src/env.ts` loads, so they are not in [configuration.md](configuration.md)'s schema.
 
 Only traces are exported; logs go to stdout. Spans cover HTTP, Express, Redis, Prisma and outbound
 `fetch`; health probes start no trace. Pino lines written inside a traced request carry `trace_id`

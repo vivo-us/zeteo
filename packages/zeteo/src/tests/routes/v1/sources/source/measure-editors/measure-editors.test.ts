@@ -43,7 +43,13 @@ describe("/v1/sources/:sourceId/measure-editors", () => {
   it("starts empty", async () => {
     const res = await api("GET", `/${sourceId}/measure-editors`, admin);
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ data: [] });
+    expect(res.body).toEqual({
+      data: [],
+      hasMore: false,
+      limit: 50,
+      nextCursor: null,
+      prevCursor: null,
+    });
   });
 
   it("replaces the whole list and answers it with the directory's names", async () => {

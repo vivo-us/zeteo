@@ -19,11 +19,19 @@ const query = { source: "x", from: "t", select: ["a"] };
 const chart = { type: "bar", x: "a" };
 
 const newDashboard = (ownerId: string, name: string) =>
-  db.dashboards.create({ ownerId, name, description: "" });
+  db.dashboards.create({
+    ownerId,
+    createdBy: ownerId,
+    updatedBy: ownerId,
+    name,
+    description: "",
+  });
 
 const newSavedQuery = (name: string, extra: object = {}) =>
   db.savedQueries.create({
     ownerId: owner,
+    createdBy: owner,
+    updatedBy: owner,
     sourceId,
     name,
     description: "",
@@ -41,6 +49,7 @@ describe("dashboards repository", () => {
         sealedSettings: {},
         schemas: [],
         createdBy: owner,
+        updatedBy: owner,
       },
     });
     sourceId = source.id;
@@ -114,6 +123,8 @@ describe("dashboards repository", () => {
     });
     const sp = await db.savedPanels.create({
       ownerId: owner,
+      createdBy: owner,
+      updatedBy: owner,
       name: `sp ${suffix}`,
       description: "",
       savedQueryId: sq.id,

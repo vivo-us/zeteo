@@ -1,10 +1,10 @@
+import { UploadOverview } from "@/features/sources/upload/components/UploadPages";
 import { isUploadType, sourceTypeName, tlsName } from "@/utils/sourceLabels";
-import { UploadOverview } from "../upload/components/UploadPages";
+import { useSourceContext } from "@/features/sources/hooks/context";
 import { Facts, When, type Row } from "@/components/Facts";
 import { Alert, BorderedSection } from "@kosmeo-ui/react";
 import { formatBytes } from "@/utils/formatBytes";
 import { LimitSections } from "./LimitSections";
-import { useSourceContext } from "./context";
 import "./styles.css";
 
 /** A source's overview: an upload's data, or a database source's catalogue and connection. */

@@ -55,6 +55,7 @@ describe("refreshSource: the source's size", () => {
         ) as object,
         schemas: ["sales"],
         createdBy: randomUUID(),
+        updatedBy: randomUUID(),
       },
     });
   });

@@ -1,5 +1,5 @@
 ---
-zeteo: minor
+zeteo: major
 ---
 
 Health probes, runtime limits, permission levels and OpenAPI scopes. **Breaking:** `GET /health` is gone; `GET /health/live` says the process is up and `GET /health/ready` answers `503` with `{"status":"draining"}` while it shuts down (neither checks Postgres or Redis; requests that need them answer `503`), and the image's `HEALTHCHECK` and the compose files use `/health/ready`. **Breaking:** two permissions are renamed to the standard `zeteo.<area>.<level>` form: `zeteo.data.export` is now `zeteo.exports.read` and `zeteo.mcp.use` is now `zeteo.mcp.read`; apply the new `tereo-provisioning.json` and move any custom role or grant that names the old ones (the roles `zeteo_admin` and `zeteo_mcp_user` carry the new names). A URL whose path is over 4 KiB or whose query string is over 8 KiB is refused with `414 uri_too_long`, in the usual error body. Every connection of Zeteo's own database has a default `statement_timeout` (`DB_STATEMENT_TIMEOUT_MS`, 30 s; a catalogue refresh and an upload swap raise it for their own transaction). The in-process cache of reporting lines is capped at 500 users. Each OpenAPI operation lists its permissions as `BearerAuth` scopes (alternatives as separate entries), the health probes carry `security: []`, and a conventions test checks every `/v1` route against its guards and the scopes.

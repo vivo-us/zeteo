@@ -1,14 +1,14 @@
-import type { LimitFilters, PrincipalLimit } from "../api/types";
+import type { LimitFilters, PrincipalLimit } from "@/features/limits/api/types";
+import { useDeleteLimit } from "@/features/limits/api/useDeleteLimit";
 import { faTrash } from "@fortawesome/free-solid-svg-icons";
+import { useLimits } from "@/features/limits/api/useLimits";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { ErrorNotice } from "@/components/ErrorNotice";
-import { useDeleteLimit } from "../api/useDeleteLimit";
 import { PageHeader } from "@/components/PageHeader";
 import { EditButton } from "@/components/EditButton";
 import { useEffect, useMemo, useState } from "react";
 import { FilterChip } from "@/components/FilterChip";
 import { useUrlFilters } from "@/lib/useUrlFilters";
-import { useLimits } from "../api/useLimits";
 import { useAuth } from "@tereo-io/react";
 import { LimitForm } from "./LimitForm";
 import "./styles.css";

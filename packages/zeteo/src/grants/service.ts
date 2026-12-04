@@ -205,6 +205,7 @@ export const createGrant = async (
           allColumns: input.columns.allColumns,
           ...rows,
           createdBy: actorId,
+          updatedBy: actorId,
           columns: {
             create: columnIds.map((columnId) => ({ columnId })),
           },
@@ -251,7 +252,7 @@ export const replaceGrant = async (
   await db.grants.replaceColumns(id, columnIds, tx);
   const updated = await db.grants.update(
     id,
-    { allColumns: columns.allColumns, ...rows },
+    { allColumns: columns.allColumns, ...rows, updatedBy: actorId },
     tx
   );
   audit(tx, {

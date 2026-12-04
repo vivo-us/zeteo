@@ -66,6 +66,7 @@ export const createPrincipalLimit = async (
           queryConcurrency: input.queryConcurrency ?? null,
           exportConcurrency: input.exportConcurrency ?? null,
           createdBy: actorId,
+          updatedBy: actorId,
         },
         tx
       ),
@@ -108,7 +109,7 @@ export const updatePrincipalLimit = async (
   }
   const updated = await db.principalLimits.update(
     id,
-    { queryConcurrency, exportConcurrency },
+    { queryConcurrency, exportConcurrency, updatedBy: actorId },
     tx
   );
   audit(tx, {

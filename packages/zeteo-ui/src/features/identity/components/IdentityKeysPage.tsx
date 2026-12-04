@@ -1,4 +1,4 @@
-import { useCreateIdentityKey } from "../api/useCreateIdentityKey";
+import { useCreateIdentityKey } from "@/features/identity/api/useCreateIdentityKey";
 import { useIdentityKeys } from "@/hooks/identity/useIdentityKeys";
 import { ErrorNotice } from "@/components/ErrorNotice";
 import { PageHeader } from "@/components/PageHeader";

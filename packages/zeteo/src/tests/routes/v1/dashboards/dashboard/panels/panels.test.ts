@@ -239,6 +239,8 @@ describe("POST /v1/dashboards/:dashboardId/panels", () => {
       const owner = await user();
       const sq = await db.savedQueries.create({
         ownerId: owner.id,
+        createdBy: owner.id,
+        updatedBy: owner.id,
         sourceId: source.id,
         name: `q ${owner.id}`,
         description: "",

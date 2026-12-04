@@ -19,6 +19,7 @@
       - BearerAuth:
           - zeteo.data.read
     parameters:
+      - $ref: "../../components/parameters.yaml#/IdempotencyKeyParam"
       - $ref: "../../components/parameters.yaml#/SavedQueryIdParam"
     requestBody:
       required: false
@@ -43,7 +44,7 @@
       "409":
         {
           $ref: "../../components/responses.yaml#/RowRuleConflictResponse",
-          description: "Conflict - `source_archived`, the source was archived while the query ran, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response)",
+          description: "Conflict - `source_archived`, the source was archived while the query ran, or `row_rule_unavailable` (a row rule of the caller's cannot be applied; see the shared response), or, with an `Idempotency-Key`, `idempotency_key_reused`, `idempotency_key_in_progress` or `idempotency_response_not_stored`",
         }
       "413":
         { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }

@@ -6,7 +6,7 @@ import { Callback } from "./Callback";
 
 const complete = vi.hoisted(() => vi.fn());
 vi.mock("@tereo-io/react", async () => ({
-  ...(await (await import("@/test/authMock")).mockTereo()),
+  ...(await (await import("@/testing/authMock")).mockTereo()),
   useCompleteSignIn: () => ({ complete, error: null, isPending: true }),
 }));
 

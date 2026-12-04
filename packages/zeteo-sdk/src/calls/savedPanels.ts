@@ -5,6 +5,10 @@ import type { Page } from "../types/common.js";
 import type { CallContext } from "../send.js";
 import { listQuery } from "../listQuery.js";
 import type {
+  ListSharesOptions,
+  SavedQueryShare,
+} from "../types/savedQueries.js";
+import type {
   CopySavedPanelRequest,
   CreateSavedPanelRequest,
   ListSavedPanelsOptions,
@@ -75,11 +79,18 @@ export const savedPanelsCalls = (ctx: CallContext) => {
         body,
         once: true,
       }),
-    /** The shares with their `version`, to send back as `ifMatch` to `replaceShares`. */
-    listShares: (id: string): Promise<WithVersion<DashboardShares>> =>
+    /**
+     * A page of the shares (`paginate` follows it). Its `version` is the whole
+     * list's, whichever page, to send back as `ifMatch` to `replaceShares`.
+     */
+    listShares: (
+      id: string,
+      options?: ListSharesOptions
+    ): Promise<WithVersion<Page<SavedQueryShare>>> =>
       sendVersioned(ctx, {
         op: "listSavedPanelShares",
         params: { savedPanelId: id },
+        query: listQuery(options),
       }),
     // Never repeated: a second PUT would find the shares already made.
     replaceShares: (

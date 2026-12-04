@@ -1,14 +1,14 @@
 import { Alert, Button, Modal, SearchSelect, Spinner } from "@kosmeo-ui/react";
 import { tableLabel, useAllTables } from "@/hooks/tables/useAllTables";
 import { useIdentityKeys } from "@/hooks/identity/useIdentityKeys";
+import type { Grant } from "@/features/grants/api/types";
 import { ErrorNotice } from "@/components/ErrorNotice";
-import type { Grant } from "../api/types";
 import { useState } from "react";
 import "./styles.css";
 import {
   useEffectiveAccess,
   type EffectiveWarning,
-} from "../api/useEffectiveAccess";
+} from "@/features/grants/api/useEffectiveAccess";
 import {
   PrincipalCell,
   PrincipalPicker,

@@ -1,17 +1,17 @@
+import { parsePasted } from "@/features/identity/utils/bulkPaste";
 import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { IdentityValuesPage } from "./IdentityValuesPage";
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/testing/render";
 import userEvent from "@testing-library/user-event";
-import { pickOption } from "@/test/searchSelect";
+import { pickOption } from "@/testing/searchSelect";
 import { Route, Routes } from "react-router";
-import { parsePasted } from "../bulkPaste";
 
 const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());
 const del = vi.hoisted(() => vi.fn());
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({
+  (await import("@/testing/authMock")).mockTereo({
     permissions: ["zeteo.grants.write"],
     api: { get, post, delete: del },
   })
@@ -78,7 +78,9 @@ const answer = async (url: string) => {
       },
     };
   if (url === `/v1/identity-keys/${KEY_ID}/missing`)
-    return { data: { users: [{ userId: NINA, viaGrantIds: ["g1"] }] } };
+    return {
+      data: { data: [{ userId: NINA, viaGrantIds: ["g1"] }], nextCursor: null },
+    };
   if (url === "/v1/principals/all")
     return { data: { data: users, truncated: false } };
   throw new Error(`unexpected ${url}`);
@@ -180,7 +182,10 @@ describe("IdentityValuesPage", () => {
     await user.click(screen.getByLabelText("Show missing"));
     expect(await screen.findByText("Nina Nobody")).toBeInTheDocument();
     expect(screen.queryByText("Northwest")).toBeNull();
-    expect(get).toHaveBeenCalledWith(`/v1/identity-keys/${KEY_ID}/missing`);
+    expect(get).toHaveBeenCalledWith(
+      `/v1/identity-keys/${KEY_ID}/missing`,
+      expect.objectContaining({ params: { limit: 200 } })
+    );
   });
 
   it("adds values one person at a time in one call", async () => {

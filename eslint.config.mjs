@@ -22,7 +22,14 @@ export default tseslint.config(
       "**/build/",
       "**/node_modules/",
       "**/generated/",
+      "**/coverage/",
+      ".nx/",
+      ".readme-examples/",
       "local/",
+      // Playwright's output.
+      "packages/zeteo-e2e/browser-results/",
+      "packages/zeteo-e2e/test-results/",
+      "packages/zeteo-e2e/playwright-report/",
     ],
   },
   {
