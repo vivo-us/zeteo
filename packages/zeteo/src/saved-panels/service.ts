@@ -447,6 +447,7 @@ export const prepareCopySavedPanel = async (
     chart: source.chart,
     timeColumn: source.timeColumn,
     timeRange: null,
+    copy: true,
   });
   if (decision.state !== "ok") throw refusalOf(decision);
   return {

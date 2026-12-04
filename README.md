@@ -151,7 +151,7 @@ and changes write audit entries to Tereo's outbox.
   nor its source. `GET /v1/me/runs` lists a caller's own runs.
   ([docs/saved-queries.md](packages/zeteo/docs/saved-queries.md))
 - **Dashboards.** A dashboard is a grid of panels, each a saved query shown as a chart, a stat or a
-  table, and section headers (a title and an optional subtitle across the grid) between groups of
+  table (whose rows and cells conditional formatting rules can colour), and section headers (a title and an optional subtitle across the grid) between groups of
   them, with saved panels to reuse a chart on many dashboards. Dashboards and saved panels are
   shared and copied as saved queries are; a saved query's owner makes it "Available for
   dashboards" for others' panels. Every viewer runs every panel with their own grants, over a

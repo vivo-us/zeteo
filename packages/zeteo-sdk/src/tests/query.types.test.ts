@@ -121,6 +121,41 @@ describe("query types", () => {
   });
 });
 
+describe("chart settings", () => {
+  it("give a table formatting rules, a targetColumn only on a cell rule", () => {
+    const table: ChartSettings = {
+      type: "table",
+      version: 1,
+      formatRules: [
+        { column: "margin", condition: { lt: 0 }, target: "row", color: "red" },
+        {
+          column: "margin",
+          condition: { between: [0, 0.1] },
+          target: "cell",
+          targetColumn: "revenue",
+          color: "amber",
+        },
+      ],
+    };
+    expect(table.type).toBe("table");
+    const bad: ChartSettings = {
+      type: "table",
+      version: 1,
+      formatRules: [
+        {
+          column: "margin",
+          condition: { lt: 0 },
+          target: "row",
+          // @ts-expect-error a row rule names no targetColumn
+          targetColumn: "revenue",
+          color: "red",
+        },
+      ],
+    };
+    void bad;
+  });
+});
+
 describe("metric queries", () => {
   it("are told apart from table queries by their metrics key", () => {
     const query: Query = {

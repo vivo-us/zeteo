@@ -141,7 +141,56 @@ export interface TableChart extends ChartCommon {
   type: "table";
   /** 1 to 50 columns, in order; all of them when left out. */
   columns?: string[];
+  /** 1 to 20 rules colouring rows and cells, in order. */
+  formatRules?: FormatRule[];
 }
+
+/** A value a formatting rule compares with, of the column's type: a date is `YYYY-MM-DD`, a timestamp ISO 8601 with an offset or `Z`. */
+export type FormatValue = string | number | boolean;
+
+/**
+ * Exactly one operator and its value, as in a query's `where`. `isNull` on
+ * any column; `eq`, `ne`, `in`, `notIn` on numbers, dates, timestamps and
+ * text; `gt`, `gte`, `lt`, `lte`, `between` (inclusive) on numbers, dates
+ * and timestamps; `contains` and `startsWith` (case-insensitive) on text;
+ * `eq` and `ne` on booleans. A null value meets only `{ isNull: true }`.
+ */
+export type FormatCondition =
+  | { eq: FormatValue }
+  | { ne: FormatValue }
+  | { gt: FormatValue }
+  | { gte: FormatValue }
+  | { lt: FormatValue }
+  | { lte: FormatValue }
+  | { between: [FormatValue, FormatValue] }
+  | { in: FormatValue[] }
+  | { notIn: FormatValue[] }
+  | { contains: string }
+  | { startsWith: string }
+  | { isNull: boolean };
+
+/** The theme colours a rule paints with. */
+export type FormatColor = "red" | "amber" | "green" | "blue" | "grey";
+
+/**
+ * When `column`'s value meets `condition`, colour the whole row (`target:
+ * "row"`) or one cell (`"cell"`: `targetColumn`'s, else `column`'s). The
+ * first matching rule wins, for a row and for each cell, and a cell's own
+ * rule wins over its row's.
+ */
+export type FormatRule = {
+  /** The result column tested; it need not be one of the table's `columns`. */
+  column: string;
+  condition: FormatCondition;
+  color: FormatColor;
+} & (
+  | { target: "row" }
+  | {
+      target: "cell";
+      /** One of the table's `columns` when it lists them. */
+      targetColumn?: string;
+    }
+);
 
 /** A panel's chart; narrow on `type`. */
 export type ChartSettings =
@@ -171,7 +220,7 @@ export type PanelState =
 export interface ChartProblem {
   /** The setting at fault: its key, with the index for a list (`y.1`). */
   setting: string;
-  /** `missing_column`, `wrong_type` or `needs_order`; for a saved query or panel that cannot be used, its state. */
+  /** `missing_column`, `wrong_type`, `wrong_value` or `needs_order`; for a saved query or panel that cannot be used, its state. */
   problem: string;
 }
 

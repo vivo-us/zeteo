@@ -12919,7 +12919,7 @@ components:
                     description: 'The setting at fault: a chart key with the index for a list (`y.1`), or `saved_query`, `saved_panel`'
                   problem:
                     type: string
-                    description: '`missing_column`, `wrong_type`, `needs_order`, or for a saved query or panel that cannot be used, its state such as `not_available`'
+                    description: '`missing_column`, `wrong_type`, `wrong_value`, `needs_order`, or for a saved query or panel that cannot be used, its state such as `not_available`'
     TimeRangeKey:
       type: string
       description: |
@@ -12987,7 +12987,7 @@ components:
           description: 'The setting at fault: its key, with the index for a list (`y.1`)'
         problem:
           type: string
-          description: 'For a chart: `missing_column`, `wrong_type` or `needs_order`; for a saved query or panel that cannot be used, its state'
+          description: 'For a chart: `missing_column`, `wrong_type`, `wrong_value` (a formatting rule''s value not of its column''s type) or `needs_order`; for a saved query or panel that cannot be used, its state'
     StatChart:
       type: object
       additionalProperties: false
@@ -13172,10 +13172,155 @@ components:
           description: The columns shown, in order; all of them when left out
           items:
             $ref: '#/components/schemas/ChartColumn'
+        formatRules:
+          type: array
+          minItems: 1
+          maxItems: 20
+          description: |
+            Conditional formatting, in order: the first rule that matches colours a row, the first that
+            matches a cell colours that cell, and a cell's own rule wins over its row's. A rule whose
+            columns do not fit the result is a problem when the panel is saved
+            (`formatRules.<i>.column`, `.condition` or `.targetColumn`); one that stops fitting when the
+            saved query changes later colours nothing.
+          items:
+            $ref: '#/components/schemas/FormatRule'
         decimals:
           $ref: '#/components/schemas/ChartDecimals'
         legend:
           $ref: '#/components/schemas/ChartLegend'
+    FormatRule:
+      type: object
+      additionalProperties: false
+      description: When `column`'s value meets `condition`, colour the whole row or one cell
+      required:
+        - column
+        - condition
+        - target
+        - color
+      properties:
+        column:
+          $ref: '#/components/schemas/ChartColumn'
+          description: The result column tested; it need not be one of the table's `columns`
+        condition:
+          $ref: '#/components/schemas/FormatCondition'
+        target:
+          type: string
+          enum:
+            - row
+            - cell
+          description: '`row` colours the whole row, `cell` one cell: `targetColumn`''s, else `column`''s'
+        targetColumn:
+          $ref: '#/components/schemas/ChartColumn'
+          description: The column whose cell a `cell` rule colours; only with `target` `cell`, and one of the table's `columns` when it lists them
+        color:
+          type: string
+          enum:
+            - red
+            - amber
+            - green
+            - blue
+            - grey
+          description: A theme colour, shown in light and dark
+    FormatCondition:
+      description: |
+        Exactly one operator and its value, as in a query's `where` with literal values only. `isNull`
+        on any column; `eq`, `ne`, `in`, `notIn` on numbers, dates, timestamps and text; `gt`, `gte`,
+        `lt`, `lte`, `between` (inclusive) on numbers, dates and timestamps; `contains` and `startsWith`
+        (case-insensitive) on text; `eq` and `ne` on booleans. A null value meets only
+        `{ "isNull": true }`.
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required:
+            - eq
+          properties:
+            eq:
+              $ref: '#/components/schemas/FormatValue'
+        - type: object
+          additionalProperties: false
+          required:
+            - ne
+          properties:
+            ne:
+              $ref: '#/components/schemas/FormatValue'
+        - type: object
+          additionalProperties: false
+          required:
+            - gt
+          properties:
+            gt:
+              $ref: '#/components/schemas/FormatValue'
+        - type: object
+          additionalProperties: false
+          required:
+            - gte
+          properties:
+            gte:
+              $ref: '#/components/schemas/FormatValue'
+        - type: object
+          additionalProperties: false
+          required:
+            - lt
+          properties:
+            lt:
+              $ref: '#/components/schemas/FormatValue'
+        - type: object
+          additionalProperties: false
+          required:
+            - lte
+          properties:
+            lte:
+              $ref: '#/components/schemas/FormatValue'
+        - type: object
+          additionalProperties: false
+          required:
+            - between
+          properties:
+            between:
+              type: array
+              minItems: 2
+              maxItems: 2
+              items:
+                $ref: '#/components/schemas/FormatValue'
+        - type: object
+          additionalProperties: false
+          required:
+            - in
+          properties:
+            in:
+              $ref: '#/components/schemas/FormatValues'
+        - type: object
+          additionalProperties: false
+          required:
+            - notIn
+          properties:
+            notIn:
+              $ref: '#/components/schemas/FormatValues'
+        - type: object
+          additionalProperties: false
+          required:
+            - contains
+          properties:
+            contains:
+              type: string
+              minLength: 1
+              maxLength: 200
+        - type: object
+          additionalProperties: false
+          required:
+            - startsWith
+          properties:
+            startsWith:
+              type: string
+              minLength: 1
+              maxLength: 200
+        - type: object
+          additionalProperties: false
+          required:
+            - isNull
+          properties:
+            isNull:
+              type: boolean
     ChartSettings:
       description: |
         A panel's chart, in Zeteo's own format (version 1). Every field that names a column names a
@@ -15422,6 +15567,19 @@ components:
           $ref: '#/components/schemas/ChartDecimals'
         legend:
           $ref: '#/components/schemas/ChartLegend'
+    FormatValue:
+      description: 'Of the column''s type: a number, a date `YYYY-MM-DD`, a timestamp ISO 8601 with an offset or `Z`, text, or a boolean'
+      oneOf:
+        - type: string
+          maxLength: 200
+        - type: number
+        - type: boolean
+    FormatValues:
+      type: array
+      minItems: 1
+      maxItems: 50
+      items:
+        $ref: '#/components/schemas/FormatValue'
     PanelTimeColumn:
       type: string
       minLength: 1
