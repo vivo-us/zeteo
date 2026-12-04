@@ -68,7 +68,7 @@ search keeps its own 60 a minute.
 | `SOURCE_ALLOWED_HOSTS`      | empty   | Where sources may connect, comma-separated: hostnames, `*.suffix`, IPs and CIDRs. Empty means no source can be added. Link-local (including cloud metadata), unspecified and multicast addresses are refused whatever this lists |
 | `USER_QUERY_CONCURRENCY`    | `5`     | 1 to 100. Queries one user may run at once across every replica; a user or group with its own `/v1/principal-limits` is held to those, and each source has its own limits too                                                    |
 | `USER_EXPORT_CONCURRENCY`   | `1`     | 1 to 10. The same for exports                                                                                                                                                                                                    |
-| `QUERY_RUNS_RETENTION_DAYS` | `90`    | 0 to 3650. Days a run is kept in `query_runs`; 0 keeps them all                                                                                                                                                                  |
+| `QUERY_RUNS_RETENTION_DAYS` | `90`    | 0 to 3650. Days a run is kept in `query_runs`, at least: a month's partition is dropped once the whole month is this old, so a run may stay up to a month longer; 0 keeps them all                                               |
 
 ## Dashboards
 

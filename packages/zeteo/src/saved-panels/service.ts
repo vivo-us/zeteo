@@ -215,6 +215,8 @@ const insert =
         db.savedPanels.create(
           {
             ownerId: caller.userId,
+            createdBy: caller.userId,
+            updatedBy: caller.userId,
             name: data.name,
             description: data.description,
             savedQueryId: data.savedQueryId,
@@ -348,6 +350,7 @@ export const prepareUpdateSavedPanel = async (
         db.savedPanels.update(
           id,
           {
+            updatedBy: caller.userId,
             ...(patch.name !== undefined && { name: patch.name }),
             ...(patch.description !== undefined && {
               description: patch.description,
@@ -581,7 +584,8 @@ export const prepareTransferSavedPanel = async (
           tx,
           id,
           userId,
-          keepAccess ? current.ownerId : null
+          keepAccess ? current.ownerId : null,
+          caller.userId
         ),
       transferNameTaken(NOUN),
       "conflict"

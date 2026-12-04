@@ -465,6 +465,8 @@ export const prepareCreateDashboard = async (
         db.dashboards.create(
           {
             ownerId: caller.userId,
+            createdBy: caller.userId,
+            updatedBy: caller.userId,
             name: input.name,
             description: input.description ?? "",
             timeRange: input.timeRange ?? null,
@@ -648,6 +650,7 @@ export const prepareUpdateDashboard = async (
         db.dashboards.update(
           id,
           {
+            updatedBy: caller.userId,
             ...(patch.name !== undefined && { name: patch.name }),
             ...(patch.description !== undefined && {
               description: patch.description,
@@ -735,6 +738,8 @@ export const prepareCopyDashboard = async (
         db.dashboards.create(
           {
             ownerId: caller.userId,
+            createdBy: caller.userId,
+            updatedBy: caller.userId,
             name,
             description: source.description,
             timeRange: source.timeRange,
@@ -821,6 +826,7 @@ export const prepareAddPanel = async (
     const added = await orConflict(() =>
       db.dashboards.addPanel(dashboardId, laid!, tx)
     );
+    await db.dashboards.touch(dashboardId, caller.userId, tx);
     audit(tx, panelAudit(caller, current, { panelAdded: added.id }));
     return added;
   };
@@ -915,6 +921,7 @@ export const prepareUpdatePanel = async (
         tx
       )
     );
+    await db.dashboards.touch(dashboardId, caller.userId, tx);
     audit(tx, panelAudit(caller, current, { panelChanged: panelId }));
   };
   return { write, finish: () => presentPanel(caller, dashboardId, panelId) };
@@ -938,6 +945,7 @@ export const prepareRemovePanel = async (
       throw notFound();
     }
     await db.dashboards.removePanel(panelId, tx);
+    await db.dashboards.touch(dashboardId, caller.userId, tx);
     audit(tx, panelAudit(caller, current, { panelRemoved: panelId }));
   };
   return { write, finish: async () => {} };
@@ -998,6 +1006,7 @@ export const prepareDetachPanel = async (
         tx
       )
     );
+    await db.dashboards.touch(dashboardId, caller.userId, tx);
     audit(
       tx,
       panelAudit(caller, current, {
@@ -1130,7 +1139,8 @@ export const prepareTransferDashboard = async (
           tx,
           id,
           userId,
-          keepAccess ? current.ownerId : null
+          keepAccess ? current.ownerId : null,
+          caller.userId
         ),
       transferNameTaken(NOUN),
       "conflict"

@@ -432,6 +432,8 @@ describeEachEngine("runQuery: metric queries", (engine) => {
     const saved = await prisma.savedQuery.create({
       data: {
         ownerId: user.id,
+        createdBy: user.id,
+        updatedBy: user.id,
         sourceId: source.id,
         name: uniqueName(),
         query,
@@ -477,13 +479,20 @@ describeEachEngine("runQuery: metric queries", (engine) => {
     const saved = await prisma.savedQuery.create({
       data: {
         ownerId: user.id,
+        createdBy: user.id,
+        updatedBy: user.id,
         sourceId: source.id,
         name: uniqueName(),
         query,
       },
     });
     const dashboard = await prisma.dashboard.create({
-      data: { ownerId: user.id, name: uniqueName("dashboard") },
+      data: {
+        ownerId: user.id,
+        createdBy: user.id,
+        updatedBy: user.id,
+        name: uniqueName("dashboard"),
+      },
     });
     // Half an hour before April in UTC is April 1st in Tokyo.
     const now = new Date("2026-03-31T23:30:00Z");

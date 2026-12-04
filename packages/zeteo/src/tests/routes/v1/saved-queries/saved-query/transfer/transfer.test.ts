@@ -1,8 +1,9 @@
 // @module-tag int
 // @module-tag platform
 import { serviceCaller, sharedToken } from "../../../../../support/callers.js";
+import { auditRows, removeSources } from "../../../../../support/sources.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { removeSources } from "../../../../../support/sources.js";
+import { prisma } from "../../../../../../utils/db/prisma.js";
 import { ENGINES } from "../../../../../support/engines.js";
 import { absentId } from "../../../../../support/tereo.js";
 import { randomUUID } from "crypto";
@@ -157,6 +158,11 @@ describe("POST /v1/saved-queries/:savedQueryId/transfer", () => {
     const res = await transfer(id, admin, { userId: next.id });
     expect(res.status).toBe(200);
     expect(res.body.data.owner.id).toBe(next.id);
+    // Created by the service account; last changed by the admin who moved it.
+    const row = await prisma.savedQuery.findUniqueOrThrow({ where: { id } });
+    expect(row.createdBy).toBe(service.id);
+    expect(row.updatedBy).toBe((await auditRows(id)).at(-1)!.payload.userId);
+    expect(row.updatedBy).not.toBe(service.id);
   });
 
   it("is a 404 to a recipient and a 403 to an admin who only reads", async () => {

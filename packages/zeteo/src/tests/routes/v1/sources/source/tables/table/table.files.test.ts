@@ -117,6 +117,7 @@ describe("PUT /v1/sources/:sourceId/tables/:tableId", () => {
         tableId: table.id,
         allColumns: false,
         createdBy: ownerId,
+        updatedBy: ownerId,
         columns: { create: [{ columnId: before.name![0] as string }] },
       },
     });

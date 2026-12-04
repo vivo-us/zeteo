@@ -267,6 +267,8 @@ export const prepareCreateSavedQuery = async (
         db.savedQueries.create(
           {
             ownerId: caller.userId,
+            createdBy: caller.userId,
+            updatedBy: caller.userId,
             sourceId: catalog.source.id,
             name: input.name,
             description: input.description,
@@ -328,6 +330,7 @@ export const prepareUpdateSavedQuery = async (
         db.savedQueries.update(
           id,
           {
+            updatedBy: caller.userId,
             ...(patch.name !== undefined && { name: patch.name }),
             ...(patch.description !== undefined && {
               description: patch.description,
@@ -432,6 +435,8 @@ export const prepareCopySavedQuery = async (
         db.savedQueries.create(
           {
             ownerId: caller.userId,
+            createdBy: caller.userId,
+            updatedBy: caller.userId,
             sourceId: source.sourceId,
             name,
             description: source.description,
@@ -687,7 +692,8 @@ export const prepareTransferSavedQuery = async (
           tx,
           id,
           userId,
-          keepAccess ? current.ownerId : null
+          keepAccess ? current.ownerId : null,
+          caller.userId
         ),
       transferNameTaken(NOUN),
       "conflict"

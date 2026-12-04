@@ -43,6 +43,7 @@ export const grantView = (
       : ruleProblems(row.rowRule as RuleFilter, names.columns, names.keys),
   createdBy: row.createdBy,
   createdAt: row.createdAt.toISOString(),
+  updatedBy: row.updatedBy,
   updatedAt: row.updatedAt.toISOString(),
 });
 

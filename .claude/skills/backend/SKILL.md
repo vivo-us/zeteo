@@ -137,8 +137,9 @@ prevCursor }`. Cursors are signed (`CURSOR_KEYS`, `CURSOR_KEY_ID`) and a changed
   Postgres advisory lock (`catalog/lock.ts`, `measures/lock.ts`, `uploads/`). Per-user query
   concurrency is Redis leases (`engine/limits.ts`). Results are cached only in Redis
   (`engine/resultCache.ts`); nothing another pod needs lives in memory.
-- Retention: `jobs/runsHousekeeping.ts` deletes runs past `QUERY_RUNS_RETENTION_DAYS` and closes
-  stale exports. There is no table partitioning.
+- Retention: `runs.query_runs` is range-partitioned by month on `created_at` (raw SQL in its
+  migration; the primary key is `(id, created_at)`). `jobs/runsHousekeeping.ts` creates the coming
+  months' partitions, drops those older than `QUERY_RUNS_RETENTION_DAYS` and closes stale exports.
 - Health: `GET /health/live` and `GET /health/ready` (root, public, no version). Neither checks
   Postgres or Redis, so an outage does not pull every replica from service; readiness turns `503
 draining` while `drainRequests` runs (`utils/health.ts`). There is no `GET /health`. A new

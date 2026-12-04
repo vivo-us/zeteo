@@ -446,6 +446,7 @@ describe("storedBytes", () => {
         sealedSettings: {},
         ownerId,
         createdBy: ownerId,
+        updatedBy: ownerId,
       },
     });
     const staging = await stage([["a"], ["b"]]);

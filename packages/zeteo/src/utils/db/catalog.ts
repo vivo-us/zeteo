@@ -122,17 +122,22 @@ export const columnIdsByName = (
 export const setColumnDescription = async (
   id: string,
   description: string | null,
+  updatedBy: string,
   tx: Prisma.TransactionClient
 ): Promise<void> => {
-  await tx.sourceColumn.update({ where: { id }, data: { description } });
+  await tx.sourceColumn.update({
+    where: { id },
+    data: { description, updatedBy },
+  });
 };
 
 export const setTableDescription = (
   id: string,
   description: string | null,
+  updatedBy: string,
   tx: Prisma.TransactionClient
 ): Promise<SourceTable> =>
-  tx.sourceTable.update({ where: { id }, data: { description } });
+  tx.sourceTable.update({ where: { id }, data: { description, updatedBy } });
 
 /** A relation of the source, by id. */
 export const findRelation = (

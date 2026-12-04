@@ -10041,6 +10041,7 @@ components:
         - rowRuleProblems
         - createdBy
         - createdAt
+        - updatedBy
         - updatedAt
       properties:
         id:
@@ -10130,6 +10131,10 @@ components:
         createdAt:
           type: string
           format: date-time
+        updatedBy:
+          type: string
+          format: uuid
+          description: Who last changed it; its creator until someone does
         updatedAt:
           type: string
           format: date-time
@@ -10293,6 +10298,7 @@ components:
         - valueCount
         - createdBy
         - createdAt
+        - updatedBy
         - updatedAt
       properties:
         id:
@@ -10321,6 +10327,10 @@ components:
         createdAt:
           type: string
           format: date-time
+        updatedBy:
+          type: string
+          format: uuid
+          description: Who last changed it; its creator until someone does
         updatedAt:
           type: string
           format: date-time
@@ -10516,6 +10526,7 @@ components:
         - exportConcurrency
         - createdBy
         - createdAt
+        - updatedBy
         - updatedAt
       properties:
         id:
@@ -10549,6 +10560,10 @@ components:
         createdAt:
           type: string
           format: date-time
+        updatedBy:
+          type: string
+          format: uuid
+          description: Who last changed it; its creator until someone does
         updatedAt:
           type: string
           format: date-time

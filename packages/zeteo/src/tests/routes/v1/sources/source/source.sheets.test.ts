@@ -227,6 +227,7 @@ describe("sync and origins in the view", () => {
         tableId: table.id,
         allColumns: true,
         createdBy: ownerId,
+        updatedBy: ownerId,
       },
     });
     const catalog = await fetchJson("GET", `${app.url}/v1/catalog`, grantee);

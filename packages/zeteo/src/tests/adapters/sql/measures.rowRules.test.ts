@@ -356,6 +356,8 @@ describeEachEngine("row rules in measures and metrics", (engine) => {
     const saved = await prisma.savedQuery.create({
       data: {
         ownerId: admin.id,
+        createdBy: admin.id,
+        updatedBy: admin.id,
         sourceId: source.id,
         name: uniqueName(),
         query,
@@ -363,7 +365,12 @@ describeEachEngine("row rules in measures and metrics", (engine) => {
       select: { id: true },
     });
     const dashboard = await prisma.dashboard.create({
-      data: { ownerId: admin.id, name: uniqueName("dashboard") },
+      data: {
+        ownerId: admin.id,
+        createdBy: admin.id,
+        updatedBy: admin.id,
+        name: uniqueName("dashboard"),
+      },
       select: { id: true },
     });
     const seeded = {

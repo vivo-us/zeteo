@@ -47,6 +47,8 @@ describe("saved query access", () => {
   const savedRow = (on: SeededSource, select?: string[]): SavedQuery => ({
     id: randomUUID(),
     ownerId: randomUUID(),
+    createdBy: randomUUID(),
+    updatedBy: randomUUID(),
     name: "q",
     description: "",
     lastRunAt: null,

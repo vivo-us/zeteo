@@ -59,6 +59,7 @@ describe("refreshSource on a wide schema", () => {
         ) as object,
         schemas: ["wide"],
         createdBy: randomUUID(),
+        updatedBy: randomUUID(),
       },
     });
   });
@@ -152,6 +153,7 @@ describeEachEngine(
           ) as object,
           schemas: engine.schemas,
           createdBy: randomUUID(),
+          updatedBy: randomUUID(),
         },
       });
       await refreshSource(sourceId, randomUUID());

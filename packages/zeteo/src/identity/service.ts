@@ -100,6 +100,7 @@ export const createKey = async (
       label: input.label,
       description: input.description ?? null,
       createdBy: actorId,
+      updatedBy: actorId,
     },
     tx
   );
@@ -124,6 +125,7 @@ export const updateKey = async (
   const updated = await db.identity.updateKey(
     id,
     {
+      updatedBy: actorId,
       ...(input.label !== undefined ? { label: input.label } : {}),
       ...(input.description !== undefined
         ? { description: input.description }

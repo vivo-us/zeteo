@@ -93,6 +93,7 @@ export const describeTable = async (
       await db.catalog.setColumnDescription(
         idByName.get(column.name)!,
         column.description,
+        actorId,
         tx
       );
     }
@@ -100,7 +101,12 @@ export const describeTable = async (
   const table =
     input.description === undefined
       ? found
-      : await db.catalog.setTableDescription(tableId, input.description, tx);
+      : await db.catalog.setTableDescription(
+          tableId,
+          input.description,
+          actorId,
+          tx
+        );
 
   audit(tx, {
     action: AUDIT_EVENTS.sourceUpdated,
@@ -214,6 +220,7 @@ export const declareRelation = async (
           toMany: input.toMany,
           origin: "declared",
           createdBy: actorId,
+          updatedBy: actorId,
         },
         tx
       ),
@@ -300,6 +307,7 @@ export const renameRelation = async (
         relation.id,
         {
           name,
+          updatedBy: actorId,
           ...(relation.origin === "discovered" ? { nameLocked: true } : {}),
         },
         tx

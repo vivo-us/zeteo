@@ -57,6 +57,7 @@ describe("azure-sql runQuery: a stopped ruled query leaves nothing behind", () =
         ) as object,
         schemas: ["sales", "probe"],
         createdBy: randomUUID(),
+        updatedBy: randomUUID(),
       },
     });
     await refreshSource(sourceId, randomUUID());

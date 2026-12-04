@@ -33,7 +33,12 @@ describe("row-rules store", () => {
       ids.set(c.name, c.id);
     keyId = (
       await prisma.identityKey.create({
-        data: { name: keyName, label: "K", createdBy: randomUUID() },
+        data: {
+          name: keyName,
+          label: "K",
+          createdBy: randomUUID(),
+          updatedBy: randomUUID(),
+        },
       })
     ).id;
   });

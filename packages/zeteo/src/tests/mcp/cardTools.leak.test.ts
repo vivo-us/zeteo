@@ -112,6 +112,8 @@ describe("MCP card tools: a viewer without access", () => {
     for (const { cause, recipient, id } of cases) {
       const saved = await db.savedPanels.create({
         ownerId: sources.owner.id,
+        createdBy: sources.owner.id,
+        updatedBy: sources.owner.id,
         name: `card ${cause}`,
         description: "",
         savedQueryId: id,

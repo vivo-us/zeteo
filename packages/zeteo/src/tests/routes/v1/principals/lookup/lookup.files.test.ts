@@ -103,6 +103,7 @@ describe("POST /v1/principals/lookup for an upload source owner", () => {
         tableId: s.tables.people!.id,
         allColumns: true,
         createdBy: ownerId,
+        updatedBy: ownerId,
       })),
     });
   });

@@ -217,6 +217,7 @@ export const useMssqlRuns = () => {
         sealedSettings: sealSettings(mssqlSourceSettings("ro"), id) as object,
         schemas: ["sales", "probe"],
         createdBy: randomUUID(),
+        updatedBy: randomUUID(),
       },
     });
     await refreshSource(id, randomUUID());

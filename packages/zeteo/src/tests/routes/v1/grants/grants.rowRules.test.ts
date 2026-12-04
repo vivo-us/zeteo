@@ -74,7 +74,12 @@ describe("/v1/grants row access", () => {
     customers = await tableOf(sourceId, "customers");
     keyId = (
       await prisma.identityKey.create({
-        data: { name: keyName, label: "Rep", createdBy: randomUUID() },
+        data: {
+          name: keyName,
+          label: "Rep",
+          createdBy: randomUUID(),
+          updatedBy: randomUUID(),
+        },
       })
     ).id;
   });

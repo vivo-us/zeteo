@@ -110,6 +110,7 @@ describe("POST /v1/sources/:sourceId/transfer", () => {
         tableId,
         allColumns: false,
         createdBy: from.id,
+        updatedBy: from.id,
         columns: { create: [{ columnId: source.tables[0]!.columns[0]!.id }] },
       },
     });
@@ -211,6 +212,7 @@ describe("POST /v1/sources/:sourceId/transfer", () => {
         rowRule: { [column.id]: { eq: "1" } },
         rowRuleDescription: "One row",
         createdBy: from.id,
+        updatedBy: from.id,
       },
     });
     const res = await call("POST", `/${source.id}/transfer`, from.token, {

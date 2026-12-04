@@ -34,6 +34,7 @@ describe("loadVisibleCatalog", () => {
         sealedSettings: {},
         schemas: ["public"],
         createdBy: actor,
+        updatedBy: actor,
       },
     });
     sourceIds.push(source.id);
@@ -88,6 +89,7 @@ describe("loadSourceVisibleCatalog", () => {
         sealedSettings: {},
         schemas: ["public"],
         createdBy: actor,
+        updatedBy: actor,
       },
     });
     sourceIds.push(source.id);

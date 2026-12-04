@@ -80,6 +80,8 @@ describe("MCP dashboard tools: seven causes of no access", () => {
     await grantTo(noTime.principal, sources.source.tables.customers!, "all");
     const own = await db.savedQueries.create({
       ownerId: sources.owner.id,
+      createdBy: sources.owner.id,
+      updatedBy: sources.owner.id,
       sourceId: sources.source.id,
       name: "time leak",
       description: "",
@@ -117,6 +119,8 @@ describe("MCP dashboard tools: seven causes of no access", () => {
       );
       const saved = await db.savedPanels.create({
         ownerId: sources.owner.id,
+        createdBy: sources.owner.id,
+        updatedBy: sources.owner.id,
         name: `panel ${cause}`,
         description: "",
         savedQueryId,
@@ -221,6 +225,8 @@ describe("MCP update_panel and remove_panel after the owner's access narrows", (
     ];
     const query = await db.savedQueries.create({
       ownerId: owner.id,
+      createdBy: owner.id,
+      updatedBy: owner.id,
       sourceId: sources.source.id,
       name: "narrowing",
       description: "",

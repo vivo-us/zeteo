@@ -12,6 +12,8 @@ type Db = Prisma.TransactionClient | typeof prisma;
 
 export interface SavedPanelInput {
   ownerId: string;
+  createdBy: string;
+  updatedBy: string;
   name: string;
   description: string;
   savedQueryId: string | null;
@@ -19,7 +21,9 @@ export interface SavedPanelInput {
   timeColumn: string | null;
 }
 
-export type SavedPanelChanges = Partial<Omit<SavedPanelInput, "ownerId">>;
+export type SavedPanelChanges = Partial<
+  Omit<SavedPanelInput, "ownerId" | "createdBy" | "updatedBy">
+> & { updatedBy: string };
 
 /** Locks the saved panel's row until the transaction ends. */
 export const lockRow = async (
@@ -173,11 +177,12 @@ export const transfer = async (
   tx: Db,
   id: string,
   newOwnerId: string,
-  keepAccessFor: string | null
+  keepAccessFor: string | null,
+  actorId: string
 ): Promise<SavedPanel> => {
   const updated = await tx.savedPanel.update({
     where: { id },
-    data: { ownerId: newOwnerId },
+    data: { ownerId: newOwnerId, updatedBy: actorId },
   });
   await tx.savedPanelShare.deleteMany({
     where: { savedPanelId: id, principalType: "user", principalId: newOwnerId },
