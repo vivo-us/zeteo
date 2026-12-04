@@ -718,10 +718,10 @@ take the lock, Redis being away, is skipped. Each sweep:
    90, 0 keeps them all) or more ago, with its runs, keeping one that still holds a `running`
    export until it is closed. A run is therefore kept at least `QUERY_RUNS_RETENTION_DAYS`, and up
    to a month longer. Each partition is created or dropped in its own transaction; one that fails
-   is logged and tried again the next hour. There is no default partition: a run whose month had
-   no partition could not be recorded, which would need the job to have stopped for three months
-   (or the clock to jump), and a default partition holding rows would in turn stop that month's
-   partition from being created. Dropping writes no audit entry: Tereo's audit log, where every
+   is logged and tried again the next hour. A run whose month has no partition yet (the job
+   stopped, or the clock moved) gets it before it is written: each process checks a month once and
+   creates its partition when missing. There is no default partition: one holding rows would stop
+   that month's partition from being created. Dropping writes no audit entry: Tereo's audit log, where every
    run's `zeteo.query.run` or `zeteo.export.run` entry stays, is the lasting record.
 
 The job is not started in the test suite's shared server.

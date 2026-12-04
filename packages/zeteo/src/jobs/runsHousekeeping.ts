@@ -67,13 +67,7 @@ export const closeInterruptedExports = async (
   }
 };
 
-/** The first instant of `date`'s UTC month, `offset` months on. */
-export const monthStart = (date: Date, offset = 0): Date =>
-  new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + offset, 1));
-
-/** `query_runs_YYYY_MM`, the partition of the UTC month starting at `month`. */
-export const partitionName = (month: Date): string =>
-  `query_runs_${month.toISOString().slice(0, 7).replace("-", "_")}`;
+export const { monthStart, partitionName } = db.queryRuns;
 
 export interface PartitionRun {
   created: string[];

@@ -46,6 +46,14 @@ export const PARTITION_NAME = /^query_runs_\d{4}_\d{2}$/;
 
 const day = (d: Date): string => d.toISOString().slice(0, 10);
 
+/** The first instant of `date`'s UTC month, `offset` months on. */
+export const monthStart = (date: Date, offset = 0): Date =>
+  new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + offset, 1));
+
+/** `query_runs_YYYY_MM`, the partition of the UTC month starting at `month`. */
+export const partitionName = (month: Date): string =>
+  `query_runs_${month.toISOString().slice(0, 7).replace("-", "_")}`;
+
 /** The partitions of `query_runs` with a range (a default partition, if an operator added one, is left out). */
 export const listPartitions = (
   tx: Prisma.TransactionClient = prisma
@@ -94,10 +102,50 @@ export const dropPartition = async (
 ): Promise<void> => {
   if (!PARTITION_NAME.test(name)) throw new Error(`bad partition ${name}`);
   await tx.$executeRawUnsafe(`DROP TABLE IF EXISTS "runs"."${name}"`);
+  forgetPartition(name);
+};
+
+// The months this process has seen a partition for. A run is dated by the
+// Node clock (Prisma fills `@default(now())` itself), so a month the
+// housekeeping job has not reached yet still gets its partition here.
+const knownMonths = new Set<string>();
+
+const partitionExists = async (name: string): Promise<boolean> => {
+  const [row] = await prisma.$queryRaw<{ found: boolean }[]>`
+    SELECT to_regclass(${`"runs"."${name}"`}) IS NOT NULL AS "found"`;
+  return row?.found === true;
+};
+
+/**
+ * Makes sure the partition of `at`'s month exists, creating it when missing.
+ * Runs in its own transaction, before the run's, so a creation never holds a
+ * lock on `query_runs` while a run is written.
+ */
+export const ensurePartitionFor = async (at: Date): Promise<void> => {
+  const from = monthStart(at);
+  const name = partitionName(from);
+  if (knownMonths.has(name)) return;
+  if (!(await partitionExists(name))) {
+    try {
+      await prisma.$transaction((tx) =>
+        createPartition(name, from, monthStart(at, 1), tx)
+      );
+    } catch (err) {
+      // Another pod may have created it first.
+      if (!(await partitionExists(name))) throw err;
+    }
+  }
+  knownMonths.add(name);
+};
+
+/** Forgets the months seen, for a partition dropped in this process. */
+export const forgetPartition = (name: string): void => {
+  knownMonths.delete(name);
 };
 
 /** What a run is stored as; `query` is the body as the caller sent it. */
 export interface RunData {
+  createdAt: Date;
   userId: string;
   sourceId: string | null;
   entryPoint: QueryRun["entryPoint"];
