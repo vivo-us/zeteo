@@ -1,7 +1,6 @@
 import { grantTo, removeRunsOf, type SeededSource } from "./queries.js";
 import { fetchJson, type JsonResponse } from "./http.js";
-import { tokenFor } from "./tokens.js";
-import { randomUUID } from "crypto";
+import { serviceCaller } from "./callers.js";
 import {
   DATA_READ,
   MEASURES_WRITE,
@@ -10,20 +9,17 @@ import {
 } from "../../definitions/tereoDeclaration.js";
 
 /** An admin who sees every measure and manages editors, but is no editor until listed. */
-export const measuresAdminToken = (userId: string = randomUUID()) =>
-  tokenFor({
-    userId,
-    permissions: [SOURCES_READ, SOURCES_WRITE, DATA_READ, MEASURES_WRITE],
-  });
+export const measuresAdmin = () =>
+  serviceCaller([SOURCES_READ, SOURCES_WRITE, DATA_READ, MEASURES_WRITE]);
 
 /** A `zeteo_user`: may query and hold `zeteo.measures.write`, an editor only where listed. */
-export const measureUser = () => {
-  const id = randomUUID();
-  return {
-    id,
-    principal: { type: "user" as const, id },
-    token: tokenFor({ userId: id, permissions: [DATA_READ, MEASURES_WRITE] }),
-  };
+export const measureUser = async () => {
+  const {
+    userId: id,
+    token,
+    reissue,
+  } = await serviceCaller([DATA_READ, MEASURES_WRITE]);
+  return { id, principal: { type: "user" as const, id }, token, reissue };
 };
 
 /** `method` on `/v1/sources<path>` of the app at `baseUrl`. */
@@ -46,7 +42,7 @@ export const setEditors = async (
   const res = await fetchJson(
     "PUT",
     `${baseUrl}/v1/sources/${sourceId}/measure-editors`,
-    measuresAdminToken(),
+    (await measuresAdmin()).token,
     { principals }
   );
   if (res.status !== 200) {
@@ -166,7 +162,7 @@ export const seedMeasures = async (
   /** Metrics created after the measures, by the same editor. */
   metrics: unknown[] = []
 ): Promise<Record<string, string>> => {
-  const editor = measureUser();
+  const editor = await measureUser();
   for (const table of Object.values(source.tables)) {
     await grantTo(editor.principal, table, "all");
   }

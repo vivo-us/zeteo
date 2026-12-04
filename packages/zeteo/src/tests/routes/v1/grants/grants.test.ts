@@ -1,11 +1,11 @@
 // @module-tag int
 // @module-tag platform
-import { clearOrphaned, markOrphaned } from "../../../support/principals.js";
 import { removeSources, writeToken } from "../../../support/sources.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startV1Routes } from "../../../support/v1App.js";
+import { sharedToken } from "../../../support/callers.js";
 import { prisma } from "../../../../utils/db/prisma.js";
-import { tokenFor } from "../../../support/tokens.js";
+import { createUser } from "../../../support/tereo.js";
 import { fetchJson } from "../../../support/http.js";
 import { randomUUID } from "crypto";
 import {
@@ -16,7 +16,16 @@ import {
   tableOf,
 } from "../../../support/grants.js";
 
-const tokenOf = () => tokenFor({ permissions: [] });
+const tokenOf = () => sharedToken([]);
+
+let grantsReadTok: string;
+let grantsWriteTok: string;
+let sourcesWriteTok: string;
+beforeAll(async () => {
+  grantsReadTok = await grantsReadToken();
+  grantsWriteTok = await grantsWriteToken();
+  sourcesWriteTok = await writeToken();
+});
 
 describe("/v1/grants", () => {
   let app: Awaited<ReturnType<typeof startV1Routes>>;
@@ -31,13 +40,13 @@ describe("/v1/grants", () => {
   const call = (
     method: string,
     path: string,
-    token: string | null = grantsWriteToken(),
+    token: string | null = grantsWriteTok,
     body?: unknown
   ) => fetchJson(method, `${app.url}/v1/grants${path}`, token, body);
 
   /** A grant of all columns of `table` to a fresh principal unless overridden. */
   const create = (overrides: Record<string, unknown> = {}, table = customers) =>
-    call("POST", "", grantsWriteToken(), {
+    call("POST", "", grantsWriteTok, {
       principalType: "user",
       principalId: randomUUID(),
       tableId: table.id,
@@ -62,7 +71,7 @@ describe("/v1/grants", () => {
 
   describe("POST /", () => {
     it("creates an all-columns grant and answers 201 with the view", async () => {
-      const principalId = randomUUID();
+      const principalId = (await createUser({ password: false })).id;
       const res = await create({ principalId: principalId });
       expect(res.status).toBe(201);
       expect(res.body).toEqual({
@@ -113,6 +122,7 @@ describe("/v1/grants", () => {
     it("does not require the principal to exist", async () => {
       const res = await create({ principalId: randomUUID() }, orders);
       expect(res.status).toBe(201);
+      expect(res.body.principalStatus).toBe("orphaned");
     });
 
     it("answers 404 not_found for an unknown table", async () => {
@@ -128,7 +138,7 @@ describe("/v1/grants", () => {
       const archive = await fetchJson(
         "POST",
         `${app.url}/v1/sources/${archivedId}/archive`,
-        writeToken()
+        sourcesWriteTok
       );
       expect(archive.status).toBe(204);
       const res = await create({}, table);
@@ -176,7 +186,7 @@ describe("/v1/grants", () => {
     });
 
     it("answers 403 to a read-only caller and 401 without a token", async () => {
-      expect((await call("POST", "", grantsReadToken(), {})).status).toBe(403);
+      expect((await call("POST", "", grantsReadTok, {})).status).toBe(403);
       expect((await call("POST", "", null, {})).status).toBe(401);
     });
   });
@@ -184,34 +194,29 @@ describe("/v1/grants", () => {
   describe("GET /:id", () => {
     it("returns the grant to a read-only caller", async () => {
       const made = await create();
-      const res = await call("GET", `/${made.body.id}`, grantsReadToken());
+      const res = await call("GET", `/${made.body.id}`, grantsReadTok);
       expect(res.status).toBe(200);
       expect(res.body).toEqual(made.body);
     });
 
     it("answers 404 for an unknown grant and 400 for a malformed id", async () => {
       expect(
-        (await call("GET", `/${randomUUID()}`, grantsReadToken())).status
+        (await call("GET", `/${randomUUID()}`, grantsReadTok)).status
       ).toBe(404);
-      expect((await call("GET", "/nope", grantsReadToken())).status).toBe(400);
+      expect((await call("GET", "/nope", grantsReadTok)).status).toBe(400);
     });
 
     it("answers 403 to a caller without the permission", async () => {
       const made = await create();
-      const res = await call("GET", `/${made.body.id}`, tokenOf());
+      const res = await call("GET", `/${made.body.id}`, await tokenOf());
       expect(res.status).toBe(403);
     });
 
     it("reports a principal Tereo no longer knows as orphaned", async () => {
-      const principalId = randomUUID();
-      const made = await create({ principalId: principalId });
-      await markOrphaned(principalId);
-      try {
-        const res = await call("GET", `/${made.body.id}`, grantsReadToken());
-        expect(res.body.principalStatus).toBe("orphaned");
-      } finally {
-        await clearOrphaned(principalId);
-      }
+      // An id Tereo has no record of: the grant outlives its principal.
+      const made = await create({ principalId: randomUUID() });
+      const res = await call("GET", `/${made.body.id}`, grantsReadTok);
+      expect(res.body.principalStatus).toBe("orphaned");
     });
 
     it("keeps a grant's columns when one goes missing from the source", async () => {
@@ -226,7 +231,7 @@ describe("/v1/grants", () => {
         data: { missingSince: new Date() },
       });
       try {
-        const res = await call("GET", `/${made.body.id}`, grantsReadToken());
+        const res = await call("GET", `/${made.body.id}`, grantsReadTok);
         expect(res.body.columns).toEqual([
           { id: first!.id, name: first!.name, missing: false },
           { id: second!.id, name: second!.name, missing: true },
@@ -246,7 +251,7 @@ describe("/v1/grants", () => {
         data: { missingSince: new Date() },
       });
       try {
-        const res = await call("GET", `/${made.body.id}`, grantsReadToken());
+        const res = await call("GET", `/${made.body.id}`, grantsReadTok);
         expect(res.body.table.missing).toBe(true);
       } finally {
         await prisma.sourceTable.update({
@@ -261,7 +266,7 @@ describe("/v1/grants", () => {
     it("replaces all columns with a list and back", async () => {
       const made = await create();
       const first = customerColumns[0]!;
-      const toList = await call("PUT", `/${made.body.id}`, grantsWriteToken(), {
+      const toList = await call("PUT", `/${made.body.id}`, grantsWriteTok, {
         rowAccess: "unlimited_default",
         allColumns: false,
         columnIds: [first.id],
@@ -273,7 +278,7 @@ describe("/v1/grants", () => {
       ]);
       expect(toList.body.id).toBe(made.body.id);
 
-      const toAll = await call("PUT", `/${made.body.id}`, grantsWriteToken(), {
+      const toAll = await call("PUT", `/${made.body.id}`, grantsWriteTok, {
         rowAccess: "unlimited_default",
         allColumns: true,
       });
@@ -287,25 +292,25 @@ describe("/v1/grants", () => {
 
     it("answers 422 invalid_grant for a column of another table and keeps the grant", async () => {
       const made = await create();
-      const res = await call("PUT", `/${made.body.id}`, grantsWriteToken(), {
+      const res = await call("PUT", `/${made.body.id}`, grantsWriteTok, {
         rowAccess: "unlimited_default",
         allColumns: false,
         columnIds: [orderColumns[0]!.id],
       });
       expect(res.status).toBe(422);
       expect(res.body.error).toBe("invalid_grant");
-      const kept = await call("GET", `/${made.body.id}`, grantsReadToken());
+      const kept = await call("GET", `/${made.body.id}`, grantsReadTok);
       expect(kept.body.allColumns).toBe(true);
     });
 
     it("answers 404 for an unknown grant, 403 to a read-only caller", async () => {
       const body = { rowAccess: "unlimited_default", allColumns: true };
       expect(
-        (await call("PUT", `/${randomUUID()}`, grantsWriteToken(), body)).status
+        (await call("PUT", `/${randomUUID()}`, grantsWriteTok, body)).status
       ).toBe(404);
       const made = await create();
       expect(
-        (await call("PUT", `/${made.body.id}`, grantsReadToken(), body)).status
+        (await call("PUT", `/${made.body.id}`, grantsReadTok, body)).status
       ).toBe(403);
     });
 
@@ -317,9 +322,9 @@ describe("/v1/grants", () => {
       await fetchJson(
         "POST",
         `${app.url}/v1/sources/${archivedId}/archive`,
-        writeToken()
+        sourcesWriteTok
       );
-      const res = await call("PUT", `/${made.body.id}`, grantsWriteToken(), {
+      const res = await call("PUT", `/${made.body.id}`, grantsWriteTok, {
         rowAccess: "unlimited_default",
         allColumns: false,
         columnIds: [(await columnsOf(table.id))[0]!.id],
@@ -341,7 +346,7 @@ describe("/v1/grants", () => {
       expect(res.status).toBe(204);
       expect(res.body).toBeNull();
       expect(
-        (await call("GET", `/${made.body.id}`, grantsReadToken())).status
+        (await call("GET", `/${made.body.id}`, grantsReadTok)).status
       ).toBe(404);
       expect(
         await prisma.grantColumn.count({ where: { grantId: made.body.id } })
@@ -352,7 +357,7 @@ describe("/v1/grants", () => {
       expect((await call("DELETE", `/${randomUUID()}`)).status).toBe(404);
       const made = await create();
       expect(
-        (await call("DELETE", `/${made.body.id}`, grantsReadToken())).status
+        (await call("DELETE", `/${made.body.id}`, grantsReadTok)).status
       ).toBe(403);
     });
   });
@@ -371,7 +376,7 @@ describe("/v1/grants", () => {
       }
     });
 
-    const list = (query: string) => call("GET", `?${query}`, grantsReadToken());
+    const list = (query: string) => call("GET", `?${query}`, grantsReadTok);
     const idsOf = (body: { data: Array<{ id: string }> }) =>
       body.data.map((g) => g.id);
 
@@ -416,17 +421,20 @@ describe("/v1/grants", () => {
     });
 
     it("marks an orphaned principal's grants", async () => {
-      await markOrphaned(principalId);
-      try {
-        const res = await list(`filter[principalId]=${principalId}`);
-        expect(
-          res.body.data.map(
-            (g: { principalStatus: string }) => g.principalStatus
-          )
-        ).toEqual(["orphaned", "orphaned", "orphaned"]);
-      } finally {
-        await clearOrphaned(principalId);
-      }
+      const res = await list(`filter[principalId]=${principalId}`);
+      expect(
+        res.body.data.map((g: { principalStatus: string }) => g.principalStatus)
+      ).toEqual(["orphaned", "orphaned", "orphaned"]);
+    });
+
+    it("does not mark a known principal's grants orphaned", async () => {
+      const known = (await createUser({ password: false })).id;
+      const made = await create({ principalId: known });
+      expect(made.status).toBe(201);
+      const res = await list(`filter[principalId]=${known}`);
+      expect(
+        res.body.data.map((g: { principalStatus: string }) => g.principalStatus)
+      ).toEqual(["active"]);
     });
 
     it("answers 400 for a bad filter, limit or cursor, 403 without permission", async () => {
@@ -452,7 +460,7 @@ describe("/v1/grants", () => {
         expect(res.status, cursor).toBe(400);
         expect(res.body.error, cursor).toBe("invalid_cursor");
       }
-      expect((await call("GET", "", tokenOf())).status).toBe(403);
+      expect((await call("GET", "", await tokenOf())).status).toBe(403);
     });
 
     it("pages in both directions, and sorts and counts on request", async () => {
@@ -500,7 +508,7 @@ describe("/v1/grants", () => {
       const other = await fetchJson(
         "GET",
         `${app.url}/v1/principal-limits?cursor=${cursor}`,
-        grantsReadToken()
+        grantsReadTok
       );
       expect(other.status).toBe(400);
       expect(other.body.error).toBe("invalid_cursor");

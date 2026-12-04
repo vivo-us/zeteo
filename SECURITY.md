@@ -29,8 +29,9 @@ Zeteo is before 1.0, so only the latest release gets security fixes:
 
 ## Not vulnerabilities
 
-- **Test mode.** `TEREO_TEST_MODE` accepts the SDK's `test-token-…` tokens and is refused in
-  production. A finding that needs it turned on is out of scope.
+- **Test hooks.** `TEST_HOOKS` (for the integration tests' server) keeps audit entries in the outbox
+  and lets a test make reading reporting lines fail; it is refused in production. A finding that needs
+  it turned on is out of scope.
 - **A source's own database.** Zeteo reads a source with the login an admin gave it and refuses a
   writable login unless the admin overrides the check; what that login can see is the admin's
   choice, and grants narrow it from there.

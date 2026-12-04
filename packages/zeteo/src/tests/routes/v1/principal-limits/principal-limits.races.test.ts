@@ -8,6 +8,11 @@ import { prisma } from "../../../../utils/db/prisma.js";
 import { fetchJson } from "../../../support/http.js";
 import { randomUUID } from "crypto";
 
+let grantsWriteTok: string;
+beforeAll(async () => {
+  grantsWriteTok = await grantsWriteToken();
+});
+
 describe("DELETE /v1/principal-limits/:id", () => {
   let app: Awaited<ReturnType<typeof startV1Routes>>;
   const principals: string[] = [];
@@ -16,7 +21,7 @@ describe("DELETE /v1/principal-limits/:id", () => {
     fetchJson(
       method,
       `${app.url}/v1/principal-limits${path}`,
-      grantsWriteToken(),
+      grantsWriteTok,
       body
     );
 

@@ -69,13 +69,11 @@ export interface AppServerOptions {
   refreshJob?: boolean;
   /** Which parts run: `all` (default, from `ROLE`), `api` for HTTP only, `worker` for the jobs only. */
   role?: "all" | "api" | "worker";
-  /** Where MCP fetches tereo's authorization-server metadata, instead of TEREO_URL (tests). */
-  mcpCoreUrl?: string;
 }
 
 export function createAppServer(
   port: number = env.PORT,
-  { refreshJob = true, mcpCoreUrl, role = env.ROLE }: AppServerOptions = {}
+  { refreshJob = true, role = env.ROLE }: AppServerOptions = {}
 ): ServerInstance {
   const runsApi = role === "all" || role === "api";
   const runsWorker = role === "all" || role === "worker";
@@ -120,7 +118,7 @@ export function createAppServer(
       // client when they load.
       const { createMcpRouter } = await import("./mcp/index.js");
       const { createApp } = await import("./app.js");
-      const mcpRouter = await createMcpRouter({ coreUrl: mcpCoreUrl });
+      const mcpRouter = await createMcpRouter();
       server = createServer(createApp(mcpRouter));
       tuneServerKeepAlive(server);
 

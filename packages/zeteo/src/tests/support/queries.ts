@@ -2,11 +2,10 @@ import type { RowAccess, RuleFilter } from "../../row-rules/types.js";
 import { BASE_URL, fetchJson, type JsonResponse } from "./http.js";
 import { DATA_READ } from "../../definitions/tereoDeclaration.js";
 import { sourceBody, uniqueSlug, writeToken } from "./sources.js";
+import { humanCaller, serviceCaller } from "./callers.js";
 import type { EngineFixture } from "./engines.js";
 import { prisma } from "../../utils/db/prisma.js";
 import { grantsWriteToken } from "./grants.js";
-import { tokenFor } from "./tokens.js";
-import { randomUUID } from "crypto";
 
 export interface SeededTable {
   id: string;
@@ -39,7 +38,7 @@ export const seedQuerySource = async (
   const res = await fetchJson(
     "POST",
     `${BASE_URL}/v1/sources`,
-    writeToken(),
+    await writeToken(),
     sourceBody(engine.sourceSettings(), {
       type: engine.type,
       slug: uniqueSlug(slugPrefix),
@@ -82,7 +81,7 @@ export const grantTo = async (
   const res = await fetchJson(
     "POST",
     `${BASE_URL}/v1/grants`,
-    grantsWriteToken(),
+    await grantsWriteToken(),
     {
       principalType: principal.type,
       principalId: principal.id,
@@ -116,19 +115,21 @@ export const removeGrant = async (grantId: string): Promise<void> => {
   const res = await fetchJson(
     "DELETE",
     `${BASE_URL}/v1/grants/${grantId}`,
-    grantsWriteToken()
+    await grantsWriteToken()
   );
   if (res.status !== 204) throw new Error(`grant not removed: ${res.status}`);
 };
 
 /** A user who may query, and their token. */
-export const newQueryUser = () => {
-  const id = randomUUID();
-  return {
-    principal: { type: "user" as const, id },
-    id,
-    token: tokenFor({ userId: id, permissions: [DATA_READ] }),
-  };
+export const newQueryUser = async () => {
+  const { userId: id, token } = await serviceCaller([DATA_READ]);
+  return { principal: { type: "user" as const, id }, id, token };
+};
+
+/** A signed-in human who may query (and with `extra` permissions): reporting lines and groups exist only for humans. */
+export const humanQueryUser = async (extra: string[] = []) => {
+  const { userId: id, token } = await humanCaller([DATA_READ, ...extra]);
+  return { principal: { type: "user" as const, id }, id, token };
 };
 
 /** `POST /v1/query` as `token`, on the shared server unless `baseUrl` says otherwise. */

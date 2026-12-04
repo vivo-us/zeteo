@@ -2,11 +2,11 @@
 // @module-tag platform
 // @module-tag security
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { humanCaller, serviceCaller } from "../support/callers.js";
 import { initializeTereo, stopTereo } from "../../utils/tereo.js";
+import { createOrganization } from "../support/tereo.js";
 import { startV1App } from "../support/v1App.js";
-import { tokenFor } from "../support/tokens.js";
 import { fetchJson } from "../support/http.js";
-import { randomUUID } from "crypto";
 import { Router } from "express";
 import {
   SOURCES_READ,
@@ -68,52 +68,51 @@ describe("authenticate and requirePermission", () => {
   });
 
   it("answers 403 forbidden to a token without the permission", async () => {
-    const res = await get("/read", tokenFor({ permissions: [] }));
+    const { token } = await serviceCaller();
+    const res = await get("/read", token);
     expect(res.status).toBe(403);
     expect(res.body.error).toBe("forbidden");
   });
 
   it("answers 403 to a token whose permission does not cover the route", async () => {
-    const res = await get("/write", tokenFor({ permissions: [SOURCES_READ] }));
+    const { token } = await serviceCaller([SOURCES_READ]);
+    const res = await get("/write", token);
     expect(res.status).toBe(403);
     expect(res.body.error).toBe("forbidden");
   });
 
   it("lets the permission itself through", async () => {
-    const res = await get("/read", tokenFor({ permissions: [SOURCES_READ] }));
-    expect(res.status).toBe(200);
+    const { token } = await serviceCaller([SOURCES_READ]);
+    expect((await get("/read", token)).status).toBe(200);
   });
 
   it("lets zeteo.sources.write satisfy zeteo.sources.read", async () => {
-    const res = await get("/read", tokenFor({ permissions: [SOURCES_WRITE] }));
-    expect(res.status).toBe(200);
+    const { token } = await serviceCaller([SOURCES_WRITE]);
+    expect((await get("/read", token)).status).toBe(200);
   });
 
-  it("describes the caller from the token", async () => {
-    const userId = randomUUID();
-    const res = await get(
-      "/whoami",
-      tokenFor({ userId, permissions: [SOURCES_READ] })
-    );
+  it("describes a signed-in user from the token", async () => {
+    const { token, userId } = await humanCaller([SOURCES_READ]);
+    const res = await get("/whoami", token);
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({
+    expect(res.body).toMatchObject({
       userId,
-      organizationId: null,
       permissions: [SOURCES_READ],
       isServiceAccount: false,
     });
   });
 
-  it("marks a token whose subject is its own client as a service account", async () => {
-    const id = randomUUID();
-    const res = await get("/whoami", `test-token-${id}|client=${id}`);
+  it("marks a client's token as a service account's", async () => {
+    const { token, userId } = await serviceCaller([SOURCES_READ]);
+    const res = await get("/whoami", token);
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ userId: id, isServiceAccount: true });
+    expect(res.body).toMatchObject({ userId, isServiceAccount: true });
   });
 
   it("takes the organization from the token's org_id", async () => {
-    const org = randomUUID();
-    const res = await get("/whoami", `test-token-${randomUUID()}|org=${org}`);
-    expect(res.body.organizationId).toBe(org);
+    const org = await createOrganization();
+    const { token } = await serviceCaller([], { organizationId: org.id });
+    const res = await get("/whoami", token);
+    expect(res.body.organizationId).toBe(org.id);
   });
 });

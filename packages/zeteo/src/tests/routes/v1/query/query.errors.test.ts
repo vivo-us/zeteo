@@ -73,7 +73,7 @@ vi.mock(import("../../../../sources/pools.js"), async (importOriginal) => {
 describeEachEngine("POST /v1/query: the engine's checks", (engine) => {
   let app: Awaited<ReturnType<typeof startV1Routes>>;
   let source: SeededSource;
-  const user = newQueryUser();
+  let user: Awaited<ReturnType<typeof newQueryUser>>;
 
   const ask = () =>
     postQuery(
@@ -83,6 +83,7 @@ describeEachEngine("POST /v1/query: the engine's checks", (engine) => {
     );
 
   beforeAll(async () => {
+    user = await newQueryUser();
     app = await startV1Routes();
     source = await seedQuerySource(engine);
     await grantTo(user.principal, source.tables.accounts!, ["id", "name"]);
@@ -181,7 +182,7 @@ describeEachEngine("POST /v1/query: the engine's checks", (engine) => {
   });
 
   describe("Redis that never answers", () => {
-    const redisUser = newQueryUser();
+    let redisUser: Awaited<ReturnType<typeof newQueryUser>>;
     const never = () => new Promise<never>(() => undefined);
     const askAs = () =>
       postQuery(
@@ -193,6 +194,7 @@ describeEachEngine("POST /v1/query: the engine's checks", (engine) => {
     const WITHIN_MS = 4000;
 
     beforeAll(async () => {
+      redisUser = await newQueryUser();
       await grantTo(redisUser.principal, source.tables.accounts!, [
         "id",
         "name",

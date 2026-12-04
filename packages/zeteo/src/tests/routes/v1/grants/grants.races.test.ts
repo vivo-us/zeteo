@@ -14,6 +14,11 @@ import {
   tableOf,
 } from "../../../support/grants.js";
 
+let grantsWriteTok: string;
+beforeAll(async () => {
+  grantsWriteTok = await grantsWriteToken();
+});
+
 describe("PUT /v1/grants/:id", () => {
   let app: Awaited<ReturnType<typeof startV1Routes>>;
   let sourceId: string;
@@ -21,7 +26,7 @@ describe("PUT /v1/grants/:id", () => {
   let tableId: string;
 
   const call = (method: string, path: string, body?: unknown) =>
-    fetchJson(method, `${app.url}/v1/grants${path}`, grantsWriteToken(), body);
+    fetchJson(method, `${app.url}/v1/grants${path}`, grantsWriteTok, body);
 
   beforeAll(async () => {
     app = await startV1Routes();
@@ -80,7 +85,7 @@ describe("DELETE /v1/grants/:id", () => {
   let tableId: string;
 
   const call = (method: string, path: string, body?: unknown) =>
-    fetchJson(method, `${app.url}/v1/grants${path}`, grantsWriteToken(), body);
+    fetchJson(method, `${app.url}/v1/grants${path}`, grantsWriteTok, body);
 
   beforeAll(async () => {
     app = await startV1Routes();

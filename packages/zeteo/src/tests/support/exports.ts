@@ -3,21 +3,16 @@ import type { IncomingHttpHeaders, IncomingMessage } from "node:http";
 import { fixtureAdminSettings, FIXTURE_ROLES } from "./fixtureDb.js";
 import { queryMssqlAdmin } from "./mssqlFixture.js";
 import type { EngineFixture } from "./engines.js";
-import { tokenFor } from "./tokens.js";
+import { serviceCaller } from "./callers.js";
 import { gunzipSync } from "node:zlib";
 import { BASE_URL } from "./http.js";
-import { randomUUID } from "crypto";
 import { request } from "node:http";
 import { Client } from "pg";
 
 /** A user who may query and export, and their token. */
-export const newExportUser = () => {
-  const id = randomUUID();
-  return {
-    principal: { type: "user" as const, id },
-    id,
-    token: tokenFor({ userId: id, permissions: [DATA_READ, EXPORTS_READ] }),
-  };
+export const newExportUser = async () => {
+  const { userId: id, token } = await serviceCaller([DATA_READ, EXPORTS_READ]);
+  return { principal: { type: "user" as const, id }, id, token };
 };
 
 export interface ExportRequest {

@@ -1,78 +1,104 @@
 // @module-tag int
 // @module-tag platform
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { randomUUID } from "crypto";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { initializeTereo, stopTereo } from "../../utils/tereo.js";
+import { serviceCaller } from "../support/callers.js";
 import {
+  groupMemberIds,
   groupOrganizationOf,
   isServiceAccountUser,
   lookupPrincipals,
   searchPrincipals,
-  type Principal,
 } from "../../principals/directory.js";
 import {
-  addToDirectory,
-  clearOrphaned,
-  clearDirectory,
-  markOrphaned,
-  seedDirectory,
-} from "../support/principals.js";
+  absentId,
+  addMembers,
+  createGroup,
+  createOrganization,
+  createUser,
+  deactivateUser,
+  unique,
+  type TestGroup,
+  type TestUser,
+} from "../support/tereo.js";
 
-const user = (
-  name: string,
-  email: string,
-  status: Principal["status"] = "active"
-): Principal => ({
-  type: "user",
-  id: randomUUID(),
-  name,
-  email,
-  status,
+// The directory functions against the test Tereo: users and groups are made
+// there, and an id Tereo has no record of stands for one that is gone.
+
+const tag = `Zq${unique()}`;
+let ada: TestUser;
+let adam: TestUser;
+let grace: TestUser;
+let analysts: TestGroup;
+
+beforeAll(async () => {
+  await initializeTereo();
+  ada = await createUser({
+    name: `Ada ${tag} Lovelace`,
+    email: `ada-${tag}@example.com`.toLowerCase(),
+    password: false,
+  });
+  adam = await createUser({
+    name: `Adam ${tag}`,
+    email: `adam-${tag}@example.com`.toLowerCase(),
+    password: false,
+  });
+  grace = await createUser({
+    name: `Grace ${tag}`,
+    email: `grace-${tag}@example.com`.toLowerCase(),
+    password: false,
+  });
+  analysts = await createGroup({ name: `Analysts ${tag}` });
 });
-const group = (name: string): Principal => ({
-  type: "group",
-  id: randomUUID(),
-  name,
-  status: "active",
-});
 
-const ada = user("Ada Lovelace", "ada@Example.com");
-const adam = user("Adam", "adam@example.com");
-const grace = user("Grace", "GRACE@example.com");
-const analysts = group("Analysts");
-const orphanId = randomUUID();
+afterAll(() => stopTereo());
 
-beforeEach(() => seedDirectory([ada, adam, grace, analysts]));
-afterEach(async () => {
-  await clearDirectory();
-  await clearOrphaned(orphanId);
-});
-
-describe("searchPrincipals in test mode", () => {
+describe("searchPrincipals", () => {
   it("matches name and email case-insensitively and honours limit", async () => {
     expect(
-      (await searchPrincipals("user", "LOVELACE", 10)).map((p) => p.id)
-    ).toEqual([ada.id]);
+      (await searchPrincipals("user", `LOVELACE`, 10)).map((p) => p.id)
+    ).toContain(ada.id);
     expect(
-      (await searchPrincipals("user", "grace@EXAMPLE", 10)).map((p) => p.id)
+      (await searchPrincipals("user", `GRACE-${tag}@EXAMPLE`, 10)).map(
+        (p) => p.id
+      )
     ).toEqual([grace.id]);
-    expect(await searchPrincipals("user", "ada", 10)).toHaveLength(2);
-    expect(await searchPrincipals("user", "ada", 1)).toHaveLength(1);
-    expect(await searchPrincipals("user", "analy", 10)).toEqual([]);
-    expect(await searchPrincipals("group", "ANALY", 10)).toEqual([analysts]);
+    const both = await searchPrincipals("user", `ada`, 100);
+    expect(both.map((p) => p.id)).toEqual(
+      expect.arrayContaining([ada.id, adam.id])
+    );
+    expect(await searchPrincipals("user", `ada`, 1)).toHaveLength(1);
+    expect(await searchPrincipals("user", `analysts ${tag}`, 10)).toEqual([]);
+    expect(await searchPrincipals("group", `ANALYSTS ${tag}`, 10)).toEqual([
+      { type: "group", id: analysts.id, name: analysts.name, status: "active" },
+    ]);
+  });
+
+  it("leaves service accounts out of a user search", async () => {
+    const service = await serviceCaller([]);
+    const found = await searchPrincipals("user", `t-`, 200);
+    expect(found.map((p) => p.id)).not.toContain(service.userId);
   });
 });
 
-describe("lookupPrincipals in test mode", () => {
-  it("returns the seeded entry, and an unseeded id is orphaned", async () => {
-    const missing = randomUUID();
+describe("lookupPrincipals", () => {
+  it("returns the user and group entries, and an id Tereo lacks is orphaned", async () => {
+    const missing = absentId();
     expect(
       await lookupPrincipals([
         { type: "user", id: adam.id },
         { type: "user", id: missing },
         { type: "group", id: analysts.id },
+        { type: "group", id: missing },
       ])
     ).toEqual([
-      adam,
+      {
+        type: "user",
+        id: adam.id,
+        name: adam.name,
+        email: adam.email,
+        status: "active",
+      },
       {
         type: "user",
         id: missing,
@@ -80,61 +106,48 @@ describe("lookupPrincipals in test mode", () => {
         email: null,
         status: "orphaned",
       },
-      analysts,
+      { type: "group", id: analysts.id, name: analysts.name, status: "active" },
+      { type: "group", id: missing, name: null, status: "orphaned" },
     ]);
   });
 
-  it("honours the orphaned marker over a seeded entry", async () => {
-    await seedDirectory([{ ...ada, id: orphanId }]);
-    await markOrphaned(orphanId);
-    const [p] = await lookupPrincipals([{ type: "user", id: orphanId }]);
-    expect(p!.status).toBe("orphaned");
-    expect(p!.name).toBeNull();
+  it("reports a deactivated user as inactive", async () => {
+    const gone = await createUser({ password: false });
+    await deactivateUser(gone.id);
+    const [p] = await lookupPrincipals([{ type: "user", id: gone.id }]);
+    expect(p!.status).toBe("inactive");
+    expect(p!.name).toBe(gone.name);
   });
 });
 
-describe("groupOrganizationOf in test mode", () => {
-  it("is the seeded organization, null for a global group, undefined for none", async () => {
-    const org = randomUUID();
-    const scoped = randomUUID();
-    await addToDirectory([{ ...analysts, id: scoped, organizationId: org }]);
-    expect(await groupOrganizationOf(scoped)).toBe(org);
+describe("groupOrganizationOf", () => {
+  it("is the group's organization, null for a global group, undefined for none", async () => {
+    const org = await createOrganization();
+    const scoped = await createGroup({ organizationId: org.id });
+    expect(await groupOrganizationOf(scoped.id)).toBe(org.id);
     expect(await groupOrganizationOf(analysts.id)).toBeNull();
-    expect(await groupOrganizationOf(randomUUID())).toBeUndefined();
+    expect(await groupOrganizationOf(absentId())).toBeUndefined();
     // A user's id is no group.
     expect(await groupOrganizationOf(ada.id)).toBeUndefined();
   });
+});
 
-  it("is undefined for an orphaned group", async () => {
-    await addToDirectory([{ ...analysts, id: orphanId }]);
-    await markOrphaned(orphanId);
-    expect(await groupOrganizationOf(orphanId)).toBeUndefined();
+describe("isServiceAccountUser", () => {
+  it("is true only for a service account", async () => {
+    const service = await serviceCaller([]);
+    expect(await isServiceAccountUser(service.userId)).toBe(true);
+    expect(await isServiceAccountUser(ada.id)).toBe(false);
+    expect(await isServiceAccountUser(absentId())).toBe(false);
   });
 });
 
-describe("isServiceAccountUser in test mode", () => {
-  it("is true only for a user seeded as a service account", async () => {
-    const service = randomUUID();
-    await addToDirectory([
-      { ...ada, id: service, user_type: "service_account" },
-    ]);
-    expect(await isServiceAccountUser(service)).toBe(true);
-    expect(await isServiceAccountUser(ada.id)).toBe(false);
-    expect(await isServiceAccountUser(randomUUID())).toBe(false);
-  });
-
-  it("keeps the seam's extra fields out of a lookup and a search", async () => {
-    const service = randomUUID();
-    await addToDirectory([
-      { ...ada, id: service, user_type: "service_account" },
-      { ...analysts, organizationId: randomUUID() },
-    ]);
-    expect(
-      await lookupPrincipals([
-        { type: "user", id: service },
-        { type: "group", id: analysts.id },
-      ])
-    ).toEqual([{ ...ada, id: service }, analysts]);
-    expect(await searchPrincipals("group", "analysts", 10)).toEqual([analysts]);
+describe("groupMemberIds", () => {
+  it("lists a group's members, and none for a group that does not exist", async () => {
+    const team = await createGroup({ members: [ada.id] });
+    await addMembers(team.id, [grace.id]);
+    expect((await groupMemberIds(team.id)).sort()).toEqual(
+      [ada.id, grace.id].sort()
+    );
+    expect(await groupMemberIds(absentId())).toEqual([]);
   });
 });

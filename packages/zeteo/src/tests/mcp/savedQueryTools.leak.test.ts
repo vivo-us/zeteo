@@ -1,9 +1,8 @@
 // @module-tag int
 // @module-tag platform
 // @module-tag security
-import { DATA_READ, MCP_READ } from "../../definitions/tereoDeclaration.js";
+import { callTool, connectMcp, newMcpUser } from "../support/mcp.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { callTool, connectMcp, mcpToken } from "../support/mcp.js";
 import {
   removeNoAccessCases,
   seedCauseSources,
@@ -22,7 +21,7 @@ describe("MCP saved query tools: six causes of no access", () => {
   beforeAll(async () => {
     sources = await seedCauseSources({}, "mcpsqleak");
     users.push(sources.owner.id);
-    cases = await setUpNoAccessCases(sources, sources.owner);
+    cases = await setUpNoAccessCases(sources, sources.owner, newMcpUser);
     users.push(...cases.map((c) => c.recipient.id));
   });
   afterAll(async () => {
@@ -32,9 +31,7 @@ describe("MCP saved query tools: six causes of no access", () => {
   it("answers run_saved_query identically for each cause", async () => {
     const bodies: unknown[] = [];
     for (const { cause, recipient, id } of cases) {
-      const session = await connectMcp(
-        mcpToken([MCP_READ, DATA_READ], recipient.id)
-      );
+      const session = await connectMcp(recipient.token);
       try {
         const call = await callTool(session.client, "run_saved_query", { id });
         expect(call.isError, cause).toBe(true);
@@ -59,9 +56,7 @@ describe("MCP saved query tools: six causes of no access", () => {
 
   it("get_saved_query shows no query or source to a recipient without access", async () => {
     for (const { cause, recipient, id } of cases) {
-      const session = await connectMcp(
-        mcpToken([MCP_READ, DATA_READ], recipient.id)
-      );
+      const session = await connectMcp(recipient.token);
       try {
         const call = await callTool(session.client, "get_saved_query", { id });
         expect(call.isError, cause).toBe(false);

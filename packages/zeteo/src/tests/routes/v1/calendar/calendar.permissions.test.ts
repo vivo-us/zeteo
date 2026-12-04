@@ -3,8 +3,8 @@
 import { resetCalendar, validCalendar } from "../../../support/calendar.js";
 import { DATA_READ } from "../../../../definitions/tereoDeclaration.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { serviceCaller } from "../../../support/callers.js";
 import { startV1Routes } from "../../../support/v1App.js";
-import { tokenFor } from "../../../support/tokens.js";
 import { fetchJson } from "../../../support/http.js";
 
 describe("/v1/calendar permissions", () => {
@@ -19,7 +19,7 @@ describe("/v1/calendar permissions", () => {
   });
 
   it("refuses a PUT without zeteo.calendar.write, even to a data reader", async () => {
-    const token = tokenFor({ permissions: [DATA_READ] });
+    const { token } = await serviceCaller([DATA_READ]);
     const res = await fetchJson(
       "PUT",
       `${app.url}/v1/calendar`,
@@ -30,11 +30,8 @@ describe("/v1/calendar permissions", () => {
   });
 
   it("refuses a GET without zeteo.data.read", async () => {
-    const res = await fetchJson(
-      "GET",
-      `${app.url}/v1/calendar`,
-      tokenFor({ permissions: [] })
-    );
+    const { token } = await serviceCaller();
+    const res = await fetchJson("GET", `${app.url}/v1/calendar`, token);
     expect(res.status).toBe(403);
   });
 

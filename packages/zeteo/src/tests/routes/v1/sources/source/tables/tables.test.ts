@@ -24,18 +24,24 @@ describe("/v1/sources/:sourceId/tables", () => {
   let sourceId: string;
   let otherId: string;
 
-  const call = (
+  const call = async (
     method: string,
     path: string,
-    token: string | null = writeToken(),
+    token?: string | null,
     body?: unknown
-  ) => fetchJson(method, `${app.url}/v1/sources${path}`, token, body);
+  ) =>
+    fetchJson(
+      method,
+      `${app.url}/v1/sources${path}`,
+      token === undefined ? await writeToken() : token,
+      body
+    );
 
   const newSource = async () => {
     const res = await call(
       "POST",
       "",
-      writeToken(),
+      await writeToken(),
       sourceBody(sourceSettings("ro"), { schemas: ["sales"] })
     );
     expect(res.status).toBe(201);
@@ -61,7 +67,7 @@ describe("/v1/sources/:sourceId/tables", () => {
 
   describe("GET /", () => {
     it("lists the source's tables in schema and name order", async () => {
-      const res = await call("GET", `/${sourceId}/tables`, readToken());
+      const res = await call("GET", `/${sourceId}/tables`, await readToken());
       expect(res.status).toBe(200);
       expect(res.body.nextCursor).toBeNull();
       expect(res.body.data.map((t: { name: string }) => t.name)).toEqual([
@@ -184,7 +190,11 @@ describe("/v1/sources/:sourceId/tables", () => {
   describe("GET /:tableId", () => {
     it("returns the table with its columns and its relations", async () => {
       const id = await tableId(sourceId, "orders");
-      const res = await call("GET", `/${sourceId}/tables/${id}`, readToken());
+      const res = await call(
+        "GET",
+        `/${sourceId}/tables/${id}`,
+        await readToken()
+      );
       expect(res.status).toBe(200);
       expect(res.body).toMatchObject({
         id,
@@ -254,7 +264,7 @@ describe("/v1/sources/:sourceId/tables", () => {
       const res = await call(
         "PATCH",
         `/${sourceId}/tables/${id}`,
-        writeToken(),
+        await writeToken(),
         {
           description: "Who buys",
           columns: [
@@ -285,13 +295,13 @@ describe("/v1/sources/:sourceId/tables", () => {
 
     it("changes only what the body names, and null clears a description", async () => {
       const id = await tableId(sourceId, "order_lines");
-      await call("PATCH", `/${sourceId}/tables/${id}`, writeToken(), {
+      await call("PATCH", `/${sourceId}/tables/${id}`, await writeToken(), {
         description: "Lines",
       });
       const res = await call(
         "PATCH",
         `/${sourceId}/tables/${id}`,
-        writeToken(),
+        await writeToken(),
         {
           columns: [{ name: "sku", description: "Item code" }],
         }
@@ -300,7 +310,7 @@ describe("/v1/sources/:sourceId/tables", () => {
       const cleared = await call(
         "PATCH",
         `/${sourceId}/tables/${id}`,
-        writeToken(),
+        await writeToken(),
         {
           description: null,
         }
@@ -314,8 +324,8 @@ describe("/v1/sources/:sourceId/tables", () => {
 
     it("answers 400 for a description over 2000 characters, an unknown column or an empty body", async () => {
       const id = await tableId(sourceId, "blobs");
-      const patch = (body: unknown) =>
-        call("PATCH", `/${sourceId}/tables/${id}`, writeToken(), body);
+      const patch = async (body: unknown) =>
+        call("PATCH", `/${sourceId}/tables/${id}`, await writeToken(), body);
       expect((await patch({ description: "x".repeat(2001) })).status).toBe(400);
       expect((await patch({ description: "x".repeat(2000) })).status).toBe(200);
       expect(
@@ -341,9 +351,14 @@ describe("/v1/sources/:sourceId/tables", () => {
       const own = await tableId(sourceId, "orders");
       expect(
         (
-          await call("PATCH", `/${sourceId}/tables/${foreign}`, writeToken(), {
-            description: "x",
-          })
+          await call(
+            "PATCH",
+            `/${sourceId}/tables/${foreign}`,
+            await writeToken(),
+            {
+              description: "x",
+            }
+          )
         ).status
       ).toBe(404);
       expect(
@@ -352,7 +367,7 @@ describe("/v1/sources/:sourceId/tables", () => {
       ).toBeNull();
       expect(
         (
-          await call("PATCH", `/${sourceId}/tables/${own}`, readToken(), {
+          await call("PATCH", `/${sourceId}/tables/${own}`, await readToken(), {
             description: "x",
           })
         ).status
@@ -363,9 +378,14 @@ describe("/v1/sources/:sourceId/tables", () => {
       const id = await newSource();
       const table = await tableId(id, "blobs");
       await call("POST", `/${id}/archive`);
-      const res = await call("PATCH", `/${id}/tables/${table}`, writeToken(), {
-        description: "late",
-      });
+      const res = await call(
+        "PATCH",
+        `/${id}/tables/${table}`,
+        await writeToken(),
+        {
+          description: "late",
+        }
+      );
       expect(res.status).toBe(409);
       expect(res.body.error).toBe("source_archived");
       expect((await call("GET", `/${id}/tables/${table}`)).status).toBe(200);
@@ -384,14 +404,18 @@ describe("/v1/sources/:sourceId/tables", () => {
       const res = await call(
         "POST",
         "",
-        writeToken(),
+        await writeToken(),
         sourceBody(sourceSettings("ro", { database: fixture.name }), {
           schemas: ["sales"],
         })
       );
       expect(res.status).toBe(201);
       created.push(res.body.id);
-      const list = await call("GET", `/${res.body.id}/tables`, readToken());
+      const list = await call(
+        "GET",
+        `/${res.body.id}/tables`,
+        await readToken()
+      );
       const byName = new Map(
         (list.body.data as { name: string; rowCount: number | null }[]).map(
           (t) => [t.name, t.rowCount]
@@ -405,7 +429,7 @@ describe("/v1/sources/:sourceId/tables", () => {
       const one = await call(
         "GET",
         `/${res.body.id}/tables/${orders}`,
-        readToken()
+        await readToken()
       );
       expect(one.status).toBe(200);
       expect(one.body.rowCount).toBe(12);

@@ -37,22 +37,26 @@ const ID_TO_THE_20 = {
 
 describeEachEngine("row rules, errors on hidden rows", (engine) => {
   let source: SeededSource;
-  const one = newQueryUser();
-  const many = newQueryUser();
-  const ident = newQueryUser();
-  const exporter = newExportUser();
-  const users = [one, many, ident, exporter];
+  let one: Awaited<ReturnType<typeof newQueryUser>>;
+  let many: Awaited<ReturnType<typeof newQueryUser>>;
+  let ident: Awaited<ReturnType<typeof newQueryUser>>;
+  let exporter: Awaited<ReturnType<typeof newExportUser>>;
+  const users = () => [one, many, ident, exporter];
   const keyIds: string[] = [];
   const author = randomUUID();
 
   beforeAll(async () => {
+    one = await newQueryUser();
+    many = await newQueryUser();
+    ident = await newQueryUser();
+    exporter = await newExportUser();
     source = await seedQuerySource(
       engine,
       { exportEnabled: true, exportRowCap: 1000 },
       "rrerrors"
     );
     const { orders, customers } = source.tables;
-    for (const u of users) await grantTo(u.principal, customers!, "all");
+    for (const u of users()) await grantTo(u.principal, customers!, "all");
     await grantTo(exporter.principal, orders!, "all", {
       access: "rule",
       rule: {
@@ -114,7 +118,7 @@ describeEachEngine("row rules, errors on hidden rows", (engine) => {
   });
   afterAll(async () => {
     await prisma.measure.deleteMany({ where: { sourceId: source.id } });
-    await removeRunsOf(users.map((u) => u.id));
+    await removeRunsOf(users().map((u) => u.id));
     await removeSources([source.id]);
     await prisma.identityValue.deleteMany({ where: { keyId: { in: keyIds } } });
     await prisma.identityKey.deleteMany({ where: { id: { in: keyIds } } });
@@ -136,14 +140,14 @@ describeEachEngine("row rules, errors on hidden rows", (engine) => {
     };
   };
 
-  for (const [label, user] of [
-    ["one value", one],
-    ["eight literals", many],
-    ["200 identity values", ident],
+  for (const [label, getUser] of [
+    ["one value", () => one],
+    ["eight literals", () => many],
+    ["200 identity values", () => ident],
   ] as const) {
     it(`a where calculation that overflows only on hidden rows succeeds (${label})`, async () => {
       expect(
-        await run(user.token, {
+        await run(getUser().token, {
           select: [
             "id",
             { calc: { mul: ["external_ref", "external_ref"] }, as: "sq" },
@@ -158,7 +162,7 @@ describeEachEngine("row rules, errors on hidden rows", (engine) => {
       for (const hidden of [5, 6]) {
         for (const k of [70_000_000, 80_000_000]) {
           expect(
-            await run(user.token, {
+            await run(getUser().token, {
               select: ["id", { calc: { mul: ["external_ref", k] }, as: "p" }],
               where: { and: [{ p: { gt: 0 } }, { id: { eq: hidden } }] },
             })
@@ -178,7 +182,7 @@ describeEachEngine("row rules, errors on hidden rows", (engine) => {
         // Alone, and beside a cheap filter Postgres would run first.
         for (const extra of [[], [{ notes: { startsWith: guess[0] } }]]) {
           expect(
-            await run(user.token, {
+            await run(getUser().token, {
               select: ["id", { calc, as: "p" }],
               where: { and: [{ p: { gt: 0 } }, ...extra] },
             })
@@ -190,13 +194,13 @@ describeEachEngine("row rules, errors on hidden rows", (engine) => {
     it(`select, order by and aggregates never read hidden rows (${label})`, async () => {
       const sq = { mul: ["external_ref", "external_ref"] };
       expect(
-        await run(user.token, {
+        await run(getUser().token, {
           select: ["id", { calc: sq, as: "sq" }],
           orderBy: [{ sq: "desc" }],
         })
       ).toMatchObject({ status: 200 });
       expect(
-        await run(user.token, {
+        await run(getUser().token, {
           select: [{ sum: sq, as: "total" }],
         })
       ).toMatchObject({ status: 200 });
@@ -206,7 +210,7 @@ describeEachEngine("row rules, errors on hidden rows", (engine) => {
       for (const type of ["inner", "left"]) {
         for (const hidden of [5, 6]) {
           for (const k of [70_000_000, 80_000_000]) {
-            const res = await postQuery(user.token, {
+            const res = await postQuery(getUser().token, {
               source: source.slug,
               from: "customers",
               join: [{ relation: "orders", type }],
@@ -253,7 +257,7 @@ describeEachEngine("row rules, errors on hidden rows", (engine) => {
           },
         },
       ]) {
-        const res = await postQuery(user.token, {
+        const res = await postQuery(getUser().token, {
           source: source.slug,
           ...body,
         });
@@ -275,7 +279,7 @@ describeEachEngine("row rules, errors on hidden rows", (engine) => {
       ] as const) {
         expect({
           condition,
-          ...(await run(user.token, {
+          ...(await run(getUser().token, {
             select: ["id", sq],
             where: { and: [{ sq: { gt: 0 } }, condition] },
           })),
@@ -347,9 +351,9 @@ describeEachEngine(
   "row rules, differential probes on hidden rows",
   (engine) => {
     let source: SeededSource;
-    const shown = newQueryUser();
-    const stale = newQueryUser();
-    const users = [shown, stale];
+    let shown: Awaited<ReturnType<typeof newQueryUser>>;
+    let stale: Awaited<ReturnType<typeof newQueryUser>>;
+    const users = () => [shown, stale];
     const drop = {
       postgres: [`DROP SCHEMA IF EXISTS ${PROBE_SCHEMA} CASCADE`],
       mssql: [
@@ -359,6 +363,8 @@ describeEachEngine(
     };
 
     beforeAll(async () => {
+      shown = await newQueryUser();
+      stale = await newQueryUser();
       await asProbeAdmin(engine, drop);
       await asProbeAdmin(engine, {
         postgres: [
@@ -418,7 +424,7 @@ describeEachEngine(
       });
     });
     afterAll(async () => {
-      await removeRunsOf(users.map((u) => u.id));
+      await removeRunsOf(users().map((u) => u.id));
       await removeSources([source.id]);
       await closeAllSourcePools();
       await asProbeAdmin(engine, drop);
@@ -519,11 +525,11 @@ describeEachEngine(
   "row rules, differential probes on views and computed columns",
   (engine) => {
     let source: SeededSource;
-    const viewed = newQueryUser();
-    const stale = newQueryUser();
-    const widened = newQueryUser();
-    const computed = newQueryUser();
-    const users = [viewed, stale, widened, computed];
+    let viewed: Awaited<ReturnType<typeof newQueryUser>>;
+    let stale: Awaited<ReturnType<typeof newQueryUser>>;
+    let widened: Awaited<ReturnType<typeof newQueryUser>>;
+    let computed: Awaited<ReturnType<typeof newQueryUser>>;
+    const users = () => [viewed, stale, widened, computed];
     const drop = {
       postgres: [`DROP SCHEMA IF EXISTS ${VIEW_SCHEMA} CASCADE`],
       mssql: [
@@ -537,6 +543,10 @@ describeEachEngine(
     };
 
     beforeAll(async () => {
+      viewed = await newQueryUser();
+      stale = await newQueryUser();
+      widened = await newQueryUser();
+      computed = await newQueryUser();
       await asProbeAdmin(engine, drop);
       await asProbeAdmin(engine, {
         postgres: [
@@ -597,7 +607,7 @@ describeEachEngine(
       }
     });
     afterAll(async () => {
-      await removeRunsOf(users.map((u) => u.id));
+      await removeRunsOf(users().map((u) => u.id));
       await removeSources([source.id]);
       await closeAllSourcePools();
       await asProbeAdmin(engine, drop);

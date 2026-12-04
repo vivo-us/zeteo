@@ -68,13 +68,8 @@ const totalsBy = (unit: BusinessUnit): [string, string][] => {
 };
 
 describeEachEngine("runQuery: grouping in the calendar's zone", (engine) => {
-  const user = newQueryUser();
-  const caller: Caller = {
-    userId: user.id,
-    organizationId: null,
-    permissions: [DATA_READ],
-    isServiceAccount: false,
-  };
+  let user: Awaited<ReturnType<typeof newQueryUser>>;
+  let caller: Caller;
   const author = randomUUID();
   let source: SeededSource;
 
@@ -83,6 +78,13 @@ describeEachEngine("runQuery: grouping in the calendar's zone", (engine) => {
     runQuery({ caller, entryPoint: "api", body: body(query) });
 
   beforeAll(async () => {
+    user = await newQueryUser();
+    caller = {
+      userId: user.id,
+      organizationId: null,
+      permissions: [DATA_READ],
+      isServiceAccount: false,
+    };
     await initializeTereo();
     source = await seedQuerySource(
       engine,
@@ -114,7 +116,7 @@ describeEachEngine("runQuery: grouping in the calendar's zone", (engine) => {
     const res = await fetchJson(
       "PUT",
       `${BASE_URL}/v1/calendar`,
-      calendarWriteToken(),
+      await calendarWriteToken(),
       {
         workingDays: [1, 2, 3, 4, 5],
         holidays: [],

@@ -5,8 +5,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { savedQueryOf } from "../support/savedQueries.js";
 import { removeSources } from "../support/sources.js";
 import { ENGINES } from "../support/engines.js";
-import { tokenFor } from "../support/tokens.js";
-import { randomUUID } from "crypto";
 import {
   grantTo,
   removeRunsOf,
@@ -16,7 +14,7 @@ import {
 import {
   callTool,
   connectMcp,
-  mcpToken,
+  mcpCaller,
   type McpSession,
 } from "../support/mcp.js";
 
@@ -26,9 +24,13 @@ import {
 describe("MCP tools: rows limited", () => {
   let source: SeededSource;
   let session: McpSession;
-  const userId = randomUUID();
+  let userId: string;
+  let userToken: string;
 
   beforeAll(async () => {
+    const caller = await mcpCaller([MCP_READ, DATA_READ]);
+    userId = caller.userId;
+    userToken = caller.token;
     source = await seedQuerySource(ENGINES[0]!, {}, "mcp-rowrules");
     const principal = { type: "user" as const, id: userId };
     await grantTo(principal, source.tables.orders!, ["id", "total"], {
@@ -39,7 +41,7 @@ describe("MCP tools: rows limited", () => {
       access: "rule",
       rule: { region: { in: ["EU"] } },
     });
-    session = await connectMcp(mcpToken([MCP_READ, DATA_READ], userId));
+    session = await connectMcp(caller.token);
   });
   afterAll(async () => {
     await session?.close();
@@ -89,11 +91,9 @@ describe("MCP tools: rows limited", () => {
     expect(query.isError, query.text).toBe(false);
     expect(query.json.rowsLimited).toBe(true);
 
-    const savedId = await savedQueryOf(
-      tokenFor({ userId, permissions: [DATA_READ] }),
-      source,
-      { query: { source: source.slug, from: "orders", select: ["id"] } }
-    );
+    const savedId = await savedQueryOf(userToken, source, {
+      query: { source: source.slug, from: "orders", select: ["id"] },
+    });
     const run = await callTool(session.client, "run_saved_query", {
       id: savedId,
     });

@@ -42,7 +42,7 @@ describeEachEngine("POST /v1/query: the run record", (engine) => {
   const users: string[] = [];
 
   const grantedUser = async () => {
-    const user = newQueryUser();
+    const user = await newQueryUser();
     users.push(user.id);
     for (const on of [source, quick]) {
       for (const table of ["accounts", "slow_orders"]) {

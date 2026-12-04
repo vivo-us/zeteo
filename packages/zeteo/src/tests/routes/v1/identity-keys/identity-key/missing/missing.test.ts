@@ -4,14 +4,10 @@ import { UPLOADS_WRITE } from "../../../../../../definitions/tereoDeclaration.js
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { removeSources } from "../../../../../support/sources.js";
 import { startV1Routes } from "../../../../../support/v1App.js";
+import { sharedToken } from "../../../../../support/callers.js";
 import { prisma } from "../../../../../../utils/db/prisma.js";
-import { tokenFor } from "../../../../../support/tokens.js";
 import { fetchJson } from "../../../../../support/http.js";
 import { randomUUID } from "crypto";
-import {
-  clearTestGroupMembers,
-  setTestGroupMembers,
-} from "../../../../../support/principals.js";
 import {
   columnsOf,
   grantsReadToken,
@@ -19,6 +15,18 @@ import {
   registerSource,
   tableOf,
 } from "../../../../../support/grants.js";
+import {
+  addMembers,
+  createGroup,
+  createUser,
+} from "../../../../../support/tereo.js";
+
+let grantsReadTok: string;
+let grantsWriteTok: string;
+beforeAll(async () => {
+  grantsReadTok = await grantsReadToken();
+  grantsWriteTok = await grantsWriteToken();
+});
 
 describe("GET /v1/identity-keys/:keyId/missing", () => {
   let app: Awaited<ReturnType<typeof startV1Routes>>;
@@ -26,10 +34,10 @@ describe("GET /v1/identity-keys/:keyId/missing", () => {
   let orders: Awaited<ReturnType<typeof tableOf>>;
   const keyName = `mis_${randomUUID().slice(0, 8)}`;
   let keyId: string;
-  const groupId = randomUUID();
+  let groupId: string;
   const extraSources: string[] = [];
 
-  const missing = (id: string, token = grantsReadToken()) =>
+  const missing = (id: string, token = grantsReadTok) =>
     fetchJson("GET", `${app.url}/v1/identity-keys/${id}/missing`, token);
 
   const ruleGrant = async (
@@ -39,7 +47,7 @@ describe("GET /v1/identity-keys/:keyId/missing", () => {
     const res = await fetchJson(
       "POST",
       `${app.url}/v1/grants`,
-      grantsWriteToken(),
+      grantsWriteTok,
       {
         principalType: principalType,
         principalId: principalId,
@@ -55,6 +63,7 @@ describe("GET /v1/identity-keys/:keyId/missing", () => {
 
   beforeAll(async () => {
     app = await startV1Routes();
+    groupId = (await createGroup()).id;
     sourceId = await registerSource(app.url);
     orders = await tableOf(sourceId, "orders");
     keyId = (
@@ -64,7 +73,6 @@ describe("GET /v1/identity-keys/:keyId/missing", () => {
     ).id;
   });
   afterAll(async () => {
-    await clearTestGroupMembers(groupId);
     await removeSources([sourceId, ...extraSources]);
     await prisma.identityValue.deleteMany({ where: { keyId } });
     await prisma.identityKey.deleteMany({ where: { id: keyId } });
@@ -78,13 +86,13 @@ describe("GET /v1/identity-keys/:keyId/missing", () => {
   });
 
   it("lists the users a rule names who hold no value, directly or through a group", async () => {
-    const without = randomUUID();
-    const withValue = randomUUID();
-    const member = randomUUID();
+    const without = (await createUser({ password: false })).id;
+    const withValue = (await createUser({ password: false })).id;
+    const member = (await createUser({ password: false })).id;
     const withoutGrant = await ruleGrant("user", without);
     const withValueGrant = await ruleGrant("user", withValue);
     const groupGrant = await ruleGrant("group", groupId);
-    await setTestGroupMembers(groupId, [member, withValue, without]);
+    await addMembers(groupId, [member, withValue, without]);
     await prisma.identityValue.create({
       data: { keyId, userId: withValue, value: "R-9", createdBy: withValue },
     });
@@ -120,7 +128,7 @@ describe("GET /v1/identity-keys/:keyId/missing", () => {
     const res = await fetchJson(
       "POST",
       `${app.url}/v1/grants`,
-      grantsWriteToken(),
+      grantsWriteTok,
       {
         principalType: "user",
         principalId: onArchived,
@@ -165,10 +173,7 @@ describe("GET /v1/identity-keys/:keyId/missing", () => {
   });
 
   it("is 403 without zeteo.grants.read", async () => {
-    const res = await missing(
-      keyId,
-      tokenFor({ permissions: [UPLOADS_WRITE] })
-    );
+    const res = await missing(keyId, await sharedToken([UPLOADS_WRITE]));
     expect(res.status).toBe(403);
   });
 });

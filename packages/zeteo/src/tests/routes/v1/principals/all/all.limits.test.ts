@@ -2,16 +2,15 @@
 // @module-tag platform
 import { SEARCH_LIMIT_PER_MINUTE } from "../../../../../principals/searchRateLimit.js";
 import { GRANTS_READ } from "../../../../../definitions/tereoDeclaration.js";
-import { MAX_DIRECTORY } from "../../../../../principals/directory.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { serviceCaller } from "../../../../support/callers.js";
 import { startV1Routes } from "../../../../support/v1App.js";
-import { tokenFor } from "../../../../support/tokens.js";
+import { createUser } from "../../../../support/tereo.js";
 import { fetchJson } from "../../../../support/http.js";
-import { randomUUID } from "crypto";
 import {
-  clearDirectory,
-  seedDirectory,
-} from "../../../../support/principals.js";
+  listAllPrincipals,
+  MAX_DIRECTORY,
+} from "../../../../../principals/directory.js";
 
 describe("GET /v1/principals/all limits", () => {
   let app: Awaited<ReturnType<typeof startV1Routes>>;
@@ -21,14 +20,11 @@ describe("GET /v1/principals/all limits", () => {
   beforeAll(async () => {
     app = await startV1Routes();
   });
-  afterAll(async () => {
-    await clearDirectory();
-    await app.close();
-  });
+  afterAll(() => app.close());
 
   /** Every page of the directory, 200 at a time. */
   const walk = async (token: string) => {
-    const rows: unknown[] = [];
+    const rows: Array<{ id: string }> = [];
     let cursor: string | null = null;
     do {
       const res = await fetchJson(
@@ -45,28 +41,30 @@ describe("GET /v1/principals/all limits", () => {
 
   it("lists at most 5000 users, a page at a time", async () => {
     expect(MAX_DIRECTORY).toBe(5000);
-    const users = (n: number) =>
-      Array.from({ length: n }, (_, i) => ({
-        type: "user" as const,
-        id: randomUUID(),
-        name: `User ${i}`,
-        email: null,
-        status: "active" as const,
-      }));
-    await seedDirectory(users(MAX_DIRECTORY));
-    expect(await walk(tokenFor({ permissions: [GRANTS_READ] }))).toHaveLength(
-      MAX_DIRECTORY
-    );
+    // The cap itself is a parameter: Tereo is not filled to 5000 users here.
+    const made = [
+      await createUser({ password: false }),
+      await createUser({ password: false }),
+      await createUser({ password: false }),
+    ];
+    const capped = await listAllPrincipals(undefined, 2);
+    expect(capped.truncated).toBe(true);
+    expect(capped.principals.filter((p) => p.type === "user")).toHaveLength(2);
+    expect(
+      capped.principals.filter((p) => p.type === "group").length
+    ).toBeLessThanOrEqual(2);
 
-    await seedDirectory(users(MAX_DIRECTORY + 1));
-    expect(await walk(tokenFor({ permissions: [GRANTS_READ] }))).toHaveLength(
-      MAX_DIRECTORY
-    );
+    const everyone = await walk((await serviceCaller([GRANTS_READ])).token);
+    const ids = everyone.map((p) => p.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toEqual(expect.arrayContaining(made.map((u) => u.id)));
+    expect(
+      everyone.filter((p) => (p as { type?: string }).type === "user").length
+    ).toBeLessThanOrEqual(MAX_DIRECTORY);
   });
 
   it("counts against the caller's searches a minute", async () => {
-    await seedDirectory([]);
-    const token = tokenFor({ permissions: [GRANTS_READ] });
+    const { token } = await serviceCaller([GRANTS_READ]);
     for (let i = 0; i < SEARCH_LIMIT_PER_MINUTE; i++) {
       expect((await list(token)).status).toBe(200);
     }

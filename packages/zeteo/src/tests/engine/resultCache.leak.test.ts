@@ -30,11 +30,13 @@ import {
 describe("the dashboard result cache across a change of grants", () => {
   let source: SeededSource;
   let seeded: SeededDashboardQuery;
-  const owner = newQueryUser();
-  const viewer = newQueryUser();
-  const users = [owner.id, viewer.id];
+  let owner: Awaited<ReturnType<typeof newQueryUser>>;
+  let viewer: Awaited<ReturnType<typeof newQueryUser>>;
+  const users = () => [owner.id, viewer.id];
 
   beforeAll(async () => {
+    owner = await newQueryUser();
+    viewer = await newQueryUser();
     await initializeTereo();
     source = await seedQuerySource(ENGINES[0]!, {}, "dashcache");
     await grantTo(owner.principal, source.tables.orders!, ["id", "status"]);
@@ -42,7 +44,7 @@ describe("the dashboard result cache across a change of grants", () => {
   });
   afterEach(clearDashboardKeys);
   afterAll(async () => {
-    await removeRunsOf(users);
+    await removeRunsOf(users());
     await removeDashboardsOf([owner.id]);
     await removeSources([source.id]);
     await closeAllSourcePools();

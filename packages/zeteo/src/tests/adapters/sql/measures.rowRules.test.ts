@@ -37,12 +37,12 @@ const num = (v: unknown) => Number(v);
 
 describeEachEngine("row rules in measures and metrics", (engine) => {
   let source: SeededSource;
-  const admin = newQueryUser();
-  const paid = newQueryUser();
-  const paidToo = newQueryUser();
-  const shipped = newQueryUser();
-  const eu = newQueryUser();
-  const users = [admin, paid, paidToo, shipped, eu];
+  let admin: Awaited<ReturnType<typeof newQueryUser>>;
+  let paid: Awaited<ReturnType<typeof newQueryUser>>;
+  let paidToo: Awaited<ReturnType<typeof newQueryUser>>;
+  let shipped: Awaited<ReturnType<typeof newQueryUser>>;
+  let eu: Awaited<ReturnType<typeof newQueryUser>>;
+  const users = () => [admin, paid, paidToo, shipped, eu];
   const author = randomUUID();
 
   const addMeasure = async (
@@ -79,6 +79,11 @@ describeEachEngine("row rules in measures and metrics", (engine) => {
     new Map(rows.map((r) => [iso(r[0]), r.slice(1).map(String)]));
 
   beforeAll(async () => {
+    admin = await newQueryUser();
+    paid = await newQueryUser();
+    paidToo = await newQueryUser();
+    shipped = await newQueryUser();
+    eu = await newQueryUser();
     await initializeTereo();
     source = await seedQuerySource(engine, {}, "rulemeasures");
     const { orders, customers, ad_spend } = source.tables;
@@ -145,7 +150,7 @@ describeEachEngine("row rules in measures and metrics", (engine) => {
     });
   });
   afterAll(async () => {
-    await removeRunsOf(users.map((u) => u.id));
+    await removeRunsOf(users().map((u) => u.id));
     await removeDashboardsOf([admin.id]);
     await removeSources([source.id]);
     await closeAllSourcePools();

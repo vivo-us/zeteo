@@ -19,8 +19,6 @@ let stop: () => Promise<void>;
 const handleRequest = vi.fn();
 
 beforeAll(async () => {
-  // Outside test mode, where the SDK's methods answer from stubs.
-  vi.stubEnv("TEREO_TEST_MODE", "false");
   vi.stubEnv("TEREO_URL", "http://tereo.invalid");
   vi.stubEnv("TEREO_CLIENT_ID", "zeteo-client");
   vi.stubEnv("TEREO_CLIENT_SECRET", "zeteo-secret");

@@ -45,7 +45,7 @@ describe("rateLimitRedis", () => {
       redis: rateLimitRedis(stuck),
     });
     const { client, close } = await createTestClient(mcp, {
-      token: mcpToken([MCP_READ, DATA_READ]),
+      token: await mcpToken([MCP_READ, DATA_READ]),
     });
     try {
       const started = Date.now();

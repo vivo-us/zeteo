@@ -89,10 +89,23 @@ working; the full suite runs in CI or once at the end. Other packages: `npm test
 
 ## Auth in Tests
 
-Zeteo's tests run the server with `TEREO_TEST_MODE` (refused in production), which accepts the SDK's
-`test-token-…` tokens. Build them with `tokenFor` (`support/tokens.ts`) from a user id and a permission list,
-so a test holds exactly the permissions it needs (see `support/principals.ts`, `support/signedIn.ts`). Never
-stub the auth middleware or mock Tereo. A real Tereo is exercised only by `packages/zeteo-e2e`.
+The int suite runs against a real Tereo (the released image, `docker/test/tereo`: one per shard in
+`docker/test/`, and for a local run `globalSetup` starts it itself on first use, port 4231, compose project
+`zeteo-test-tereo`; override with `TEST_TEREO_PORT` / `TEST_TEREO_PROJECT`; `npm run test:tereo:up|down` in
+`packages/zeteo`). Tokens are Tereo's:
+
+- `serviceCaller(permissions)` (`support/callers.ts`) is the default caller: a service account of its own
+  with a custom role holding exactly those permissions, token from `client_credentials`; returns `{ token, userId }`.
+  `sharedCaller`/`sharedToken` are one per permission set per file, for callers whose identity does not matter
+  (`writeToken()`, `grantsWriteToken()` and the other support helpers use them; they are async).
+- `humanCaller(permissions)` signs a real user in. Only a human has groups and reporting lines, and only a human
+  may use MCP (`mcpCaller` in `support/mcp.ts`, through the connector login client): use one only for those.
+- Seed what zeteo reads from Tereo through its admin API (`support/tereo.ts`): `createUser`, `createGroup`,
+  `addMembers`, `setReportsTo`, `deactivateUser`, `createOrganization`. Tereo cannot delete users or groups: a
+  principal that is gone is an id never created (`absentId()`).
+- The one seam is `TEST_HOOKS` in the test server: audit entries stay in the outbox, and `failTestReports`
+  (`support/hierarchy.ts`) makes a user's reporting lines read as unavailable or too large. Never stub the auth
+  middleware or mock Tereo.
 
 ## Side Effects
 

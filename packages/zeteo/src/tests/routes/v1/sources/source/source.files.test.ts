@@ -6,7 +6,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { registerSource } from "../../../../support/grants.js";
 import { startV1Routes } from "../../../../support/v1App.js";
 import { prisma } from "../../../../../utils/db/prisma.js";
-import { tokenFor } from "../../../../support/tokens.js";
 import { fetchJson } from "../../../../support/http.js";
 import { randomUUID } from "crypto";
 import {
@@ -17,6 +16,10 @@ import {
   SOURCES_READ,
   SOURCES_WRITE,
 } from "../../../../../definitions/tereoDeclaration.js";
+import {
+  serviceCaller,
+  type ServiceCaller,
+} from "../../../../support/callers.js";
 import {
   createUploadSource,
   csvOf,
@@ -29,28 +32,16 @@ import {
   stageFile,
 } from "../../../../support/uploads.js";
 
-const ownerId = randomUUID();
-const owner = tokenFor({
-  userId: ownerId,
-  permissions: [DATA_READ, UPLOADS_WRITE],
-});
-const otherId = randomUUID();
-const other = tokenFor({
-  userId: otherId,
-  permissions: [DATA_READ, UPLOADS_WRITE],
-});
-const adminId = randomUUID();
-const admin = tokenFor({
-  userId: adminId,
-  permissions: [DATA_READ, SOURCES_READ, SOURCES_WRITE],
-});
-const reader = tokenFor({
-  userId: randomUUID(),
-  permissions: [DATA_READ, SOURCES_READ],
-});
-// The owner without the permission to manage upload sources.
-const demoted = tokenFor({ userId: ownerId, permissions: [DATA_READ] });
-const nobody = tokenFor({ permissions: [] });
+let ownerId: string;
+let owner: string;
+let ownerCaller: ServiceCaller;
+let otherId: string;
+let other: string;
+let adminId: string;
+let admin: string;
+let demoted: string;
+let nobody: string;
+let reader: string;
 
 const CSV = csvOf(
   ["id", "name"],
@@ -74,6 +65,22 @@ const call = (method: string, path: string, token: string, body?: unknown) =>
 const make = () => createUploadSource(app.url, owner, ownerId, CSV);
 
 beforeAll(async () => {
+  ownerCaller = await serviceCaller([DATA_READ, UPLOADS_WRITE]);
+  ownerId = ownerCaller.userId;
+  owner = ownerCaller.token;
+  ({ userId: otherId, token: other } = await serviceCaller([
+    DATA_READ,
+    UPLOADS_WRITE,
+  ]));
+  ({ userId: adminId, token: admin } = await serviceCaller([
+    DATA_READ,
+    SOURCES_READ,
+    SOURCES_WRITE,
+  ]));
+  reader = (await serviceCaller([DATA_READ, SOURCES_READ])).token;
+  // The owner without the permission to manage upload sources.
+  demoted = await ownerCaller.reissue([DATA_READ]);
+  nobody = (await serviceCaller([])).token;
   app = await startV1Routes();
   seededId = (await seedUploadSource({ ownerId, tables: [] })).id;
   othersId = (await seedUploadSource({ ownerId: randomUUID(), tables: [] })).id;
@@ -141,7 +148,7 @@ describe("/v1/sources/:sourceId (upload)", () => {
 
   it("GET refuses anyone without zeteo.sources.read who is not an owner", async () => {
     expect((await call("GET", `/${seededId}`, nobody)).status).toBe(403);
-    const plain = tokenFor({ permissions: [DATA_READ] });
+    const plain = (await serviceCaller([DATA_READ])).token;
     expect((await call("GET", `/${seededId}`, plain)).status).toBe(403);
   });
 
@@ -307,10 +314,9 @@ describe("/v1/sources/:sourceId (upload)", () => {
     const grant = await prisma.grant.findFirstOrThrow({
       where: { tableId, ownerGrant: true },
     });
-    const grantsAdmin = tokenFor({
-      userId: adminId,
-      permissions: [DATA_READ, GRANTS_READ, GRANTS_WRITE],
-    });
+    const grantsAdmin = (
+      await serviceCaller([DATA_READ, GRANTS_READ, GRANTS_WRITE])
+    ).token;
     const locked = await fetchJson(
       "DELETE",
       `${app.url}/v1/grants/${grant.id}`,

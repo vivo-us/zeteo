@@ -189,8 +189,8 @@ source.
 - **Errors**: `AppError` subclasses from `utils/errors.ts` — never `res.status(400).json(...)`
   directly. The body is `{ error: <code>, error_description, ...details, request_id }`.
 - **Auth**: `authenticate` then `requirePermission()` from `middleware/auth.ts` on every protected
-  route. `TEREO_TEST_MODE` (refused in production) accepts the SDK's `test-token-…` tokens; tests
-  build them with `tests/support/tokens.ts`. A change that must be audited runs in `withTransaction`, and
+  route. The integration tests run against a real Tereo (`docker/test/tereo`) with tokens from it:
+  `serviceCaller` and `humanCaller` in `tests/support/callers.ts`; `TEST_HOOKS` (refused in production) is the only seam. A change that must be audited runs in `withTransaction`, and
   nothing calls tereo over the network inside it.
 - **Catalogue ids are stable**: grants reference table, column and relation ids, so a refresh
   never deletes a row or changes an id, description or declared relation; what disappears gets

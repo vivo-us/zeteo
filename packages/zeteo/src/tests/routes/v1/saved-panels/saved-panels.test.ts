@@ -4,7 +4,7 @@ import { BAR, TABLE, chartedQuery } from "../../../support/dashboards.js";
 import { removeDashboardsOf } from "../../../support/panelDecisions.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { removeSources } from "../../../support/sources.js";
-import { tokenFor } from "../../../support/tokens.js";
+import { sharedToken } from "../../../support/callers.js";
 import { ENGINES } from "../../../support/engines.js";
 import {
   DASHBOARDS_READ,
@@ -194,7 +194,7 @@ describe("/v1/saved-panels", () => {
     expect(
       (await savedPanelsCall("GET", "?scope=all", owner.token)).status
     ).toBe(403);
-    const admin = tokenFor({ permissions: [DATA_READ, DASHBOARDS_READ] });
+    const admin = await sharedToken([DATA_READ, DASHBOARDS_READ]);
     const all = await savedPanelsCall("GET", "?scope=all", admin);
     expect(all.status).toBe(200);
     expect(ids(all)).toContain(id);

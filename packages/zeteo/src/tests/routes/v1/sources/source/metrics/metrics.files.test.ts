@@ -1,12 +1,11 @@
 // @module-tag int
 // @module-tag platform
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { serviceCaller } from "../../../../../support/callers.js";
 import { removeRunsOf } from "../../../../../support/queries.js";
 import { startV1Routes } from "../../../../../support/v1App.js";
 import { auditRows } from "../../../../../support/sources.js";
 import { prisma } from "../../../../../../utils/db/prisma.js";
-import { tokenFor } from "../../../../../support/tokens.js";
-import { randomUUID } from "crypto";
 import {
   DATA_READ,
   MEASURES_WRITE,
@@ -43,11 +42,8 @@ const TABLES = [
 describe("/v1/sources/:sourceId/metrics: upload sources", () => {
   let app: Awaited<ReturnType<typeof startV1Routes>>;
   const api = sourcesApi(() => app.url);
-  const ownerId = randomUUID();
-  const token = tokenFor({
-    userId: ownerId,
-    permissions: [UPLOADS_WRITE, DATA_READ, MEASURES_WRITE],
-  });
+  let ownerId: string;
+  let token: string;
 
   /** An upload source with sold (sales), returned (returns), and metrics over them. */
   const seed = async () => {
@@ -67,6 +63,11 @@ describe("/v1/sources/:sourceId/metrics: upload sources", () => {
 
   beforeAll(async () => {
     app = await startV1Routes();
+    ({ userId: ownerId, token: token } = await serviceCaller([
+      UPLOADS_WRITE,
+      DATA_READ,
+      MEASURES_WRITE,
+    ]));
   });
   afterAll(async () => {
     await removeRunsOf([ownerId]);

@@ -5,9 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { removeRunsOf, runsOf } from "../support/queries.js";
 import { LIMIT_PROFILES } from "../../engine/limits.js";
 import { sourcesApi } from "../support/measures.js";
-import { tokenFor } from "../support/tokens.js";
 import { BASE_URL } from "../support/http.js";
-import { randomUUID } from "crypto";
 import {
   DATA_READ,
   MCP_READ,
@@ -17,7 +15,7 @@ import {
 import {
   callTool,
   connectMcp,
-  mcpToken,
+  newMcpUser,
   type McpSession,
 } from "../support/mcp.js";
 
@@ -32,7 +30,8 @@ describe("MCP measure previews: limits", () => {
   let session: McpSession;
   let slug: string;
   let sourceId: string;
-  const ownerId = randomUUID();
+  let ownerId: string;
+  let ownerToken: string;
   const permissions = [MCP_READ, DATA_READ, MEASURES_WRITE, UPLOADS_WRITE];
   const api = sourcesApi(() => BASE_URL);
   const draft = {
@@ -44,6 +43,9 @@ describe("MCP measure previews: limits", () => {
   };
 
   beforeAll(async () => {
+    const owner = await newMcpUser(permissions);
+    ownerId = owner.id;
+    ownerToken = owner.token;
     const source = await seedUploadSource({
       ownerId,
       tables: [
@@ -59,7 +61,7 @@ describe("MCP measure previews: limits", () => {
     });
     slug = source.slug;
     sourceId = source.id;
-    session = await connectMcp(mcpToken(permissions, ownerId));
+    session = await connectMcp(ownerToken);
   });
   afterAll(async () => {
     await session?.close();
@@ -84,7 +86,7 @@ describe("MCP measure previews: limits", () => {
     const created = await api(
       "POST",
       `/${sourceId}/measures`,
-      tokenFor({ userId: ownerId, permissions }),
+      ownerToken,
       draft
     );
     expect(created.status, JSON.stringify(created.body)).toBe(201);
@@ -102,15 +104,10 @@ describe("MCP measure previews: limits", () => {
   });
 
   it("keeps the API's limits for the same preview over HTTP", async () => {
-    const res = await api(
-      "POST",
-      `/${sourceId}/measures/preview`,
-      tokenFor({ userId: ownerId, permissions }),
-      {
-        measure: { ...draft, name: "sold_api" },
-        bucket: { unit: "day", column: "day" },
-      }
-    );
+    const res = await api("POST", `/${sourceId}/measures/preview`, ownerToken, {
+      measure: { ...draft, name: "sold_api" },
+      bucket: { unit: "day", column: "day" },
+    });
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expect(res.body.rows).toHaveLength(DAYS);
     expect(res.body.truncated).toBe(false);

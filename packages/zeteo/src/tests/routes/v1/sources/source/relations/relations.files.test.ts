@@ -5,7 +5,6 @@ import { removeSources } from "../../../../../support/sources.js";
 import { registerSource } from "../../../../../support/grants.js";
 import { startV1Routes } from "../../../../../support/v1App.js";
 import { prisma } from "../../../../../../utils/db/prisma.js";
-import { tokenFor } from "../../../../../support/tokens.js";
 import { fetchJson } from "../../../../../support/http.js";
 import { randomUUID } from "crypto";
 import {
@@ -13,6 +12,10 @@ import {
   UPLOADS_WRITE,
   SOURCES_WRITE,
 } from "../../../../../../definitions/tereoDeclaration.js";
+import {
+  serviceCaller,
+  type ServiceCaller,
+} from "../../../../../support/callers.js";
 import {
   removeUploadSources,
   seedUploadSource,
@@ -36,13 +39,11 @@ const ORDERS: UploadTableSpec = {
   rows: [["10", "1"]],
 };
 
-const ownerId = randomUUID();
-const owner = tokenFor({
-  userId: ownerId,
-  permissions: [DATA_READ, UPLOADS_WRITE],
-});
-const admin = tokenFor({ permissions: [SOURCES_WRITE] });
-const nobody = tokenFor({ permissions: [] });
+let ownerId: string;
+let owner: string;
+let ownerCaller: ServiceCaller;
+let admin: string;
+let nobody: string;
 
 const bodyOf = (res: { body: Record<string, unknown> }) => {
   const { request_id: _, ...rest } = res.body;
@@ -67,6 +68,11 @@ describe("/v1/sources/:sourceId/relations (upload sources)", () => {
   });
 
   beforeAll(async () => {
+    ownerCaller = await serviceCaller([DATA_READ, UPLOADS_WRITE]);
+    ownerId = ownerCaller.userId;
+    owner = ownerCaller.token;
+    admin = (await serviceCaller([SOURCES_WRITE])).token;
+    nobody = (await serviceCaller([])).token;
     app = await startV1Routes();
     own = await seedUploadSource({ ownerId, tables: [CUSTOMERS, ORDERS] });
     others = await seedUploadSource({
@@ -170,7 +176,7 @@ describe("/v1/sources/:sourceId/relations (upload sources)", () => {
   });
 
   it("refuses an owner who no longer holds zeteo.uploads.write", async () => {
-    const lapsed = tokenFor({ userId: ownerId, permissions: [DATA_READ] });
+    const lapsed = await ownerCaller.reissue([DATA_READ]);
     const res = await call(
       "POST",
       `/${own.id}/relations`,

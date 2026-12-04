@@ -12,8 +12,13 @@ import {
 describe("PUT /v1/calendar validation", () => {
   let app: Awaited<ReturnType<typeof startV1Routes>>;
 
-  const put = (body: unknown) =>
-    fetchJson("PUT", `${app.url}/v1/calendar`, calendarWriteToken(), body);
+  const put = async (body: unknown) =>
+    fetchJson(
+      "PUT",
+      `${app.url}/v1/calendar`,
+      await calendarWriteToken(),
+      body
+    );
 
   beforeAll(async () => {
     app = await startV1Routes();

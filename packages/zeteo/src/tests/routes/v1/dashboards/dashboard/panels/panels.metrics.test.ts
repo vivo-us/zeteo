@@ -44,7 +44,7 @@ const TABLE = { type: "table", version: 1 };
 
 describe("panels over metric queries", () => {
   let source: SeededSource;
-  const owner = newQueryUser();
+  let owner: Awaited<ReturnType<typeof newQueryUser>>;
   let metricQuery: string;
   let tableQuery: string;
 
@@ -56,6 +56,7 @@ describe("panels over metric queries", () => {
     });
 
   beforeAll(async () => {
+    owner = await newQueryUser();
     source = await seedQuerySource(ENGINES[0]!, {}, "dashmetrics");
     await grantTo(owner.principal, source.tables.orders!, "all");
     await grantTo(owner.principal, source.tables.ad_spend!, "all");

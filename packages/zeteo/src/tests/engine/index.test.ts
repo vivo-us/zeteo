@@ -78,13 +78,13 @@ describeEachEngine(
   "runQuery: prepared before leases, one deadline",
   (engine) => {
     const adapter = adapterFor(engine.type);
-    const user = newQueryUser();
-    const caller: Caller = {
+    let user: Awaited<ReturnType<typeof newQueryUser>>;
+    const callerFor = (): Caller => ({
       userId: user.id,
       organizationId: null,
       permissions: [DATA_READ],
       isServiceAccount: false,
-    };
+    });
     let source: SeededSource;
     let catalog: VisibleCatalog;
     const opened: SourceConnection[] = [];
@@ -133,6 +133,7 @@ describeEachEngine(
     };
 
     beforeAll(async () => {
+      user = await newQueryUser();
       await initializeTereo();
       source = await seedQuerySource(engine);
       for (const table of ["orders", "slow_orders", "accounts"]) {
@@ -140,7 +141,7 @@ describeEachEngine(
       }
       catalog = (await loadVisibleCatalog(
         source.slug,
-        await loadAccess(caller)
+        await loadAccess(callerFor())
       ))!;
     });
     afterEach(() => {
@@ -177,7 +178,7 @@ describeEachEngine(
         );
         const err = await failureOf(
           runQuery({
-            caller,
+            caller: callerFor(),
             entryPoint: "api",
             body: {
               source: source.slug,

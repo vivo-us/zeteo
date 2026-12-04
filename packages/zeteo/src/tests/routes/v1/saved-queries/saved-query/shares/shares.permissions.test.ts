@@ -2,7 +2,7 @@
 // @module-tag platform
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { removeSources } from "../../../../../support/sources.js";
-import { tokenFor } from "../../../../../support/tokens.js";
+import { sharedToken } from "../../../../../support/callers.js";
 import { ENGINES } from "../../../../../support/engines.js";
 import {
   DATA_READ,
@@ -74,7 +74,7 @@ describe("/v1/saved-queries/:savedQueryId/shares permissions", () => {
 
   it("lets an admin with zeteo.saved_queries.write read and replace", async () => {
     const { recipient, id } = await shared();
-    const admin = tokenFor({ permissions: [DATA_READ, SAVED_QUERIES_WRITE] });
+    const admin = await sharedToken([DATA_READ, SAVED_QUERIES_WRITE]);
     const get = await savedQueriesCall("GET", `/${id}/shares`, admin);
     expect(get.status).toBe(200);
     expect(get.body.data.map((s: { id: string }) => s.id)).toEqual([
@@ -91,7 +91,7 @@ describe("/v1/saved-queries/:savedQueryId/shares permissions", () => {
 
   it("lets an admin with zeteo.saved_queries.read read but not replace", async () => {
     const { id } = await shared();
-    const reader = tokenFor({ permissions: [DATA_READ, SAVED_QUERIES_READ] });
+    const reader = await sharedToken([DATA_READ, SAVED_QUERIES_READ]);
     expect(
       (await savedQueriesCall("GET", `/${id}/shares`, reader)).status
     ).toBe(200);
@@ -104,7 +104,7 @@ describe("/v1/saved-queries/:savedQueryId/shares permissions", () => {
 
   it("needs zeteo.data.read", async () => {
     const { id } = await shared();
-    const none = tokenFor({ permissions: [SAVED_QUERIES_WRITE] });
+    const none = await sharedToken([SAVED_QUERIES_WRITE]);
     expect((await savedQueriesCall("GET", `/${id}/shares`, none)).status).toBe(
       403
     );

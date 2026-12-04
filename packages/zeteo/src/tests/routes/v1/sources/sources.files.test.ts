@@ -3,9 +3,9 @@
 import { postQuery, removeRunsOf } from "../../../support/queries.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getStaging } from "../../../../uploads/staging.js";
+import { serviceCaller } from "../../../support/callers.js";
 import { startV1Routes } from "../../../support/v1App.js";
 import { prisma } from "../../../../utils/db/prisma.js";
-import { tokenFor } from "../../../support/tokens.js";
 import env from "../../../../env.js";
 import { randomUUID } from "crypto";
 import {
@@ -23,21 +23,12 @@ import {
   storedTables,
 } from "../../../support/uploads.js";
 
-const ownerId = randomUUID();
-const owner = tokenFor({
-  userId: ownerId,
-  permissions: [DATA_READ, UPLOADS_WRITE],
-});
-const otherId = randomUUID();
-const other = tokenFor({
-  userId: otherId,
-  permissions: [DATA_READ, UPLOADS_WRITE],
-});
-const adminId = randomUUID();
-const admin = tokenFor({
-  userId: adminId,
-  permissions: [DATA_READ, SOURCES_READ, SOURCES_WRITE],
-});
+let ownerId: string;
+let owner: string;
+let otherId: string;
+let other: string;
+let adminId: string;
+let admin: string;
 
 const ORDERS = csvOf(
   ["Order ID", "Total", "Zip", "Paid"],
@@ -52,6 +43,19 @@ const call = (method: string, path: string, token: string, body?: unknown) =>
   sourcesCall(app.url, method, path, token, body);
 
 beforeAll(async () => {
+  ({ userId: ownerId, token: owner } = await serviceCaller([
+    DATA_READ,
+    UPLOADS_WRITE,
+  ]));
+  ({ userId: otherId, token: other } = await serviceCaller([
+    DATA_READ,
+    UPLOADS_WRITE,
+  ]));
+  ({ userId: adminId, token: admin } = await serviceCaller([
+    DATA_READ,
+    SOURCES_READ,
+    SOURCES_WRITE,
+  ]));
   app = await startV1Routes();
 });
 afterAll(async () => {

@@ -1,20 +1,19 @@
 // @module-tag int
 // @module-tag platform
-import { DATA_READ } from "../../../../../../definitions/tereoDeclaration.js";
+import { serviceCaller, humanCaller } from "../../../../../support/callers.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { removeSources } from "../../../../../support/sources.js";
 import { startV1Routes } from "../../../../../support/v1App.js";
+import { createGroup } from "../../../../../support/tereo.js";
 import { ENGINES } from "../../../../../support/engines.js";
-import { tokenFor } from "../../../../../support/tokens.js";
-import { randomUUID } from "crypto";
 import {
-  clearTestGroups,
-  setTestGroups,
-} from "../../../../../support/principals.js";
+  DATA_READ,
+  MEASURES_WRITE,
+} from "../../../../../../definitions/tereoDeclaration.js";
 import {
   createMeasures,
   measureBody,
-  measuresAdminToken,
+  measuresAdmin,
   measureUser,
   metricBody,
   setEditors,
@@ -34,13 +33,23 @@ describe("/v1/sources/:sourceId/metrics: who may change them", () => {
   let app: Awaited<ReturnType<typeof startV1Routes>>;
   let source: SeededSource;
   const api = sourcesApi(() => app.url);
-  const listed = measureUser();
-  const unlisted = measureUser();
-  const grouped = measureUser();
-  const groupId = randomUUID();
+  let listed: Awaited<ReturnType<typeof measureUser>>;
+  let unlisted: Awaited<ReturnType<typeof measureUser>>;
+  let grouped: Awaited<ReturnType<typeof measureUser>>;
+  let groupId: string;
 
   beforeAll(async () => {
     app = await startV1Routes();
+    listed = await measureUser();
+    unlisted = await measureUser();
+    const human = await humanCaller([DATA_READ, MEASURES_WRITE]);
+    grouped = {
+      id: human.userId,
+      principal: { type: "user" as const, id: human.userId },
+      token: human.token,
+      reissue: async () => human.token,
+    };
+    groupId = (await createGroup({ members: [human.userId] })).id;
     source = await seedQuerySource(ENGINES[0]!, {}, "metrics");
     for (const who of [
       listed.principal,
@@ -49,7 +58,6 @@ describe("/v1/sources/:sourceId/metrics: who may change them", () => {
     ]) {
       await grantTo(who, source.tables.orders!, "all");
     }
-    await setTestGroups(grouped.id, [{ id: groupId, organizationId: null }]);
     await setEditors(app.url, source.id, [
       listed.principal,
       { type: "group", id: groupId },
@@ -59,7 +67,6 @@ describe("/v1/sources/:sourceId/metrics: who may change them", () => {
     ]);
   });
   afterAll(async () => {
-    await clearTestGroups(grouped.id);
     await removeSources([source.id]);
     await app.close();
   });
@@ -73,7 +80,7 @@ describe("/v1/sources/:sourceId/metrics: who may change them", () => {
     expect(await flags(listed.token)).toEqual([true, false]);
     expect(await flags(grouped.token)).toEqual([true, false]);
     expect(await flags(unlisted.token)).toEqual([false, false]);
-    expect(await flags(measuresAdminToken())).toEqual([false, true]);
+    expect(await flags((await measuresAdmin()).token)).toEqual([false, true]);
   });
 
   it("lets a user listed through a group create a metric", async () => {
@@ -87,20 +94,25 @@ describe("/v1/sources/:sourceId/metrics: who may change them", () => {
   });
 
   it.each([
-    ["a zeteo_user who is not listed", () => unlisted.token],
-    ["an admin who is not listed", () => measuresAdminToken()],
+    ["a zeteo_user who is not listed", async () => unlisted.token],
+    ["an admin who is not listed", async () => (await measuresAdmin()).token],
     [
       "a listed user without zeteo.measures.write",
-      () => tokenFor({ userId: listed.id, permissions: [DATA_READ] }),
+      () => listed.reissue([DATA_READ]),
     ],
   ])("refuses a create or preview by %s with 403", async (_, token) => {
     const body = metricBody("refused_double", DOUBLE);
-    const created = await api("POST", `/${source.id}/metrics`, token(), body);
+    const created = await api(
+      "POST",
+      `/${source.id}/metrics`,
+      await token(),
+      body
+    );
     expect(created.status).toBe(403);
     const preview = await api(
       "POST",
       `/${source.id}/metrics/preview`,
-      token(),
+      await token(),
       {
         metric: body,
       }
@@ -133,7 +145,7 @@ describe("/v1/sources/:sourceId/metrics: who may change them", () => {
       const archive = await api(
         "POST",
         `/${archived.id}/archive`,
-        measuresAdminToken()
+        (await measuresAdmin()).token
       );
       expect(archive.status).toBe(204);
       const res = await api(
@@ -153,7 +165,7 @@ describe("/v1/sources/:sourceId/metrics: who may change them", () => {
     const res = await api(
       "GET",
       `/${source.id}/metrics`,
-      tokenFor({ userId: randomUUID(), permissions: [] })
+      (await serviceCaller([])).token
     );
     expect(res.status).toBe(403);
   });

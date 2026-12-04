@@ -8,16 +8,13 @@ import { ENGINES } from "../../../../../support/engines.js";
 import {
   savedQueryOf,
   uniqueName,
+  humanWithOrders,
   userWithOrders,
 } from "../../../../../support/savedQueries.js";
 import {
   savedPanelOf,
   savedPanelsCall,
 } from "../../../../../support/savedPanels.js";
-import {
-  addUserToDirectory,
-  clearDirectory,
-} from "../../../../../support/principals.js";
 import {
   removeRunsOf,
   seedQuerySource,
@@ -30,7 +27,12 @@ describe("POST /v1/saved-panels/:savedPanelId/transfer", () => {
   const user = async () => {
     const u = await userWithOrders(source, "all");
     users.push(u.id);
-    await addUserToDirectory(u.id);
+    return u;
+  };
+  /** A person the directory knows, not a service account. */
+  const human = async () => {
+    const u = await humanWithOrders(source, "all");
+    users.push(u.id);
     return u;
   };
 
@@ -38,7 +40,6 @@ describe("POST /v1/saved-panels/:savedPanelId/transfer", () => {
     source = await seedQuerySource(ENGINES[0]!, {}, "savedpaneltransfer");
   });
   afterAll(async () => {
-    await clearDirectory();
     await removeDashboardsOf(users);
     await removeRunsOf(users);
     await removeSources([source.id]);
@@ -46,7 +47,7 @@ describe("POST /v1/saved-panels/:savedPanelId/transfer", () => {
 
   it("hands it over; the old owner keeps it as shared by default", async () => {
     const owner = await user();
-    const next = await user();
+    const next = await human();
     const sq = await savedQueryOf(owner.token, source, {
       query: chartedQuery(source),
     });
@@ -62,7 +63,7 @@ describe("POST /v1/saved-panels/:savedPanelId/transfer", () => {
 
   it("refuses the current owner, and a new owner with a saved panel of that name", async () => {
     const owner = await user();
-    const next = await user();
+    const next = await human();
     const sq = await savedQueryOf(owner.token, source, {
       query: chartedQuery(source),
     });

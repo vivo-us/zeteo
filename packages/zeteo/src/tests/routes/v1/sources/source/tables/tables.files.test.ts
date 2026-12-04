@@ -6,7 +6,6 @@ import { removeSources } from "../../../../../support/sources.js";
 import { registerSource } from "../../../../../support/grants.js";
 import { startV1Routes } from "../../../../../support/v1App.js";
 import { prisma } from "../../../../../../utils/db/prisma.js";
-import { tokenFor } from "../../../../../support/tokens.js";
 import { fetchJson } from "../../../../../support/http.js";
 import { randomUUID } from "crypto";
 import {
@@ -15,6 +14,10 @@ import {
   SOURCES_READ,
   SOURCES_WRITE,
 } from "../../../../../../definitions/tereoDeclaration.js";
+import {
+  serviceCaller,
+  type ServiceCaller,
+} from "../../../../../support/callers.js";
 import {
   createUploadSource,
   csvOf,
@@ -37,22 +40,14 @@ const CUSTOMERS: UploadTableSpec = {
   rows: [["1", "Acme"]],
 };
 
-const ownerId = randomUUID();
-const owner = tokenFor({
-  userId: ownerId,
-  permissions: [DATA_READ, UPLOADS_WRITE],
-});
-const nobody = tokenFor({ permissions: [] });
-const adminId = randomUUID();
-const admin = tokenFor({
-  userId: adminId,
-  permissions: [DATA_READ, UPLOADS_WRITE, SOURCES_READ, SOURCES_WRITE],
-});
-const otherId = randomUUID();
-const other = tokenFor({
-  userId: otherId,
-  permissions: [DATA_READ, UPLOADS_WRITE],
-});
+let ownerId: string;
+let owner: string;
+let ownerCaller: ServiceCaller;
+let nobody: string;
+let adminId: string;
+let admin: string;
+let otherId: string;
+let other: string;
 
 const bodyOf = (res: { body: Record<string, unknown> }) => {
   const { request_id: _, ...rest } = res.body;
@@ -71,6 +66,20 @@ describe("/v1/sources/:sourceId/tables (upload sources)", () => {
     fetchJson("GET", `${app.url}/v1/sources${path}`, token);
 
   beforeAll(async () => {
+    ownerCaller = await serviceCaller([DATA_READ, UPLOADS_WRITE]);
+    ownerId = ownerCaller.userId;
+    owner = ownerCaller.token;
+    nobody = (await serviceCaller([])).token;
+    ({ userId: adminId, token: admin } = await serviceCaller([
+      DATA_READ,
+      UPLOADS_WRITE,
+      SOURCES_READ,
+      SOURCES_WRITE,
+    ]));
+    ({ userId: otherId, token: other } = await serviceCaller([
+      DATA_READ,
+      UPLOADS_WRITE,
+    ]));
     app = await startV1Routes();
     own = await seedUploadSource({ ownerId, tables: [CUSTOMERS] });
     others = await seedUploadSource({
@@ -178,7 +187,7 @@ describe("/v1/sources/:sourceId/tables (upload sources)", () => {
   });
 
   it("refuses an owner who no longer holds zeteo.uploads.write", async () => {
-    const lapsed = tokenFor({ userId: ownerId, permissions: [DATA_READ] });
+    const lapsed = await ownerCaller.reissue([DATA_READ]);
     const res = await patch(
       `/${own.id}/tables/${own.tables.customers!.id}`,
       lapsed,

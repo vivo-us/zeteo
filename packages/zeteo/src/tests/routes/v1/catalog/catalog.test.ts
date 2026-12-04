@@ -4,14 +4,17 @@ import { DATA_READ } from "../../../../definitions/tereoDeclaration.js";
 import { describeEachEngine } from "../../../support/engines.js";
 import { BASE_URL, fetchJson } from "../../../support/http.js";
 import { removeSources } from "../../../support/sources.js";
-import { TEST_MCP_CLIENT } from "../../../setup/testEnv.js";
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { tokenFor } from "../../../support/tokens.js";
 import {
   measureBody,
   metricBody,
   seedMeasures,
 } from "../../../support/measures.js";
+import {
+  humanCaller,
+  serviceCaller,
+  tokenOf,
+} from "../../../support/callers.js";
 import {
   grantTo,
   newQueryUser,
@@ -46,16 +49,20 @@ interface Listed {
 describeEachEngine("GET /v1/catalog", (engine) => {
   let source: SeededSource;
   let other: SeededSource;
-  const wide = newQueryUser();
-  const narrow = newQueryUser();
-  const nobody = newQueryUser();
+  let wide: Awaited<ReturnType<typeof newQueryUser>>;
+  let narrow: Awaited<ReturnType<typeof newQueryUser>>;
+  let nobody: Awaited<ReturnType<typeof newQueryUser>>;
   /** Granted every column of orders, so it can read a date column. */
-  const dated = newQueryUser();
+  let dated: Awaited<ReturnType<typeof newQueryUser>>;
 
   const catalog = (token: string, search = "") =>
     fetchJson("GET", `${BASE_URL}/v1/catalog${search}`, token);
 
   beforeAll(async () => {
+    wide = await newQueryUser();
+    narrow = await newQueryUser();
+    nobody = await newQueryUser();
+    dated = await newQueryUser();
     source = await seedQuerySource(engine, {
       description: "Orders placed in the shop",
     });
@@ -413,20 +420,21 @@ describeEachEngine("GET /v1/catalog", (engine) => {
   });
 
   it("accepts a token issued to a client in MCP_ALLOWED_CLIENTS, as any other client's", async () => {
-    const own = await catalog(narrow.token);
-    const res = await catalog(
-      tokenFor({
-        userId: narrow.id,
-        permissions: [DATA_READ],
-        client: TEST_MCP_CLIENT,
-      })
-    );
+    // The same user, signed in through the web client and the connector.
+    const human = await humanCaller([DATA_READ]);
+    await grantTo({ type: "user", id: human.userId }, source.tables.orders!, [
+      "id",
+      "status",
+    ]);
+    const own = await catalog(human.token);
+    const res = await catalog(await tokenOf(human.user, "connector"));
     expect(res.status).toBe(200);
     expect(res.body).toEqual(own.body);
   });
 
   it("needs zeteo.data.read", async () => {
-    const res = await catalog(tokenFor({ permissions: [] }));
+    const { token } = await serviceCaller();
+    const res = await catalog(token);
     expect(res.status).toBe(403);
   });
 });

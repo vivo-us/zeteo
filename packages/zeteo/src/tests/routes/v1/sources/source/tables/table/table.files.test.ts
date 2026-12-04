@@ -3,13 +3,12 @@
 import { LOAD_LOCKING } from "../../../../../../../uploads/service.js";
 import { removeSources } from "../../../../../../support/sources.js";
 import { registerSource } from "../../../../../../support/grants.js";
+import { serviceCaller } from "../../../../../../support/callers.js";
 import { schemaFor } from "../../../../../../../uploads/storage.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startV1Routes } from "../../../../../../support/v1App.js";
 import { prisma } from "../../../../../../../utils/db/prisma.js";
-import { tokenFor } from "../../../../../../support/tokens.js";
 import { redis } from "../../../../../../../utils/redis.js";
-import { randomUUID } from "crypto";
 import {
   DATA_READ,
   UPLOADS_WRITE,
@@ -31,18 +30,12 @@ import {
   removeRunsOf,
 } from "../../../../../../support/queries.js";
 
-const ownerId = randomUUID();
-const owner = tokenFor({
-  userId: ownerId,
-  permissions: [DATA_READ, UPLOADS_WRITE],
-});
-const otherId = randomUUID();
-const other = tokenFor({
-  userId: otherId,
-  permissions: [DATA_READ, UPLOADS_WRITE],
-});
-const nobody = tokenFor({ permissions: [] });
-const admin = tokenFor({ permissions: [DATA_READ, SOURCES_WRITE] });
+let ownerId: string;
+let owner: string;
+let otherId: string;
+let other: string;
+let nobody: string;
+let admin: string;
 
 const bodyOf = (res: { body: Record<string, unknown> }) => {
   const { request_id: _, ...rest } = res.body;
@@ -73,6 +66,16 @@ let databaseSourceId: string;
 let databaseTableId: string;
 
 beforeAll(async () => {
+  ({ userId: ownerId, token: owner } = await serviceCaller([
+    DATA_READ,
+    UPLOADS_WRITE,
+  ]));
+  ({ userId: otherId, token: other } = await serviceCaller([
+    DATA_READ,
+    UPLOADS_WRITE,
+  ]));
+  nobody = (await serviceCaller([])).token;
+  admin = (await serviceCaller([DATA_READ, SOURCES_WRITE])).token;
   app = await startV1Routes();
   databaseSourceId = await registerSource(app.url);
   databaseTableId = (
@@ -105,7 +108,7 @@ describe("PUT /v1/sources/:sourceId/tables/:tableId", () => {
     const table = source.tables[0]!;
     const before = columnsOf(source.tables);
     // A grant of one column to someone else.
-    const user = newQueryUser();
+    const user = await newQueryUser();
     users.push(user.id);
     await prisma.grant.create({
       data: {
