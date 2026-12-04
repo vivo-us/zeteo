@@ -59,3 +59,10 @@
 .z-table-panel td {
   white-space: nowrap;
 }
+
+/* Number columns, right-aligned, with digits of one width. */
+.z-table-panel th.k-data-table-align-right,
+.z-table-panel td.k-data-table-align-right {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

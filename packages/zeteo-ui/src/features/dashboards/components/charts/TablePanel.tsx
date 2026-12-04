@@ -48,6 +48,8 @@ export function TablePanel({
     const type = result.columns[index].type;
     return {
       title: name,
+      // Numbers line up by their digits.
+      ...(type === "number" && { align: "right" as const }),
       cellElement: (row: unknown[]) => cell(row[index], type, chart.decimals),
     };
   });

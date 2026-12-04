@@ -23,12 +23,16 @@ export interface LineSettings extends ChartBase {
   type: "line";
   x: string;
   y: string[];
+  /** Values of `y` drawn against a second axis on the right. */
+  rightAxis?: string[];
   series?: string;
 }
 export interface AreaSettings extends ChartBase {
   type: "area";
   x: string;
   y: string[];
+  /** Values of `y` drawn against a second axis on the right. */
+  rightAxis?: string[];
   series?: string;
   stacked?: boolean;
 }
@@ -36,6 +40,8 @@ export interface BarSettings extends ChartBase {
   type: "bar";
   x: string;
   y: string[];
+  /** Values of `y` drawn against a second axis on the right. */
+  rightAxis?: string[];
   series?: string;
   stacked?: boolean;
   horizontal?: boolean;

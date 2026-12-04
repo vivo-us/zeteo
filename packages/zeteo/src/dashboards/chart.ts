@@ -8,6 +8,40 @@ const columnName = z.string().min(1).max(200);
 const decimals = z.int().min(0).max(6).optional();
 const legend = z.enum(["auto", "none"]).optional();
 const yColumns = z.array(columnName).min(1).max(10);
+// Values of `y` drawn against a second axis on the right, for values of a
+// different size than the rest.
+const rightAxis = z.array(columnName).min(1).max(9).optional();
+
+type WithRightAxis = { y: string[]; rightAxis?: string[] };
+
+/** `rightAxis` names values of `y`, each once, and leaves one on the left. */
+const checkRightAxis = (chart: WithRightAxis, ctx: z.RefinementCtx) => {
+  if (!chart.rightAxis) return;
+  const seen = new Set<string>();
+  chart.rightAxis.forEach((name, i) => {
+    if (!chart.y.includes(name)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["rightAxis", i],
+        message: "Must be one of the chart's y columns",
+      });
+    } else if (seen.has(name)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["rightAxis", i],
+        message: "Names a y column twice",
+      });
+    }
+    seen.add(name);
+  });
+  if (chart.y.every((name) => seen.has(name))) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["rightAxis"],
+      message: "Must leave at least one y column on the left axis",
+    });
+  }
+};
 
 const statChart = z.strictObject({
   type: z.literal("stat"),
@@ -19,38 +53,56 @@ const statChart = z.strictObject({
   legend,
 });
 
-const lineChart = z.strictObject({
-  type: z.literal("line"),
-  version: z.literal(1),
-  x: columnName,
-  y: yColumns,
-  series: columnName.optional(),
-  decimals,
-  legend,
-});
+const lineChart = z
+  .strictObject({
+    type: z.literal("line"),
+    version: z.literal(1),
+    x: columnName,
+    y: yColumns,
+    rightAxis,
+    series: columnName.optional(),
+    decimals,
+    legend,
+  })
+  .superRefine(checkRightAxis);
 
-const areaChart = z.strictObject({
-  type: z.literal("area"),
-  version: z.literal(1),
-  x: columnName,
-  y: yColumns,
-  series: columnName.optional(),
-  stacked: z.boolean().optional(),
-  decimals,
-  legend,
-});
+const areaChart = z
+  .strictObject({
+    type: z.literal("area"),
+    version: z.literal(1),
+    x: columnName,
+    y: yColumns,
+    rightAxis,
+    series: columnName.optional(),
+    stacked: z.boolean().optional(),
+    decimals,
+    legend,
+  })
+  .superRefine(checkRightAxis);
 
-const barChart = z.strictObject({
-  type: z.literal("bar"),
-  version: z.literal(1),
-  x: columnName,
-  y: yColumns,
-  series: columnName.optional(),
-  stacked: z.boolean().optional(),
-  horizontal: z.boolean().optional(),
-  decimals,
-  legend,
-});
+const barChart = z
+  .strictObject({
+    type: z.literal("bar"),
+    version: z.literal(1),
+    x: columnName,
+    y: yColumns,
+    rightAxis,
+    series: columnName.optional(),
+    stacked: z.boolean().optional(),
+    horizontal: z.boolean().optional(),
+    decimals,
+    legend,
+  })
+  .superRefine((chart, ctx) => {
+    checkRightAxis(chart, ctx);
+    if (chart.horizontal && chart.rightAxis) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["rightAxis"],
+        message: "A horizontal bar chart has no right axis",
+      });
+    }
+  });
 
 const pieChart = z.strictObject({
   type: z.literal("pie"),

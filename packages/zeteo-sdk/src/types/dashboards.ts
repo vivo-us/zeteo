@@ -67,6 +67,11 @@ export interface LineChart extends ChartCommon {
   x: string;
   /** 1 to 10 number columns. */
   y: string[];
+  /**
+   * Values of `y` drawn against a second axis on the right: each a `y`
+   * column, once, leaving at least one on the left.
+   */
+  rightAxis?: string[];
   /** A text column. */
   series?: string;
 }
@@ -77,6 +82,11 @@ export interface AreaChart extends ChartCommon {
   x: string;
   /** 1 to 10 number columns. */
   y: string[];
+  /**
+   * Values of `y` drawn against a second axis on the right: each a `y`
+   * column, once, leaving at least one on the left.
+   */
+  rightAxis?: string[];
   /** A text column. */
   series?: string;
   stacked?: boolean;
@@ -87,9 +97,15 @@ export interface BarChart extends ChartCommon {
   x: string;
   /** 1 to 10 number columns. */
   y: string[];
+  /**
+   * Values of `y` drawn against a second axis on the right: each a `y`
+   * column, once, leaving at least one on the left.
+   */
+  rightAxis?: string[];
   /** A text column. */
   series?: string;
   stacked?: boolean;
+  /** No `rightAxis` on a horizontal bar chart. */
   horizontal?: boolean;
 }
 

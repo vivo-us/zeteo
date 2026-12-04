@@ -13016,6 +13016,8 @@ components:
           description: Number columns
           items:
             $ref: '#/components/schemas/ChartColumn'
+        rightAxis:
+          $ref: '#/components/schemas/ChartRightAxis'
         series:
           $ref: '#/components/schemas/ChartColumn'
           description: A text column
@@ -13049,6 +13051,8 @@ components:
           description: Number columns
           items:
             $ref: '#/components/schemas/ChartColumn'
+        rightAxis:
+          $ref: '#/components/schemas/ChartRightAxis'
         series:
           $ref: '#/components/schemas/ChartColumn'
           description: A text column
@@ -13082,6 +13086,8 @@ components:
           description: Number columns
           items:
             $ref: '#/components/schemas/ChartColumn'
+        rightAxis:
+          $ref: '#/components/schemas/ChartRightAxis'
         series:
           $ref: '#/components/schemas/ChartColumn'
           description: A text column
@@ -15316,6 +15322,13 @@ components:
       enum:
         - auto
         - none
+    ChartRightAxis:
+      type: array
+      minItems: 1
+      maxItems: 9
+      description: Values of `y` drawn against a second axis on the right, for values of a different size than the rest. Each names a `y` column, once, and at least one `y` column stays on the left. Not on a horizontal bar chart.
+      items:
+        $ref: '#/components/schemas/ChartColumn'
     GaugeChart:
       type: object
       additionalProperties: false

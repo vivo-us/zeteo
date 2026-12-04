@@ -65,6 +65,9 @@ saved query alone plans), they see `needs_update` with the problem naming `timeC
 
 A chart is our own JSON, version 1; every field naming a column names a result column (a select
 item's `as`, else its path). `decimals` (0 to 6) and `legend` (`auto`, `none`) are optional on all.
+`line`, `area` and `bar` (not `horizontal`) take an optional `rightAxis`: values of `y` drawn
+against a second axis on the right, each a `y` column named once, with at least one `y` left on
+the left axis. A setting that breaks this is refused when saved.
 
 | `type`  | Fields                                                                    | Column types                                                                                                                                                                                                    |
 | ------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
