@@ -28,3 +28,18 @@ Me:
       type: array
       description: Held permissions starting with `zeteo.` (and a bare `admin`, if held), sorted, not expanded along their ladders
       items: { type: string }
+
+UiConfig:
+  type: object
+  required: [tereoUrl, clientId, uploads]
+  properties:
+    tereoUrl:
+      type: string
+      format: uri
+      description: The Tereo origin the browser signs in with
+    clientId:
+      type: string
+      description: The admin UI's login client id in Tereo
+    uploads:
+      type: boolean
+      description: Whether Uploads are on

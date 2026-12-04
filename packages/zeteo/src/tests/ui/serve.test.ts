@@ -142,12 +142,10 @@ describe("the app shell", () => {
     expect(await res.text()).toContain(SHELL);
   });
 
-  it("leaves /ui-config.json to its own router", async () => {
+  it("leaves /v1/ui-config to its own router", async () => {
     const url = await withUi();
-    const res = await fetch(`${url}/ui-config.json`, { headers: HTML });
+    const res = await fetch(`${url}/v1/ui-config`, { headers: HTML });
     expect(res.headers.get("content-type")).toContain("json");
-    const post = await fetch(`${url}/UI-CONFIG.JSON/`, { headers: HTML });
-    expect(await post.text()).not.toContain(SHELL);
   });
 
   it("keeps /health/live answering", async () => {

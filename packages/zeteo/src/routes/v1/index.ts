@@ -7,6 +7,7 @@ import { authenticate } from "../../middleware/auth.js";
 import connectionsRouter from "./connections/index.js";
 import dashboardsRouter from "./dashboards/index.js";
 import principalsRouter from "./principals/index.js";
+import uiConfigRouter from "./ui-config/index.js";
 import calendarRouter from "./calendar/index.js";
 import catalogRouter from "./catalog/index.js";
 import sourcesRouter from "./sources/index.js";
@@ -25,6 +26,8 @@ import {
 const v1Router = Router();
 
 v1Router.use(rateLimitPreAuth);
+// Public routes, before `authenticate`.
+v1Router.use("/ui-config", uiConfigRouter);
 v1Router.use("/me", dropCachedIntrospection);
 v1Router.use(authenticate);
 v1Router.use(rateLimitGeneral);

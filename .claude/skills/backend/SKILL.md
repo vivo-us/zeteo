@@ -25,7 +25,7 @@ every folder; this skill is how to follow the conventions. Per-area notes are in
   `docs/configuration.md` and `.env.example`.
 - `src/app.ts` (`createApp`) builds the app without listening: request id, `helmet` with the CSP,
   `cors({ origin: env.CORS_ALLOWED_ORIGINS })`, the MCP router behind Host and Origin checks (when
-  on), the UI config, `routes`, the UI, a catch-all `NotFoundError`, then `errorHandler`.
+  on), `routes` (with the public `GET /v1/ui-config`), the UI, a catch-all `NotFoundError`, then `errorHandler`.
 - `src/index.ts` (`createAppServer`) reads `ROLE`: `all` (default: API and jobs in one process),
   `api` (HTTP only) or `worker` (`src/worker.ts`: the jobs only, answering the health probes on
   `WORKER_HEALTH_PORT`); `docs/deployment.md` has the table. It initialises the tereo client,

@@ -91,11 +91,11 @@ search keeps its own 60 a minute.
 
 ## Admin UI
 
-| Variable       | Default            | Meaning                                                                                                                                                                                                     |
-| -------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `UI_CLIENT_ID` | unset              | 1 to 64 characters: the OAuth client id of the UI's login client in Tereo. Unset, the UI is not served and `/ui-config.json` answers 404                                                                    |
-| `UI_TEREO_URL` | `TEREO_URL`        | The Tereo origin the browser calls, published at `/ui-config.json`: an http(s) URL with no credentials, query or fragment, https when `PUBLIC_URL` is. Required with `UI_CLIENT_ID` if `TEREO_URL` is unset |
-| `UI_DIST_PATH` | `../zeteo-ui/dist` | The UI build to serve; a relative path resolves from `packages/zeteo`                                                                                                                                       |
+| Variable       | Default            | Meaning                                                                                                                                                                                                   |
+| -------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `UI_CLIENT_ID` | unset              | 1 to 64 characters: the OAuth client id of the UI's login client in Tereo. Unset, the UI is not served and `/v1/ui-config` answers 404                                                                    |
+| `UI_TEREO_URL` | `TEREO_URL`        | The Tereo origin the browser calls, published at `/v1/ui-config`: an http(s) URL with no credentials, query or fragment, https when `PUBLIC_URL` is. Required with `UI_CLIENT_ID` if `TEREO_URL` is unset |
+| `UI_DIST_PATH` | `../zeteo-ui/dist` | The UI build to serve; a relative path resolves from `packages/zeteo`                                                                                                                                     |
 
 See [admin-ui.md](admin-ui.md).
 

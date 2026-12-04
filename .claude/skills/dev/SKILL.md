@@ -92,7 +92,7 @@ npm run dev                                              # http://localhost:4201
 
 For uploads also run `docker compose up -d uploads-reader` and set `UPLOADS_READER_URL` (the comment in
 `docker-compose.yml` has the value). The admin UI: `npm run dev` in `packages/zeteo-ui` (port 4200, forwards
-`/v1` and `/ui-config.json` to zeteo; see `packages/zeteo/docs/admin-ui.md`). `docker compose up` builds the
+`/v1` to zeteo; see `packages/zeteo/docs/admin-ui.md`). `docker compose up` builds the
 image, runs `migrate`, then zeteo on `http://localhost:4201`, with no `.env`. Host ports move with
 `ZETEO_POSTGRES_PORT`, `ZETEO_REDIS_PORT`, `ZETEO_MSSQL_PORT` and `ZETEO_PORT`. There is no Tereo in this
 compose file: point `packages/zeteo/.env`'s `TEREO_URL` and credentials at one (the test Tereo, `npm run test:tereo:up` in

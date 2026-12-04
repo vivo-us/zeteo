@@ -315,6 +315,34 @@ paths:
           $ref: '#/components/responses/TooManyRequestsResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
+  /v1/ui-config:
+    get:
+      tags:
+        - Platform
+      summary: The admin UI's runtime settings
+      description: |
+        What the admin UI needs before it can sign anyone in: the Tereo URL the browser calls
+        (`UI_TEREO_URL`, else `TEREO_URL`), the UI's login client id (`UI_CLIENT_ID`) and whether
+        Uploads are on (`UPLOADS_READER_URL` is set; never its value). Sent with
+        `Cache-Control: no-cache`. `404 not_found` while `UI_CLIENT_ID` is unset. Public: it takes no
+        token, and counts against the per-address rate limit.
+
+        **Required permissions:** none; public.
+      operationId: getUiConfig
+      security: []
+      responses:
+        '200':
+          description: The UI's settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UiConfig'
+        '404':
+          $ref: '#/components/responses/NotFoundResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
+        '500':
+          $ref: '#/components/responses/ServerErrorResponse'
   /v1/sources:
     get:
       tags:
@@ -9143,6 +9171,23 @@ components:
           description: Held permissions starting with `zeteo.` (and a bare `admin`, if held), sorted, not expanded along their ladders
           items:
             type: string
+    UiConfig:
+      type: object
+      required:
+        - tereoUrl
+        - clientId
+        - uploads
+      properties:
+        tereoUrl:
+          type: string
+          format: uri
+          description: The Tereo origin the browser signs in with
+        clientId:
+          type: string
+          description: The admin UI's login client id in Tereo
+        uploads:
+          type: boolean
+          description: Whether Uploads are on
     SourceType:
       type: string
       enum:

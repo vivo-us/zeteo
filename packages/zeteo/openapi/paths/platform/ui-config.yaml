@@ -1,0 +1,25 @@
+/v1/ui-config:
+  get:
+    tags: [Platform]
+    summary: The admin UI's runtime settings
+    description: |
+      What the admin UI needs before it can sign anyone in: the Tereo URL the browser calls
+      (`UI_TEREO_URL`, else `TEREO_URL`), the UI's login client id (`UI_CLIENT_ID`) and whether
+      Uploads are on (`UPLOADS_READER_URL` is set; never its value). Sent with
+      `Cache-Control: no-cache`. `404 not_found` while `UI_CLIENT_ID` is unset. Public: it takes no
+      token, and counts against the per-address rate limit.
+
+      **Required permissions:** none; public.
+    operationId: getUiConfig
+    security: []
+    responses:
+      "200":
+        description: The UI's settings
+        content:
+          application/json:
+            schema:
+              $ref: "../../components/platform/schemas.yaml#/UiConfig"
+      "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }

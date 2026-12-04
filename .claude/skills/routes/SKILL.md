@@ -19,13 +19,14 @@ rules; registration order and where `authenticate` goes are checked in review.
 neither probes Postgres or Redis, and readiness answers 503 while the process drains) and the API under `/v1` (`routes/v1/`). **A new
 API route goes under `routes/v1/`.**
 
-`routes/v1/index.ts` runs `dropCachedIntrospection` on `/me`, then mounts `authenticate` once on the
+`routes/v1/index.ts` runs `rateLimitPreAuth`, mounts the public routes (`ui-config`, the admin UI's
+settings), runs `dropCachedIntrospection` on `/me`, then mounts `authenticate` once on the
 whole `/v1` router, then one router per area: `calendar`, `catalog`, `connections`, `dashboards`,
 `export`, `grants`, `identity-keys`, `me`, `principal-limits`, `principals`, `query`, `runs`,
-`saved-panels`, `saved-queries`, `sources`, `uploads`. There are no public `/v1` routes today.
+`saved-panels`, `saved-queries`, `sources`, `uploads`. A new public route goes before `authenticate`, says `security: []` in
+the OpenAPI and is listed in `PUBLIC` in `tests/conventions/routeGuards.unit.test.ts`.
 
-Outside `routes/`, `app.ts` mounts the MCP router (`/mcp`, when on), `ui/` (`uiConfigRouter`, then
-`uiRouter()` after `routes`, so it owns every path the API doesn't) and the catch-all
+Outside `routes/`, `app.ts` mounts the MCP router (`/mcp`, when on), `ui/` (`uiRouter()` after `routes`, so it owns every path the API doesn't) and the catch-all
 `NotFoundError`. JSON bodies are parsed **per area or route**, not globally: `express.json({ limit })`
 or `ruleJson("64kb")` (`middleware/ruleJson.ts`) sits in the area's `index.ts` (for example 1 MB on
 `POST /v1/sources`).

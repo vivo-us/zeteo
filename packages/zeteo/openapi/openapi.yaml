@@ -253,6 +253,8 @@ paths:
     $ref: "./paths/platform/health.yaml#/~1health~1ready"
   /v1/me:
     $ref: "./paths/platform/me.yaml#/~1v1~1me"
+  /v1/ui-config:
+    $ref: "./paths/platform/ui-config.yaml#/~1v1~1ui-config"
   /v1/sources:
     $ref: "./paths/sources/sources.yaml#/~1v1~1sources"
   /v1/sources/{sourceId}:
@@ -459,6 +461,8 @@ components:
       $ref: "./components/platform/schemas.yaml#/HealthStatus"
     Me:
       $ref: "./components/platform/schemas.yaml#/Me"
+    UiConfig:
+      $ref: "./components/platform/schemas.yaml#/UiConfig"
     SourceType:
       $ref: "./components/sources/schemas.yaml#/SourceType"
     PostgresSettings:

@@ -4,21 +4,22 @@ The admin UI is a web page served from zeteo's own origin. Its build (`packages/
 in zeteo's image, and zeteo serves it at `/` once `UI_CLIENT_ID` names its login client in Tereo;
 without `UI_CLIENT_ID` the image runs as an API only and `/` is a JSON `404`. This document covers
 turning it on, what each screen does, local development, and what zeteo provides for it:
-`GET /v1/me`, `GET /v1/principals` (and `/all`), `POST /v1/principals/lookup`, the public `GET /ui-config.json`,
+`GET /v1/me`, `GET /v1/principals` (and `/all`), `POST /v1/principals/lookup`, the public `GET /v1/ui-config`,
 a content security policy on every response, and the serving of the build. The server side is
 exercised end to end by `packages/zeteo-e2e/tests/me.e2e.test.ts`, `directory.e2e.test.ts` and
 `uiSignIn.e2e.test.ts`, and the UI itself in Chromium by `packages/zeteo-e2e/browser/admin.spec.ts`.
 
 ## Turning it on
 
-| Variable       | Default                  | Meaning                                                                                                                                                                                                                                                                                                                                                                                               |
-| -------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `UI_CLIENT_ID` | unset (off)              | The OAuth client id of the UI's login client in Tereo, 1 to 64 characters. Unset, the UI is not served and `/ui-config.json` answers `404`                                                                                                                                                                                                                                                            |
-| `UI_TEREO_URL` | `TEREO_URL`              | The Tereo URL the browser calls. It is published to browsers at `/ui-config.json`. It must be `https` when `PUBLIC_URL` is `https` (a page served over https cannot call an http origin: browsers block mixed content); under an `http` `PUBLIC_URL` an `http` URL is accepted, in production too. It may carry no credentials, query or fragment. Set it whenever `TEREO_URL` is an internal address |
-| `UI_DIST_PATH` | `packages/zeteo-ui/dist` | The UI build to serve; a relative path resolves from `packages/zeteo`. Without an `index.html` there the UI is not served, and the start log says why                                                                                                                                                                                                                                                 |
+| Variable       | Default                  | Meaning                                                                                                                                                                                                                                                                                                                                                                                             |
+| -------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `UI_CLIENT_ID` | unset (off)              | The OAuth client id of the UI's login client in Tereo, 1 to 64 characters. Unset, the UI is not served and `/v1/ui-config` answers `404`                                                                                                                                                                                                                                                            |
+| `UI_TEREO_URL` | `TEREO_URL`              | The Tereo URL the browser calls. It is published to browsers at `/v1/ui-config`. It must be `https` when `PUBLIC_URL` is `https` (a page served over https cannot call an http origin: browsers block mixed content); under an `http` `PUBLIC_URL` an `http` URL is accepted, in production too. It may carry no credentials, query or fragment. Set it whenever `TEREO_URL` is an internal address |
+| `UI_DIST_PATH` | `packages/zeteo-ui/dist` | The UI build to serve; a relative path resolves from `packages/zeteo`. Without an `index.html` there the UI is not served, and the start log says why                                                                                                                                                                                                                                               |
 
-`GET /ui-config.json` returns `{ "tereoUrl": "...", "clientId": "...", "uploads": true }`,
-needs no sign-in and answers whenever `UI_CLIENT_ID` is set, build or not. `uploads` is true
+`GET /v1/ui-config` returns `{ "tereoUrl": "...", "clientId": "...", "uploads": true }`,
+needs no sign-in (it is mounted before `authenticate`, and counts against the per-address rate
+limit) and answers whenever `UI_CLIENT_ID` is set, build or not. `uploads` is true
 when `UPLOADS_READER_URL` is set (its value is never sent); the UI shows Uploads only
 then.
 
@@ -245,8 +246,8 @@ cd packages/zeteo && npm run dev           # http://localhost:4201
 npm run dev -w zeteo-ui                    # http://localhost:4200, from the root
 ```
 
-The dev server forwards `/v1` and `/ui-config.json` to zeteo, so `/ui-config.json` answers only
-with `UI_CLIENT_ID` set. The page calls Tereo from the dev server's origin, so:
+The dev server forwards `/v1` to zeteo, so `/v1/ui-config` answers only with `UI_CLIENT_ID`
+set. The page calls Tereo from the dev server's origin, so:
 
 - The login client's `redirectUris` include `http://localhost:4200/callback` and its
   `postLogoutRedirectUris` `http://localhost:4200/`.
@@ -267,7 +268,7 @@ service lists the two UI variables, commented out, for a stack that has one.
 ## Reserved paths and the content security policy
 
 The UI may not use these prefixes, which zeteo answers itself: `/v1`, `/health` (its probes), `/mcp`,
-`/.well-known`, `/assets` and `/ui-config.json`. The UI's routes include `/dashboards`, `/dashboards/<id>`,
+`/.well-known` and `/assets`. The UI's routes include `/dashboards`, `/dashboards/<id>`,
 `/dashboards/<id>/display`, `/saved-panels` and `/admin/dashboards`, all clear of them. Any other path that is not a file of the build
 gets the UI's `index.html`. Page routes whose last path segment contains a dot (`/sources/a.b`)
 are not answered by the app shell: they are taken for files and answer `404` when the build has no
