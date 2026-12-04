@@ -3,7 +3,7 @@ import { redactClientSpan, redactHttpSpan, redisStatement } from "./redact.js";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
 import { CompressionAlgorithm } from "@opentelemetry/otlp-exporter-base";
 import { PrismaInstrumentation } from "@prisma/instrumentation";
-import type { Sampler } from "@opentelemetry/sdk-trace-node";
+import type { Sampler } from "@opentelemetry/sdk-trace";
 import { DiagLogLevel, diag } from "@opentelemetry/api";
 import type { DiagLogger } from "@opentelemetry/api";
 import { existsSync, readFileSync } from "node:fs";
@@ -22,7 +22,7 @@ import {
 import {
   ParentBasedSampler,
   TraceIdRatioBasedSampler,
-} from "@opentelemetry/sdk-trace-node";
+} from "@opentelemetry/sdk-trace";
 import {
   envDetector,
   hostDetector,

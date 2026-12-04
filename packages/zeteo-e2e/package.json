@@ -13,12 +13,12 @@
     "clean": "rm -rf browser-results .run certs"
   },
   "devDependencies": {
-    "@dianemo/core": "^2.1.1",
+    "@dianemo/core": "^2.2.0",
     "@modelcontextprotocol/client": "^2.4.0",
-    "@playwright/test": "^1.65.1",
-    "@types/node": "^25.9.9",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
     "typescript": "^6.0.3",
-    "vitest": "^5.0.4"
+    "vitest": "^5.1.2"
   },
   "nx": {
     "implicitDependencies": [
