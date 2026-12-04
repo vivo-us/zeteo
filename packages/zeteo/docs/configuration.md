@@ -22,16 +22,17 @@ local and test runs set `DATABASE_URL` and `REDIS_URL` themselves.
 
 ## Database and Redis
 
-| Variable                        | Default  | Meaning                                                                                                 |
-| ------------------------------- | -------- | ------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                  | required | Zeteo's Postgres (one schema per data area, and `core`)                                                 |
-| `REDIS_URL`                     | required | Redis: concurrency leases, rate limits, caches and the per-source locks                                 |
-| `DB_POOL_MAX`                   | `10`     | 1 to 1000. Postgres connections per process                                                             |
-| `DB_POOL_MIN`                   | `0`      | 0 to 1000; not above `DB_POOL_MAX`                                                                      |
-| `DB_POOL_CONNECTION_TIMEOUT_MS` | `5000`   | 100 to 600000. How long a query waits for a free connection                                             |
-| `DB_TRANSACTION_MAX_WAIT_MS`    | `5000`   | 100 to 600000. How long a transaction waits to start                                                    |
-| `DB_TRANSACTION_TIMEOUT_MS`     | `10000`  | 100 to 600000. How long a transaction may run. Either running out answers `503 temporarily_unavailable` |
-| `DB_LOCK_TIMEOUT_MS`            | `5000`   | 100 to 600000; must be below `DB_TRANSACTION_TIMEOUT_MS`. How long a statement waits for a lock         |
+| Variable                        | Default  | Meaning                                                                                                                                                                        |
+| ------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `DATABASE_URL`                  | required | Zeteo's Postgres (one schema per data area, and `core`)                                                                                                                        |
+| `REDIS_URL`                     | required | Redis: concurrency leases, rate limits, caches and the per-source locks                                                                                                        |
+| `REDIS_COMMAND_TIMEOUT_MS`      | `5000`   | 100 to 60000. The longest any Redis command may take, one queued while Redis reconnects included, before it fails. Commands on a request's path give up sooner, after a second |
+| `DB_POOL_MAX`                   | `10`     | 1 to 1000. Postgres connections per process                                                                                                                                    |
+| `DB_POOL_MIN`                   | `0`      | 0 to 1000; not above `DB_POOL_MAX`                                                                                                                                             |
+| `DB_POOL_CONNECTION_TIMEOUT_MS` | `5000`   | 100 to 600000. How long a query waits for a free connection                                                                                                                    |
+| `DB_TRANSACTION_MAX_WAIT_MS`    | `5000`   | 100 to 600000. How long a transaction waits to start                                                                                                                           |
+| `DB_TRANSACTION_TIMEOUT_MS`     | `10000`  | 100 to 600000. How long a transaction may run. Either running out answers `503 temporarily_unavailable`                                                                        |
+| `DB_LOCK_TIMEOUT_MS`            | `5000`   | 100 to 600000; must be below `DB_TRANSACTION_TIMEOUT_MS`. How long a statement waits for a lock                                                                                |
 
 ## Tereo and keys
 
