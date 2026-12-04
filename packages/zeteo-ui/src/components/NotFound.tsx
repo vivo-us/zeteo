@@ -1,5 +1,5 @@
-import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@kosmeo-ui/react";
+import { PageHeader } from "./PageHeader";
 
 export const NotFound = () => (
   <>

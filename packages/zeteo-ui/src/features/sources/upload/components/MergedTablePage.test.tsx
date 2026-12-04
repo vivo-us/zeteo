@@ -1,17 +1,21 @@
-import { FS_ID, makeUploadSource, sheetOrigin } from "@/test/fixtures/upload";
 import { MergedTableEditPage, MergedTableNewPage } from "./MergedTablePage";
-import { makeTable, makeTableDetail } from "@/test/fixtures/tables";
+import { makeTable, makeTableDetail } from "@/testing/fixtures/tables";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/testing/render";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router";
+import {
+  FS_ID,
+  makeUploadSource,
+  sheetOrigin,
+} from "@/testing/fixtures/upload";
 
 const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());
 const put = vi.hoisted(() => vi.fn());
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({
+  (await import("@/testing/authMock")).mockTereo({
     permissions: ["zeteo.uploads.write"],
     api: { get, post, put },
   })

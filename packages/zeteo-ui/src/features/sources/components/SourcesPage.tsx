@@ -1,6 +1,6 @@
+import { SOURCES_BACK } from "@/features/sources/hooks/sourceBack";
 import { useAllSources } from "@/hooks/sources/useAllSources";
 import { PageHeader } from "@/components/PageHeader";
-import { SOURCES_BACK } from "./sourceBack";
 import { SourcesList } from "./SourcesList";
 import { useNavigate } from "react-router";
 import { Button } from "@kosmeo-ui/react";

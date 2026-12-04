@@ -1,29 +1,29 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/testing/render";
 import userEvent from "@testing-library/user-event";
+import { makeRun } from "@/testing/fixtures/runs";
 import { render } from "@testing-library/react";
-import { makeRun } from "@/test/fixtures/runs";
 import { MyPage } from "./MyPage";
 import { App } from "@/app";
 import {
   OWNER_ID,
   SAVED_ID,
   makeSavedQuery,
-} from "@/test/fixtures/savedQueries";
+} from "@/testing/fixtures/savedQueries";
 
 const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());
 const patch = vi.hoisted(() => vi.fn());
 const del = vi.hoisted(() => vi.fn());
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({
+  (await import("@/testing/authMock")).mockTereo({
     permissions: ["zeteo.data.read"],
     api: { get, post, patch, delete: del },
   })
 );
 vi.mock("@/lib/config", async () =>
-  (await import("@/test/uiConfig")).mockConfig()
+  (await import("@/testing/uiConfig")).mockConfig()
 );
 
 /** My Zeteo on one of its tabs (the overview without one). */

@@ -1,8 +1,8 @@
 import { descriptionProblem, DescriptionField } from "./DescriptionField";
+import { useCreateSource } from "@/features/sources/api/useCreateSource";
+import { useUpdateSource } from "@/features/sources/api/useUpdateSource";
 import { parseNumberField } from "@/utils/parseNumberField";
 import { syncIntervalProblem } from "@/utils/syncInterval";
-import { useCreateSource } from "../api/useCreateSource";
-import { useUpdateSource } from "../api/useUpdateSource";
 import { ErrorNotice } from "@/components/ErrorNotice";
 import { sourceTypeName } from "@/utils/sourceLabels";
 import { PageHeader } from "@/components/PageHeader";

@@ -1,8 +1,8 @@
 import { Alert, Button, Input, Modal, TextArea } from "@kosmeo-ui/react";
 import { faPlus, faTrash } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import type { Holiday } from "@/features/calendar/api/types";
 import { isDate, parseHolidayLines } from "./holidays";
-import type { Holiday } from "../api/types";
 import { useState } from "react";
 
 type Mode = "rows" | "paste";

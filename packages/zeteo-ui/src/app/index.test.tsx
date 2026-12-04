@@ -1,28 +1,23 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/testing/render";
 import { screen } from "@testing-library/react";
 import { App } from "@/app";
+import axios from "axios";
 
 describe("App", () => {
-  const fetchMock = vi.fn<typeof fetch>();
-
   beforeEach(() => {
-    // /ui-config.json never answers: the app stays on sign-in's loading state.
-    fetchMock.mockReset().mockReturnValue(new Promise(() => {}));
-    vi.stubGlobal("fetch", fetchMock);
+    // /v1/ui-config never answers: the app stays on sign-in's loading state.
+    vi.spyOn(axios, "get").mockReturnValue(new Promise(() => {}));
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it("shows a loading state while it signs in", () => {
     renderWithProviders(<App />);
     expect(screen.getByRole("status")).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledWith(
-      "/ui-config.json",
-      expect.anything()
-    );
+    expect(axios.get).toHaveBeenCalledWith("/v1/ui-config", expect.anything());
   });
 
   it("sets the theme on the document", () => {

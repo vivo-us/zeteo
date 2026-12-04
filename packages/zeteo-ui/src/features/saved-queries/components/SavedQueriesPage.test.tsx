@@ -1,22 +1,22 @@
-import { makeSavedQuery, OWNER_ID } from "@/test/fixtures/savedQueries";
+import { makeSavedQuery, OWNER_ID } from "@/testing/fixtures/savedQueries";
+import { makeSource, SOURCE_ID } from "@/testing/fixtures/sources";
 import { screen, waitFor, within } from "@testing-library/react";
-import { makeSource, SOURCE_ID } from "@/test/fixtures/sources";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { renderWithProviders } from "@/testing/render";
 import { SavedQueriesPage } from "./SavedQueriesPage";
-import { renderWithProviders } from "@/test/render";
 import userEvent from "@testing-library/user-event";
 import {
   filterOptionChecked,
   openFilterMenu,
   toggleFilterOption,
-} from "@/test/whoFilter";
+} from "@/testing/whoFilter";
 
 const get = vi.hoisted(() => vi.fn());
 const del = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());
 const held = vi.hoisted(() => ({ permissions: [] as string[] }));
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({
+  (await import("@/testing/authMock")).mockTereo({
     permissions: () => held.permissions,
     api: { get, post, delete: del },
   })

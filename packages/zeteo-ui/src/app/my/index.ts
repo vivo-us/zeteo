@@ -1,2 +1,2 @@
-export { MyPage } from "@/app/my/components/MyPage";
-export { SavedQueryPage } from "@/app/my/components/SavedQueryPage";
+export { MyPage } from "./components/MyPage";
+export { SavedQueryPage } from "./components/SavedQueryPage";

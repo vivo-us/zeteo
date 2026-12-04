@@ -8,7 +8,7 @@ vi.mock("./ThemeToggleButton", () => ({ ThemeToggleButton: () => null }));
 
 const held = vi.hoisted(() => ({ permissions: ["tereo.admin"] as string[] }));
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({
+  (await import("@/testing/authMock")).mockTereo({
     permissions: () => held.permissions,
   })
 );

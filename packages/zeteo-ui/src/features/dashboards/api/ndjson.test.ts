@@ -1,4 +1,4 @@
-import { controlledStream } from "../testFixtures";
+import { controlledStream } from "@/features/dashboards/testing/fixtures";
 import { describe, expect, it } from "vitest";
 import { readLines } from "./ndjson";
 

@@ -1,36 +1,31 @@
+import { SourceTestRoutes } from "@/features/sources/testing/SourceTestRoutes";
 import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makeGrant, USER_ID } from "@/test/fixtures/grants";
-import { SourceTestRoutes } from "@/test/sourceRoutes";
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/testing/render";
+import { optionTexts } from "@/testing/searchSelect";
 import userEvent from "@testing-library/user-event";
-import { optionTexts } from "@/test/searchSelect";
 import {
-  AMOUNT_ID,
   FS_ID,
-  REGION_ID,
   TABLE_ID,
   uploadGet,
   makeUploadSource,
   ordersTable,
   type UploadTable,
-} from "@/test/fixtures/upload";
+} from "@/testing/fixtures/upload";
 
 const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());
-const put = vi.hoisted(() => vi.fn());
 const patch = vi.hoisted(() => vi.fn());
 const del = vi.hoisted(() => vi.fn());
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({
+  (await import("@/testing/authMock")).mockTereo({
     permissions: ["zeteo.data.read", "zeteo.uploads.write"],
-    api: { get, post, put, patch, delete: del },
+    api: { get, post, patch, delete: del },
   })
 );
 
 const NOTES_ID = "f6666666-1c7a-4a53-9d0e-6a3b1f2c4d06";
 const RELATION_ID = "f7777777-1c7a-4a53-9d0e-6a3b1f2c4d07";
-const NEW_ID = "c1111111-1c7a-4a53-9d0e-6a3b1f2c4d01";
 
 const twoTables = (): UploadTable[] => [
   ordersTable(),
@@ -52,13 +47,6 @@ const twoTables = (): UploadTable[] => [
   },
 ];
 
-const shared = makeGrant({
-  source: { id: FS_ID, slug: "q3-sales" },
-  table: { id: TABLE_ID, schemaName: "zu_x", name: "orders", missing: false },
-  allColumns: false,
-  columns: [{ id: AMOUNT_ID, name: "amount", missing: false }],
-});
-
 const relation = {
   id: RELATION_ID,
   name: "region_orders",
@@ -75,55 +63,18 @@ const renderAt = (route = `/sources/${FS_ID}`) =>
   renderWithProviders(<SourceTestRoutes />, { route });
 
 const TABLES_PAGE = `/sources/${FS_ID}/tables`;
-const SHARING_PAGE = `/sources/${FS_ID}/sharing`;
 const RELATIONS_PAGE = `/sources/${FS_ID}/relations`;
 
 describe("an upload source's page: flows", () => {
   beforeEach(() => {
     get.mockReset().mockImplementation(
       uploadGet(makeUploadSource, twoTables, (url) => {
-        if (url === "/v1/grants") {
-          return { data: { data: [shared], nextCursor: null } };
-        }
         if (url === `/v1/sources/${FS_ID}/relations`) {
           return { data: { data: [relation], nextCursor: null } };
-        }
-        if (url === "/v1/me/principals") {
-          return {
-            data: {
-              data: [
-                {
-                  type: "user",
-                  id: NEW_ID,
-                  name: "Nina New",
-                  email: "nina@example.com",
-                  status: "active",
-                },
-              ],
-            },
-          };
         }
         return undefined;
       })
     );
-    post.mockReset().mockImplementation(async (url: string) =>
-      url === "/v1/principals/lookup"
-        ? {
-            data: {
-              data: [
-                {
-                  type: "user",
-                  id: USER_ID,
-                  name: "Sam Shared",
-                  email: "sam@example.com",
-                  status: "active",
-                },
-              ],
-            },
-          }
-        : { data: shared }
-    );
-    put.mockReset().mockResolvedValue({ data: shared });
     patch.mockReset().mockResolvedValue({ data: makeUploadSource() });
     del.mockReset().mockResolvedValue({});
   });
@@ -165,58 +116,6 @@ describe("an upload source's page: flows", () => {
         `/v1/sources/${FS_ID}/tables/${NOTES_ID}`,
         { description: "Free notes" }
       )
-    );
-  });
-
-  it("names who it is shared with", async () => {
-    renderAt(SHARING_PAGE);
-    expect(await screen.findByText("Sam Shared")).toBeInTheDocument();
-  });
-
-  it("shares a table's chosen columns with a person", async () => {
-    const user = userEvent.setup();
-    renderAt(SHARING_PAGE);
-    await user.click(await screen.findByRole("button", { name: "Share" }));
-    const dialog = await screen.findByRole("dialog");
-    await user.type(within(dialog).getByRole("combobox"), "nina");
-    await user.click(await screen.findByText("Nina New"));
-    // Pick the table.
-    await user.click(within(dialog).getByLabelText("Table"));
-    expect(optionTexts()).toEqual(["orders", "notes"]);
-    await user.click(
-      [...document.querySelectorAll(".k-search-list-option")].find(
-        (li) => li.textContent === "orders"
-      ) as HTMLElement
-    );
-    await user.click(within(dialog).getByLabelText("All columns"));
-    await user.click(within(dialog).getByLabelText("region"));
-    await user.click(within(dialog).getByRole("button", { name: "Share" }));
-    await waitFor(() =>
-      expect(post).toHaveBeenCalledWith("/v1/grants", {
-        principalType: "user",
-        principalId: NEW_ID,
-        tableId: TABLE_ID,
-        allColumns: false,
-        rowAccess: "unlimited_default",
-        columnIds: [REGION_ID],
-      })
-    );
-  });
-
-  it("changes a grant to every column", async () => {
-    const user = userEvent.setup();
-    renderAt(SHARING_PAGE);
-    const row = (await screen.findByText("amount")).closest("tr")!;
-    await user.click(within(row).getByRole("button", { name: "Edit" }));
-    const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByLabelText("amount")).toBeChecked();
-    await user.click(within(dialog).getByLabelText("All columns"));
-    await user.click(within(dialog).getByRole("button", { name: "Save" }));
-    await waitFor(() =>
-      expect(put).toHaveBeenCalledWith(`/v1/grants/${shared.id}`, {
-        allColumns: true,
-        rowAccess: "unlimited_default",
-      })
     );
   });
 

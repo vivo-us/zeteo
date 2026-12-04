@@ -1,9 +1,9 @@
+import { useArchiveSource } from "@/features/sources/api/useArchiveSource";
+import { useRefreshSource } from "@/features/sources/api/useRefreshSource";
 import type { RefreshSummary, Source, TestResult } from "@/types/sources";
+import { useTestSource } from "@/features/sources/api/useTestSource";
 import { ConfirmButton } from "@/components/ConfirmButton";
-import { useArchiveSource } from "../api/useArchiveSource";
-import { useRefreshSource } from "../api/useRefreshSource";
 import { ErrorNotice } from "@/components/ErrorNotice";
-import { useTestSource } from "../api/useTestSource";
 import { Alert, Button } from "@kosmeo-ui/react";
 import type { ApiError } from "@/lib/api";
 import { useAuth } from "@tereo-io/react";

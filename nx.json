@@ -61,7 +61,7 @@
         "packages/zeteo-sdk/src/tests/**",
         "packages/zeteo-sdk/vitest.config.ts",
         "packages/zeteo-ui/src/**/*.test.*",
-        "packages/zeteo-ui/src/test/**",
+        "packages/zeteo-ui/src/**/testing/**",
         "packages/zeteo-ui/vitest.config.mts",
         "docker/test/**"
       ]

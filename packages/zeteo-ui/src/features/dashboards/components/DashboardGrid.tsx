@@ -1,13 +1,13 @@
 import GridLayout, { useContainerWidth, type Layout } from "react-grid-layout";
+import type { Panel } from "@/features/dashboards/api/types";
 import "react-grid-layout/css/styles.css";
-import type { Panel } from "../api/types";
 import type { ReactNode } from "react";
 import {
   GRID_COLUMNS,
   GRID_GAP,
   GRID_ROW_HEIGHT,
   MAX_PANEL_HEIGHT,
-} from "../grid";
+} from "@/features/dashboards/utils/grid";
 
 export interface Place {
   x: number;

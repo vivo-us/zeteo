@@ -1,15 +1,19 @@
-import { GOOGLE_CONNECTION, ROBOT_EMAIL } from "@/test/fixtures/upload";
-import { makeSheetStaging, SHEET_ID } from "@/test/fixtures/upload";
+import { makeSheetStaging } from "@/features/sources/upload/testing/fixtures";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/testing/render";
 import userEvent from "@testing-library/user-event";
 import { SheetLinkStep } from "./SheetLinkStep";
+import {
+  GOOGLE_CONNECTION,
+  ROBOT_EMAIL,
+  SHEET_ID,
+} from "@/testing/fixtures/upload";
 
 const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({
+  (await import("@/testing/authMock")).mockTereo({
     permissions: ["zeteo.uploads.write"],
     api: { get, post },
   })

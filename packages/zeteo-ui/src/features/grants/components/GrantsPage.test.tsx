@@ -1,13 +1,18 @@
-import { GROUP_ID, GRANT_ID, USER_ID, makeGrant } from "@/test/fixtures/grants";
+import { makeSource, SOURCE_ID } from "@/testing/fixtures/sources";
 import { screen, waitFor, within } from "@testing-library/react";
-import { makeSource, SOURCE_ID } from "@/test/fixtures/sources";
-import { ORDERS_ID, makeTable } from "@/test/fixtures/tables";
+import { ORDERS_ID, makeTable } from "@/testing/fixtures/tables";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useLocation, useNavigate } from "react-router";
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/testing/render";
 import userEvent from "@testing-library/user-event";
-import { rowNamed } from "@/test/rowNamed";
+import { rowNamed } from "@/testing/rowNamed";
 import { GrantsPage } from "./GrantsPage";
+import {
+  GROUP_ID,
+  GRANT_ID,
+  USER_ID,
+  makeGrant,
+} from "@/testing/fixtures/grants";
 
 const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());
@@ -16,7 +21,7 @@ const held = vi.hoisted(() => ({
   permissions: ["zeteo.grants.write", "zeteo.sources.read"],
 }));
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({
+  (await import("@/testing/authMock")).mockTereo({
     permissions: () => held.permissions,
     api: { get, post, delete: del },
   })

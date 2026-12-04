@@ -1,4 +1,4 @@
-import { useSourceContext } from "../../components/context";
+import { useSourceContext } from "@/features/sources/hooks/context";
 import { useAllTables } from "@/hooks/tables/useAllTables";
 import { ErrorNotice } from "@/components/ErrorNotice";
 import { sourceHref } from "@/utils/sourceLabels";

@@ -9,7 +9,7 @@ and CORS entries for port 4200, why sign-in needs https or localhost) are in
 
 ```sh
 cp .env.example .env.development.local
-npm run dev        # http://localhost:4200, forwarding /v1 and /ui-config.json to zeteo on :4201
+npm run dev        # http://localhost:4200, forwarding /v1 to zeteo on :4201
 npm run build      # dist/
 npm run check      # tsc and the reserved-path check
 npx vitest run
@@ -23,14 +23,18 @@ Layout (Bulletproof React, enforced by `eslint.config.js`): imports flow shared 
 feature; what two need lives in the shared folders (the principal and sharing components, the
 read hooks for sources, tables, identity keys and saved queries, their types), and a screen that
 combines features is composed in `app/` (My Zeteo in `app/my/`, a source's Sharing tab in
-`app/SourceSharingPage.tsx`). `app/` imports a feature only through its barrel. A source's tables,
-relations, measures and metrics are folders of the `sources` feature. Styling is CSS files with
+`app/routes/SourceSharingPage.tsx`). `app/` and the MCP card (`mcp-card/`) import a feature only
+through its barrel; the route table is in `app/routes/`. A feature holds `api/` (request functions,
+react-query hooks, types), `components/`, and where it needs them `hooks/` (its other hooks),
+`utils/` (pure helpers) and `testing/` (its test fixtures); shared test helpers are in
+`src/testing/`. A source's tables, relations, measures and metrics are folders of the `sources`
+feature. Imports use the `@/` alias, `./` only within a folder. Styling is CSS files with
 `@kosmeo-ui/react`'s variables, never inline `style` or hard-coded colours.
 
 Tests: component tests here (Vitest + jsdom), and a browser test of the built image against a real
 Tereo, `packages/zeteo-e2e/browser/admin.spec.ts` (`npm run test:e2e -- --browser` from the root; see
 [packages/zeteo-e2e/README.md](../zeteo-e2e/README.md)). Feature tests mock `@tereo-io/react` with
-`src/test/authMock.ts` (signed in, with Zeteo's client answering what the test gives it).
+`src/testing/authMock.ts` (signed in, with Zeteo's client answering what the test gives it).
 
 Sign-in is [`@tereo-io/react`](https://www.npmjs.com/package/@tereo-io/react): access and ID tokens
 in `localStorage`, the refresh token in Tereo's httpOnly cookie, one session shared by tabs, and

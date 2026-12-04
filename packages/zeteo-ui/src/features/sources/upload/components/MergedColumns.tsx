@@ -1,5 +1,5 @@
+import type { UnionColumn } from "@/features/sources/upload/api/merged";
 import { Alert, Badge, Input } from "@kosmeo-ui/react";
-import type { UnionColumn } from "../api/merged";
 
 export const TYPE_CLASH = "Members disagree on the type; it will be text";
 

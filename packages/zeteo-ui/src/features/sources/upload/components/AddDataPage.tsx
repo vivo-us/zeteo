@@ -1,4 +1,3 @@
-import type { FileColumnType, SheetStaging, Staging } from "../api/types";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { isUploadType, sourceHref } from "@/utils/sourceLabels";
 import { syncIntervalProblem } from "@/utils/syncInterval";
@@ -18,7 +17,19 @@ import "./styles.css";
 import {
   descriptionProblem,
   DescriptionField,
-} from "../../components/DescriptionField";
+} from "@/features/sources/components/DescriptionField";
+import {
+  useAddTables,
+  useCreateUploadSource,
+  useDiscardStaging,
+  useReuploadTable,
+  useUploadFile,
+} from "@/features/sources/upload/api/uploads";
+import type {
+  FileColumnType,
+  SheetStaging,
+  Staging,
+} from "@/features/sources/upload/api/types";
 import {
   Alert,
   BorderedSection,
@@ -35,13 +46,6 @@ import {
   PreviewEditor,
   type Edits,
 } from "./PreviewEditor";
-import {
-  useAddTables,
-  useCreateUploadSource,
-  useDiscardStaging,
-  useReuploadTable,
-  useUploadFile,
-} from "../api/uploads";
 
 const ACCEPT = ".csv,.xlsx";
 const FORM_ID = "z-fs-form";

@@ -1,10 +1,10 @@
 import { screen, waitFor, within } from "@testing-library/react";
+import type { Dashboard } from "@/features/dashboards/api/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/testing/render";
 import userEvent from "@testing-library/user-event";
-import { pickOption } from "@/test/searchSelect";
+import { pickOption } from "@/testing/searchSelect";
 import { DashboardView } from "./DashboardView";
-import type { Dashboard } from "../api/types";
 import { Route, Routes } from "react-router";
 import {
   DASHBOARD_ID,
@@ -15,18 +15,18 @@ import {
   makeResult,
   okLine,
   streamOf,
-} from "../testFixtures";
+} from "@/features/dashboards/testing/fixtures";
 
 const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());
 const patch = vi.hoisted(() => vi.fn());
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({
+  (await import("@/testing/authMock")).mockTereo({
     permissions: ["zeteo.data.read"],
     api: { get, post, patch },
   })
 );
-vi.mock("../charts/Chart", () => ({
+vi.mock("./charts/Chart", () => ({
   Chart: ({ chart }: { chart: { type: string } }) => (
     <div data-testid="chart">{chart.type} chart</div>
   ),

@@ -1,9 +1,9 @@
+import { FS_ID, makeUploadSource } from "@/testing/fixtures/upload";
 import { screen, waitFor, within } from "@testing-library/react";
-import { FS_ID, makeUploadSource } from "@/test/fixtures/upload";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/testing/render";
 import userEvent from "@testing-library/user-event";
-import { TEST_UI_CONFIG } from "@/test/uiConfig";
+import { TEST_UI_CONFIG } from "@/testing/uiConfig";
 import { MyPage } from "@/app/my";
 
 const get = vi.hoisted(() => vi.fn());
@@ -13,7 +13,7 @@ const state = vi.hoisted(() => ({
   uploads: true,
 }));
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({
+  (await import("@/testing/authMock")).mockTereo({
     permissions: () => state.permissions,
     api: { get, delete: del },
   })

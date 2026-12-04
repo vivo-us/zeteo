@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { loadConfig } from "@/lib/config";
+import { loadConfig } from "./config";
 
 /**
- * Whether Uploads are on, from `/ui-config.json` (fetched once per page;
+ * Whether Uploads are on, from `/v1/ui-config` (fetched once per page;
  * the sign-in already read it): undefined until it answers, false if it
  * cannot.
  */

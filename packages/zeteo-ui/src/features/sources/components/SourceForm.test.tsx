@@ -1,9 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
-import { makeSource, SOURCE_ID } from "@/test/fixtures/sources";
+import { makeSource, SOURCE_ID } from "@/testing/fixtures/sources";
+import { optionTexts, pickOption } from "@/testing/searchSelect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { optionTexts, pickOption } from "@/test/searchSelect";
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/testing/render";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router";
 import { MemoryRouter } from "react-router";
@@ -12,7 +12,7 @@ import { SourceForm } from "./SourceForm";
 const post = vi.hoisted(() => vi.fn());
 const patch = vi.hoisted(() => vi.fn());
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({
+  (await import("@/testing/authMock")).mockTereo({
     api: { post, patch, get: vi.fn() },
   })
 );

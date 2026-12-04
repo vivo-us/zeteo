@@ -1,10 +1,10 @@
-import { GRANT_ID, USER_ID, makeGrant } from "@/test/fixtures/grants";
-import { makeSource, SOURCE_ID } from "@/test/fixtures/sources";
+import { GRANT_ID, USER_ID, makeGrant } from "@/testing/fixtures/grants";
+import { makeSource, SOURCE_ID } from "@/testing/fixtures/sources";
+import { optionTexts, pickOption } from "@/testing/searchSelect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { optionTexts, pickOption } from "@/test/searchSelect";
 import { GrantDialog, type FixedSource } from "./GrantDialog";
 import { screen, waitFor } from "@testing-library/react";
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/testing/render";
 import userEvent from "@testing-library/user-event";
 import {
   CUSTOMERS_ID,
@@ -12,7 +12,7 @@ import {
   makeColumn,
   makeTable,
   makeTableDetail,
-} from "@/test/fixtures/tables";
+} from "@/testing/fixtures/tables";
 
 const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());
@@ -21,7 +21,7 @@ const held = vi.hoisted(() => ({
   permissions: ["zeteo.grants.write", "zeteo.sources.read"],
 }));
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({
+  (await import("@/testing/authMock")).mockTereo({
     permissions: () => held.permissions,
     api: { get, post, put },
   })

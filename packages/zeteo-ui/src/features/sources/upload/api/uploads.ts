@@ -87,8 +87,7 @@ export const useStageSheet = () => {
 
 /**
  * Discards a staging the person left without using: its tables are dropped
- * and its space freed. Fire-and-forget: a staging that is already gone, or a
- * failure, changes nothing for them (it expires anyway).
+ * and its space freed.
  */
 export const useDiscardStaging = () => {
   const api = useZeteoApi();
@@ -96,6 +95,7 @@ export const useDiscardStaging = () => {
     (stagingId: string) => {
       void Promise.resolve()
         .then(() => api.delete(`/v1/uploads/${stagingId}`))
+        // A staging already gone, or a failure, changes nothing for them: it expires anyway.
         .catch(() => undefined);
     },
     [api]

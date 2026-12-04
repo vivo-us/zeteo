@@ -1,31 +1,33 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { AddDataPage, AddTablesPage, ReuploadPage } from "./AddDataPage";
+import { optionTexts, pickOption } from "@/testing/searchSelect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { optionTexts, pickOption } from "@/test/searchSelect";
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/testing/render";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router";
 import {
-  FS_ID,
   STAGING_ID,
-  TABLE_ID,
   makePreviewTable,
+  makeSheetStaging,
+  makeStaging,
+} from "@/features/sources/upload/testing/fixtures";
+import {
+  FS_ID,
+  TABLE_ID,
   GOOGLE_CONNECTION,
   ROBOT_EMAIL,
   SHEET_ID,
-  makeSheetStaging,
   makeSheetsSource,
-  makeStaging,
   makeUploadSource,
   uploadGet,
-} from "@/test/fixtures/upload";
+} from "@/testing/fixtures/upload";
 
 const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());
 const put = vi.hoisted(() => vi.fn());
 const del = vi.hoisted(() => vi.fn());
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({
+  (await import("@/testing/authMock")).mockTereo({
     permissions: ["zeteo.data.read", "zeteo.uploads.write"],
     api: { get, post, put, delete: del },
   })
@@ -33,8 +35,10 @@ vi.mock("@tereo-io/react", async () =>
 
 // A new discard function on every render, as when the API client is rebuilt
 // after a token refresh: the page must still discard only when it is left.
-vi.mock("../api/uploads", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../api/uploads")>()),
+vi.mock("@/features/sources/upload/api/uploads", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/features/sources/upload/api/uploads")
+  >()),
   useDiscardStaging: () => (stagingId: string) => {
     void del(`/v1/uploads/${stagingId}`);
   },

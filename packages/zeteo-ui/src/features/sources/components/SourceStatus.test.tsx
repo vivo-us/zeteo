@@ -1,4 +1,4 @@
-import { makeSheetsSource } from "@/test/fixtures/upload";
+import { makeSheetsSource } from "@/testing/fixtures/upload";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { SourceStatus } from "./SourceStatus";

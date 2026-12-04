@@ -10,14 +10,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
-const RESERVED = [
-  "v1",
-  "health",
-  "mcp",
-  ".well-known",
-  "assets",
-  "ui-config.json",
-];
+const RESERVED = ["v1", "health", "mcp", ".well-known", "assets"];
 
 const uiRoot = process.argv[2]
   ? path.resolve(process.argv[2])

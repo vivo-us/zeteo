@@ -1,6 +1,6 @@
 import { faChevronDown } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { ADMIN_SECTIONS, isListed } from "../sections";
+import { ADMIN_SECTIONS, isListed } from "@/app/sections";
 import { NavLink, useLocation } from "react-router";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@tereo-io/react";

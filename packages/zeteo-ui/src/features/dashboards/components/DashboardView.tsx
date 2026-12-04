@@ -1,30 +1,40 @@
+import { useRunDashboard } from "@/features/dashboards/api/useRunDashboard";
+import { useAutoRefresh } from "@/features/dashboards/hooks/useAutoRefresh";
+import type { Panel, TimeRangeKey } from "@/features/dashboards/api/types";
 import { DashboardDetailsDialog, NameDialog } from "./DashboardDialogs";
+import { useDashboard } from "@/features/dashboards/api/useDashboard";
 import { TransferDialog } from "@/components/sharing/TransferDialog";
+import { usePanels } from "@/features/dashboards/api/usePanels";
 import { ShareDialog } from "@/components/sharing/ShareDialog";
 import { PanelEditor, type EditorValue } from "./PanelEditor";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DashboardGrid, type Place } from "./DashboardGrid";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { Badge, Button, Spinner } from "@kosmeo-ui/react";
-import { useRunDashboard } from "../api/useRunDashboard";
-import type { Panel, TimeRangeKey } from "../api/types";
-import { useAutoRefresh } from "../api/useAutoRefresh";
 import { ErrorNotice } from "@/components/ErrorNotice";
 import { IconAction } from "@/components/IconAction";
 import { PageHeader } from "@/components/PageHeader";
 import { TimeRangePicker } from "./TimeRangePicker";
-import { useDashboard } from "../api/useDashboard";
 import { useUuidParam } from "@/lib/useUuidParam";
 import { Link, useNavigate } from "react-router";
 import { NotFound } from "@/components/NotFound";
 import { RefreshPicker } from "./RefreshPicker";
 import { disagreement } from "./disagreement";
-import { usePanels } from "../api/usePanels";
 import { useAuth } from "@tereo-io/react";
 import { PanelFrame } from "./PanelFrame";
 import { dashboardsHref } from "./tabs";
 import type { Me } from "@/lib/auth";
 import "./styles.css";
+import {
+  useCopyDashboard,
+  useDeleteDashboard,
+  useSaveDashboard,
+} from "@/features/dashboards/api/useSaveDashboard";
+import {
+  intervalLabel,
+  readRefreshChoice,
+  writeRefreshChoice,
+} from "@/features/dashboards/utils/refreshOptions";
 import {
   faArrowsRotate,
   faFloppyDisk,
@@ -32,16 +42,6 @@ import {
   faPen,
   faTrash,
 } from "@fortawesome/free-solid-svg-icons";
-import {
-  useCopyDashboard,
-  useDeleteDashboard,
-  useSaveDashboard,
-} from "../api/useSaveDashboard";
-import {
-  intervalLabel,
-  readRefreshChoice,
-  writeRefreshChoice,
-} from "../refreshOptions";
 
 type Dialog =
   | { kind: "share" | "transfer" | "details" | "copy" | "add" }

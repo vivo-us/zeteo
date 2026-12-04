@@ -1,17 +1,27 @@
-import { useAvailableSavedQueries } from "../api/useAvailableSavedQueries";
+import { useAvailableSavedQueries } from "@/features/dashboards/api/useAvailableSavedQueries";
+import { useCatalogColumns } from "@/features/dashboards/api/useCatalogColumns";
 import { useMySavedQueries } from "@/hooks/savedQueries/useMySavedQueries";
-import type { ChartSettings, ChartType, SavedPanel } from "../api/types";
+import { useSavedPanels } from "@/features/dashboards/api/useSavedPanels";
 import { useSavedQuery } from "@/hooks/savedQueries/useSavedQuery";
+import { usePreview } from "@/features/dashboards/api/usePreview";
 import { RowsLimitedPill } from "@/components/RowsLimitedPill";
-import { useCatalogColumns } from "../api/useCatalogColumns";
 import { ErrorNotice } from "@/components/ErrorNotice";
-import { useSavedPanels } from "../api/useSavedPanels";
 import { type SavedQuery } from "@/types/savedQueries";
 import { toApiError, type ApiError } from "@/lib/api";
 import { useEffect, useMemo, useState } from "react";
-import { usePreview } from "../api/usePreview";
-import { Chart } from "../charts/Chart";
+import { Chart } from "./charts/Chart";
 import "./styles.css";
+import {
+  bucketColumn,
+  defaultChart,
+  suggestChart,
+  timeColumnOptions,
+} from "@/features/dashboards/utils/editing";
+import type {
+  ChartSettings,
+  ChartType,
+  SavedPanel,
+} from "@/features/dashboards/api/types";
 import {
   Button,
   Input,
@@ -26,12 +36,6 @@ import {
   Setting,
   problemsByField,
 } from "./ChartFields";
-import {
-  bucketColumn,
-  defaultChart,
-  suggestChart,
-  timeColumnOptions,
-} from "../editing";
 
 /** What the editor hands back: an own panel's settings, or a saved panel to link. */
 export type EditorValue =

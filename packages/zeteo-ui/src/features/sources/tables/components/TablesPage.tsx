@@ -1,4 +1,4 @@
-import { useCanEditCatalogue } from "@/features/sources/tables/api/useCanEditCatalogue";
+import { useCanEditCatalogue } from "@/features/sources/tables/hooks/useCanEditCatalogue";
 import { useAllTables } from "@/hooks/tables/useAllTables";
 import { ErrorNotice } from "@/components/ErrorNotice";
 import { useUuidParam } from "@/lib/useUuidParam";

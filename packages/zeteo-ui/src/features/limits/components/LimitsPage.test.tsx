@@ -1,19 +1,23 @@
-import { LIMIT_GROUP_ID, LIMIT_USER_ID, makeLimit } from "../testFixtures";
-import { filterOptionChecked, toggleFilterOption } from "@/test/whoFilter";
+import { filterOptionChecked, toggleFilterOption } from "@/testing/whoFilter";
 import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useLocation, useNavigate } from "react-router";
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/testing/render";
 import userEvent from "@testing-library/user-event";
-import { rowNamed } from "@/test/rowNamed";
+import { rowNamed } from "@/testing/rowNamed";
 import { LimitsPage } from "./LimitsPage";
+import {
+  LIMIT_GROUP_ID,
+  LIMIT_USER_ID,
+  makeLimit,
+} from "@/features/limits/testing/fixtures";
 
 const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());
 const del = vi.hoisted(() => vi.fn());
 const held = vi.hoisted(() => ({ permissions: ["zeteo.grants.write"] }));
 vi.mock("@tereo-io/react", async () =>
-  (await import("@/test/authMock")).mockTereo({
+  (await import("@/testing/authMock")).mockTereo({
     permissions: () => held.permissions,
     api: { get, post, delete: del },
   })

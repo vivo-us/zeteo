@@ -1,14 +1,14 @@
+import type { PanelRun } from "@/features/dashboards/api/useRunDashboard";
+import { PANEL_COPY } from "@/features/dashboards/utils/panelCopy";
 import { faRotateRight } from "@fortawesome/free-solid-svg-icons";
+import { problemText } from "@/features/dashboards/utils/editing";
 import { RowsLimitedPill } from "@/components/RowsLimitedPill";
+import type { Panel } from "@/features/dashboards/api/types";
 import { formatRelative } from "@/utils/formatRelative";
-import type { PanelRun } from "../api/useRunDashboard";
 import { IconAction } from "@/components/IconAction";
 import { formatDate } from "@/utils/formatDate";
 import { Spinner } from "@kosmeo-ui/react";
-import type { Panel } from "../api/types";
-import { PANEL_COPY } from "../panelCopy";
-import { problemText } from "../editing";
-import { Chart } from "../charts/Chart";
+import { Chart } from "./charts/Chart";
 import type { ReactNode } from "react";
 
 /** HH:MM, 24-hour, in the viewer's zone. */
