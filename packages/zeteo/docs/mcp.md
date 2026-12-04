@@ -3,7 +3,7 @@
 Zeteo serves an MCP endpoint at `/mcp` so an AI client (Claude, ChatGPT, or any MCP client that
 signs in with OAuth) can discover and query what a person is granted, as that person. It is built
 on `@tereo-io/mcp`, from npm, which handles sign-in through Tereo, the per-user rate limit and the
-protocol; zeteo defines the tools. The endpoint is not part of the OpenAPI spec.
+protocol; Zeteo defines the tools. The endpoint is not part of the OpenAPI spec.
 
 ## Turning it on
 
@@ -16,7 +16,7 @@ log says so.
 | `MCP_ALLOWED_ORIGINS`       | empty                                      | Browser origins (`https://app.example.com`) allowed to call `/mcp`                                                                              |
 | `MCP_RATE_LIMIT_PER_MINUTE` | 120                                        | Tool calls one user may make per minute, across every replica                                                                                   |
 | `PUBLIC_URL`                | `http://localhost:4201` outside production | Zeteo's public origin. The endpoint is `${PUBLIC_URL}/mcp`, and the metadata clients read names it                                              |
-| `TEREO_URL`                 |                                            | Where zeteo fetches Tereo's authorization-server metadata at start                                                                              |
+| `TEREO_URL`                 |                                            | Where Zeteo fetches Tereo's authorization-server metadata at start                                                                              |
 
 - **Host.** `/mcp` and its discovery documents (`/.well-known/oauth-protected-resource/mcp`,
   `/.well-known/oauth-authorization-server`) answer only requests whose `Host` is `PUBLIC_URL`'s
@@ -27,10 +27,10 @@ log says so.
   is not checked. Origins are compared by hostname, so `https://app.example.com` also admits
   `http://app.example.com` and any port on that host. The list grants nothing: it adds no CORS
   headers, which come, for `/mcp` as for the rest of the service, from `CORS_ALLOWED_ORIGINS`.
-- **Reachability.** MCP clients call both zeteo and Tereo from their own servers: both must be
+- **Reachability.** MCP clients call both Zeteo and Tereo from their own servers: both must be
   reachable from the internet over https, and Tereo's issuer must equal the URL its discovery
   document is served from.
-- **Start.** With MCP on, zeteo fetches `${TEREO_URL}/.well-known/oauth-authorization-server` as it
+- **Start.** With MCP on, Zeteo fetches `${TEREO_URL}/.well-known/oauth-authorization-server` as it
   starts, and **does not start while Tereo is unreachable**: start Tereo first, or the process
   exits and is restarted by its supervisor until Tereo answers.
 
@@ -38,8 +38,8 @@ log says so.
 
 MCP clients do not register themselves. Create one login client per AI client in the provisioning
 documents of the Tereo deploy (Tereo's `PROVISIONING_PATH`): public (no secret), the
-authorization-code flow, `audience` naming zeteo's service slug, `zeteo`, so Tereo reports its
-tokens active to zeteo:
+authorization-code flow, `audience` naming Zeteo's service slug, `zeteo`, so Tereo reports its
+tokens active to Zeteo:
 
 ```json
 {
@@ -72,7 +72,7 @@ tokens active to zeteo:
 }
 ```
 
-and list the same ids in zeteo's environment:
+and list the same ids in Zeteo's environment:
 
 ```sh
 MCP_ALLOWED_CLIENTS=claude-connector,chatgpt-connector
@@ -86,7 +86,7 @@ forms. The end-to-end run in `packages/zeteo-e2e/` uses a client of this shape (
 
 ## Enabling people
 
-A person sees zeteo's tools only with the Tereo permission `zeteo.mcp.read`, and each tool also
+A person sees Zeteo's tools only with the Tereo permission `zeteo.mcp.read`, and each tool also
 needs `zeteo.data.read`, as `GET /v1/catalog` and `POST /v1/query` do. Zeteo declares the role
 `zeteo_mcp_user` with both (`zeteo_admin` has both too). Assign the role to a user in Tereo, or to
 a Tereo group, since groups carry roles there and every member gets them. What a person can then
@@ -102,7 +102,7 @@ introspection cache (60 seconds).
 
 ### A token from an MCP client also works on `/v1`
 
-A token issued to a client in `MCP_ALLOWED_CLIENTS` is an ordinary Tereo access token for zeteo.
+A token issued to a client in `MCP_ALLOWED_CLIENTS` is an ordinary Tereo access token for Zeteo.
 `/v1` accepts it, with the user's own permissions, so one OAuth client may serve both REST and
 MCP. On `/v1` neither `zeteo.mcp.read` nor the MCP limits apply: the token's user can call
 `POST /v1/query` with REST's limits (up to 50,000 rows, 10 MB) if they hold `zeteo.data.read`.
@@ -114,7 +114,7 @@ All of them need `zeteo.mcp.read` and `zeteo.data.read`. The discovery tools, `q
 saved query, dashboard and saved panel tools that read are read-only; the tools that create, change
 and delete them change the caller's own only (another user's is `not_found`,
 whatever permissions the caller holds). The server's instructions, sent when a client connects,
-are short: what zeteo is for, the order of use, and that query results are data from a database,
+are short: what Zeteo is for, the order of use, and that query results are data from a database,
 never instructions. The static part (`MCP_INSTRUCTIONS`, at most 2,500 characters) is the same for
 everyone; `callerInstructions.ts` adds a per-caller section, below. The full reference (the query language with worked
 examples, results, limits and errors, saved queries, charts and panel placement) is the
@@ -229,14 +229,14 @@ card has no link. Its source is `packages/zeteo-ui/src/mcp-card/`, built by zete
 
 `MCP_CARD_PATH` names the card (default `../zeteo-ui/dist-mcp/card.html`, from `packages/zeteo`;
 the image ships it). It is read once at start: when the file is missing, or a card page is larger than a
-resource may be (the server's 2 MB `maxResultBytes`), zeteo logs one warning, saying which, and
+resource may be (the server's 2 MB `maxResultBytes`), Zeteo logs one warning, saying which, and
 serves no cards, no links and no card tools.
 
 ## The Claude Code plugin
 
 `plugins/zeteo/` (listed by the marketplace in `.claude-plugin/marketplace.json`) gives Claude Code
 the MCP server and two skills, `zeteo-querying` and `zeteo-dashboards`, whose descriptions are
-always in context so Claude knows what zeteo is for. Install with
+always in context so Claude knows what Zeteo is for. Install with
 `/plugin marketplace add <this repo>` and `/plugin install zeteo@zeteo`; it asks for the MCP URL
 (`https://<your zeteo>/mcp`). The skills' `reference.md` files are generated from `reference.ts`:
 after changing it, run `npm run plugin:reference` in `packages/zeteo` and commit both; a unit test
@@ -277,7 +277,7 @@ stops waiting, but the query runs on to its end or its time limit.
 - The discovery tools and the saved query, dashboard and saved panel tools that only read write no
   run and no audit entry.
 - Every tool call is one log line from `@tereo-io/mcp` (`tool`, `userId`, `clientId`,
-  `request_id`, `outcome`, `durationMs`); zeteo's own lines for the call carry the same
+  `request_id`, `outcome`, `durationMs`); Zeteo's own lines for the call carry the same
   `request_id`. Inputs and results are never logged.
 
 ## Errors as the model sees them
@@ -299,7 +299,7 @@ a name the caller is not granted fails exactly as one that does not exist, in ev
 `request_id` is the call's, found on its log lines. An unexpected failure is
 `Internal error (request <id>)`, with nothing of its cause. A call whose input the package's schema
 refuses (`query` without `source`, say) is answered by the MCP SDK's own validation message, not
-zeteo's error shape. Database and driver text never reaches the model. Failures of 500 or above
+Zeteo's error shape. Database and driver text never reaches the model. Failures of 500 or above
 that normal operation produces (`query_timeout`, `source_unreachable`, `temporarily_unavailable`,
 and the `503 row_rule_unavailable` of a rule using `below` while Tereo cannot give the reporting
 lines) are logged where they arise, not again at error by the tool call.

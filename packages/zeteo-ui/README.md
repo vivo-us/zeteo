@@ -1,9 +1,9 @@
 # zeteo-ui
 
-The admin UI for zeteo: sources with their tables and relations, grants, concurrency limits and
+The admin UI for Zeteo: sources with their tables and relations, grants, concurrency limits and
 the run record. A Vite + React app built on `@kosmeo-ui/react`; its production build ships in
-zeteo's image (the Dockerfile's `ui` stage) and zeteo serves it at `/` when `UI_CLIENT_ID` is set.
-The screens, the login client and local development (zeteo on 4201 with `UI_CLIENT_ID`, the redirect
+Zeteo's image (the Dockerfile's `ui` stage) and Zeteo serves it at `/` when `UI_CLIENT_ID` is set.
+The screens, the login client and local development (Zeteo on 4201 with `UI_CLIENT_ID`, the redirect
 and CORS entries for port 4200, why sign-in needs https or localhost) are in
 [admin-ui.md](../zeteo/docs/admin-ui.md).
 
@@ -15,7 +15,7 @@ npm run check      # tsc and the reserved-path check
 npx vitest run
 ```
 
-Fonts and icons are bundled: zeteo's content security policy allows no inline script and no remote
+Fonts and icons are bundled: Zeteo's content security policy allows no inline script and no remote
 origin besides Tereo.
 
 Layout (Bulletproof React, enforced by `eslint.config.js`): imports flow shared (`components/`,
@@ -30,7 +30,7 @@ relations, measures and metrics are folders of the `sources` feature. Styling is
 Tests: component tests here (Vitest + jsdom), and a browser test of the built image against a real
 Tereo, `packages/zeteo-e2e/browser/admin.spec.ts` (`npm run test:e2e -- --browser` from the root; see
 [packages/zeteo-e2e/README.md](../zeteo-e2e/README.md)). Feature tests mock `@tereo-io/react` with
-`src/test/authMock.ts` (signed in, with zeteo's client answering what the test gives it).
+`src/test/authMock.ts` (signed in, with Zeteo's client answering what the test gives it).
 
 Sign-in is [`@tereo-io/react`](https://www.npmjs.com/package/@tereo-io/react): access and ID tokens
 in `localStorage`, the refresh token in Tereo's httpOnly cookie, one session shared by tabs, and

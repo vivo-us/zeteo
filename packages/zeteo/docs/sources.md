@@ -102,9 +102,9 @@ the risk of double counting (the `join_multiplies_rows` warning, see [querying.m
 when given), `require` (encrypted, certificate not checked) or `off`. Unknown keys are refused.
 `password` and `ca` are encrypted at rest and never returned.
 
-zeteo sends the startup option `default_transaction_read_only=on` as a backstop, and sets
+Zeteo sends the startup option `default_transaction_read_only=on` as a backstop, and sets
 `statement_timeout` for the session. A Postgres source behind an old PgBouncer may refuse the
-`options` and `statement_timeout` startup parameters zeteo sends (unless they are listed in its
+`options` and `statement_timeout` startup parameters Zeteo sends (unless they are listed in its
 `ignore_startup_parameters`), and then fails as `source_unreachable`.
 
 Row rules ([row-rules.md](row-rules.md)) need PostgreSQL 12 or later on the source: a rule-limited
@@ -190,7 +190,7 @@ read-only login would not have. Each code means, for `postgres` (for `azure-sql`
 **PostgreSQL 14 and older, and databases upgraded from them.** There, every login may create
 objects in schema `public` (PUBLIC holds `CREATE` on it). An otherwise read-only login is then
 refused with `can_create_in_schema` until the database administrator runs
-`REVOKE CREATE ON SCHEMA public FROM PUBLIC`, or the zeteo admin accepts the finding with the
+`REVOKE CREATE ON SCHEMA public FROM PUBLIC`, or the Zeteo admin accepts the finding with the
 audited `allowWritableLogin` override. A database created on PostgreSQL 15 or newer does not
 have this grant.
 

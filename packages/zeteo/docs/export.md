@@ -21,7 +21,7 @@ source they cannot see. Its run is recorded with the saved query's id.
 Three things must all allow it:
 
 - **The permission.** The route needs `zeteo.exports.read` (`403 forbidden` without). Of the roles
-  zeteo declares only `zeteo_admin` carries it; give it to others through a role of the deploy's
+  Zeteo declares only `zeteo_admin` carries it; give it to others through a role of the deploy's
   own in Tereo.
 - **The source.** Its `exportEnabled` must be true and its `exportRowCap` above 0
   ([sources.md](sources.md#the-source)); otherwise `403 export_not_enabled`. `GET /v1/catalog`
@@ -180,7 +180,7 @@ So a started export always has two audit entries, and a run left `running` by a 
 who exported what from which source. The housekeeping job closes such a run as `failed` with
 `interrupted` once it is 15 minutes old (the 10-minute limit and a margin), with its own
 `zeteo.export.run` entry; see [querying.md](querying.md#retention-and-housekeeping). When an
-export's end cannot be written (zeteo's own database briefly away), it is tried three more times
+export's end cannot be written (Zeteo's own database briefly away), it is tried three more times
 over about five seconds, after the client has had its end and without holding up the stream; each
 failure is logged, and a run still not closed is left for the job.
 

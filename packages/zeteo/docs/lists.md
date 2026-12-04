@@ -83,11 +83,11 @@ used when `sort` and `sortDir` are absent.
 | `GET /v1/principals/all`, `GET /v1/me/principals/all` | `name` asc | `type`, `name` as above, both optional                                                                       | no    |
 
 These answer like every list (`limit` 1 to 200, default 50, `sortDir`, signed cursors, `prevCursor`), but their rows
-come from Tereo, whose user and group lists cannot be paged under zeteo's filter and order. So each request
+come from Tereo, whose user and group lists cannot be paged under Zeteo's filter and order. So each request
 reads the matches from Tereo (a search reads up to 500 of them, in Tereo's pages of at most 200 users and 100
 groups; `/all` reads up to 5,000 users and 5,000 groups and keeps that read in the process for 15 seconds, so
 one walk through the pages asks Tereo once), sorts them by name (ignoring case, a principal without one last)
-then `id`, and cuts the page the cursor names. The cursor is zeteo's own, signed and bound as above, holding the
+then `id`, and cuts the page the cursor names. The cursor is Zeteo's own, signed and bound as above, holding the
 name and id of the row it continues from; Tereo's cursors are not passed on, and `prevCursor` works. Matches
 past a search's 500th are not reachable. Every request counts against the caller's 60 searches a minute.
 `POST /v1/principals/lookup` answers for the ids it is given and is not a list.

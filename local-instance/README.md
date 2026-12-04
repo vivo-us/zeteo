@@ -5,7 +5,7 @@ with its admin UI, uploads and MCP, all in Docker on your machine. Your data sta
 Use it to try Zeteo, not as a deployment: Tereo runs in development mode over plain http, and
 nothing is published beyond `127.0.0.1`.
 
-(The root `docker-compose.yml` and `npm run dev` run Zeteo in test mode, with fake tokens and no
+(The root `docker-compose.yml` and `npm run dev` run Zeteo against the test Tereo, with no admin
 UI: they're for working on Zeteo's code. See the main [README](../README.md#develop).)
 
 ## What you need

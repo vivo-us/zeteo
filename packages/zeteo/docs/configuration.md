@@ -10,28 +10,31 @@ local and test runs set `DATABASE_URL` and `REDIS_URL` themselves.
 
 ## Service
 
-| Variable                   | Default                                          | Meaning                                                                                                                                                   |
-| -------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NODE_ENV`                 | `development`                                    | `development`, `production` or `test`. The image sets `production`: JSON logs and the checks on `PUBLIC_URL`, `TRUST_PROXY`, the master key and test mode |
-| `LOG_LEVEL`                | `info`                                           | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`                                                                                            |
-| `PORT`                     | `4201`                                           | 1 to 65535                                                                                                                                                |
-| `PUBLIC_URL`               | `http://localhost:4201` (required in production) | The externally reachable base URL; trailing slashes are dropped. `/mcp` accepts only its host                                                             |
-| `TRUST_PROXY`              | `false`                                          | Express `trust proxy`: a hop count, a CIDR list, a named range such as `loopback`, `true` or `false`. `true` is refused in production                     |
-| `CORS_ALLOWED_ORIGINS`     | `PUBLIC_URL`'s origin                            | Comma-separated origins, or `*`                                                                                                                           |
-| `SHUTDOWN_TIMEOUT_SECONDS` | `25`                                             | 1 to 3600. How long in-flight requests get after `SIGTERM` before they are cut off                                                                        |
+| Variable                   | Default                                          | Meaning                                                                                                                                                                                                      |
+| -------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `NODE_ENV`                 | `development`                                    | `development`, `production` or `test`. The image sets `production`: JSON logs and the checks on `PUBLIC_URL`, `TRUST_PROXY`, the master key and `TEST_HOOKS`                                                 |
+| `LOG_LEVEL`                | `info`                                           | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`                                                                                                                                               |
+| `ROLE`                     | `all`                                            | `all` (HTTP and the scheduled jobs in one process), `api` (HTTP only) or `worker` (the scheduled jobs only: catalogue refresh, Sheets sync, runs housekeeping). The Helm chart runs `api` and `worker` apart |
+| `PORT`                     | `4201`                                           | 1 to 65535                                                                                                                                                                                                   |
+| `WORKER_HEALTH_PORT`       | `4202`                                           | 0 to 65535. A `worker` serves no API; it answers `/health/live` and `/health/ready` on this port                                                                                                             |
+| `PUBLIC_URL`               | `http://localhost:4201` (required in production) | The externally reachable base URL; trailing slashes are dropped. `/mcp` accepts only its host                                                                                                                |
+| `TRUST_PROXY`              | `false`                                          | Express `trust proxy`: a hop count, a CIDR list, a named range such as `loopback`, `true` or `false`. `true` is refused in production                                                                        |
+| `CORS_ALLOWED_ORIGINS`     | `PUBLIC_URL`'s origin                            | Comma-separated origins, or `*`                                                                                                                                                                              |
+| `SHUTDOWN_TIMEOUT_SECONDS` | `25`                                             | 1 to 3600. How long in-flight requests get after `SIGTERM` before they are cut off                                                                                                                           |
 
 ## Database and Redis
 
-| Variable                        | Default  | Meaning                                                                                                 |
-| ------------------------------- | -------- | ------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                  | required | Zeteo's Postgres (one schema per data area, and `core`)                                                 |
-| `REDIS_URL`                     | required | Redis: concurrency leases, rate limits, caches and the per-source locks                                 |
-| `DB_POOL_MAX`                   | `10`     | 1 to 1000. Postgres connections per process                                                             |
-| `DB_POOL_MIN`                   | `0`      | 0 to 1000; not above `DB_POOL_MAX`                                                                      |
-| `DB_POOL_CONNECTION_TIMEOUT_MS` | `5000`   | 100 to 600000. How long a query waits for a free connection                                             |
-| `DB_TRANSACTION_MAX_WAIT_MS`    | `5000`   | 100 to 600000. How long a transaction waits to start                                                    |
-| `DB_TRANSACTION_TIMEOUT_MS`     | `10000`  | 100 to 600000. How long a transaction may run. Either running out answers `503 temporarily_unavailable` |
-| `DB_LOCK_TIMEOUT_MS`            | `5000`   | 100 to 600000; must be below `DB_TRANSACTION_TIMEOUT_MS`. How long a statement waits for a lock         |
+| Variable                        | Default  | Meaning                                                                                                                                                                                                                                               |
+| ------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                  | required | Zeteo's Postgres (one schema per data area, and `core`)                                                                                                                                                                                               |
+| `REDIS_URL`                     | required | Redis: concurrency leases, rate limits, caches and the per-source locks                                                                                                                                                                               |
+| `DB_POOL_MAX`                   | `10`     | 1 to 1000. Postgres connections per process                                                                                                                                                                                                           |
+| `DB_POOL_MIN`                   | `0`      | 0 to 1000; not above `DB_POOL_MAX`                                                                                                                                                                                                                    |
+| `DB_POOL_CONNECTION_TIMEOUT_MS` | `5000`   | 100 to 600000. How long a query waits for a free connection                                                                                                                                                                                           |
+| `DB_TRANSACTION_MAX_WAIT_MS`    | `5000`   | 100 to 600000. How long a transaction waits to start                                                                                                                                                                                                  |
+| `DB_TRANSACTION_TIMEOUT_MS`     | `10000`  | 100 to 600000. How long a transaction may run. Either running out answers `503 temporarily_unavailable`                                                                                                                                               |
+| `DB_LOCK_TIMEOUT_MS`            | `5000`   | 100 to 600000; must be below `DB_TRANSACTION_TIMEOUT_MS`. How long a statement waits for a lock                                                                                                                                                       |
+| `DB_STATEMENT_TIMEOUT_MS`       | `30000`  | 100 to 3600000. The default `statement_timeout` of every connection in Zeteo's own pool (not the sources' pools, which follow each source's timeout). A catalogue refresh and an upload swap raise it for their own transaction; nothing turns it off |
 
 ## Tereo and keys
 
@@ -112,6 +115,12 @@ Uploads are on when `UPLOADS_READER_URL` is set ([uploads.md](uploads.md)).
 | `UPLOAD_MAX_STAGINGS`     | `5`          | 1 to 1000. Unconfirmed uploads one user may hold                                                                                       |
 | `UPLOAD_MAX_IN_FLIGHT`    | `2`          | 1 to 100. Uploads one user may have in flight at once, across replicas                                                                 |
 | `UPLOAD_XLSX_CONCURRENCY` | `2`          | 1 to 100. Workbooks one process reads at once (an xlsx is read whole into memory)                                                      |
+
+## Telemetry
+
+OpenTelemetry traces are exported over OTLP when `OTEL_EXPORTER_OTLP_ENDPOINT` is set, with the
+standard `OTEL_*` variables ([deployment.md](deployment.md)); they are read by the OpenTelemetry
+SDK, not by `src/env.ts`.
 
 ## Tests only
 

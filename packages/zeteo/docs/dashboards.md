@@ -137,7 +137,7 @@ the run's deadline (the source's query timeout); then that refusal is the panel'
 
 ## The cache
 
-This is the first time zeteo keeps query results anywhere. A dashboard run's result is kept in
+This is the first time Zeteo keeps query results anywhere. A dashboard run's result is kept in
 Redis for `DASHBOARD_CACHE_TTL_SECONDS` (default 60), under the key
 `zeteo:dash:result:<fingerprint>`, for the dashboard entry point only: the API, MCP and exports
 never read or write it. A result whose JSON exceeds the dashboard profile's byte limit is not

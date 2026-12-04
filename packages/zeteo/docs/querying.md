@@ -219,7 +219,7 @@ takes a column path only.
   `sum`, `avg`, `min` and `max` take an expression where they took a path, and then need `as`;
   `count` and `countDistinct` stay paths.
 - By name elsewhere: a calculation's `as` works in `groupBy` and `orderBy`, in `having` when it
-  is group-level, and in `where` when it is row-level (zeteo puts the calculation itself into the
+  is group-level, and in `where` when it is row-level (Zeteo puts the calculation itself into the
   WHERE clause, since SQL cannot name a select alias there). A `where` key that names a
   calculation or an aggregate is read as that item, any other as a column path; a calculation's
   or aggregate's name that is also a column is `422 duplicate_output_name`: pick another `as`.

@@ -10,7 +10,7 @@ you already run, and it needs its own Postgres and Redis.
 
 ## What Zeteo expects
 
-**Postgres** (its own database; schemas `zeteo` and `core`, plus `zu_*` schemas for uploads):
+**Postgres** (its own database; one schema per data area, `core` among them, plus `zu_*` schemas for uploads):
 version 15 or later, highly available (a primary with a standby that takes over), and backed up
 with point-in-time recovery. Zeteo holds sealed source credentials, grants, saved queries and the
 audit outbox there; losing it loses them. The migration Job's role needs to create schemas and

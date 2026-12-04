@@ -2,8 +2,8 @@
 
 Two headers keep a client from doing a change twice or from overwriting someone else's: an
 `Idempotency-Key` on `POST`s, and an `ETag` on a resource with `If-Match` on its updates. Both are
-optional for a caller (the standard lets a service require `If-Match`; zeteo does not, so
-scripts, `curl` and older clients keep working) and are the same ones [tereo](https://github.com/vivo-us/tereo)
+optional for a caller (the standard lets a service require `If-Match`; Zeteo does not, so
+scripts, `curl` and older clients keep working) and are the same ones [Tereo](https://github.com/vivo-us/tereo)
 uses. Code: `src/middleware/idempotency.ts`, `conditional.ts` and `versions.ts`. The conventions
 test `conventions/conditionalRequests.unit.test.ts` checks every route and the OpenAPI document.
 
@@ -63,8 +63,8 @@ An update (`PATCH`, `PUT`, `DELETE`) takes `If-Match: <etag>` with the version i
   resource again and apply the change to that.
 - `*` matches any existing resource; a list of tags matches if one does; a weak tag (`W/"..."`)
   never matches (strong comparison).
-- **Optional.** Without `If-Match` the update applies to whatever is there, as before. (tereo
-  answers `428 precondition_required` without it; zeteo does not require it, as the coding
+- **Optional.** Without `If-Match` the update applies to whatever is there, as before. (Tereo
+  answers `428 precondition_required` without it; Zeteo does not require it, as the coding
   standard allows, so that scripts and the MCP tools keep working. A client that wants safety
   sends it: the SDK's `modify` and the admin UI always do.)
 - A resource that is gone is the update's own `404`, not a `412`.

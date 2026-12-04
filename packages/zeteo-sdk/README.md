@@ -1,7 +1,7 @@
 # @zeteo-io/sdk
 
-A Node.js client for [zeteo](https://github.com/vivo-us/zeteo), the query service for apps built
-on [tereo](https://github.com/vivo-us/tereo). It calls zeteo's HTTP API: running and exporting
+A Node.js client for [Zeteo](https://github.com/vivo-us/zeteo), the query service for apps built
+on [Tereo](https://github.com/vivo-us/tereo). It calls Zeteo's HTTP API: running and exporting
 queries, reading the catalog, and managing sources, grants and per-person limits. Requests go out
 through [`@dianemo/core`](https://github.com/vivo-us/dianemo), which handles the service's OAuth
 token, retries and rate-limit state.
@@ -24,8 +24,8 @@ passes in must be the same copies the SDK uses.
 
 ## Set up
 
-The client needs zeteo's URL, tereo's URL (where its credentials are exchanged for a token) and
-the client id and secret that your service was provisioned with in tereo. It also needs a request
+The client needs Zeteo's URL, Tereo's URL (where its credentials are exchanged for a token) and
+the client id and secret that your service was provisioned with in Tereo. It also needs a request
 handler. There are two ways to give it one.
 
 ### Your service already has a handler
@@ -74,7 +74,7 @@ await zeteo.start();
 await zeteo.stop();
 ```
 
-Passing both `handler` and `redis` throws, as does passing neither. A handler can carry one zeteo
+Passing both `handler` and `redis` throws, as does passing neither. A handler can carry one Zeteo
 client; a second `createZeteoClient` on the same handler throws.
 
 ### Call `start()` first
@@ -82,12 +82,12 @@ client; a second `createZeteoClient` on the same handler throws.
 `await zeteo.start()` must complete before the first call. If the handler you passed in is itself
 still starting, the client is only guaranteed to be registered once `start()` has resolved.
 
-The optional `getRequestId` option returns the current request's id; it is sent to zeteo as
+The optional `getRequestId` option returns the current request's id; it is sent to Zeteo as
 `X-Request-ID`, so a request can be followed through both services.
 
-## What your service needs in tereo
+## What your service needs in Tereo
 
-Two identities can call zeteo, and tereo has to allow both.
+Two identities can call Zeteo, and Tereo has to allow both.
 
 In your service's provisioning document:
 
@@ -100,15 +100,15 @@ In your service's provisioning document:
 }
 ```
 
-- `access.audiences` lists `zeteo`, so zeteo accepts your service's token.
-- `access.roles` names a zeteo system role. `zeteo/zeteo_user` lets the service query and read the
+- `access.audiences` lists `zeteo`, so Zeteo accepts your service's token.
+- `access.roles` names a Zeteo system role. `zeteo/zeteo_user` lets the service query and read the
   catalog. `zeteo/zeteo_admin` allows everything, including export and managing sources, grants and
-  limits. A service that should export needs `zeteo/zeteo_admin` today, because zeteo declares no
+  limits. A service that should export needs `zeteo/zeteo_admin` today, because Zeteo declares no
   role that grants export without administration.
 - For people's tokens, the login client they sign in through needs an `audience` that includes
   `zeteo`.
 
-Whatever the identity, zeteo's own grants decide which tables and columns it may read. A grant
+Whatever the identity, Zeteo's own grants decide which tables and columns it may read. A grant
 names the service account's user, or a person or one of their groups.
 
 ## Two identities
@@ -161,7 +161,7 @@ if (result.truncated) console.log(`cut by ${result.truncatedBy}`);
 
 Each row is an array in the order of `columns`. 64-bit integers, decimals, `count` and `sum` over
 integers come back as strings, so no precision is lost; see the `QueryResult` type for every form.
-The query language itself is described in zeteo's documentation (`docs/querying.md`).
+The query language itself is described in Zeteo's documentation (`docs/querying.md`).
 
 Both `query.run` and `export.*` accept `{ signal }` to cancel the request.
 
@@ -202,14 +202,14 @@ const end = await out.done; // { status: "complete" | "truncated", rows: number 
 - The connection is held until you iterate `rows` to its end, leave the loop early (`break`), or
   abort the `signal` you passed. Do not abandon an export you are not reading.
 - `rowsLimited` is `true` when a row rule of the caller's limits the rows of a table the query
-  reads: the export holds only the rows the caller may see (zeteo's `X-Zeteo-Rows-Limited`).
+  reads: the export holds only the rows the caller may see (Zeteo's `X-Zeteo-Rows-Limited`).
   `export.stream` returns it too.
-- `done` tells a complete export from a truncated one: `status` is `"truncated"` when zeteo
+- `done` tells a complete export from a truncated one: `status` is `"truncated"` when Zeteo
   sent only the first rows because more existed than the source's export row cap allows.
-- If the connection is cut or the stream ends without zeteo's last line, the iterator throws
+- If the connection is cut or the stream ends without Zeteo's last line, the iterator throws
   `ExportInterruptedError` (with `runId` and `rowsRead`) and `done` rejects with the same error. A
   broken export is never reported as a finished one.
-- An export is never repeated. The one exception: when zeteo rejects the service's token with a
+- An export is never repeated. The one exception: when Zeteo rejects the service's token with a
   401, the client fetches a new token and sends the export once more, before any of the stream has
   started.
 
@@ -341,7 +341,7 @@ await client.grants.create({
 ### Who is calling, and finding principals
 
 `me.get()` returns the caller's `id`, `type` (`user` or `service`), `name`, `email` (both `null`
-when tereo cannot be reached or does not know the user) and held `zeteo.` `permissions`. It needs
+when Tereo cannot be reached or does not know the user) and held `zeteo.` `permissions`. It needs
 only a valid token, so `zeteo.withToken(token).me.get()` tells your service what a signed-in
 person may do.
 
@@ -355,9 +355,9 @@ const named = await zeteo.principals.lookup([{ type: "user", id: userId }]);
 ```
 
 `principals.search` finds users or groups by name for choosing who a grant is for, a page at a
-time (`limit` is 1 to 200, `name` 2 to 100 characters; each call reads up to 500 matches from tereo, so
+time (`limit` is 1 to 200, `name` 2 to 100 characters; each call reads up to 500 matches from Tereo, so
 the pages end there); `principals.all` pages the whole directory. `principals.lookup` answers 1 to 100 `{ type, id }` pairs by id; one
-tereo does not have comes back `orphaned` with a `null` name. `search` and `all` resolve a `Page<Principal>` and `lookup` `{ data: Principal[] }`,
+Tereo does not have comes back `orphaned` with a `null` name. `search` and `all` resolve a `Page<Principal>` and `lookup` `{ data: Principal[] }`,
 where a `Principal` has `type`, `id`, `name`, `status` (`active`, `inactive` or `orphaned`) and,
 for users, `email`. `search` needs `zeteo.grants.read`; `lookup` accepts `zeteo.grants.read` or
 `zeteo.runs.read`. A search past 60 a minute per caller throws `ZeteoError` with status 429 and
@@ -368,7 +368,7 @@ for users, `email`. `search` needs `zeteo.grants.read`; `lookup` accepts `zeteo.
 **Idempotency keys.** Every `POST` that changes something (`create`, `declare`, `archive`,
 `refresh`, `copy`, `transfer`, `addPanel`, ...) goes out with an `Idempotency-Key`, a new UUID made
 before the first attempt, so a repeat after a 5xx or a dropped connection carries the same key and
-zeteo runs the request once, answering the repeat with the first response (`Idempotent-Replayed:
+Zeteo runs the request once, answering the repeat with the first response (`Idempotent-Replayed:
 true`). You do nothing for this. `POST`s that only read (`query.run`, `export`, `savedQueries.run`,
 `dashboards.run`, the previews, `principals.lookup`, `sources.test`) and `uploads.create` carry
 none. A key is kept for 24 hours.
@@ -377,7 +377,7 @@ none. A key is kept for 24 hours.
 dashboard, measure, metric, the calendar or the Google connection returns the resource with a
 `version` (its `ETag`), as do `update`, `replace` and `put`, which return the version they wrote.
 An update takes it as `{ ifMatch: version }` (the last argument; `delete` and `replace` take it
-too). If someone changed the resource since, zeteo answers `412 precondition_failed` (a
+too). If someone changed the resource since, Zeteo answers `412 precondition_failed` (a
 `ZeteoError` with that status and code; `isStale(error)` tells it) and writes nothing. `ifMatch` is
 optional: without it the update applies to whatever is there.
 
@@ -407,7 +407,7 @@ Every failure of a call is a `ZeteoError`, except an interrupted export:
 | `status`             | HTTP status, or `null` when there was no response                                                                                                                                                                          |
 | `code`               | The API's `error` code; `http_<status>` (for example `http_502`) when the body has none; or one the package raises itself: `unreachable`, `aborted`, `invalid_id`, `invalid_token`, `invalid_response`, `pagination_stuck` |
 | `message`            | The API's `error_description`, else the HTTP status text                                                                                                                                                                   |
-| `requestId`          | zeteo's request id, when it sent one                                                                                                                                                                                       |
+| `requestId`          | Zeteo's request id, when it sent one                                                                                                                                                                                       |
 | `issues`, `findings` | Validation issues, or the findings of a source login check, when present                                                                                                                                                   |
 | `retryAfter`         | Seconds, on a 429 or 503                                                                                                                                                                                                   |
 
@@ -422,11 +422,11 @@ plain `Error` holding only the underlying message.
 
 | Case                                                                                                                                                                                                                                                                                          | Behaviour                                                                                                                                                                                                       |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 500, 503 (`temporarily_unavailable`, or `row_rule_unavailable` while Tereo cannot give the caller's reporting lines), or a 502 or 504 without one of zeteo's codes below (from a proxy or load balancer in front of zeteo), on a GET, `query.run`, `principals.lookup`, `replace` or `delete` | Repeated for that call only, up to three times with backoff (1 s, 4 s, 9 s), waiting at least as long as the response's `Retry-After` header asks, in seconds or as an HTTP date; other calls are not held back |
+| 500, 503 (`temporarily_unavailable`, or `row_rule_unavailable` while Tereo cannot give the caller's reporting lines), or a 502 or 504 without one of Zeteo's codes below (from a proxy or load balancer in front of Zeteo), on a GET, `query.run`, `principals.lookup`, `replace` or `delete` | Repeated for that call only, up to three times with backoff (1 s, 4 s, 9 s), waiting at least as long as the response's `Retry-After` header asks, in seconds or as an HTTP date; other calls are not held back |
 | 502 whose body's `error` is `query_failed`, `source_unreachable` or `tereo_unreachable`, 504 whose body's `error` is `query_timeout`                                                                                                                                                          | Thrown; not repeated, and other calls are not held back                                                                                                                                                         |
 | Another 5xx, or a dropped connection, on a GET, `query.run`, `principals.lookup`, `replace` or `delete`                                                                                                                                                                                       | Repeated by the handler with backoff; meanwhile the client's other calls are held back                                                                                                                          |
-| Every `POST` that changes something (`create`, `declare`, `archive`, `refresh`, `copy`, `transfer`, ...): 5xx or dropped connection                                                                                                                                                           | Repeated like a GET, with the same `Idempotency-Key`, so zeteo runs it once (below)                                                                                                                             |
-| `update`, `test`: 5xx or dropped connection                                                                                                                                                                                                                                                   | Not repeated; zeteo may have acted                                                                                                                                                                              |
+| Every `POST` that changes something (`create`, `declare`, `archive`, `refresh`, `copy`, `transfer`, ...): 5xx or dropped connection                                                                                                                                                           | Repeated like a GET, with the same `Idempotency-Key`, so Zeteo runs it once (below)                                                                                                                             |
+| `update`, `test`: 5xx or dropped connection                                                                                                                                                                                                                                                   | Not repeated; Zeteo may have acted                                                                                                                                                                              |
 | Export                                                                                                                                                                                                                                                                                        | Never repeated (the one exception: a single renewal of a rejected service token before the stream starts)                                                                                                       |
 | 429 (`too_many_queries`, `source_busy`)                                                                                                                                                                                                                                                       | Thrown with `retryAfter`; not repeated, and other calls are not held back                                                                                                                                       |
 | Other 4xx                                                                                                                                                                                                                                                                                     | Thrown                                                                                                                                                                                                          |

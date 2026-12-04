@@ -3,7 +3,7 @@ name: zeteo-querying
 description: Use when answering questions from the organization's databases through zeteo, writing or fixing a zeteo query, or using saved queries.
 ---
 
-# Querying with zeteo
+# Querying with Zeteo
 
 Zeteo answers questions from databases the user has been granted access to, through the `zeteo` MCP server. Only granted tables and columns exist for the user.
 
