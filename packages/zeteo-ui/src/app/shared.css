@@ -1,5 +1,11 @@
 /* Patterns shared by every page. */
 
+/* Toasts above kosmeo's modal overlay (z-index 9999), so one raised by a
+   dialog's action shows over it. */
+:root {
+  --toastify-z-index: 10001;
+}
+
 /* A list's toolbar: filters left, count and toggles right, one row. */
 .z-list-toolbar {
   display: flex;
@@ -12,6 +18,33 @@
 .z-list-toolbar-filters {
   flex: 1;
   min-width: 0;
+}
+
+/* kosmeo's filter bars draw Reset in the danger style, which reads as
+   destructive and, at a disabled button's opacity, still as enabled. Clearing
+   filters is neither: Reset (and Apply) take the neutral light style, and look
+   plainly unavailable when there is nothing to clear. */
+.k-menu-filters-buttons .k-button-danger {
+  background-color: var(--k-light-color);
+  color: var(--k-text-color);
+  border: 1px solid var(--k-border-color);
+}
+
+.k-menu-filters-buttons .k-button-danger:not(:disabled):hover {
+  background-color: var(--k-light-color-hover);
+}
+
+.k-menu-filters-buttons .k-button-danger:active {
+  background-color: var(--k-light-color-active);
+}
+
+.k-menu-filters-buttons .k-button-danger:focus {
+  box-shadow: 0 0 0 0.1875rem var(--k-border-color-active);
+}
+
+.k-menu-filters-buttons .k-button-danger:disabled {
+  opacity: 0.45;
+  box-shadow: none;
 }
 
 .z-list-count {

@@ -4,6 +4,8 @@ import { renderWithProviders } from "@/testing/render";
 import userEvent from "@testing-library/user-event";
 import { makeRun } from "@/testing/fixtures/runs";
 import { render } from "@testing-library/react";
+import { ToastContainer } from "react-toastify";
+import { Route, Routes } from "react-router";
 import { MyPage } from "./MyPage";
 import { App } from "@/app";
 import {
@@ -328,6 +330,41 @@ describe("MyPage", () => {
       within(ok).getByRole("button", { name: "Copy to mine" })
     ).toBeInTheDocument();
     expect(within(ok).getByText("sales-db")).toBeInTheDocument();
+  });
+
+  it("says a new saved query was saved and opens its page", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <>
+        <Routes>
+          <Route path="/my" element={<MyPage />} />
+          <Route
+            path="/my/saved-queries/:id"
+            element={<p>The saved query&apos;s page</p>}
+          />
+        </Routes>
+        <ToastContainer />
+      </>,
+      { route: "/my?tab=catalog" }
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "New saved query" })
+    );
+    const dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByLabelText("Name"), mine.name);
+    await user.type(
+      within(dialog).getByLabelText("Query (JSON)"),
+      '{{"source":"sales-db"}'
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: "Save saved query" })
+    );
+    expect(
+      await screen.findByText("The saved query's page")
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText(`Saved "${mine.name}".`)
+    ).toBeInTheDocument();
   });
 
   it("opens the create dialog pre-filled from a run's JSON", async () => {

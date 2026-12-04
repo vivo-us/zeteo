@@ -228,17 +228,37 @@
   white-space: nowrap;
 }
 
+/* A source's tables, a heading per schema. */
+.z-catalog-schema-name {
+  margin: 0.75rem 0 0 1.3rem;
+  font-size: var(--k-text-size-sm);
+  font-weight: 600;
+  color: var(--k-text-color-secondary);
+}
+
+/* Columns as wide as the group's longest name (--z-catalog-col, set by the
+   list), as many as the page holds. */
 .z-catalog-tables {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
-  gap: 0.2rem 1rem;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, var(--z-catalog-col, 10em)), 1fr)
+  );
+  gap: 0.2rem 1.5rem;
   margin-top: 0.5rem;
   padding-left: 1.3rem;
   font-size: var(--k-text-size-sm);
 }
 
-.z-catalog-tables code {
-  overflow-wrap: anywhere;
+/* A name never breaks inside a word: one past the column is cut, in full
+   in its tooltip. */
+.z-catalog-table-name {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
 }
 
 .z-catalog-measures {
