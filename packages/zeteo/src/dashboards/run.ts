@@ -1,4 +1,3 @@
-import { AppError, SavedQueryNotAccessibleError } from "../utils/errors.js";
 import { decidePanels, PANEL_MESSAGES, type OkDecision } from "./decide.js";
 import type { DashboardWithPanels } from "../utils/db/dashboards.js";
 import { floorToMinute } from "../adapters/sql/relative.js";
@@ -8,6 +7,11 @@ import type { Caller } from "../middleware/auth.js";
 import type { PanelState } from "./decide.js";
 import { logger } from "../utils/logger.js";
 import env from "../env.js";
+import {
+  AppError,
+  NotFoundError,
+  SavedQueryNotAccessibleError,
+} from "../utils/errors.js";
 import {
   recordDashboardRefusal,
   runQuery,
@@ -45,7 +49,9 @@ export interface PanelLine {
 export const DONE_LINE = { done: true } as const;
 
 export interface RunDashboardOptions {
-  /** Only these panels; the dashboard's others are left out (and an id not on it ignored). */
+  /** Only this tab's panels; with neither it nor `panels`, the first tab's. One not on the dashboard is the 404. */
+  tabId?: string;
+  /** Only these panels (of any tab, or of `tabId` when given); the dashboard's others are left out (and an id not on it ignored). */
   panels?: string[];
   /** The range for this run; null for none, absent for the dashboard's own. */
   timeRange?: TimeRangeKey | null;
@@ -75,8 +81,26 @@ const resultOf = (r: DashboardRunResult): PanelLine["result"] => ({
 });
 
 /**
- * Runs a dashboard's panels as `caller` and emits a line per panel as soon
- * as it is ready, then the done line. Every panel is decided first; one that
+ * The tab whose panels a run is limited to: the one asked for (the 404 when
+ * it is not the dashboard's), else the first unless panels are named; none
+ * when only panels are named.
+ */
+const tabToRun = (
+  dashboard: DashboardWithPanels,
+  opts: RunDashboardOptions
+): string | undefined => {
+  if (opts.tabId !== undefined) {
+    if (!dashboard.tabs.some((t) => t.id === opts.tabId)) {
+      throw new NotFoundError("Tab not found");
+    }
+    return opts.tabId;
+  }
+  return opts.panels ? undefined : dashboard.tabs[0]?.id;
+};
+
+/**
+ * Runs a dashboard's panels as `caller` (one tab's, or those named) and
+ * emits a line per panel as soon as it is ready, then the done line. Every panel is decided first; one that
  * is not `ok` is emitted at once and never run (a `not_accessible` one is
  * recorded as a refusal). The `ok` panels run as the dashboard entry point
  * against one `now`, the panels whose queries are the same (saved query,
@@ -99,10 +123,14 @@ export const runDashboard = async (
       : isTimeRangeKey(dashboard.timeRange)
         ? dashboard.timeRange
         : null;
+  const tabId = tabToRun(dashboard, opts);
   const wanted = opts.panels && new Set(opts.panels);
   // A section header runs nothing and gets no line.
   const panels = dashboard.panels.filter(
-    (p) => p.kind !== "section" && (!wanted || wanted.has(p.id))
+    (p) =>
+      p.kind !== "section" &&
+      (tabId === undefined || p.tabId === tabId) &&
+      (!wanted || wanted.has(p.id))
   );
   const decisions = await decidePanels(
     caller,

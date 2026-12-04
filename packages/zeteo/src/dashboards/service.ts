@@ -17,6 +17,7 @@ import env from "../env.js";
 import type {
   Dashboard,
   DashboardPanel,
+  DashboardTab,
   DashboardTheme,
   SavedPanel,
   SavedQuery,
@@ -62,6 +63,7 @@ import {
   SavedQueryNotAccessibleError,
 } from "../utils/errors.js";
 import {
+  DEFAULT_TAB_NAME,
   GRID_COLUMNS,
   MAX_PANELS,
   MAX_SECTION_HEIGHT,
@@ -71,7 +73,7 @@ import {
 
 const NOUN = "dashboard";
 
-const notFound = () => new NotFoundError("Dashboard not found");
+export const notFound = () => new NotFoundError("Dashboard not found");
 
 const nameTaken = () =>
   "You already have a dashboard with this name; names are unique whatever their case";
@@ -127,7 +129,10 @@ export const findDashboardForViewer = async (
 };
 
 /** The caller's own dashboard, else the 404 (a recipient or an admin has none to change). */
-const findOwned = async (caller: Caller, id: string): Promise<Dashboard> => {
+export const findOwned = async (
+  caller: Caller,
+  id: string
+): Promise<Dashboard> => {
   const row = await db.dashboards.findById(id);
   if (!row || row.ownerId !== caller.userId) throw notFound();
   return row;
@@ -165,7 +170,7 @@ const present = async (caller: Caller, row: DashboardWithPanels) => {
   return dashboardView(row, decisions, options(row));
 };
 
-const presentById = async (caller: Caller, id: string) => {
+export const presentById = async (caller: Caller, id: string) => {
   const row = await db.dashboards.findWithPanels(id);
   if (!row) throw notFound();
   return present(caller, row);
@@ -219,6 +224,11 @@ export interface Place {
   h?: number;
 }
 
+/** The tab a panel goes on; the dashboard's first when left out. */
+export interface OnTab {
+  tabId?: string;
+}
+
 export type PanelInput =
   | ({
       kind: "own";
@@ -226,13 +236,15 @@ export type PanelInput =
       chart: ChartSettings;
       timeColumn?: string;
       title?: string;
-    } & Place)
-  | ({ kind: "linked"; savedPanelId: string; title?: string } & Place)
-  | ({ kind: "section"; title: string; subtitle?: string } & Place);
+    } & Place &
+      OnTab)
+  | ({ kind: "linked"; savedPanelId: string; title?: string } & Place & OnTab)
+  | ({ kind: "section"; title: string; subtitle?: string } & Place & OnTab);
 
-/** A panel of a replacement list that keeps its row: its place and title, and optionally new settings (checked as `updatePanel` checks them). */
+/** A panel of a replacement list that keeps its row: its place and title, and optionally a new tab or new settings (checked as `updatePanel` checks them). */
 export interface ExistingPanelInput {
   id: string;
+  tabId?: string;
   x: number;
   y: number;
   w: number;
@@ -250,9 +262,11 @@ const isExisting = (p: PanelReplacement): p is ExistingPanelInput => "id" in p;
 
 /** A panel checked against the caller's own objects, not yet placed. */
 interface Checked {
+  /** The tab asked for, not yet checked against the dashboard's. */
+  tabId?: string;
   place: Place;
   size: { w: number; h: number };
-  data: Omit<DbPanelInput, "x" | "y" | "w" | "h">;
+  data: Omit<DbPanelInput, "tabId" | "x" | "y" | "w" | "h">;
 }
 
 const FALLBACK_SIZE = { w: 6, h: 4 };
@@ -402,11 +416,12 @@ const checkPanels = async (
 ): Promise<Checked[]> => {
   const checked: Checked[] = [];
   for (const input of inputs) {
-    const { x, y, w, h, title } = input;
+    const { x, y, w, h, title, tabId } = input;
     const place = { x, y, w, h };
     if (input.kind === "section") {
       checkSectionPlace(place);
       checked.push({
+        tabId,
         place: { ...place, x: 0, w: GRID_COLUMNS },
         size: SECTION_SIZE,
         data: {
@@ -422,6 +437,7 @@ const checkPanels = async (
         timeColumn: input.timeColumn ?? null,
       });
       checked.push({
+        tabId,
         place,
         size: DEFAULT_SIZES[input.chart.type],
         data: {
@@ -439,6 +455,7 @@ const checkPanels = async (
         input.savedPanelId
       );
       checked.push({
+        tabId,
         place,
         size: sizeOfChart(savedPanel.chart),
         data: {
@@ -452,13 +469,37 @@ const checkPanels = async (
   return checked;
 };
 
-/** The checked panels with their places: the given ones, else the first free cell among those before. */
+const UNKNOWN_TAB = [{ setting: "tabId", problem: "unknown_tab" }];
+
+/**
+ * The tab a panel goes on: the one asked for, which must be one of the
+ * dashboard's `tabs` (else `invalid_panel`), or the first.
+ */
+const tabOf = (
+  tabs: readonly DashboardTab[],
+  requested: string | undefined
+): string => {
+  if (requested === undefined) return tabs[0]!.id;
+  if (!tabs.some((t) => t.id === requested)) {
+    throw new InvalidPanelError(
+      "The tab is not one of this dashboard's",
+      UNKNOWN_TAB
+    );
+  }
+  return requested;
+};
+
+type TabCell = Cell & { tabId: string };
+
+/** The checked panels with their tabs and places: the given ones, else the first free cell among those before on the same tab. */
 const layOut = (
-  existing: readonly Cell[],
-  checked: readonly Checked[]
+  existing: readonly TabCell[],
+  checked: readonly Checked[],
+  tabs: readonly DashboardTab[]
 ): DbPanelInput[] => {
   const cells = [...existing];
-  return checked.map(({ place, size, data }) => {
+  return checked.map(({ place, size, data, tabId: requested }) => {
+    const tabId = tabOf(tabs, requested);
     const positioned = place.x !== undefined && place.y !== undefined;
     const w =
       place.w ??
@@ -466,10 +507,13 @@ const layOut = (
     const h = place.h ?? size.h;
     const at = positioned
       ? { x: place.x!, y: place.y! }
-      : placePanel(cells, { w, h });
+      : placePanel(
+          cells.filter((c) => c.tabId === tabId),
+          { w, h }
+        );
     const cell = { ...at, w, h };
-    cells.push(cell);
-    return { ...data, ...cell };
+    cells.push({ ...cell, tabId });
+    return { ...data, ...cell, tabId };
   });
 };
 
@@ -503,6 +547,13 @@ export const prepareCreateDashboard = async (
   caller: Caller,
   input: CreateDashboardInput
 ): Promise<Prepared<Dashboard, DashboardOut>> => {
+  if (input.panels?.some((p) => p.tabId !== undefined)) {
+    // A new dashboard's one tab has no id yet.
+    throw new InvalidPanelError(
+      "A new dashboard's panels go on its one tab; leave tabId out",
+      UNKNOWN_TAB
+    );
+  }
   const access = await loadAccess(caller);
   const checked = await checkPanels(
     caller,
@@ -529,7 +580,12 @@ export const prepareCreateDashboard = async (
       nameTaken(),
       "conflict"
     );
-    const panels = layOut([], checked);
+    const tab = await db.dashboards.addTab(
+      row.id,
+      { name: DEFAULT_TAB_NAME, position: 0 },
+      tx
+    );
+    const panels = layOut([], checked, [tab]);
     if (panels.length > 0) {
       await orConflict(() => db.dashboards.replacePanels(tx, row.id, panels));
     }
@@ -566,6 +622,8 @@ const CHANGEABLE = [
 interface Replacement {
   kept: Array<{
     id: string;
+    /** A new tab asked for; else it stays on its own. */
+    tabId?: string;
     cell: Cell;
     changes: Prisma.DashboardPanelUpdateInput;
   }>;
@@ -619,6 +677,7 @@ const checkReplacement = async (
     }
     kept.push({
       id: entry.id,
+      tabId: entry.tabId,
       cell: { x: entry.x, y: entry.y, w: entry.w, h: entry.h },
       changes: {
         x: entry.x,
@@ -650,23 +709,36 @@ const applyReplacement = async (
   replacement: Replacement
 ): Promise<void> => {
   const current = await db.dashboards.findWithPanels(dashboardId, tx);
-  const have = new Set(current?.panels.map((p) => p.id));
+  if (!current) throw notFound();
+  const have = new Map(current.panels.map((p) => [p.id, p]));
   if (replacement.kept.some((k) => !have.has(k.id))) {
     throw new ConflictError(
       "The panels changed while saving; load them again and retry"
     );
   }
   const keep = new Set(replacement.kept.map((k) => k.id));
-  for (const p of current?.panels ?? []) {
+  for (const p of current.panels) {
     if (!keep.has(p.id)) await db.dashboards.removePanel(p.id, tx);
   }
+  const cells: TabCell[] = [];
   for (const k of replacement.kept) {
-    await db.dashboards.updatePanelData(k.id, k.changes, tx);
+    const tabId =
+      k.tabId === undefined
+        ? have.get(k.id)!.tabId
+        : tabOf(current.tabs, k.tabId);
+    await db.dashboards.updatePanelData(
+      k.id,
+      {
+        ...k.changes,
+        ...(k.tabId !== undefined && {
+          tab: { connect: { id_dashboardId: { id: tabId, dashboardId } } },
+        }),
+      },
+      tx
+    );
+    cells.push({ ...k.cell, tabId });
   }
-  const laid = layOut(
-    replacement.kept.map((k) => k.cell),
-    replacement.added
-  );
+  const laid = layOut(cells, replacement.added, current.tabs);
   for (const panel of laid)
     await db.dashboards.addPanel(dashboardId, panel, tx);
 };
@@ -771,6 +843,7 @@ export const prepareCopyDashboard = async (
 ): Promise<Prepared<Dashboard, DashboardOut>> => {
   const source = await findDashboardForViewer(caller, id);
   const panels: DbPanelInput[] = source.panels.map((p) => ({
+    tabId: p.tabId,
     kind: p.kind,
     x: p.x,
     y: p.y,
@@ -802,8 +875,24 @@ export const prepareCopyDashboard = async (
       nameTaken(),
       "conflict"
     );
+    // The copy's tabs in the same order, each panel on its tab's copy.
+    const tabIds = new Map<string, string>();
+    for (const tab of source.tabs) {
+      const made = await db.dashboards.addTab(
+        row.id,
+        { name: tab.name, position: tab.position },
+        tx
+      );
+      tabIds.set(tab.id, made.id);
+    }
     if (panels.length > 0) {
-      await orConflict(() => db.dashboards.replacePanels(tx, row.id, panels));
+      await orConflict(() =>
+        db.dashboards.replacePanels(
+          tx,
+          row.id,
+          panels.map((p) => ({ ...p, tabId: tabIds.get(p.tabId)! }))
+        )
+      );
     }
     audit(tx, {
       action: AUDIT_EVENTS.dashboardCopied,
@@ -813,6 +902,7 @@ export const prepareCopyDashboard = async (
       metadata: {
         ...auditMetadata(row),
         copiedFrom: source.id,
+        tabCount: source.tabs.length,
         panelCount: panels.length,
       },
     });
@@ -838,17 +928,25 @@ const presentPanel = async (
 
 type PanelOut = Awaited<ReturnType<typeof presentPanel>>;
 
-const panelAudit = (
+/** A `zeteo.dashboard.updated` entry for a change to the dashboard's panels or tabs alone. */
+export const partAudit = (
   caller: Caller,
   row: Dashboard,
+  part: "panels" | "tabs",
   extra: Record<string, unknown>
 ) => ({
   action: AUDIT_EVENTS.dashboardUpdated,
   resourceType: "dashboard",
   resourceId: row.id,
   actorId: caller.userId,
-  metadata: { ...auditMetadata(row), changed: ["panels"], ...extra },
+  metadata: { ...auditMetadata(row), changed: [part], ...extra },
 });
+
+const panelAudit = (
+  caller: Caller,
+  row: Dashboard,
+  extra: Record<string, unknown>
+) => partAudit(caller, row, "panels", extra);
 
 /** Adds a panel to the caller's own dashboard, in the first free cell unless it has a place. */
 export const prepareAddPanel = async (
@@ -873,7 +971,7 @@ export const prepareAddPanel = async (
         TOO_MANY
       );
     }
-    const [laid] = layOut(current.panels, [checked!]);
+    const [laid] = layOut(current.panels, [checked!], current.tabs);
     const added = await orConflict(() =>
       db.dashboards.addPanel(dashboardId, laid!, tx)
     );
@@ -888,6 +986,8 @@ export const prepareAddPanel = async (
 };
 
 export interface UpdatePanelInput extends Place {
+  /** Moves it to that tab: to the first free cell there unless `x` and `y` are given. */
+  tabId?: string;
   title?: string | null;
   subtitle?: string | null;
   savedQueryId?: string;
@@ -977,18 +1077,28 @@ export const prepareUpdatePanel = async (
   const write = async (tx: Prisma.TransactionClient) => {
     await db.dashboards.lockRow(tx, dashboardId);
     const current = await db.dashboards.findWithPanels(dashboardId, tx);
-    if (
-      !current ||
-      current.ownerId !== caller.userId ||
-      !current.panels.some((p) => p.id === panelId)
-    ) {
+    const now = current?.panels.find((p) => p.id === panelId);
+    if (!current || current.ownerId !== caller.userId || !now) {
       throw notFound();
     }
+    const tabId =
+      patch.tabId === undefined ? now.tabId : tabOf(current.tabs, patch.tabId);
+    const moved = tabId !== now.tabId;
+    // Moved to another tab without a place: the first free cell there.
+    const at =
+      moved && patch.x === undefined
+        ? placePanel(
+            current.panels.filter((p) => p.tabId === tabId),
+            cell
+          )
+        : {};
     await orConflict(() =>
       db.dashboards.updatePanel(
         panelId,
         {
           ...cell,
+          ...at,
+          ...(moved && { tabId }),
           ...(patch.title !== undefined && { title: patch.title }),
           ...(patch.subtitle !== undefined && { subtitle: patch.subtitle }),
           ...(patch.savedQueryId !== undefined && {
@@ -1003,7 +1113,13 @@ export const prepareUpdatePanel = async (
       )
     );
     await db.dashboards.touch(dashboardId, caller.userId, tx);
-    audit(tx, panelAudit(caller, current, { panelChanged: panelId }));
+    audit(
+      tx,
+      panelAudit(caller, current, {
+        panelChanged: panelId,
+        ...(moved && { movedToTab: tabId }),
+      })
+    );
   };
   return { write, finish: () => presentPanel(caller, dashboardId, panelId) };
 };

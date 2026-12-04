@@ -1,0 +1,53 @@
+/v1/dashboards/{dashboardId}/tabs:
+  post:
+    tags: [Dashboards]
+    summary: Add a tab
+    description: |
+      Adds an empty tab, a page with its own grid of panels, to the caller's own dashboard, at
+      `position` among its tabs (from 0) or at the end. A dashboard has at most 20 tabs (`400
+      too_many_tabs`), and a tab's name is unique on its dashboard whatever the case (`409
+      tab_name_taken`). A `zeteo.dashboard.updated` audit entry is written (`changed: ["tabs"]`).
+
+      **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
+    operationId: addDashboardTab
+    security:
+      - BearerAuth:
+          - zeteo.data.read
+    parameters:
+      - $ref: "../../components/parameters.yaml#/DashboardIdParam"
+      - $ref: "../../components/parameters.yaml#/IdempotencyKeyParam"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "../../components/dashboards/schemas.yaml#/AddTabRequest"
+    responses:
+      "201":
+        description: The tab
+        content:
+          application/json:
+            schema:
+              $ref: "../../components/dashboards/schemas.yaml#/DashboardTab"
+      "400":
+        description: Bad request - `invalid_request`, with `issues`; `too_many_tabs`, the dashboard has 20 tabs already
+        content:
+          application/json:
+            schema:
+              $ref: "../../components/responses.yaml#/Error"
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "409":
+        description: Conflict - `tab_name_taken`, the dashboard has a tab of this name whatever the case; or, with an `Idempotency-Key`, `idempotency_key_reused`, `idempotency_key_in_progress` or `idempotency_response_not_stored`
+        content:
+          application/json:
+            schema:
+              $ref: "../../components/responses.yaml#/Error"
+      "413":
+        { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }

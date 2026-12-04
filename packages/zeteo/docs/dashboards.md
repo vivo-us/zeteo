@@ -10,8 +10,21 @@ reference is `openapi/openapi.yaml`; the SDK has the same calls under `zeteo.das
 ## Concepts
 
 - **Dashboard**: a name, a description, an owner, a default time range, an auto-refresh interval
-  (`refreshSeconds`), a theme (`light`, `dark`, `auto`) and up to 50 panels on a 12-column grid.
-  Names are unique per owner whatever the case.
+  (`refreshSeconds`), a theme (`light`, `dark`, `auto`), one to 20 tabs and up to 50 panels over
+  all its tabs. Names are unique per owner whatever the case.
+- **Tab**: a page of a dashboard with its own 12-column grid: an id, a name (1 to 60 characters,
+  unique on its dashboard whatever the case) and a `position` among the tabs, from 0. Every panel
+  is on exactly one tab (its `tabId`); a dashboard always has at least one, and a new dashboard has
+  one, **Overview** (so does every dashboard made before tabs). `POST /v1/dashboards/{id}/tabs`
+  adds one (`name`, optional `position`; at the end otherwise), `PATCH .../tabs/{tabId}` renames or
+  moves it (the others keep their order; a position past the end is the end), and `DELETE
+.../tabs/{tabId}` removes it with every panel on it, never the last (`409 last_tab`). More than 20
+  is `400 too_many_tabs`, a name the dashboard has `409 tab_name_taken`. A tab's changes are its
+  dashboard's owner's alone, take the dashboard's `ETag` as `If-Match`, and are audited as
+  `zeteo.dashboard.updated` with `changed: ["tabs"]` (`tabAdded`, `tabChanged` or `tabRemoved`,
+  with the tab's name). Sharing, transfer and permissions stay the dashboard's; a copy copies its
+  tabs in order, each panel onto its tab's copy. A dashboard read through the API lists its `tabs`
+  in order and all its panels, each with its `tabId`.
 - **Panel**: a position and size (`x`, `y`, `w`, `h`), an optional title and one of three kinds.
   An **own** panel holds a saved query and its chart settings (and, optionally, a time column). A
   **linked** panel points at a saved panel and shows whatever that saved panel shows. A **section**
@@ -21,6 +34,12 @@ reference is `openapi/openapi.yaml`; the SDK has the same calls under `zeteo.das
   `ok`, never runs and gets no line in a run; it is placed, moved, resized in height and removed as
   any panel, and is not a saved panel's to have (`.../save` refuses it). Added without a place, it
   goes under everything, one row high.
+- **A panel's tab**: a new panel goes on its `tabId` (one of the dashboard's, else `400
+invalid_panel` with problem `unknown_tab`), else the first tab, in the first free cell of that
+  tab's grid. `PATCH .../panels/{panelId}` with a `tabId` moves it, to the first free cell there
+  unless `x` and `y` are given; the dashboard's replacement list (`PATCH /v1/dashboards/{id}` with
+  `panels`) holds the panels of every tab, each kept panel on its own tab unless it names another.
+  The panels of a new dashboard (`POST /v1/dashboards`) all go on its one tab and take no `tabId`.
 - **Saved panel**: a saved query with chart settings under a name, owned by one user, that many
   dashboards can link. Changing it changes every dashboard that links it. **Save as saved panel**
   turns an own panel into one (`POST /v1/dashboards/{id}/panels/{panelId}/save`) and
@@ -89,7 +108,7 @@ A chart is checked against the columns of the plan, so nothing runs to check it.
 are `missing_column`, `wrong_type`, `wrong_value` and `needs_order`, each with the setting at fault
 (`y.0`, `formatRules.1.condition`).
 New panels take a default size by type (stat 3 by 2, table 12 by 4, the others 6 by 4) and the
-first free cell on the grid.
+first free cell on their tab's grid.
 
 ## Conditional formatting
 
@@ -176,8 +195,11 @@ column path, so a table with a date column named `range` can follow the time ran
 
 ## Running a dashboard
 
-`POST /v1/dashboards/{id}/run` (permission `zeteo.data.read`) takes `{ panels?, timeRange? }`
-(a subset of panel ids; a range, or `null` for none) and answers a stream of JSON lines. Each
+`POST /v1/dashboards/{id}/run` (permission `zeteo.data.read`) takes `{ tabId?, panels?, timeRange? }`
+and answers a stream of JSON lines. `tabId` runs that tab's panels (`404 not_found`, before the
+stream, for a tab not on the dashboard); `panels` runs only those panels, of any tab (of `tabId`
+when both are given); with neither, the first tab's panels run. `timeRange` is a range, or `null`
+for none. Each
 line is one panel, sent as soon as it is ready:
 
 ```json
@@ -251,7 +273,24 @@ and a failed refresh keeps the last chart. A background tab does not refresh;
 when it is shown again it refreshes once if an interval has passed. Results are cached for
 `DASHBOARD_CACHE_TTL_SECONDS`, so the intervals are minutes, not seconds.
 
-The page shows one **Updated** time for the whole dashboard, at the end of its toolbar (and beside
+A dashboard with more than one tab shows them as a tab bar above its toolbar; one with a single tab
+shows none. The page runs only the tab shown, and the tab is in the address (`?tab=<id>`), so a
+link opens that tab; switching tabs runs the new tab's panels, keeping each panel's last result.
+In **Edit layout** the owner adds a tab (**Add tab**, asking its name), and renames, moves left or
+right and deletes the tab shown; deleting a tab with panels asks first, in a dialog, naming how
+many go with it. A panel's **Move to tab** action (when there are other tabs) moves it to the first
+free cell of the tab chosen.
+
+**Resizing several panels at once** (Edit layout only): Ctrl-click (Cmd-click on macOS) a panel to
+add it to the selection or take it out, shown by an outline and in its accessible name; resizing any
+selected panel by its handle gives every selected panel the same width and height, each kept to its
+own limits (a section header stays full width and at most 3 rows tall; any other panel at least 2
+by 2 and at most 24 rows tall), and the grid reflows as usual. From the keyboard, Tab reaches each
+panel, Space or Enter selects it, and Shift with the arrow keys resizes it by a column or row, the
+whole selection with it when it is selected. Esc, a click on the grid outside the panels, or
+**Clear selection** clears it. Nothing is saved until **Save layout**, as for any change of layout.
+
+The page shows one **Updated** time for the tab shown, at the end of its toolbar (and beside
 the name in display mode): the oldest result among the panels in step. A panel shows no time of its
 own unless it is out of step with the rest: its last refresh failed (a "Stale since" mark), or its
 result is more than 5 minutes older than the newest on the page (a mark with its own time, as after
@@ -260,8 +299,9 @@ it shortened. Results served from the cache are at most its lifetime apart, so t
 
 ## Display mode
 
-`/dashboards/<id>/display` in the admin UI shows one dashboard alone, without the top bar, in the
-dashboard's theme, refreshing itself every `refreshSeconds` (never faster than
+`/dashboards/<id>/display` in the admin UI shows one tab of one dashboard alone (`?tab=<id>`,
+else the first; the tab's name beside the dashboard's when it has more than one), without the top
+bar, in the dashboard's theme, refreshing itself every `refreshSeconds` (never faster than
 `DASHBOARD_MIN_REFRESH_SECONDS`), with the dashboard's one "Updated" time beside its name, and
 keeping a panel's last result with a "Stale since" mark when a run fails. Each refresh also reloads the dashboard, and so does a run whose panel has another state
 than the dashboard as loaded, so the owner's changes appear on the screen. A load that fails is
@@ -309,5 +349,8 @@ by their own grants. Anyone who may not see a dashboard gets `404 not_found`.
 ## MCP
 
 The tools of [mcp.md](mcp.md#the-tools) list, read, create, change and delete the caller's own
-dashboards and saved panels, add, change, remove, link and detach panels, and `preview_panel`
+dashboards and saved panels, add, rename, move and remove tabs (`add_tab`, `update_tab`,
+`remove_tab`; addressed by id, each panel tool's result naming its tab's `tabName`), add, change,
+remove, link and detach panels (`tabId` on `add_panel`, `add_section`, `link_saved_panel` and
+`update_panel`), and `preview_panel`
 checks a chart against a query's result (saved or not), with nothing saved.

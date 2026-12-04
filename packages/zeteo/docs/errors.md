@@ -95,6 +95,9 @@ and metrics `measure_needs_single_rows`, `measure_reads_to_many`, `measure_cycle
 | 400    | `invalid_panel`    | A panel or chart setting is wrong; `problems` lists `setting` and `problem` |
 | 400    | `invalid_share`    | Sharing with the owner                                                      |
 | 400    | `invalid_transfer` | Handing the thing to its current owner                                      |
+| 400    | `too_many_tabs`    | The dashboard has 20 tabs already                                           |
+| 409    | `tab_name_taken`   | The dashboard has another tab of this name, whatever the case               |
+| 409    | `last_tab`         | Removing a dashboard's only tab; delete the dashboard instead               |
 
 ## Measures and metrics
 

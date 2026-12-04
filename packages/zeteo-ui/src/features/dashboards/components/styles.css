@@ -167,6 +167,61 @@
   border-bottom: 2px solid var(--k-text-color-secondary);
 }
 
+/* Edit layout's line about selecting several panels, above the grid (inside
+   its negative margin). */
+.z-grid-selection {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2rem;
+  margin: 0 12px 0.25rem;
+  font-size: var(--k-text-size-sm);
+}
+
+/* A panel selected to be resized with others, and a panel focused from the
+   keyboard in Edit layout. */
+.z-dashboard-grid .react-grid-item[data-selected] > .z-panel,
+.z-dashboard-grid .react-grid-item[data-selected] > .z-section {
+  outline: 2px solid var(--k-primary-color);
+  outline-offset: 2px;
+}
+
+.z-dashboard-grid .react-grid-item:focus-visible {
+  outline: 2px dashed var(--k-primary-color);
+  outline-offset: 4px;
+  border-radius: 0.5rem;
+}
+
+/* A dashboard's tabs above its toolbar, and the tab actions of Edit layout. */
+.z-dashboard-tabs {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.z-dashboard-tabs .k-tabs {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.z-dashboard-tabs .k-tabs-strip {
+  overflow-x: auto;
+}
+
+.z-tab-actions {
+  display: flex;
+  gap: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+
+/* The tab a display shows, beside the dashboard's name. */
+.z-display-tab {
+  color: var(--k-text-color-secondary);
+  font-size: var(--k-text-size-lg, 1.125rem);
+}
+
 /* One panel: a bordered card filling its grid cell. */
 .z-panel {
   height: 100%;

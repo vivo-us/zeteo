@@ -1,24 +1,25 @@
 import { useRunDashboard } from "@/features/dashboards/api/useRunDashboard";
 import { useAutoRefresh } from "@/features/dashboards/hooks/useAutoRefresh";
 import type { Panel, TimeRangeKey } from "@/features/dashboards/api/types";
-import { DashboardDetailsDialog, NameDialog } from "./DashboardDialogs";
 import { useDashboard } from "@/features/dashboards/api/useDashboard";
 import { TransferDialog } from "@/components/sharing/TransferDialog";
 import { freshnessOf } from "@/features/dashboards/utils/freshness";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { usePanels } from "@/features/dashboards/api/usePanels";
+import { Badge, Button, Spinner, Tabs } from "@kosmeo-ui/react";
 import { ShareDialog } from "@/components/sharing/ShareDialog";
 import { PanelEditor, type EditorValue } from "./PanelEditor";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTabs } from "@/features/dashboards/api/useTabs";
 import { DashboardGrid, type Place } from "./DashboardGrid";
+import { MAX_TABS } from "@/features/dashboards/utils/grid";
 import { ConfirmButton } from "@/components/ConfirmButton";
-import { Badge, Button, Spinner } from "@kosmeo-ui/react";
 import { ErrorNotice } from "@/components/ErrorNotice";
 import { DashboardUpdated } from "./DashboardUpdated";
 import { IconAction } from "@/components/IconAction";
 import { PageHeader } from "@/components/PageHeader";
 import { TimeRangePicker } from "./TimeRangePicker";
 import { useUuidParam } from "@/lib/useUuidParam";
-import { Link, useNavigate } from "react-router";
 import { NotFound } from "@/components/NotFound";
 import { RefreshPicker } from "./RefreshPicker";
 import { disagreement } from "./disagreement";
@@ -38,16 +39,39 @@ import {
   writeRefreshChoice,
 } from "@/features/dashboards/utils/refreshOptions";
 import {
+  TAB_PARAM,
+  displayHref,
+  panelsOn,
+  shownTab,
+} from "@/features/dashboards/utils/dashboardTabs";
+import {
+  faArrowLeft,
+  faArrowRight,
   faArrowsRotate,
   faFloppyDisk,
   faLinkSlash,
   faPen,
+  faRightLeft,
   faTrash,
 } from "@fortawesome/free-solid-svg-icons";
+import {
+  DashboardDetailsDialog,
+  MoveToTabDialog,
+  NameDialog,
+} from "./DashboardDialogs";
 
 type Dialog =
-  | { kind: "share" | "transfer" | "details" | "copy" | "add" }
-  | { kind: "edit-panel" | "save-panel"; panel: Panel }
+  | {
+      kind:
+        | "share"
+        | "transfer"
+        | "details"
+        | "copy"
+        | "add"
+        | "add-tab"
+        | "rename-tab";
+    }
+  | { kind: "edit-panel" | "save-panel" | "move-panel"; panel: Panel }
   | null;
 
 /** A dashboard's page: `/dashboards/:dashboardId`. */
@@ -64,15 +88,22 @@ const DashboardPage = ({ dashboardId }: { dashboardId: string }) => {
     refetch,
   } = useDashboard(dashboardId);
   const { user, hasPermission } = useAuth<Me>();
+  const [params, setParams] = useSearchParams();
+  // The tab the address names, else the first; a dashboard read before tabs has none.
+  const tab = dashboard && shownTab(dashboard, params.get(TAB_PARAM));
+  const tabId = tab?.id;
+  const tabPanels = useMemo(
+    () => (dashboard ? panelsOn(dashboard.panels, tabId) : []),
+    [dashboard, tabId]
+  );
   // A section header runs nothing.
   const panelIds = useMemo(
-    () =>
-      dashboard?.panels.filter((p) => p.kind !== "section").map((p) => p.id) ??
-      [],
-    [dashboard]
+    () => tabPanels.filter((p) => p.kind !== "section").map((p) => p.id),
+    [tabPanels]
   );
   const runner = useRunDashboard(dashboardId, panelIds);
   const panelOps = usePanels(dashboardId);
+  const tabOps = useTabs(dashboardId);
   const save = useSaveDashboard(dashboardId);
   const remove = useDeleteDashboard();
   const copy = useCopyDashboard();
@@ -96,10 +127,11 @@ const DashboardPage = ({ dashboardId }: { dashboardId: string }) => {
     return () => clearInterval(timer);
   }, []);
 
-  // Runs when the dashboard is first loaded and whenever the viewer picks a range.
+  // Runs the tab shown when the dashboard is first loaded, and whenever the
+  // viewer picks a range or another tab.
   useEffect(() => {
-    if (loaded) void run({ timeRange: chosen });
-  }, [loaded, chosen, run]);
+    if (loaded) void run({ timeRange: chosen, tabId });
+  }, [loaded, chosen, tabId, run]);
 
   const refreshSeconds =
     refreshChoice === undefined
@@ -108,12 +140,12 @@ const DashboardPage = ({ dashboardId }: { dashboardId: string }) => {
   useAutoRefresh({
     seconds: refreshSeconds,
     enabled: loaded,
-    restartKey: chosen,
+    restartKey: `${chosen}:${tabId}`,
     running: runner.running,
     pauseWhenHidden: true,
     onTick: () => {
       void refetch();
-      void run({ timeRange: chosen });
+      void run({ timeRange: chosen, tabId });
     },
   });
 
@@ -142,7 +174,20 @@ const DashboardPage = ({ dashboardId }: { dashboardId: string }) => {
   const isOwner = !!user && dashboard.owner.id === user.id;
   const canManage = isOwner || hasPermission("zeteo.dashboards.write");
   const timeRange = chosen === undefined ? dashboard.timeRange : chosen;
+  const tabs = dashboard.tabs;
+  const tabIndex = tabs.findIndex((t) => t.id === tabId);
   const close = () => setDialog(null);
+  const selectTab = (id: string) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set(TAB_PARAM, id);
+        return next;
+      },
+      { replace: false }
+    );
+  const moveTab = (by: number) =>
+    tab && tabOps.update.mutate({ tabId: tab.id, position: tabIndex + by });
   const refreshPanel = (panelId: string) =>
     void run({ panels: [panelId], timeRange: chosen });
 
@@ -163,8 +208,8 @@ const DashboardPage = ({ dashboardId }: { dashboardId: string }) => {
     );
 
   const addPanel = async (value: EditorValue) => {
-    const added = await panelOps.add.mutateAsync(
-      value.kind === "own"
+    const added = await panelOps.add.mutateAsync({
+      ...(value.kind === "own"
         ? {
             kind: "own",
             savedQueryId: value.savedQueryId,
@@ -172,8 +217,9 @@ const DashboardPage = ({ dashboardId }: { dashboardId: string }) => {
             timeColumn: value.timeColumn,
             title: value.title,
           }
-        : value
-    );
+        : value),
+      ...(tabId !== undefined && { tabId }),
+    });
     if (value.kind !== "section") {
       void run({ panels: [added.id], timeRange: chosen });
     }
@@ -228,6 +274,13 @@ const DashboardPage = ({ dashboardId }: { dashboardId: string }) => {
             onClick={() => setDialog({ kind: "save-panel", panel })}
           />
         )}
+        {tabs.length > 1 && (
+          <IconAction
+            icon={faRightLeft}
+            label="Move to tab"
+            onClick={() => setDialog({ kind: "move-panel", panel })}
+          />
+        )}
         <ConfirmButton
           label="Remove panel"
           icon={faTrash}
@@ -280,7 +333,11 @@ const DashboardPage = ({ dashboardId }: { dashboardId: string }) => {
             size="sm"
             variant="secondary"
             fullWidth={false}
-            onClick={() => navigate(`/dashboards/${dashboard.id}/display`)}
+            onClick={() =>
+              navigate(
+                displayHref(dashboard.id, tabs.length > 1 ? tabId : undefined)
+              )
+            }
           >
             Display
           </Button>
@@ -337,7 +394,7 @@ const DashboardPage = ({ dashboardId }: { dashboardId: string }) => {
                 size="sm"
                 danger
                 confirmTitle="Delete dashboard"
-                confirmText={`Delete "${dashboard.name}"? Its panels go with it, it stops being shared, and it cannot be recovered.`}
+                confirmText={`Delete "${dashboard.name}"? Its tabs and panels go with it, it stops being shared, and it cannot be recovered.`}
                 confirmLabel="Delete"
                 onConfirm={async () => {
                   await remove.mutateAsync(dashboard.id);
@@ -374,6 +431,80 @@ const DashboardPage = ({ dashboardId }: { dashboardId: string }) => {
       {dashboard.description && (
         <p className="z-table-description">{dashboard.description}</p>
       )}
+      {tab && (tabs.length > 1 || (editing && isOwner)) && (
+        <div className="z-dashboard-tabs">
+          <Tabs
+            stripOnly
+            tabs={tabs.map((t) => ({ key: t.id, label: t.name }))}
+            active={tab.id}
+            onChange={selectTab}
+          />
+          {editing && isOwner && (
+            <div className="z-tab-actions">
+              <Button
+                size="sm"
+                variant="secondary"
+                fullWidth={false}
+                disabled={tabs.length >= MAX_TABS}
+                title={
+                  tabs.length >= MAX_TABS
+                    ? `A dashboard has at most ${MAX_TABS} tabs`
+                    : undefined
+                }
+                onClick={() => setDialog({ kind: "add-tab" })}
+              >
+                Add tab
+              </Button>
+              <IconAction
+                icon={faPen}
+                label={`Rename tab "${tab.name}"`}
+                onClick={() => setDialog({ kind: "rename-tab" })}
+              />
+              {tabIndex > 0 && (
+                <IconAction
+                  icon={faArrowLeft}
+                  label={`Move tab "${tab.name}" left`}
+                  onClick={() => moveTab(-1)}
+                />
+              )}
+              {tabIndex < tabs.length - 1 && (
+                <IconAction
+                  icon={faArrowRight}
+                  label={`Move tab "${tab.name}" right`}
+                  onClick={() => moveTab(1)}
+                />
+              )}
+              {tabs.length > 1 && (
+                <ConfirmButton
+                  label={`Delete tab "${tab.name}"`}
+                  icon={faTrash}
+                  size="sm"
+                  danger
+                  confirmTitle="Delete tab"
+                  confirmText={
+                    tabPanels.length === 0
+                      ? `Delete the tab "${tab.name}"?`
+                      : `Delete the tab "${tab.name}" and its ${tabPanels.length === 1 ? "panel" : `${tabPanels.length} panels`}? They cannot be recovered; move a panel to another tab first to keep it.`
+                  }
+                  confirmLabel="Delete tab"
+                  onConfirm={async () => {
+                    await tabOps.remove.mutateAsync(tab.id);
+                    setPlaces((prev) =>
+                      Object.fromEntries(
+                        Object.entries(prev).filter(
+                          ([id]) => !tabPanels.some((p) => p.id === id)
+                        )
+                      )
+                    );
+                    selectTab(tabs[tabIndex === 0 ? 1 : tabIndex - 1]!.id);
+                  }}
+                />
+              )}
+            </div>
+          )}
+        </div>
+      )}
+      <ErrorNotice error={tabOps.update.error} />
       <div className="z-dashboard-toolbar">
         <div className="z-dashboard-range">
           <TimeRangePicker value={timeRange} onChange={setChosen} />
@@ -399,7 +530,7 @@ const DashboardPage = ({ dashboardId }: { dashboardId: string }) => {
             <IconAction
               icon={faArrowsRotate}
               label="Refresh all"
-              onClick={() => void run({ timeRange: chosen })}
+              onClick={() => void run({ timeRange: chosen, tabId })}
             />
           </span>
         )}
@@ -411,15 +542,20 @@ const DashboardPage = ({ dashboardId }: { dashboardId: string }) => {
       {runner.error && runner.error.code !== "cancelled" && (
         <ErrorNotice error={runner.error} />
       )}
-      {dashboard.panels.length === 0 ? (
+      {tabPanels.length === 0 ? (
         <p className="z-note">
           {isOwner
-            ? "No panels yet. Choose Edit layout, then Add panel."
-            : "This dashboard has no panels yet."}
+            ? editing
+              ? "No panels on this tab yet. Choose Add panel."
+              : "No panels yet. Choose Edit layout, then Add panel."
+            : tabs.length > 1
+              ? "This tab has no panels yet."
+              : "This dashboard has no panels yet."}
         </p>
       ) : (
         <DashboardGrid
-          panels={dashboard.panels}
+          key={tabId}
+          panels={tabPanels}
           places={places}
           editing={editing}
           onPlacesChange={setPlaces}
@@ -499,6 +635,52 @@ const DashboardPage = ({ dashboardId }: { dashboardId: string }) => {
             subtitle: dialog.panel.subtitle,
           }}
           onSubmit={(value) => editPanel(dialog.panel, value)}
+          onClose={close}
+        />
+      )}
+      {dialog?.kind === "add-tab" && (
+        <NameDialog
+          title="Add tab"
+          submitLabel="Add tab"
+          noun="tab"
+          maxLength={60}
+          taken="This dashboard already has a tab with this name."
+          onSubmit={async ({ name }) => {
+            const made = await tabOps.add.mutateAsync({ name });
+            selectTab(made.id);
+          }}
+          onClose={close}
+        />
+      )}
+      {dialog?.kind === "rename-tab" && tab && (
+        <NameDialog
+          title="Rename tab"
+          submitLabel="Rename"
+          noun="tab"
+          maxLength={60}
+          taken="This dashboard already has a tab with this name."
+          initialName={tab.name}
+          onSubmit={({ name }) =>
+            tabOps.update.mutateAsync({ tabId: tab.id, name })
+          }
+          onClose={close}
+        />
+      )}
+      {dialog?.kind === "move-panel" && (
+        <MoveToTabDialog
+          panelTitle={dialog.panel.title ?? "Untitled panel"}
+          tabs={tabs.filter((t) => t.id !== dialog.panel.tabId)}
+          onSubmit={async (to) => {
+            await panelOps.update.mutateAsync({
+              panelId: dialog.panel.id,
+              changes: { tabId: to },
+            });
+            // Its unsaved place was on this tab's grid.
+            setPlaces((prev) => {
+              const { [dialog.panel.id]: _moved, ...rest } = prev;
+              return rest;
+            });
+          }}
           onClose={close}
         />
       )}

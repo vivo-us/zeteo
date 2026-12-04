@@ -165,9 +165,11 @@ page and no sections.
 
 - **Dashboards** (`/dashboards`, `zeteo.data.read`), for everyone who may query, after My Zeteo.
   Its tabs list the person's own dashboards and those shared with them, and their saved panels
-  (`/saved-panels` goes to the Saved panels tab). A dashboard (`/dashboards/<id>`) shows its panels
-  on a 12-column grid, runs them as the viewer with a time range picker, a refresh and an **Auto-refresh** picker ([dashboards.md](dashboards.md#auto-refresh-on-the-dashboard-page)) and one **Updated** time for the dashboard, a panel marking itself only when it is out of step, and the
-  owner edits it: add, move, resize and remove panels and section headers (**Add panel**, then
+  (`/saved-panels` goes to the Saved panels tab). A dashboard (`/dashboards/<id>`) shows one tab's panels
+  (`?tab=<id>`, else the first; a tab bar when it has more than one) on a 12-column grid, runs them as the viewer with a time range picker, a refresh and an **Auto-refresh** picker ([dashboards.md](dashboards.md#auto-refresh-on-the-dashboard-page)) and one **Updated** time for the dashboard, a panel marking itself only when it is out of step, and the
+  owner edits it: add, rename, move and delete tabs, add, move (on the grid and to another tab),
+  resize (several at once, selected with Ctrl-click or Cmd-click, or Space from the keyboard) and
+  remove panels and section headers (**Add panel**, then
   **Section header**: a title and an optional subtitle across the grid), a panel editor with a chart form that
   checks the chart against the query's columns (for a table, **Conditional formatting**: rules
   added, changed, moved up or down and removed in place, a rule whose column left the result marked,
@@ -175,7 +177,7 @@ page and no sections.
   **Transfer** and **Copy**. A panel that cannot be shown carries the copy of
   [dashboards.md](dashboards.md#panel-states-and-their-copy) and nothing of the query. A saved query's
   **Available for dashboards** switch is in My Zeteo.
-- **Display mode** (`/dashboards/<id>/display`): the dashboard alone, with no top bar, in its
+- **Display mode** (`/dashboards/<id>/display`, `?tab=<id>` for a tab other than the first): one tab of the dashboard alone, with no top bar, in its
   theme, refreshing itself and reloading the dashboard as it does; on a lost session it says
   "Signed out — sign in again on this screen" instead of redirecting ([dashboards.md](dashboards.md#display-mode)). A **Full screen** button
   appears in the corner while the mouse moves; an unattended screen should use the browser's kiosk mode, as full screen needs a click.

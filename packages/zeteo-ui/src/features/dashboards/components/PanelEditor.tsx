@@ -491,6 +491,7 @@ export const PanelEditor = ({
               <SectionHeader
                 panel={{
                   id: "preview",
+                  tabId: "preview",
                   kind: "section",
                   x: 0,
                   y: 0,

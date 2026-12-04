@@ -21,6 +21,10 @@ import {
   placeIssues,
 } from "../routes/v1/dashboards/dashboard/panels/schemas.js";
 import {
+  TabNameSchema,
+  TabPositionSchema,
+} from "../routes/v1/dashboards/dashboard/tabs/schemas.js";
+import {
   DashboardDescriptionSchema,
   DashboardNameSchema,
   RefreshSecondsSchema,
@@ -38,6 +42,11 @@ import {
   prepareUpdateDashboard,
   prepareUpdatePanel,
 } from "../dashboards/service.js";
+import {
+  prepareAddTab,
+  prepareRemoveTab,
+  prepareUpdateTab,
+} from "../dashboards/tabs.js";
 
 /** The most one list returns; `truncated` says when it stopped there. */
 const LIST_LIMIT = 100;
@@ -52,8 +61,23 @@ const forModel = <T extends { owner: { id: string; name: string | null } }>(
   return { ...rest, owner: { name: owner.name } };
 };
 
+const TabId = (what: string) =>
+  Id(what)
+    .optional()
+    .describe(`${what}; the dashboard's first tab when left out`);
+
+/** A panel as the tools return it: with its tab's name beside its tab's id. */
+const withTabName = async <T extends { tabId: string }>(
+  dashboardId: string,
+  panel: T
+): Promise<T & { tabName: string | null }> => {
+  const row = await db.dashboards.findWithPanels(dashboardId);
+  const tab = row?.tabs.find((t) => t.id === panel.tabId);
+  return { ...panel, tabName: tab?.name ?? null };
+};
+
 /**
- * The tools for dashboards and their panels. Each calls the service the API
+ * The tools for dashboards, their tabs and their panels. Each calls the service the API
  * calls, so the validation, the audit events and what a caller who cannot run
  * a panel is shown are the same.
  */
@@ -91,7 +115,7 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
     description: withCardNote(
       cards,
       "dashboard",
-      "Read one dashboard by id, with its panels: each with its id, place, title, state and, when you can run it, its chart, timeColumn and savedQueryId (or savedPanelId). A panel whose state is not ok carries none of those, and a message that says what to do. A panel of kind section is a section header: a title and optional subtitle across the grid, with nothing to run. Includes url when the dashboard has one."
+      "Read one dashboard by id, with its tabs ({ id, name, position }, in order) and its panels: each with its id, tabId, place on its tab's grid, title, state and, when you can run it, its chart, timeColumn and savedQueryId (or savedPanelId). A panel whose state is not ok carries none of those, and a message that says what to do. A panel of kind section is a section header: a title and optional subtitle across the grid, with nothing to run. Includes url when the dashboard has one."
     ),
     permission: MCP_READ,
     readOnly: true,
@@ -107,7 +131,7 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
     name: "create_dashboard",
     title: "Create a dashboard",
     description:
-      "Create an empty dashboard of your own; add panels with add_panel. timeRange is its default range for panels that have a time column (for example last_30_days). refreshSeconds is the auto-refresh interval. Returns the dashboard, with url when it has one: give it to the user.",
+      "Create an empty dashboard of your own, with one tab (Overview); add panels with add_panel and more tabs with add_tab. timeRange is its default range for panels that have a time column (for example last_30_days). refreshSeconds is the auto-refresh interval. Returns the dashboard, with url when it has one: give it to the user.",
     permission: MCP_READ,
     readOnly: false,
     destructive: false,
@@ -189,7 +213,7 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
     description: withCardNote(
       cards,
       "dashboard",
-      `Add a panel to a dashboard you own: a saved query shown as a chart. Requires dashboardId, savedQueryId and chart. ${CHART_SUMMARY} timeColumn, a date or timestamp column path, makes the panel follow the dashboard's time range. Check the chart with preview_panel first. Leave x, y, w and h out to place it in the first free cell at its chart's default size. Returns the panel; what is wrong with the chart or timeColumn is told as problems. Call query_guide for chart and placement rules.`
+      `Add a panel to a dashboard you own: a saved query shown as a chart. Requires dashboardId, savedQueryId and chart. ${CHART_SUMMARY} timeColumn, a date or timestamp column path, makes the panel follow the dashboard's time range. Check the chart with preview_panel first. tabId puts it on that tab (else the first). Leave x, y, w and h out to place it in the first free cell of its tab at its chart's default size. Returns the panel; what is wrong with the chart or timeColumn is told as problems. Call query_guide for chart and placement rules.`
     ),
     permission: MCP_READ,
     readOnly: false,
@@ -197,6 +221,7 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
     input: z
       .strictObject({
         dashboardId: Id("The dashboard's id"),
+        tabId: TabId("The tab to add it to"),
         savedQueryId: Id("The saved query to show"),
         chart: chartSchema,
         timeColumn: TimeColumnSchema.optional().describe(
@@ -212,6 +237,7 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
         return commit(
           await prepareAddPanel(caller, input.dashboardId, {
             kind: "own",
+            tabId: input.tabId,
             savedQueryId: input.savedQueryId,
             chart: input.chart,
             timeColumn: input.timeColumn,
@@ -221,7 +247,7 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
             w: input.w,
             h: input.h,
           })
-        );
+        ).then((panel) => withTabName(input.dashboardId, panel));
       }),
   });
 
@@ -232,7 +258,7 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
     description: withCardNote(
       cards,
       "dashboard",
-      "Change an own panel of a dashboard you own: its chart, timeColumn, title or place. Only what you give changes. A linked panel has no chart of its own: change the saved panel, or detach_panel first. A section header takes title, subtitle, y and h (at most 3) only."
+      "Change an own panel of a dashboard you own: its chart, timeColumn, title, place or tab. Only what you give changes. tabId moves it to that tab, to the first free cell there unless you give x and y. A linked panel has no chart of its own: change the saved panel, or detach_panel first. A section header takes title, subtitle, tabId, y and h (at most 3) only."
     ),
     permission: MCP_READ,
     readOnly: false,
@@ -242,6 +268,7 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
       .strictObject({
         dashboardId: Id("The dashboard's id"),
         panelId: Id("The panel's id"),
+        tabId: Id("The tab to move it to").optional(),
         chart: chartSchema.optional(),
         timeColumn: TimeColumnSchema.optional(),
         title: PanelTitleSchema.optional(),
@@ -262,8 +289,11 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
         if (panel?.state === "not_accessible") {
           throw new SavedQueryNotAccessibleError();
         }
-        return commit(
-          await prepareUpdatePanel(caller, dashboardId, panelId, patch)
+        return withTabName(
+          dashboardId,
+          await commit(
+            await prepareUpdatePanel(caller, dashboardId, panelId, patch)
+          )
         );
       }),
   });
@@ -275,13 +305,14 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
     description: withCardNote(
       cards,
       "dashboard",
-      "Add a section header to a dashboard you own: a title and an optional subtitle across the whole grid, above a group of panels. It runs nothing. Give y to put it at that row (move the panels below it with update_panel), or leave it out to add it under everything. h is its height in rows, 1 to 3 (1 when left out). Returns the panel, of kind section."
+      "Add a section header to a dashboard you own: a title and an optional subtitle across the whole grid, above a group of panels. It runs nothing. tabId puts it on that tab (else the first). Give y to put it at that row (move the panels below it with update_panel), or leave it out to add it under everything. h is its height in rows, 1 to 3 (1 when left out). Returns the panel, of kind section."
     ),
     permission: MCP_READ,
     readOnly: false,
     destructive: false,
     input: z.strictObject({
       dashboardId: Id("The dashboard's id"),
+      tabId: TabId("The tab to add it to"),
       title: PanelTitleSchema,
       subtitle: PanelSubtitleSchema.optional(),
       y: PlaceFields.y,
@@ -293,12 +324,13 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
         return commit(
           await prepareAddPanel(caller, input.dashboardId, {
             kind: "section",
+            tabId: input.tabId,
             title: input.title,
             subtitle: input.subtitle,
             ...(input.y !== undefined && { x: 0, y: input.y }),
             h: input.h,
           })
-        );
+        ).then((panel) => withTabName(input.dashboardId, panel));
       }),
   });
 
@@ -336,7 +368,7 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
     description: withCardNote(
       cards,
       "dashboard",
-      "Add a saved panel you own or that is shared with you to a dashboard you own, as a linked panel: a later change of the saved panel shows on the dashboard. Leave x, y, w and h out to place it in the first free cell."
+      "Add a saved panel you own or that is shared with you to a dashboard you own, as a linked panel: a later change of the saved panel shows on the dashboard. tabId puts it on that tab (else the first). Leave x, y, w and h out to place it in the first free cell of its tab."
     ),
     permission: MCP_READ,
     readOnly: false,
@@ -344,6 +376,7 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
     input: z
       .strictObject({
         dashboardId: Id("The dashboard's id"),
+        tabId: TabId("The tab to add it to"),
         savedPanelId: Id("The saved panel's id"),
         title: PanelTitleSchema.optional(),
         ...PlaceFields,
@@ -355,6 +388,7 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
         return commit(
           await prepareAddPanel(caller, input.dashboardId, {
             kind: "linked",
+            tabId: input.tabId,
             savedPanelId: input.savedPanelId,
             title: input.title,
             x: input.x,
@@ -362,7 +396,7 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
             w: input.w,
             h: input.h,
           })
-        );
+        ).then((panel) => withTabName(input.dashboardId, panel));
       }),
   });
 
@@ -385,9 +419,92 @@ export const defineDashboardTools = (mcp: TereoMcp, cards: boolean): void => {
     handler: (input, ctx) =>
       inToolCall(ctx, async () => {
         const caller = requireDataRead(ctx.auth);
-        return commit(
-          await prepareDetachPanel(caller, input.dashboardId, input.panelId)
+        return withTabName(
+          input.dashboardId,
+          await commit(
+            await prepareDetachPanel(caller, input.dashboardId, input.panelId)
+          )
         );
+      }),
+  });
+  mcp.define({
+    name: "add_tab",
+    ...(cards && { ui: { resourceUri: DASHBOARD_CARD_URI } }),
+    title: "Add a tab",
+    description: withCardNote(
+      cards,
+      "dashboard",
+      "Add an empty tab to a dashboard you own: a page with its own grid of panels. name is unique on the dashboard whatever the case. position is its place among the tabs, from 0 (at the end when left out). A dashboard has at most 20 tabs. Returns the tab { id, name, position }; put panels on it with add_panel's tabId."
+    ),
+    permission: MCP_READ,
+    readOnly: false,
+    destructive: false,
+    input: z.strictObject({
+      dashboardId: Id("The dashboard's id"),
+      name: TabNameSchema.describe("The tab's name, 1-60 characters"),
+      position: TabPositionSchema.optional(),
+    }),
+    handler: (input, ctx) =>
+      inToolCall(ctx, async () => {
+        const caller = requireDataRead(ctx.auth);
+        const { dashboardId, ...tab } = input;
+        return commit(await prepareAddTab(caller, dashboardId, tab));
+      }),
+  });
+
+  mcp.define({
+    name: "update_tab",
+    ...(cards && { ui: { resourceUri: DASHBOARD_CARD_URI } }),
+    title: "Rename or move a tab",
+    description: withCardNote(
+      cards,
+      "dashboard",
+      "Rename a tab of a dashboard you own, or move it to another place among the tabs (position, from 0). Only what you give changes. Returns the tab { id, name, position }."
+    ),
+    permission: MCP_READ,
+    readOnly: false,
+    destructive: false,
+    idempotent: true,
+    input: z.strictObject({
+      dashboardId: Id("The dashboard's id"),
+      tabId: Id("The tab's id"),
+      name: TabNameSchema.optional(),
+      position: TabPositionSchema.optional(),
+    }),
+    handler: (input, ctx) =>
+      inToolCall(ctx, async () => {
+        const caller = requireDataRead(ctx.auth);
+        const { dashboardId, tabId, ...patch } = input;
+        return commit(
+          await prepareUpdateTab(caller, dashboardId, tabId, patch)
+        );
+      }),
+  });
+
+  mcp.define({
+    name: "remove_tab",
+    ...(cards && { ui: { resourceUri: DASHBOARD_CARD_URI } }),
+    title: "Remove a tab",
+    description: withCardNote(
+      cards,
+      "dashboard",
+      "Remove a tab of a dashboard you own, with every panel on it, for good. A dashboard keeps at least one tab. Call it only when the user asks; move panels they want to keep first with update_panel's tabId."
+    ),
+    permission: MCP_READ,
+    readOnly: false,
+    destructive: true,
+    idempotent: true,
+    input: z.strictObject({
+      dashboardId: Id("The dashboard's id"),
+      tabId: Id("The tab's id"),
+    }),
+    handler: (input, ctx) =>
+      inToolCall(ctx, async () => {
+        const caller = requireDataRead(ctx.auth);
+        await commit(
+          await prepareRemoveTab(caller, input.dashboardId, input.tabId)
+        );
+        return { removed: true };
       }),
   });
 };

@@ -16,6 +16,16 @@ const row = {
   createdAt: new Date("2026-01-01T00:00:00Z"),
   updatedBy: "o1",
   updatedAt: new Date("2026-01-02T00:00:00Z"),
+  tabs: [
+    {
+      id: "t2",
+      dashboardId: "d1",
+      name: "Costs",
+      position: 1,
+      createdAt: new Date("2026-01-01T00:00:00Z"),
+      updatedAt: new Date("2026-01-01T00:00:00Z"),
+    },
+  ],
   panels: [],
 };
 const decisions = new Map<string, PanelDecision>();
@@ -65,5 +75,15 @@ describe("dashboardView", () => {
       shareCount: 0,
       sharedAt: "2026-01-03T00:00:00.000Z",
     });
+  });
+});
+
+describe("dashboardView's tabs", () => {
+  it("shows each tab by id, name and position, nothing else of its row", () => {
+    const view = dashboardView(row, decisions, {
+      ownerName: null,
+      uiBaseUrl: null,
+    });
+    expect(view.tabs).toEqual([{ id: "t2", name: "Costs", position: 1 }]);
   });
 });

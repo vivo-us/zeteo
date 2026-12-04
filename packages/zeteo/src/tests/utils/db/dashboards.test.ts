@@ -18,14 +18,21 @@ let sourceId: string;
 const query = { source: "x", from: "t", select: ["a"] };
 const chart = { type: "bar", x: "a" };
 
-const newDashboard = (ownerId: string, name: string) =>
-  db.dashboards.create({
+/** A dashboard with its one tab, whose id is `tabId`. */
+const newDashboard = async (ownerId: string, name: string) => {
+  const row = await db.dashboards.create({
     ownerId,
     createdBy: ownerId,
     updatedBy: ownerId,
     name,
     description: "",
   });
+  const tab = await db.dashboards.addTab(row.id, {
+    name: "Overview",
+    position: 0,
+  });
+  return { ...row, tabId: tab.id };
+};
 
 const newSavedQuery = (name: string, extra: object = {}) =>
   db.savedQueries.create({
@@ -79,6 +86,7 @@ describe("dashboards repository", () => {
     const d = await newDashboard(owner, `checks ${suffix}`);
     await expect(
       db.dashboards.addPanel(d.id, {
+        tabId: d.tabId,
         kind: "linked",
         x: 0,
         y: 0,
@@ -89,6 +97,7 @@ describe("dashboards repository", () => {
     ).rejects.toThrow();
     await expect(
       db.dashboards.addPanel(d.id, {
+        tabId: d.tabId,
         kind: "own",
         x: 9,
         y: 0,
@@ -99,6 +108,7 @@ describe("dashboards repository", () => {
     ).rejects.toThrow();
     await expect(
       db.dashboards.addPanel(d.id, {
+        tabId: d.tabId,
         kind: "own",
         x: 8,
         y: 0,
@@ -113,6 +123,7 @@ describe("dashboards repository", () => {
     const sq = await newSavedQuery(`gone ${suffix}`);
     const d = await newDashboard(owner, `links ${suffix}`);
     const own = await db.dashboards.addPanel(d.id, {
+      tabId: d.tabId,
       kind: "own",
       x: 0,
       y: 0,
@@ -132,6 +143,7 @@ describe("dashboards repository", () => {
       timeColumn: null,
     });
     const linked = await db.dashboards.addPanel(d.id, {
+      tabId: d.tabId,
       kind: "linked",
       x: 4,
       y: 0,
@@ -202,10 +214,12 @@ describe("dashboards repository", () => {
     });
     await prisma.$transaction(async (tx) => {
       await db.dashboards.replacePanels(tx, d1.id, [
-        panel(0, sq.id),
-        panel(4, sq.id),
+        { ...panel(0, sq.id), tabId: d1.tabId },
+        { ...panel(4, sq.id), tabId: d1.tabId },
       ]);
-      await db.dashboards.replacePanels(tx, d2.id, [panel(0, sq.id)]);
+      await db.dashboards.replacePanels(tx, d2.id, [
+        { ...panel(0, sq.id), tabId: d2.tabId },
+      ]);
     });
     expect(await db.dashboards.countUsingSavedQuery(sq.id)).toBe(2);
     const listed = await db.dashboards.listUsingSavedQuery(sq.id);

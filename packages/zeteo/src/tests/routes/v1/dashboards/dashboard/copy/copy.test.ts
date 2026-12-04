@@ -11,6 +11,8 @@ import {
 } from "../../../../../support/savedQueries.js";
 import {
   BAR,
+  addPanel,
+  addTab,
   chartedQuery,
   dashboardOf,
   dashboardsCall,
@@ -90,6 +92,36 @@ describe("POST /v1/dashboards/:dashboardId/copy", () => {
     expect(res.body.panels[0].id).not.toBe(
       (await dashboardsCall("GET", `/${id}`, owner.token)).body.panels[0].id
     );
+  });
+
+  it("copies the tabs in order, each panel onto its tab's copy", async () => {
+    const owner = await user();
+    const sq = await savedQueryOf(owner.token, source, {
+      query: chartedQuery(source),
+    });
+    const id = await dashboardOf(owner.token);
+    const costs = await addTab(owner.token, id, { name: "Costs" });
+    await addPanel(owner.token, id, ownPanel(sq, { title: "On overview" }));
+    await addPanel(
+      owner.token,
+      id,
+      ownPanel(sq, { title: "On costs", tabId: costs.body.id })
+    );
+    const res = await copy(id, owner.token, { name: uniqueName("copy") });
+    expect(res.status).toBe(201);
+    const tabs = res.body.tabs as Array<{ id: string; name: string }>;
+    expect(tabs.map((t) => t.name)).toEqual(["Overview", "Costs"]);
+    expect(tabs.map((t) => t.id)).not.toContain(costs.body.id);
+    const tabOf = (title: string) =>
+      tabs.find(
+        (t) =>
+          t.id ===
+          (res.body.panels as Array<{ title: string; tabId: string }>).find(
+            (p) => p.title === title
+          )!.tabId
+      )!.name;
+    expect(tabOf("On overview")).toBe("Overview");
+    expect(tabOf("On costs")).toBe("Costs");
   });
 
   it("restores the chart for a copier who may use the saved query", async () => {

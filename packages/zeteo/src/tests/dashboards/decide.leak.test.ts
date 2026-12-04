@@ -36,7 +36,16 @@ const FIXTURE_NAMES = [
 ];
 
 const stripped = (view: Record<string, unknown>) => {
-  const { id: _i, title: _t, x: _x, y: _y, w: _w, h: _h, ...rest } = view;
+  const {
+    id: _i,
+    tabId: _tab,
+    title: _t,
+    x: _x,
+    y: _y,
+    w: _w,
+    h: _h,
+    ...rest
+  } = view;
   return rest;
 };
 

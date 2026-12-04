@@ -3,6 +3,7 @@ import { IdSchema } from "../../../../../../utils/idSchema.js";
 import { z } from "zod";
 import {
   PanelSubtitleSchema,
+  PanelTabSchema,
   PanelTitleSchema,
   PlaceFields,
   TimeColumnSchema,
@@ -13,9 +14,10 @@ export const PanelParamsSchema = z.object({
   panelId: IdSchema,
 });
 
-/** What of a panel may change: its title, subtitle, place, saved query, chart and time column. Whether they fit is for the service to judge. */
+/** What of a panel may change: its tab, title, subtitle, place, saved query, chart and time column. Whether they fit is for the service to judge. */
 export const UpdatePanelSchema = z
   .strictObject({
+    tabId: PanelTabSchema.optional(),
     title: PanelTitleSchema.nullable().optional(),
     subtitle: PanelSubtitleSchema.nullable().optional(),
     savedQueryId: IdSchema.optional(),

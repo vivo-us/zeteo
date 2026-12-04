@@ -150,16 +150,18 @@ and changes write audit entries to Tereo's outbox.
   with their own grants only; one who lacks them is told to ask an admin and sees neither the query
   nor its source. `GET /v1/me/runs` lists a caller's own runs.
   ([docs/saved-queries.md](packages/zeteo/docs/saved-queries.md))
-- **Dashboards.** A dashboard is a grid of panels, each a saved query shown as a chart, a stat or a
-  table (whose rows and cells conditional formatting rules can colour), and section headers (a title and an optional subtitle across the grid) between groups of
-  them, with saved panels to reuse a chart on many dashboards. Dashboards and saved panels are
+- **Dashboards.** A dashboard is one or more tabs, each a grid of panels, each panel a saved query
+  shown as a chart, a stat or a table (whose rows and cells conditional formatting rules can
+  colour), and section headers (a title and an optional subtitle across the grid) between groups of them, with saved panels to reuse a chart on many dashboards. Dashboards and saved panels are
   shared and copied as saved queries are; a saved query's owner makes it "Available for
   dashboards" for others' panels. Every viewer runs every panel with their own grants, over a
   time range built from relative dates, as a stream of one line per panel
   (`POST /v1/dashboards/{id}/run`). Dashboard results are cached briefly in Redis
   (`DASHBOARD_CACHE_TTL_SECONDS`) and a dashboard's runs are recorded once per viewer per query
-  per `DASHBOARD_RECORD_WINDOW_MINUTES`. The UI has Dashboards, a display mode for wall screens
-  and admin pages. ([docs/dashboards.md](packages/zeteo/docs/dashboards.md))
+  per `DASHBOARD_RECORD_WINDOW_MINUTES`. The UI has Dashboards (one tab shown and run at a time, named
+  in the address; in Edit layout, tabs added, renamed, moved and deleted, panels moved between
+  tabs, and several panels selected with Ctrl-click or Cmd-click and resized together), a display
+  mode for wall screens and admin pages. ([docs/dashboards.md](packages/zeteo/docs/dashboards.md))
 - **Measures and the calendar.** A measure is a named, described aggregate on one table, such as
   `paid_revenue`, defined once per source by an editor (`zeteo.measures.write` and the source's
   editor list) and used by name in any query (`{ "measure": "paid_revenue" }`), saved query,

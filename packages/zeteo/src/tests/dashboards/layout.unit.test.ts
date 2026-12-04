@@ -1,6 +1,6 @@
 // @module-tag unit
 // @module-tag platform
-import { placePanel } from "../../dashboards/layout.js";
+import { moveTo, placePanel } from "../../dashboards/layout.js";
 import { describe, expect, it } from "vitest";
 
 describe("placePanel", () => {
@@ -44,5 +44,24 @@ describe("placePanel", () => {
 
   it("cuts a width over the grid to it", () => {
     expect(placePanel([], { w: 20, h: 1 })).toEqual({ x: 0, y: 0 });
+  });
+});
+
+describe("moveTo", () => {
+  const ids = ["a", "b", "c", "d"];
+
+  it("moves an id to the position, the others keeping their order", () => {
+    expect(moveTo(ids, "c", 0)).toEqual(["c", "a", "b", "d"]);
+    expect(moveTo(ids, "a", 2)).toEqual(["b", "c", "a", "d"]);
+    expect(moveTo(ids, "b", 1)).toEqual(ids);
+  });
+
+  it("takes a position past the end as the end, and below 0 as the start", () => {
+    expect(moveTo(ids, "a", 99)).toEqual(["b", "c", "d", "a"]);
+    expect(moveTo(ids, "d", -3)).toEqual(["d", "a", "b", "c"]);
+  });
+
+  it("leaves the order as it is for an id not in it", () => {
+    expect(moveTo(ids, "z", 0)).toEqual(ids);
   });
 });

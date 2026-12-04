@@ -15,17 +15,21 @@ import {
 import {
   savedQueryOf,
   shareDirectly,
+  uniqueName,
   userWithOrders,
 } from "../../../../../support/savedQueries.js";
 import {
   BAR,
   TABLE,
   addPanel,
+  addTab,
   chartedQuery,
+  createDashboard,
   dashboardOf,
   dashboardsCall,
   ownPanel,
   shareDashboardDirectly,
+  tabsOf,
 } from "../../../../../support/dashboards.js";
 import {
   grantTo,
@@ -92,6 +96,45 @@ describe("POST /v1/dashboards/:dashboardId/panels", () => {
     });
     const whole = await dashboardsCall("GET", `/${id}`, owner.token);
     expect(whole.body.panels).toHaveLength(4);
+  });
+
+  it("adds a panel to the tab given, in that tab's first free cell, and refuses a tab not on the dashboard", async () => {
+    const owner = await user();
+    const sq = await savedQuery(owner.token);
+    const id = await dashboardOf(owner.token, { panels: [ownPanel(sq)] });
+    const costs = (await addTab(owner.token, id, { name: "Costs" })).body;
+    const res = await addPanel(
+      owner.token,
+      id,
+      ownPanel(sq, { tabId: costs.id })
+    );
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({ tabId: costs.id, x: 0, y: 0 });
+    const other = await dashboardOf(owner.token);
+    const foreign = (await tabsOf(owner.token, other)).tabs[0]!.id;
+    const bad = await addPanel(
+      owner.token,
+      id,
+      ownPanel(sq, { tabId: foreign })
+    );
+    expect(bad.status).toBe(400);
+    expect(bad.body).toMatchObject({
+      error: "invalid_panel",
+      problems: [{ setting: "tabId", problem: "unknown_tab" }],
+    });
+  });
+
+  it("refuses a tab on a new dashboard's panels, whose one tab has no id yet", async () => {
+    const owner = await user();
+    const sq = await savedQuery(owner.token);
+    const res = await createDashboard(owner.token, {
+      name: uniqueName("dash"),
+      panels: [ownPanel(sq, { tabId: "11111111-1111-4111-8111-111111111111" })],
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.problems).toEqual([
+      { setting: "tabId", problem: "unknown_tab" },
+    ]);
   });
 
   it("refuses a panel past the limit of 50", async () => {
@@ -443,6 +486,7 @@ describe("section header panels", () => {
     expect(res.status).toBe(201);
     expect(res.body).toEqual({
       id: expect.any(String),
+      tabId: expect.any(String),
       kind: "section",
       x: 0,
       y: 4,

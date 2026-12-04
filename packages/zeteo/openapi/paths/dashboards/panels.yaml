@@ -3,7 +3,8 @@
     tags: [Dashboards]
     summary: Add a panel
     description: |
-      Adds a panel to the caller's own dashboard (at most 50). An own panel's saved query must be one
+      Adds a panel to the caller's own dashboard (at most 50, over all its tabs), on `tabId` (one of
+      the dashboard's, else `400 invalid_panel` with problem `unknown_tab`) or its first tab. An own panel's saved query must be one
       the caller may see (their own, shared with them, or marked `availableForDashboards` in their
       signed-in organization; anything else is `404 not_found`) and that is available for dashboards,
       its chart must fit the saved query's result, and its time column must be a date or timestamp
@@ -12,7 +13,7 @@
       caller's or shared with them (else `404 not_found`), with its saved query reaching both the
       caller and the saved panel's owner (else `400 invalid_panel`). A section header needs only its
       title (and optionally a subtitle); it spans the grid and runs nothing. Without a place the panel
-      goes in the first free one, in the chart type's default size (a section header: under
+      goes in the first free one of its tab, in the chart type's default size (a section header: under
       everything, one row high). A `zeteo.dashboard.updated` audit entry is
       written.
 

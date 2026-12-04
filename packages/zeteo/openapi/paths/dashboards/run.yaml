@@ -3,7 +3,7 @@
     tags: [Dashboards]
     summary: Run a dashboard
     description: |
-      Runs the dashboard's panels as the caller and streams a line of NDJSON per panel as soon as it is
+      Runs one tab's panels of the dashboard as the caller and streams a line of NDJSON per panel as soon as it is
       ready, then `{ "done": true }`. Every panel is decided first: one that is not `ok` is answered at
       once with its `state` and `message` and never run (a `not_accessible` one is recorded as a
       refused run of its saved query). The `ok` panels run as entry point `dashboard`, against one
@@ -14,8 +14,10 @@
       `DASHBOARD_PARALLELISM` (default 4) panels run at a time. A run that fails at run time is a
       line with `error` (and a refusal is the same `not_accessible` line); it never ends the stream.
 
-      The body is optional: `panels` runs only those panels, and `timeRange` replaces the dashboard's
-      own for this run (null for none). The stream is gzipped when `Accept-Encoding` accepts gzip.
+      The body is optional: `tabId` runs that tab's panels (`404 not_found` for a tab not on the
+      dashboard), `panels` runs only those panels (of any tab, or of `tabId` when both are given),
+      and with neither the first tab's panels run; `timeRange` replaces the dashboard's own for this
+      run (null for none). The stream is gzipped when `Accept-Encoding` accepts gzip.
       Everything before the first line is a plain error (`404 not_found` for a dashboard the caller
       may not see, `400 invalid_request`); once the status line is sent no error body can follow, and
       a failure cuts the connection without the stream's last chunk. A stream with no `done` line did

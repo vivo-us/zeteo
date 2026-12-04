@@ -6,6 +6,7 @@ import transferRouter from "./transfer/index.js";
 import sharesRouter from "./shares/index.js";
 import panelsRouter from "./panels/index.js";
 import express, { Router } from "express";
+import tabsRouter from "./tabs/index.js";
 import copyRouter from "./copy/index.js";
 import runRouter from "./run/index.js";
 import {
@@ -22,6 +23,7 @@ dashboardRouter.use("/copy", copyRouter);
 dashboardRouter.use("/panels", panelsRouter);
 dashboardRouter.use("/run", runRouter);
 dashboardRouter.use("/shares", sharesRouter);
+dashboardRouter.use("/tabs", tabsRouter);
 dashboardRouter.use("/transfer", transferRouter);
 
 dashboardRouter.get(

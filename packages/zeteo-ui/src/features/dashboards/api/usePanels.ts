@@ -2,7 +2,7 @@ import type { ChartSettings, Panel, SavedPanel } from "./types";
 import { useApiMutation } from "./mutation";
 
 /** A new panel: own (a saved query and its chart), linked (a saved panel) or a section header; placed by the server. */
-export type NewPanel =
+export type NewPanel = (
   | {
       kind: "own";
       savedQueryId: string;
@@ -11,9 +11,15 @@ export type NewPanel =
       title?: string;
     }
   | { kind: "linked"; savedPanelId: string; title?: string }
-  | { kind: "section"; title: string; subtitle?: string };
+  | { kind: "section"; title: string; subtitle?: string }
+) & {
+  /** The tab it goes on; the dashboard's first when left out. */
+  tabId?: string;
+};
 
 export interface PanelChanges {
+  /** Moves it to this tab, to the first free cell there. */
+  tabId?: string;
   title?: string | null;
   /** A section header's only; null removes it. */
   subtitle?: string | null;
