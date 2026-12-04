@@ -1,6 +1,6 @@
 {
   "name": "@zeteo-io/sdk",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Client SDK for Zeteo, the query service for apps built on Tereo",
   "author": "VIVO",
   "license": "Apache-2.0",
