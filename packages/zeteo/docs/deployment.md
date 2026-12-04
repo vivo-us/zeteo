@@ -7,6 +7,10 @@ Zeteo ships as two images and a Helm chart, all at the same version:
 - `ghcr.io/vivo-us/zeteo-migrate`: the `migrate` target of `docker/Dockerfile`. It carries the
   Prisma CLI and the migrations and runs `./migrate.sh` once per deploy: `docker-compose.yml`'s
   `migrate` service, and the chart's hook Job.
+- Both images are published for `linux/amd64` and `linux/arm64`. The Dockerfile's `build` and `ui`
+  stages run on the build host whatever the target, since their output (compiled JS, the admin
+  UI's static files and a Prisma client with a wasm query compiler) is the same on both; CI's
+  `image-arm64` job builds both images for arm64 under emulation, as the publish workflow does.
 - `charts/zeteo`: the chart ([its README](../../../charts/zeteo/README.md)), CI-linted with
   `helm lint --strict` and rendered with each file in `charts/zeteo/ci/`.
 
