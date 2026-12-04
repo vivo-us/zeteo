@@ -91,8 +91,9 @@ describeEachEngine("the query guide", (engine) => {
     const examples = jsonBlocks(QUERY_GUIDE) as Record<string, unknown>[];
     // The later query examples (calculations) use tables of the examples'
     // schema (order_lines, products) that the fixture lacks; the unit tests in
-    // src/tests/mcp/ check they parse. The last block is the add_panel call.
-    expect(examples).toHaveLength(16);
+    // src/tests/mcp/ check they parse. The last two blocks are the add_panel
+    // call and a table chart with formatting rules.
+    expect(examples).toHaveLength(17);
     // The first three, and those on case, dates, the calendar, measures and
     // metrics (indexes 6 to 14); the two on order_lines are left to the unit tests.
     const runnable = [...examples.slice(0, 3), ...examples.slice(6, 15)];
