@@ -5,6 +5,10 @@ import type { Readable } from "node:stream";
 import { ZeteoError } from "../errors.js";
 import { lines } from "../ndjson.js";
 import type {
+  ListSharesOptions,
+  SavedQueryShare,
+} from "../types/savedQueries.js";
+import type {
   SavedPanel,
   SaveAsSavedPanelRequest,
 } from "../types/savedPanels.js";
@@ -165,11 +169,18 @@ export const dashboardsCalls = (ctx: CallContext) => {
         body,
         once: true,
       }),
-    /** The shares with their `version`, to send back as `ifMatch` to `replaceShares`. */
-    listShares: (id: string): Promise<WithVersion<DashboardShares>> =>
+    /**
+     * A page of the shares (`paginate` follows it). Its `version` is the whole
+     * list's, whichever page, to send back as `ifMatch` to `replaceShares`.
+     */
+    listShares: (
+      id: string,
+      options?: ListSharesOptions
+    ): Promise<WithVersion<Page<SavedQueryShare>>> =>
       sendVersioned(ctx, {
         op: "listDashboardShares",
         params: { dashboardId: id },
+        query: listQuery(options),
       }),
     // Never repeated: a second PUT would find the shares already made.
     replaceShares: (

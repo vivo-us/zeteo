@@ -1,4 +1,3 @@
-import { OPERATIONS, NOT_KEYED, type OperationId } from "./operations.js";
 import type { DianemoResponse, RequestConfig } from "@dianemo/core";
 import type { ClientNames } from "./template.js";
 import type RequestHandler from "@dianemo/core";
@@ -6,6 +5,12 @@ import type { WithVersion } from "./etag.js";
 import type { Readable } from "node:stream";
 import { randomUUID } from "node:crypto";
 import { buildPath } from "./paths.js";
+import {
+  NEVER_RETRIED,
+  NOT_KEYED,
+  OPERATIONS,
+  type OperationId,
+} from "./operations.js";
 import {
   QueryRefusedError,
   ZeteoError,
@@ -184,10 +189,10 @@ async function execute(
   const { names } = transport;
   const op = OPERATIONS[options.op];
   const path = buildPath(op.path, options.params ?? {});
-  // A POST that changes something carries a key, which makes a repeat safe,
-  // so it may use the client that retries after a 5xx or a dropped connection.
+  // A POST carries a key, which makes a repeat safe, so it may use the client
+  // that retries after a 5xx or a dropped connection, unless it is a stream.
   const keyed = op.method === "POST" && !NOT_KEYED.has(options.op);
-  const once = options.once && !keyed;
+  const once = options.once && !(keyed && !NEVER_RETRIED.has(options.op));
   const clientName =
     token !== undefined || options.anonymous
       ? once

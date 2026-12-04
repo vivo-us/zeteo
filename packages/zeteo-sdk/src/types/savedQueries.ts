@@ -111,9 +111,21 @@ export interface SavedQueryShare {
   sharedAt: string;
 }
 
+/** The whole share list, as a replacement answers it. */
 export interface SavedQueryShares {
   data: SavedQueryShare[];
 }
+
+/** The shares of a saved query, dashboard or saved panel, a page at a time. */
+export type ListSharesOptions = ListOptions<
+  "name" | "sharedAt",
+  { type?: IdFilter<PrincipalType>; name?: TextFilter }
+>;
+
+export type ListSavedQueryUsesOptions = ListOptions<
+  "name" | "type",
+  { type?: IdFilter<SavedQueryUse["type"]>; name?: TextFilter }
+>;
 
 export interface ReplaceSharesResponse {
   data: SavedQueryShare[];

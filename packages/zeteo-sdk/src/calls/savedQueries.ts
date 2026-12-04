@@ -12,7 +12,9 @@ import type {
   ReplaceSharesResponse,
   SavedQuery,
   SavedQueryPaging,
-  SavedQueryShares,
+  ListSavedQueryUsesOptions,
+  ListSharesOptions,
+  SavedQueryShare,
   SavedQueryUse,
   SharePrincipal,
   TransferSavedQueryRequest,
@@ -121,16 +123,28 @@ export const savedQueriesCalls = (ctx: CallContext) => {
     /**
      * The dashboards and saved panels built on it (`zeteo.dashboards.read`).
      */
-    dashboards: (id: string): Promise<{ data: SavedQueryUse[] }> =>
+    /** A page of the dashboards and saved panels built on the saved query (`paginate` follows it). */
+    dashboards: (
+      id: string,
+      options?: ListSavedQueryUsesOptions
+    ): Promise<Page<SavedQueryUse>> =>
       send(ctx, {
         op: "listSavedQueryDashboards",
         params: { savedQueryId: id },
+        query: listQuery(options),
       }),
-    /** The shares with their `version`, to send back as `ifMatch` to `replaceShares`. */
-    listShares: (id: string): Promise<WithVersion<SavedQueryShares>> =>
+    /**
+     * A page of the shares (`paginate` follows it). Its `version` is the whole
+     * list's, whichever page, to send back as `ifMatch` to `replaceShares`.
+     */
+    listShares: (
+      id: string,
+      options?: ListSharesOptions
+    ): Promise<WithVersion<Page<SavedQueryShare>>> =>
       sendVersioned(ctx, {
         op: "listSavedQueryShares",
         params: { savedQueryId: id },
+        query: listQuery(options),
       }),
     // Never repeated: a second PUT would find the users already added and lose the warnings.
     replaceShares: (
