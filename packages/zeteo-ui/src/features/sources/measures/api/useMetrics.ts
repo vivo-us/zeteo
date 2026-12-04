@@ -1,6 +1,6 @@
 import { fetchAllPages, useZeteoApi, type ApiError } from "@/lib/api";
-import type { MetricListItem } from "./types";
 import { useQuery } from "@tanstack/react-query";
+import type { MetricListItem } from "./types";
 
 export const metricsKey = (sourceId: string) => [
   "sources",

@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { PrincipalRef } from "@/components/principals";
+import type { MeasureEditor } from "./types";
 import {
   fetchAllPages,
   toApiError,
   useZeteoApi,
   type ApiError,
 } from "@/lib/api";
-import type { PrincipalRef } from "@/components/principals";
-import type { MeasureEditor } from "./types";
 
 const editorsKey = (sourceId: string) => [
   "sources",

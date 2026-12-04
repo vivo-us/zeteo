@@ -1,5 +1,5 @@
-import { useDeleteMetric } from "@/features/sources/measures/api/useDeleteMetric";
 import { useMeasureAccess } from "@/features/sources/measures/api/useMeasureAccess";
+import { useDeleteMetric } from "@/features/sources/measures/api/useDeleteMetric";
 import { useMetrics } from "@/features/sources/measures/api/useMetrics";
 import { MeasureEditorsDialog } from "./MeasureEditorsDialog";
 import { faTrash } from "@fortawesome/free-solid-svg-icons";

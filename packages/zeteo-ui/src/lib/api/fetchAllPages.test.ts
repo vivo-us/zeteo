@@ -1,6 +1,6 @@
-import type { AxiosInstance } from "axios";
 import { describe, expect, it, vi } from "vitest";
 import { fetchAllPages } from "./fetchAllPages";
+import type { AxiosInstance } from "axios";
 
 describe("fetchAllPages", () => {
   it("follows nextCursor at the largest page size until the last page", async () => {

@@ -1,6 +1,6 @@
 import { toApiError, useZeteoApi, type ApiError } from "@/lib/api";
-import type { MeasureAccess } from "./types";
 import { useQuery } from "@tanstack/react-query";
+import type { MeasureAccess } from "./types";
 
 /** Under the measures' key, so a change to measures or editors refreshes it. */
 export const measureAccessKey = (sourceId: string) => [
