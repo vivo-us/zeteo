@@ -6,3 +6,4 @@ export {
   type ListParams,
 } from "./useCursorList";
 export { useZeteoApi, ZETEO_API } from "./client";
+export { fetchAllPages } from "./fetchAllPages";

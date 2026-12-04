@@ -1,4 +1,5 @@
 import { useDeleteMeasure } from "@/features/sources/measures/api/useDeleteMeasure";
+import { useMeasureAccess } from "@/features/sources/measures/api/useMeasureAccess";
 import { useMeasures } from "@/features/sources/measures/api/useMeasures";
 import { MeasureEditorsDialog } from "./MeasureEditorsDialog";
 import { faTrash } from "@fortawesome/free-solid-svg-icons";
@@ -40,7 +41,7 @@ interface MeasuresTabProps {
   sourceId: string;
   /**
    * May hold `zeteo.measures.write` on a source that is not archived; the
-   * list's `canEdit` (being an editor) decides whether the actions show.
+   * measure access's `canEdit` (being an editor) decides whether the actions show.
    */
   canWrite: boolean;
   /** Replaces the editor list: a sources admin, or an upload's owner. */
@@ -55,11 +56,12 @@ export const MeasuresTab = ({
   canWrite,
   canManageEditors,
 }: MeasuresTabProps) => {
-  const { data: list, isLoading, error } = useMeasures(sourceId);
-  const data = list?.data;
+  const { data, isLoading, error } = useMeasures(sourceId);
   // The server knows whether the caller is on the editor list.
-  const canEdit = canWrite && !!list?.canEdit;
-  const joinHint = canWrite && !!list && !list.canEdit && list.canManageEditors;
+  const { data: access } = useMeasureAccess(sourceId);
+  const canEdit = canWrite && !!access?.canEdit;
+  const joinHint =
+    canWrite && !!access && !access.canEdit && access.canManageEditors;
   const del = useDeleteMeasure(sourceId);
   const [params, setParams] = useState<Record<string, string>>({});
   const navigate = useNavigate();

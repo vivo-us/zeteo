@@ -22,11 +22,13 @@ const respond = (canEdit: boolean, canManageEditors = false) =>
       return {
         data: {
           data: [makeMetric(), makeRedactedMetric()],
-          canEdit,
-          canManageEditors,
+          hasMore: false,
+          nextCursor: null,
         },
       };
-    return { data: { data: [makeMeasure()], canEdit, nextCursor: null } };
+    if (url.endsWith("/measure-access"))
+      return { data: { canEdit, canManageEditors } };
+    return { data: { data: [makeMeasure()], nextCursor: null } };
   });
 
 describe("MetricsTab", () => {

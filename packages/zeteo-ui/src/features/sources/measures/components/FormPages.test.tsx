@@ -19,9 +19,9 @@ const measure = makeMeasure({ id: MEASURE_ID, name: "paid_revenue" });
 const respond = (canEdit: boolean) =>
   get.mockReset().mockImplementation(async (url: string) => {
     if (url.endsWith("/measures"))
-      return {
-        data: { data: [measure], canEdit, canManageEditors: true },
-      };
+      return { data: { data: [measure], hasMore: false, nextCursor: null } };
+    if (url.endsWith("/measure-access"))
+      return { data: { canEdit, canManageEditors: true } };
     return { data: { data: [], nextCursor: null } };
   });
 

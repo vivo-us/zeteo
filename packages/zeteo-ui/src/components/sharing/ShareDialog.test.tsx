@@ -119,7 +119,10 @@ describe("ShareDialog", () => {
       )
     ).toBeInTheDocument();
     await waitFor(() =>
-      expect(get).toHaveBeenCalledWith(`/v1/dashboards/${DASHBOARD_ID}/shares`)
+      expect(get).toHaveBeenCalledWith(
+        `/v1/dashboards/${DASHBOARD_ID}/shares`,
+        expect.objectContaining({ params: { limit: 200 } })
+      )
     );
     await user.type(screen.getByLabelText("Search by name or email"), "pat");
     await advance(600);

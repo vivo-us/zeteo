@@ -29,7 +29,8 @@ const measures = [
 const respond = (flags: { canEdit: boolean; canManageEditors: boolean }) =>
   get.mockReset().mockImplementation(async (url: string) => {
     if (url.endsWith("/measures"))
-      return { data: { data: measures, ...flags } };
+      return { data: { data: measures, hasMore: false, nextCursor: null } };
+    if (url.endsWith("/measure-access")) return { data: flags };
     return { data: { data: [], nextCursor: null } };
   });
 

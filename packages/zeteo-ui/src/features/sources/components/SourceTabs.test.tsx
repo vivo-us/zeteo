@@ -66,17 +66,15 @@ describe("SourceTablesPage (database)", () => {
 
 describe("SourceMeasuresPage", () => {
   it("lists the measures, with write actions for a measures writer who is an editor", async () => {
-    get.mockReset().mockImplementation(async (url: string) =>
-      url === `/v1/sources/${SOURCE_ID}/measures`
-        ? {
-            data: {
-              data: [makeMeasure()],
-              canEdit: true,
-              canManageEditors: false,
-            },
-          }
-        : { data: makeSource() }
-    );
+    get.mockReset().mockImplementation(async (url: string) => {
+      if (url === `/v1/sources/${SOURCE_ID}/measures`) {
+        return { data: { data: [makeMeasure()], nextCursor: null } };
+      }
+      if (url === `/v1/sources/${SOURCE_ID}/measure-access`) {
+        return { data: { canEdit: true, canManageEditors: false } };
+      }
+      return { data: makeSource() };
+    });
     renderWithProviders(
       <Routes>
         <Route path="/sources/:sourceId" element={<SourceLayout />}>

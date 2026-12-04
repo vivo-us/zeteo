@@ -1,6 +1,6 @@
-import { toApiError, useZeteoApi, type ApiError } from "@/lib/api";
+import { fetchAllPages, useZeteoApi, type ApiError } from "@/lib/api";
+import type { MetricListItem } from "./types";
 import { useQuery } from "@tanstack/react-query";
-import type { MetricList } from "./types";
 
 export const metricsKey = (sourceId: string) => [
   "sources",
@@ -8,22 +8,15 @@ export const metricsKey = (sourceId: string) => [
   "metrics",
 ];
 
-/** A source's metrics, as the caller may see them, and what the caller may change. */
+/** A source's metrics, all of them, as the caller may see them. */
 export const useMetrics = (sourceId: string) => {
   const api = useZeteoApi();
-  return useQuery<MetricList, ApiError>({
+  return useQuery<MetricListItem[], ApiError>({
     queryKey: metricsKey(sourceId),
     retry: false,
-    queryFn: async ({ signal }) => {
-      try {
-        return (
-          await api.get<MetricList>(`/v1/sources/${sourceId}/metrics`, {
-            signal,
-          })
-        ).data;
-      } catch (err) {
-        throw toApiError(err);
-      }
-    },
+    queryFn: ({ signal }) =>
+      fetchAllPages<MetricListItem>(api, `/v1/sources/${sourceId}/metrics`, {
+        signal,
+      }),
   });
 };

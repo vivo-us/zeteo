@@ -78,7 +78,9 @@ const answer = async (url: string) => {
       },
     };
   if (url === `/v1/identity-keys/${KEY_ID}/missing`)
-    return { data: { users: [{ userId: NINA, viaGrantIds: ["g1"] }] } };
+    return {
+      data: { data: [{ userId: NINA, viaGrantIds: ["g1"] }], nextCursor: null },
+    };
   if (url === "/v1/principals/all")
     return { data: { data: users, truncated: false } };
   throw new Error(`unexpected ${url}`);
@@ -180,7 +182,10 @@ describe("IdentityValuesPage", () => {
     await user.click(screen.getByLabelText("Show missing"));
     expect(await screen.findByText("Nina Nobody")).toBeInTheDocument();
     expect(screen.queryByText("Northwest")).toBeNull();
-    expect(get).toHaveBeenCalledWith(`/v1/identity-keys/${KEY_ID}/missing`);
+    expect(get).toHaveBeenCalledWith(
+      `/v1/identity-keys/${KEY_ID}/missing`,
+      expect.objectContaining({ params: { limit: 200 } })
+    );
   });
 
   it("adds values one person at a time in one call", async () => {
