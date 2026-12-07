@@ -96,7 +96,9 @@ describe("MetricsTab", () => {
     expect(screen.queryByRole("button", { name: "New metric" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
     expect(
-      screen.getByText("Add yourself as an editor to create or change metrics.")
+      screen.getByText(
+        "Only this source's editors create or change metrics: add yourself under Editors."
+      )
     ).toBeInTheDocument();
   });
 });

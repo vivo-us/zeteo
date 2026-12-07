@@ -292,7 +292,10 @@ describe("GrantsPage", () => {
       )
     );
     expect(screen.getByTestId("where").textContent).not.toContain("tableId");
-    expect(grantParams().at(-1)).not.toHaveProperty("filter[tableId]");
+    // The address changes before the list asks again with the new filters.
+    await waitFor(() =>
+      expect(grantParams().at(-1)).not.toHaveProperty("filter[tableId]")
+    );
   });
 
   it("drops the table when the source changes", async () => {

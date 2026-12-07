@@ -5,6 +5,7 @@ import { useDashboard } from "@/features/dashboards/api/useDashboard";
 import { TransferDialog } from "@/components/sharing/TransferDialog";
 import { freshnessOf } from "@/features/dashboards/utils/freshness";
 import { Link, useNavigate, useSearchParams } from "react-router";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { usePanels } from "@/features/dashboards/api/usePanels";
 import { Badge, Button, Spinner, Tabs } from "@kosmeo-ui/react";
 import { ShareDialog } from "@/components/sharing/ShareDialog";
@@ -51,8 +52,12 @@ import {
   faFloppyDisk,
   faLinkSlash,
   faPen,
+  faPlus,
   faRightLeft,
+  faShareNodes,
+  faTableColumns,
   faTrash,
+  faTv,
 } from "@fortawesome/free-solid-svg-icons";
 import {
   DashboardDetailsDialog,
@@ -303,17 +308,21 @@ const DashboardPage = ({ dashboardId }: { dashboardId: string }) => {
           <Button
             size="sm"
             fullWidth={false}
+            aria-label="Add panel"
+            title="Add panel"
             onClick={() => setDialog({ kind: "add" })}
           >
-            Add panel
+            <FontAwesomeIcon icon={faPlus} />
           </Button>
           <Button
             size="sm"
             fullWidth={false}
+            aria-label="Save layout"
+            title="Save layout"
             isLoading={save.isPending}
             onClick={saveLayout}
           >
-            Save layout
+            <FontAwesomeIcon icon={faFloppyDisk} />
           </Button>
           <Button
             size="sm"
@@ -329,36 +338,27 @@ const DashboardPage = ({ dashboardId }: { dashboardId: string }) => {
         </>
       ) : (
         <>
-          <Button
-            size="sm"
-            variant="secondary"
-            fullWidth={false}
+          <IconAction
+            icon={faTv}
+            label="Display"
             onClick={() =>
               navigate(
                 displayHref(dashboard.id, tabs.length > 1 ? tabId : undefined)
               )
             }
-          >
-            Display
-          </Button>
+          />
           {isOwner && (
             <>
-              <Button
-                size="sm"
-                variant="secondary"
-                fullWidth={false}
+              <IconAction
+                icon={faTableColumns}
+                label="Edit layout"
                 onClick={() => setEditing(true)}
-              >
-                Edit layout
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                fullWidth={false}
+              />
+              <IconAction
+                icon={faPen}
+                label="Edit details"
                 onClick={() => setDialog({ kind: "details" })}
-              >
-                Edit details
-              </Button>
+              />
             </>
           )}
           {!isOwner && (
@@ -373,24 +373,19 @@ const DashboardPage = ({ dashboardId }: { dashboardId: string }) => {
           )}
           {canManage && (
             <>
-              <Button
-                size="sm"
-                variant="secondary"
-                fullWidth={false}
+              <IconAction
+                icon={faShareNodes}
+                label="Share"
                 onClick={() => setDialog({ kind: "share" })}
-              >
-                Share
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                fullWidth={false}
+              />
+              <IconAction
+                icon={faRightLeft}
+                label="Transfer"
                 onClick={() => setDialog({ kind: "transfer" })}
-              >
-                Transfer
-              </Button>
+              />
               <ConfirmButton
                 label="Delete"
+                icon={faTrash}
                 size="sm"
                 danger
                 confirmTitle="Delete dashboard"

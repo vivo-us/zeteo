@@ -331,10 +331,11 @@ export const GrantsPage = () => {
                 cellElement: (grant) => (
                   <>
                     <Link
-                      className="z-plain-link"
+                      className="z-plain-link z-grant-table"
                       to={`/sources/${grant.source.id}/tables/${grant.table.id}`}
                     >
                       <span className="z-muted">{grant.table.schemaName}.</span>
+                      <wbr />
                       {grant.table.name}
                     </Link>
                     {grant.table.missing && (

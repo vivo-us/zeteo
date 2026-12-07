@@ -1,4 +1,5 @@
 import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
+import { pushRight } from "@/features/dashboards/utils/pushAside";
 import type { Panel } from "@/features/dashboards/api/types";
 import { useEffect, useState } from "react";
 import { Button } from "@kosmeo-ui/react";
@@ -14,6 +15,8 @@ import {
   GRID_COLUMNS,
   GRID_GAP,
   GRID_ROW_HEIGHT,
+  STACK_BELOW,
+  stacked,
 } from "@/features/dashboards/utils/grid";
 import GridLayout, {
   useContainerWidth,
@@ -48,6 +51,9 @@ const onControl = (target: EventTarget) =>
  * focused panel is selected with Space or Enter and resized with Shift and
  * the arrow keys (the selection with it, when it is selected). Esc, or a
  * click on the grid outside the panels, clears the selection.
+ *
+ * On a grid narrower than `STACK_BELOW` the panels stack one per row, and
+ * the layout can't be changed there: places are saved for the full grid.
  */
 export const DashboardGrid = ({
   panels,
@@ -57,9 +63,12 @@ export const DashboardGrid = ({
   renderPanel,
 }: DashboardGridProps) => {
   const { width, containerRef } = useContainerWidth();
+  // A width of 0 is a grid not laid out yet (or a test's DOM), not a narrow one.
+  const stack = width > 0 && width < STACK_BELOW;
+  const arranging = editing && !stack;
   const [chosen, setSelected] = useState<ReadonlySet<string>>(NONE);
-  // Only panels on this grid while editing count; the rest are forgotten.
-  const selected = editing
+  // Only panels on this grid while arranging count; the rest are forgotten.
+  const selected = arranging
     ? new Set([...chosen].filter((id) => panels.some((p) => p.id === id)))
     : NONE;
   const kindOf = new Map(panels.map((p) => [p.id, p.kind]));
@@ -91,13 +100,15 @@ export const DashboardGrid = ({
     }
   };
 
-  const layout: Layout = panels.map((p) => ({
-    i: p.id,
-    ...placeOf(p),
-    ...limitsFor(p.id),
-    // A section header spans the grid: only its row and height change.
-    ...(p.kind === "section" && { resizeHandles: ["s" as const] }),
-  }));
+  const layout: Layout = stack
+    ? stacked(panels.map((p) => ({ i: p.id, ...placeOf(p) })))
+    : panels.map((p) => ({
+        i: p.id,
+        ...placeOf(p),
+        ...limitsFor(p.id),
+        // A section header spans the grid: only its row and height change.
+        ...(p.kind === "section" && { resizeHandles: ["s" as const] }),
+      }));
 
   // Live while dragging a selected panel's handle: the other selected panels
   // take its size in the layout the grid is about to lay out.
@@ -111,14 +122,32 @@ export const DashboardGrid = ({
     });
   };
 
+  // Live while widening a panel: the panels it runs into on its right move
+  // right with it while the row has room, before the grid would drop them
+  // below it.
+  const moveAside = (
+    next: Layout,
+    old: LayoutItem | null,
+    item: LayoutItem | null
+  ) => {
+    if (!old || !item) return;
+    const moved = pushRight(next, item.i, old.x + old.w, GRID_COLUMNS);
+    if (!moved) return;
+    const items = next as LayoutItem[];
+    items.forEach((other, k) => {
+      const x = moved.get(other.i);
+      if (x !== undefined) items[k] = { ...other, x };
+    });
+  };
+
   const onItemClick = (e: MouseEvent, id: string) => {
-    if (!editing || !(e.ctrlKey || e.metaKey) || onControl(e.target)) return;
+    if (!arranging || !(e.ctrlKey || e.metaKey) || onControl(e.target)) return;
     e.preventDefault();
     toggle(id);
   };
 
   const onItemKey = (e: KeyboardEvent, p: Panel) => {
-    if (!editing || e.target !== e.currentTarget) return;
+    if (!arranging || e.target !== e.currentTarget) return;
     if (e.key === " " || e.key === "Enter") {
       e.preventDefault();
       toggle(p.id);
@@ -154,7 +183,12 @@ export const DashboardGrid = ({
     >
       {editing && (
         <div className="z-grid-selection" aria-live="polite">
-          {selecting ? (
+          {stack ? (
+            <span className="z-muted">
+              The panels are stacked to fit this window. Widen it to move or
+              resize them.
+            </span>
+          ) : selecting ? (
             <>
               <span>
                 {selected.size} selected: resizing one resizes them all.
@@ -181,19 +215,22 @@ export const DashboardGrid = ({
         width={width}
         layout={layout}
         gridConfig={{
-          cols: GRID_COLUMNS,
+          cols: stack ? 1 : GRID_COLUMNS,
           rowHeight: GRID_ROW_HEIGHT,
           margin: [GRID_GAP, GRID_GAP],
         }}
         dragConfig={{
-          enabled: editing,
+          enabled: arranging,
           handle: ".z-panel-head",
           cancel: "button, a, input",
         }}
-        resizeConfig={{ enabled: editing }}
-        onResize={(next, _old, item) => resizeWith(next, item)}
+        resizeConfig={{ enabled: arranging }}
+        onResize={(next, old, item) => {
+          resizeWith(next, item);
+          moveAside(next, old, item);
+        }}
         onLayoutChange={(next) => {
-          if (!editing) return;
+          if (!arranging) return;
           change(
             Object.fromEntries(
               next.map((item) => [
@@ -210,7 +247,7 @@ export const DashboardGrid = ({
             <div
               key={p.id}
               data-selected={isSelected || undefined}
-              {...(editing && {
+              {...(arranging && {
                 tabIndex: 0,
                 role: "group",
                 "aria-label": `${p.title ?? "Untitled panel"}${isSelected ? ", selected" : ""}`,

@@ -105,13 +105,14 @@ export const MeasuresTab = ({
               </Button>
             )}
           </div>
-          {joinHint && (
-            <small className="z-muted">
-              Add yourself as an editor to create or change measures.
-            </small>
-          )}
         </div>
       </div>
+      {joinHint && (
+        <p className="z-note z-list-hint">
+          Only this source's editors create or change measures: add yourself
+          under Editors.
+        </p>
+      )}
       {managing && (
         <MeasureEditorsDialog
           sourceId={sourceId}

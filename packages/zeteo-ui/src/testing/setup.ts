@@ -1,8 +1,13 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
-import { afterEach, vi } from "vitest";
+import { afterAll, afterEach, vi } from "vitest";
 
 afterEach(cleanup);
+
+// kosmeo's SearchList sets a 100 ms timer on blur that it never clears
+// (kosmeo-ui#41); one left over from a file's last test fires after jsdom
+// is gone and fails the run. Let it fire while the window still exists.
+afterAll(() => new Promise((resolve) => setTimeout(resolve, 150)));
 
 // jsdom has no matchMedia; the theme provider reads it.
 if (!window.matchMedia) {

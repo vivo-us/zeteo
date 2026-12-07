@@ -249,7 +249,7 @@ export const SavedQueriesPage = () => {
                 title: "Name",
                 cellElement: (sq) => (
                   <TableCellLink as={Link} to={`/my/saved-queries/${sq.id}`}>
-                    {sq.name}
+                    <span className="z-sq-name">{sq.name}</span>
                   </TableCellLink>
                 ),
               },
