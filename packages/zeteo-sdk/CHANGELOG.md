@@ -1,3 +1,17 @@
+## 0.2.1 (2026-12-07)
+
+### 🚀 Features
+
+- `LineChart`, `AreaChart` and `BarChart` take an optional `rightAxis`: the values of `y` drawn against a second axis on the right. ([#81](https://github.com/vivo-us/zeteo/pull/81), [#62](https://github.com/vivo-us/zeteo/issues/62), [#63](https://github.com/vivo-us/zeteo/issues/63), [#64](https://github.com/vivo-us/zeteo/issues/64), [#74](https://github.com/vivo-us/zeteo/issues/74), [#75](https://github.com/vivo-us/zeteo/issues/75), [#76](https://github.com/vivo-us/zeteo/issues/76), [#77](https://github.com/vivo-us/zeteo/issues/77), [#78](https://github.com/vivo-us/zeteo/issues/78), [#79](https://github.com/vivo-us/zeteo/issues/79), [#80](https://github.com/vivo-us/zeteo/issues/80))
+- `TableChart` takes `formatRules`, its conditional formatting: `FormatRule` (a tested `column`, a `FormatCondition`, `target` `row` or `cell` with an optional `targetColumn` for a cell, and a `FormatColor`) and `FormatValue` are exported. `ChartProblem.problem` may be `wrong_value`. ([#86](https://github.com/vivo-us/zeteo/pull/86), [#70](https://github.com/vivo-us/zeteo/issues/70))
+- `Panel.kind` may be `section`, a section header with an optional `subtitle`; `SectionPanelInput` adds one with `dashboards.addPanel` or in a dashboard's panel list, and `ExistingPanelInput` and `UpdatePanelRequest` take `subtitle`. ([#83](https://github.com/vivo-us/zeteo/pull/83), [#66](https://github.com/vivo-us/zeteo/issues/66), [#67](https://github.com/vivo-us/zeteo/issues/67), [#65](https://github.com/vivo-us/zeteo/issues/65))
+- Dashboards have tabs: `Dashboard.tabs` (`DashboardTab`: `id`, `name`, `position`) and `Panel.tabId`; `dashboards.addTab`, `dashboards.updateTab` and `dashboards.removeTab`; `tabId` on `PanelInput`, `ExistingPanelInput`, `UpdatePanelRequest` and `RunDashboardOptions` (a run without it or `panels` runs the first tab's panels). ([#87](https://github.com/vivo-us/zeteo/pull/87), [#71](https://github.com/vivo-us/zeteo/issues/71), [#68](https://github.com/vivo-us/zeteo/issues/68))
+- `AzureSqlSettings` has `applicationIntent` (`"read-write"` or `"read-only"`), and `TestSourceResponse` has `updateability` (`"read_only"` or `"read_write"`) for an Azure SQL source. ([#82](https://github.com/vivo-us/zeteo/pull/82), [#72](https://github.com/vivo-us/zeteo/issues/72))
+
+### ❤️ Thank You
+
+- Aaron Leman
+
 ## 0.2.0 (2026-12-04)
 
 ### 🩹 Fixes
