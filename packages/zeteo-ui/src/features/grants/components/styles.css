@@ -288,3 +288,9 @@
   overflow-y: auto;
   padding-right: 0.5rem;
 }
+
+/* A table's name wraps after its schema first, then inside a long name,
+   rather than push the row's actions past the window's edge. */
+.z-grant-table {
+  overflow-wrap: anywhere;
+}

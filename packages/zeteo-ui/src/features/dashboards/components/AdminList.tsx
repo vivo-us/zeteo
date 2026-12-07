@@ -186,10 +186,10 @@ export const AdminList = <T extends AdminRow>({
                 cellElement: (row) =>
                   href ? (
                     <TableCellLink as={Link} to={href(row)}>
-                      {row.name}
+                      <span className="z-sq-name">{row.name}</span>
                     </TableCellLink>
                   ) : (
-                    row.name
+                    <span className="z-sq-name">{row.name}</span>
                   ),
               },
               {

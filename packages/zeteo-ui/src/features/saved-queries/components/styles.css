@@ -30,8 +30,17 @@
 /* Name, then the description, which takes the room the other columns leave
    and is cut to one line; the other columns keep to their content. */
 .z-sq-list td:first-child {
-  white-space: nowrap;
+  width: 30%;
   font-weight: 500;
+}
+
+/* A name wraps rather than widen the table past the window, and is never
+   cut short: names often differ only at their end. */
+.z-sq-name {
+  display: block;
+  min-width: 14rem;
+  max-width: 32rem;
+  overflow-wrap: anywhere;
 }
 
 .z-sq-list td:nth-child(2) {
@@ -62,6 +71,27 @@
 
 .z-sq-list td:nth-child(n + 2) {
   white-space: nowrap;
+}
+
+/* A narrow list drops the description and lets the other columns wrap, or
+   the row's last columns and actions would sit past the window's edge. */
+.z-sq-list {
+  container-type: inline-size;
+}
+
+@container (max-width: 1100px) {
+  .z-sq-list td:first-child {
+    width: auto;
+  }
+
+  .z-sq-list th:nth-child(2),
+  .z-sq-list td:nth-child(2) {
+    display: none;
+  }
+
+  .z-sq-list td:nth-child(n + 2) {
+    white-space: normal;
+  }
 }
 
 .z-sq-more {

@@ -288,6 +288,12 @@
   font-size: var(--k-text-size-sm);
 }
 
+/* A note between a list's toolbar and its table (after .z-note, whose margin
+   it replaces): the toolbar's own gap above it and the same below. */
+.z-list-hint {
+  margin: -0.25rem 0 0.75rem;
+}
+
 .z-back-link {
   display: inline-block;
   margin-bottom: 0.25rem;

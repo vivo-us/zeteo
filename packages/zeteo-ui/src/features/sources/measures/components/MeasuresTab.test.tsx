@@ -100,7 +100,7 @@ describe("MeasuresTab", () => {
     expect(screen.getByRole("button", { name: "Editors" })).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Add yourself as an editor to create or change measures."
+        "Only this source's editors create or change measures: add yourself under Editors."
       )
     ).toBeInTheDocument();
   });
@@ -111,7 +111,7 @@ describe("MeasuresTab", () => {
       <MeasuresTab sourceId={SOURCE_ID} canWrite canManageEditors={false} />
     );
     await screen.findByText("paid_revenue");
-    expect(screen.queryByText(/Add yourself as an editor/)).toBeNull();
+    expect(screen.queryByText(/add yourself under Editors/)).toBeNull();
     expect(screen.queryByRole("button", { name: "New measure" })).toBeNull();
   });
 
