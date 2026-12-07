@@ -9,12 +9,14 @@
 .z-pe-form,
 .z-pe-settings {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
   align-content: start;
 }
 
 .z-pe-kind {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
@@ -206,8 +208,11 @@
   min-width: 0;
 }
 
+/* Scroll sideways only: overflow-x alone makes overflow-y auto as well, and
+   the strip's content, 1px taller than the strip, showed a vertical bar. */
 .z-dashboard-tabs .k-tabs-strip {
   overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .z-tab-actions {
