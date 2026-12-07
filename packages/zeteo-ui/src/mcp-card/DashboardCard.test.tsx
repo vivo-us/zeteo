@@ -100,6 +100,48 @@ describe("DashboardCard: which dashboard", () => {
   });
 });
 
+describe("DashboardCard: which tab", () => {
+  it.each([
+    ["the input's tabId", { dashboardId: "d1", tabId: "t2" }, { id: "p" }],
+    ["the result's tabId", { dashboardId: "d1" }, { id: "p", tabId: "t2" }],
+    [
+      "a tab the call returned",
+      { dashboardId: "d1" },
+      { id: "t2", position: 1 },
+    ],
+  ])("lays out %s, named beside the dashboard", async (_, input, result) => {
+    const tabs = [
+      { id: "t1", name: "Overview" },
+      { id: "t2", name: "Costs" },
+    ];
+    const fake = fakeCardHost("dashboard", {
+      card_dashboard: cardDashboard(layout({ tab: tabs[1], tabs })),
+    });
+    render(<DashboardCard host={fake.host} input={input} result={result} />);
+    await screen.findByText("Costs");
+    expect(fake.callsTo("card_dashboard")[0]).toEqual({
+      dashboardId: "d1",
+      tabId: "t2",
+    });
+  });
+
+  it("names no tab on a dashboard with one", async () => {
+    const tabs = [{ id: "t1", name: "Overview" }];
+    const fake = fakeCardHost("dashboard", {
+      card_dashboard: cardDashboard(layout({ tab: tabs[0], tabs })),
+    });
+    render(
+      <DashboardCard
+        host={fake.host}
+        input={{ dashboardId: "d1" }}
+        result={{}}
+      />
+    );
+    await screen.findByText("Sales");
+    expect(screen.queryByText("Overview")).toBeNull();
+  });
+});
+
 describe("DashboardCard", () => {
   it("loads the layout first, then rows at most four panels at a time", async () => {
     const panels = [

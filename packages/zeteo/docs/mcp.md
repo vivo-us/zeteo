@@ -138,10 +138,11 @@ are run by the tests.
 | `delete_saved_query` | `{ id }`                                                          | `{ deleted: true }`                                                                                                                                                                                                                                                                                      |
 
 | `list_dashboards` | `{ scope?: "mine" \| "shared" }` | `{ dashboards: [{ id, name, description, owner, timeRange, refreshSeconds, theme, url? }], truncated }`; `url` is the admin UI's address when it is served |
-| `get_dashboard` | `{ id }` | the dashboard with its panels, each with `id`, place, `title`, `state` and, for an `ok` panel, its `chart`, `timeColumn` and `savedQueryId` or `savedPanelId`; a panel that is not `ok` carries a message instead ([dashboards.md](dashboards.md#panel-states-and-their-copy)) |
+| `get_dashboard` | `{ id }` | the dashboard with its `tabs` (`id`, `name`, `position`, in order) and its panels, each with `id`, `tabId`, place, `title`, `state` and, for an `ok` panel, its `chart`, `timeColumn` and `savedQueryId` or `savedPanelId`; a panel that is not `ok` carries a message instead ([dashboards.md](dashboards.md#panel-states-and-their-copy)) |
 | `create_dashboard`, `update_dashboard`, `delete_dashboard` | name, description, `timeRange`, `refreshSeconds`, `theme` | the caller's own dashboard |
-| `add_panel`, `update_panel`, `remove_panel` | a dashboard's id and a panel's saved query, chart, `timeColumn`, title and place (a section header's title, `subtitle`, `y` and `h`) | the panel; what is wrong with the chart is told as `problems` |
-| `add_section` | `{ dashboardId, title, subtitle?, y?, h? }` (`h` 1 to 3) | the section header: a panel of kind `section` across the whole grid that runs nothing; without `y` it goes under everything |
+| `add_panel`, `update_panel`, `remove_panel` | a dashboard's id and a panel's saved query, chart, `timeColumn`, title, place and `tabId` (a section header's title, `subtitle`, `y` and `h`); `add_panel` puts it on `tabId` (else the first tab), `update_panel` with `tabId` moves it there | the panel, with its `tabId` and `tabName`; what is wrong with the chart is told as `problems` |
+| `add_section` | `{ dashboardId, tabId?, title, subtitle?, y?, h? }` (`h` 1 to 3) | the section header: a panel of kind `section` across the whole grid that runs nothing; without `y` it goes under everything on its tab |
+| `add_tab`, `update_tab`, `remove_tab` | a dashboard's id; a tab's `name` (1 to 60 characters, unique on the dashboard) and `position` (from 0); `update_tab` and `remove_tab` a `tabId` | the tab `{ id, name, position }`; `remove_tab` deletes the tab with its panels, never the last (`last_tab`), `{ removed: true }` |
 | `preview_panel` | a saved query (`savedQueryId`) or a query that is not saved (`query`, as the `query` tool takes it), exactly one; a chart; optionally `timeRange` with `timeColumn` | `{ columns, rowCount, truncated, rowsLimited, rows (the first 20), problems }`; a `query` runs exactly as the `query` tool's (recorded as an `mcp` run with no saved query), so a model can show a chart without saving anything; runs as the caller under MCP's row limits, so a query (saved or not) without its own `limit` reads at most 100 rows (`truncated` when there are more); the tool's description says so, so a model does not mistake it for the dashboard's limit (1,000 rows by default) |
 | `list_saved_panels`, `get_saved_panel`, `create_saved_panel`, `update_saved_panel`, `delete_saved_panel` | as the saved query tools, with a chart | the saved panel (a saved query with its chart) |
 | `link_saved_panel`, `detach_panel` | a dashboard and a saved panel, or a linked panel | the panel |
@@ -206,16 +207,18 @@ resources, `ui://zeteo/panel-card.html` and `ui://zeteo/dashboard-card.html` (mi
 only; the card draws its rows through two tools of its own, run as the viewer with their own
 grants:
 
-| Tool              | Gives                                                                                                                                                                           |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `card_panel_rows` | a saved panel's, or a saved query's or unsaved `query`'s with a chart, `{ title, chart, columns, rows, truncated, rowsLimited, problems }` (`title` null but for a saved panel) |
-| `card_dashboard`  | a dashboard's layout, or, with `panelIds` (1-4, each once), those panels run as the dashboard runs them, one line each                                                          |
+| Tool              | Gives                                                                                                                                                                              |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `card_panel_rows` | a saved panel's, or a saved query's or unsaved `query`'s with a chart, `{ title, chart, columns, rows, truncated, rowsLimited, problems }` (`title` null but for a saved panel)    |
+| `card_dashboard`  | one tab's layout of a dashboard (`tabId`, else the first; with `tab` and `tabs`), or, with `panelIds` (1-4, each once), those panels run as the dashboard runs them, one line each |
 
 Both are visible to the card's app only (`visibility: ["app"]`), need `zeteo.mcp.read` and
 `zeteo.data.read`, and say they are not for answering questions. `preview_panel`,
 `get_saved_panel`, `create_saved_panel` and `update_saved_panel` link to the panel card;
-`get_dashboard`, `update_dashboard`, `add_panel`, `add_section`, `update_panel`, `remove_panel`,
-`link_saved_panel` and `detach_panel` to the dashboard card. Their text results are unchanged; their descriptions, and the instructions, tell the model that the person sees the card under the call, so it neither redraws the chart nor says it cannot be shown.
+`get_dashboard`, `update_dashboard`, `add_tab`, `update_tab`, `remove_tab`, `add_panel`,
+`add_section`, `update_panel`, `remove_panel`, `link_saved_panel` and `detach_panel` to the
+dashboard card, which shows the tab the call named or changed (the input's `tabId`, else the
+result's), else the first, and that tab's name beside the dashboard's when it has more than one. Their text results are unchanged; their descriptions, and the instructions, tell the model that the person sees the card under the call, so it neither redraws the chart nor says it cannot be shown.
 
 The card edits nothing and runs everything as the viewer with their own grants. Its runs are
 recorded like any other: in `query_runs` (entry point `mcp` for `card_panel_rows`, `dashboard`

@@ -7,16 +7,22 @@ import { faExpand, faXmark } from "@fortawesome/free-solid-svg-icons";
 import { freshnessOf } from "@/features/dashboards/utils/freshness";
 import { Alert, Button, Centered, Spinner } from "@kosmeo-ui/react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { useNavigate, useSearchParams } from "react-router";
 import { ErrorNotice } from "@/components/ErrorNotice";
 import { DashboardUpdated } from "./DashboardUpdated";
 import { useUuidParam } from "@/lib/useUuidParam";
 import { NotFound } from "@/components/NotFound";
 import { DashboardGrid } from "./DashboardGrid";
 import { disagreement } from "./disagreement";
-import { useNavigate } from "react-router";
 import { useAuth } from "@tereo-io/react";
 import { PanelFrame } from "./PanelFrame";
 import "./styles.css";
+import {
+  TAB_PARAM,
+  dashboardHref,
+  panelsOn,
+  shownTab,
+} from "@/features/dashboards/utils/dashboardTabs";
 
 const DARK = "(prefers-color-scheme: dark)";
 
@@ -47,9 +53,6 @@ const useDisplayTheme = (theme: DashboardTheme | undefined) => {
 
 const HIDE_AFTER_MS = 3000;
 
-/** The dashboard's own page, which display mode leaves for. */
-const dashboardHref = (dashboardId: string) => `/dashboards/${dashboardId}`;
-
 /**
  * The display's controls in the top-right corner: "Exit display", back to the
  * dashboard, and "Full screen". Shown on load and while the mouse moves,
@@ -57,7 +60,14 @@ const dashboardHref = (dashboardId: string) => `/dashboards/${dashboardId}`;
  * "Full screen" is not shown while the document is full screen, nor where the
  * browser has no Fullscreen API; a refused request is ignored.
  */
-export const DisplayControls = ({ dashboardId }: { dashboardId: string }) => {
+export const DisplayControls = ({
+  dashboardId,
+  tabId,
+}: {
+  dashboardId: string;
+  /** The tab shown, which the dashboard's page opens at. */
+  tabId?: string;
+}) => {
   const navigate = useNavigate();
   const [visible, setVisible] = useState(true);
   const [fullscreen, setFullscreen] = useState(
@@ -110,7 +120,7 @@ export const DisplayControls = ({ dashboardId }: { dashboardId: string }) => {
             void Promise.resolve(document.exitFullscreen?.()).catch(
               () => undefined
             );
-          navigate(dashboardHref(dashboardId));
+          navigate(dashboardHref(dashboardId, tabId));
         }}
       >
         <FontAwesomeIcon icon={faXmark} /> Exit display
@@ -124,17 +134,17 @@ export const DisplayControls = ({ dashboardId }: { dashboardId: string }) => {
  * browser takes Esc to leave full screen first; a second Esc leaves the
  * display.
  */
-const useEscapeToExit = (dashboardId: string) => {
+const useEscapeToExit = (dashboardId: string, tabId?: string) => {
   const navigate = useNavigate();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
       if (document.fullscreenElement) return;
-      navigate(dashboardHref(dashboardId));
+      navigate(dashboardHref(dashboardId, tabId));
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [dashboardId, navigate]);
+  }, [dashboardId, tabId, navigate]);
 };
 
 /** A wall screen must not bounce into a sign-in loop: it says so and waits to be signed in again. */
@@ -157,7 +167,10 @@ export const DisplaySignedOut = () => {
   );
 };
 
-/** `/dashboards/:dashboardId/display`: the dashboard alone, refreshing itself. */
+/**
+ * `/dashboards/:dashboardId/display`: the dashboard alone, refreshing itself;
+ * one tab of it, `?tab=<id>`, else the first.
+ */
 export const DisplayPage = () => {
   const id = useUuidParam("dashboardId");
   return id ? <Display key={id} dashboardId={id} /> : <NotFound />;
@@ -171,12 +184,17 @@ const Display = ({ dashboardId }: { dashboardId: string }) => {
     isLoading,
     refetch,
   } = useDashboard(dashboardId, { retryUntilLoaded: true });
+  const [params] = useSearchParams();
+  const tab = dashboard && shownTab(dashboard, params.get(TAB_PARAM));
+  const tabId = tab?.id;
+  const tabPanels = useMemo(
+    () => (dashboard ? panelsOn(dashboard.panels, tabId) : []),
+    [dashboard, tabId]
+  );
   // A section header runs nothing.
   const panelIds = useMemo(
-    () =>
-      dashboard?.panels.filter((p) => p.kind !== "section").map((p) => p.id) ??
-      [],
-    [dashboard]
+    () => tabPanels.filter((p) => p.kind !== "section").map((p) => p.id),
+    [tabPanels]
   );
   const runner = useRunDashboard(dashboardId, panelIds);
   const [now, setNow] = useState(() => Date.now());
@@ -184,7 +202,7 @@ const Display = ({ dashboardId }: { dashboardId: string }) => {
   const loaded = dashboard !== undefined;
   const refreshSeconds = dashboard?.refreshSeconds ?? null;
   useDisplayTheme(dashboard?.theme);
-  useEscapeToExit(dashboardId);
+  useEscapeToExit(dashboardId, tabId);
 
   // Once a 401 is seen the screen stays signed out until the person signs in.
   const [signedOut, setSignedOut] = useState(false);
@@ -198,10 +216,10 @@ const Display = ({ dashboardId }: { dashboardId: string }) => {
   const running = useRef<Promise<void> | null>(null);
   const runUnlessRunning = useCallback(() => {
     if (running.current) return;
-    running.current = run().finally(() => {
+    running.current = run({ tabId }).finally(() => {
       running.current = null;
     });
-  }, [run]);
+  }, [run, tabId]);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 30_000);
@@ -258,16 +276,26 @@ const Display = ({ dashboardId }: { dashboardId: string }) => {
 
   return (
     <div className="z-display">
-      <DisplayControls dashboardId={dashboardId} />
+      <DisplayControls
+        dashboardId={dashboardId}
+        tabId={dashboard.tabs.length > 1 ? tabId : undefined}
+      />
       <div className="z-display-head">
         <h1 className="z-display-title">{dashboard.name}</h1>
+        {tab && dashboard.tabs.length > 1 && (
+          <span className="z-display-tab">{tab.name}</span>
+        )}
         <DashboardUpdated updatedAt={freshness.updatedAt} now={now} />
       </div>
-      {dashboard.panels.length === 0 ? (
-        <p className="z-note">This dashboard has no panels yet.</p>
+      {tabPanels.length === 0 ? (
+        <p className="z-note">
+          {dashboard.tabs.length > 1
+            ? "This tab has no panels yet."
+            : "This dashboard has no panels yet."}
+        </p>
       ) : (
         <DashboardGrid
-          panels={dashboard.panels}
+          panels={tabPanels}
           editing={false}
           renderPanel={(panel) => (
             <PanelFrame

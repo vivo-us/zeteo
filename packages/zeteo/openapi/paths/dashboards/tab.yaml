@@ -1,0 +1,90 @@
+/v1/dashboards/{dashboardId}/tabs/{tabId}:
+  patch:
+    tags: [Dashboards]
+    summary: Rename or move a tab
+    description: |
+      A tab of the caller's own dashboard: a new `name` (unique on the dashboard whatever the case,
+      else `409 tab_name_taken`) or a new `position` among its tabs (from 0; past the end is the
+      end), the others keeping their order. A `zeteo.dashboard.updated` audit entry is written
+      (`changed: ["tabs"]`). `If-Match` names the dashboard's `ETag`.
+
+      **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
+    operationId: updateDashboardTab
+    security:
+      - BearerAuth:
+          - zeteo.data.read
+    parameters:
+      - $ref: "../../components/parameters.yaml#/DashboardIdParam"
+      - $ref: "../../components/parameters.yaml#/TabIdParam"
+      - $ref: "../../components/parameters.yaml#/IfMatchParam"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "../../components/dashboards/schemas.yaml#/UpdateTabRequest"
+    responses:
+      "200":
+        headers:
+          ETag: { $ref: "../../components/headers.yaml#/ETagHeader" }
+        description: The tab
+        content:
+          application/json:
+            schema:
+              $ref: "../../components/dashboards/schemas.yaml#/DashboardTab"
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "409":
+        description: Conflict - `tab_name_taken`, the dashboard has another tab of this name whatever the case; `update_in_progress`
+        content:
+          application/json:
+            schema:
+              $ref: "../../components/responses.yaml#/Error"
+      "412":
+        { $ref: "../../components/responses.yaml#/PreconditionFailedResponse" }
+      "413":
+        { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }
+  delete:
+    tags: [Dashboards]
+    summary: Remove a tab
+    description: |
+      A tab of the caller's own dashboard, with every panel on it; the other tabs keep their order.
+      A dashboard keeps at least one tab (`409 last_tab`). A `zeteo.dashboard.updated` audit entry is
+      written (`changed: ["tabs"]`, with how many panels went). `If-Match` names the dashboard's
+      `ETag`.
+
+      **Required permissions:** `zeteo.data.read` (`403 forbidden` without).
+    operationId: removeDashboardTab
+    security:
+      - BearerAuth:
+          - zeteo.data.read
+    parameters:
+      - $ref: "../../components/parameters.yaml#/DashboardIdParam"
+      - $ref: "../../components/parameters.yaml#/TabIdParam"
+      - $ref: "../../components/parameters.yaml#/IfMatchParam"
+    responses:
+      "204": { $ref: "../../components/responses.yaml#/NoContentResponse" }
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
+      "409":
+        description: Conflict - `last_tab`, it is the dashboard's only tab; `update_in_progress`
+        content:
+          application/json:
+            schema:
+              $ref: "../../components/responses.yaml#/Error"
+      "412":
+        { $ref: "../../components/responses.yaml#/PreconditionFailedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }

@@ -17,9 +17,19 @@ import {
   TextArea,
 } from "@kosmeo-ui/react";
 
-const Failure = ({ error, noun }: { error: ApiError | null; noun: string }) =>
+const Failure = ({
+  error,
+  noun,
+  taken,
+}: {
+  error: ApiError | null;
+  noun: string;
+  taken?: string;
+}) =>
   error?.status === 409 ? (
-    <Alert variant="warning">You already have a {noun} with this name.</Alert>
+    <Alert variant="warning">
+      {taken ?? `You already have a ${noun} with this name.`}
+    </Alert>
   ) : (
     <ErrorNotice error={error} />
   );
@@ -77,18 +87,24 @@ interface NameDialogProps {
   /** What a name clash is about: "dashboard", "saved panel". */
   noun: string;
   initialName?: string;
+  /** The longest name the server takes; 100 unless said. */
+  maxLength?: number;
+  /** What a 409 says, when not that the caller has a `noun` of this name. */
+  taken?: string;
   /** Ask for a description too. */
   withDescription?: boolean;
   onSubmit: (value: { name: string; description: string }) => Promise<unknown>;
   onClose: () => void;
 }
 
-/** A name (and a description): new, copy and "Save as saved panel". */
+/** A name (and a description): new, copy, "Save as saved panel" and a tab's name. */
 export const NameDialog = ({
   title,
   submitLabel,
   noun,
   initialName = "",
+  maxLength = 100,
+  taken,
   withDescription = false,
   onSubmit,
   onClose,
@@ -120,7 +136,7 @@ export const NameDialog = ({
       <Input
         label="Name"
         value={name}
-        max={100}
+        max={maxLength}
         onChange={(e) => setName(e.target.value)}
       />
       {withDescription && (
@@ -131,7 +147,66 @@ export const NameDialog = ({
           onChange={(e) => setDescription(e.target.value)}
         />
       )}
-      <Failure error={error} noun={noun} />
+      <Failure error={error} noun={noun} taken={taken} />
+    </FormModal>
+  );
+};
+
+interface TabOption {
+  id: string;
+  name: string;
+}
+
+/** "Move to tab": one of the dashboard's other tabs, chosen by name. */
+export const MoveToTabDialog = ({
+  panelTitle,
+  tabs,
+  onSubmit,
+  onClose,
+}: {
+  panelTitle: string;
+  /** The tabs it may move to: every one but its own. */
+  tabs: TabOption[];
+  onSubmit: (tabId: string) => Promise<unknown>;
+  onClose: () => void;
+}) => {
+  const [tab, setTab] = useState<TabOption | null>(tabs[0] ?? null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ApiError | null>(null);
+  const submit = async () => {
+    if (!tab) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await onSubmit(tab.id);
+      onClose();
+    } catch (err) {
+      setError(toApiError(err));
+      setBusy(false);
+    }
+  };
+  return (
+    <FormModal
+      title="Move to tab"
+      submitLabel="Move"
+      busy={busy}
+      disabled={!tab}
+      onSubmit={() => void submit()}
+      onClose={onClose}
+    >
+      <p>
+        Move &ldquo;{panelTitle}&rdquo; to another tab. It goes in the first
+        free place there.
+      </p>
+      <SearchSelect<TabOption>
+        label="Tab"
+        value={tab}
+        options={tabs}
+        getOptionLabel={(t) => t.name}
+        getOptionKey={(t) => t.id}
+        onSelect={(t) => setTab(t)}
+      />
+      <ErrorNotice error={error} />
     </FormModal>
   );
 };

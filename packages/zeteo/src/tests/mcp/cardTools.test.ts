@@ -233,9 +233,12 @@ describe("MCP card tools", () => {
       "id",
       "name",
       "panels",
+      "tab",
+      "tabs",
       "timeRange",
       "url",
     ]);
+    expect(call.json.tab).toMatchObject({ name: "Overview", position: 0 });
     expect(call.json.id).toBe(dash.id);
     expect(call.json.timeRange).toBe("last_30_days");
     expect(call.json.url === null || typeof call.json.url === "string").toBe(
@@ -255,6 +258,36 @@ describe("MCP card tools", () => {
       chart: BAR,
     });
     expect((await runsOf([userId])).length).toBe(before);
+  });
+
+  it("card_dashboard lays out the tab asked for, else the first", async () => {
+    const query = await savedQuery({ from: "orders", select: ["id"] });
+    const dash = await dashboardOf([{ savedQueryId: query, chart: TABLE }]);
+    const tab = await callTool(session.client, "add_tab", {
+      dashboardId: dash.id,
+      name: "Second",
+    });
+    const onSecond = await callTool(session.client, "add_panel", {
+      dashboardId: dash.id,
+      tabId: tab.json.id,
+      savedQueryId: query,
+      chart: TABLE,
+    });
+    const first = await callTool(session.client, "card_dashboard", {
+      dashboardId: dash.id,
+    });
+    expect(first.json.panels.map((p: { id: string }) => p.id)).toEqual(
+      dash.panelIds
+    );
+    const second = await callTool(session.client, "card_dashboard", {
+      dashboardId: dash.id,
+      tabId: tab.json.id,
+    });
+    expect(second.json.tab).toEqual(tab.json);
+    expect(second.json.tabs).toHaveLength(2);
+    expect(second.json.panels.map((p: { id: string }) => p.id)).toEqual([
+      onSecond.json.id,
+    ]);
   });
 
   it("card_dashboard with two panelIds returns two lines, recorded as dashboard runs", async () => {

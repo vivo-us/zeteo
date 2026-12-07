@@ -200,12 +200,15 @@ describe("/v1/sources/:sourceId/measures", () => {
         createdBy: editor.id,
         updatedBy: editor.id,
         name: `d ${randomUUID().slice(0, 8)}`,
+        tabs: { create: [{ name: "Overview", position: 0 }] },
       },
+      include: { tabs: true },
     });
     try {
       await prisma.dashboardPanel.create({
         data: {
           dashboardId: dashboard.id,
+          tabId: dashboard.tabs[0]!.id,
           kind: "own",
           x: 0,
           y: 0,

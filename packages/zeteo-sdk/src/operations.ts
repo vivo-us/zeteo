@@ -175,6 +175,18 @@ export const OPERATIONS = {
     method: "POST",
     path: "/v1/dashboards/{dashboardId}/transfer",
   },
+  addDashboardTab: {
+    method: "POST",
+    path: "/v1/dashboards/{dashboardId}/tabs",
+  },
+  updateDashboardTab: {
+    method: "PATCH",
+    path: "/v1/dashboards/{dashboardId}/tabs/{tabId}",
+  },
+  removeDashboardTab: {
+    method: "DELETE",
+    path: "/v1/dashboards/{dashboardId}/tabs/{tabId}",
+  },
   addDashboardPanel: {
     method: "POST",
     path: "/v1/dashboards/{dashboardId}/panels",

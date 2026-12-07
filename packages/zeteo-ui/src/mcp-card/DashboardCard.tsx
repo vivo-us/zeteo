@@ -37,11 +37,19 @@ interface LayoutPanel {
   message?: string;
 }
 
+interface LayoutTab {
+  id: string;
+  name: string;
+}
+
 interface Layout {
   id: string;
   name: string;
   url: string | null;
   timeRange: string | null;
+  /** The tab laid out, and every tab; older servers leave them out. */
+  tab?: LayoutTab;
+  tabs?: LayoutTab[];
   panels: LayoutPanel[];
 }
 
@@ -64,6 +72,22 @@ export const dashboardIdOf = (
 ): string | null => {
   for (const v of [input.dashboardId, input.id, result.dashboardId, result.id])
     if (typeof v === "string") return v;
+  return null;
+};
+
+/**
+ * The tab to show: the input's `tabId` (a panel added to it, a tab changed),
+ * else the result's `tabId` (a panel), else the result itself when it is a
+ * tab (`add_tab`). Null for the dashboard's first.
+ */
+export const tabIdOf = (
+  input: Record<string, unknown>,
+  result: Record<string, unknown>
+): string | null => {
+  if (typeof input.tabId === "string") return input.tabId;
+  if (typeof result.tabId === "string") return result.tabId;
+  if (typeof result.position === "number" && typeof result.id === "string")
+    return result.id;
   return null;
 };
 
@@ -155,6 +179,7 @@ export const DashboardCard = ({
   result: Record<string, unknown>;
 }) => {
   const dashboardId = dashboardIdOf(input, result);
+  const tabId = tabIdOf(input, result);
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [runs, setRuns] = useState<Record<string, Run>>({});
   const width = useWidth();
@@ -169,6 +194,7 @@ export const DashboardCard = ({
       try {
         layout = (await host.callTool("card_dashboard", {
           dashboardId: dashboardId,
+          ...(tabId && { tabId }),
         })) as Layout;
       } catch (err) {
         if (live) setLoad({ status: "error", message: errorText(err) });
@@ -207,7 +233,7 @@ export const DashboardCard = ({
     return () => {
       live = false;
     };
-  }, [host, dashboardId]);
+  }, [host, dashboardId, tabId]);
 
   if (!dashboardId) return <p className="zc-message">Nothing to preview.</p>;
   if (load.status === "loading")
@@ -238,6 +264,9 @@ export const DashboardCard = ({
       <header className="zc-head">
         <div className="zc-head-text">
           <h2 className="zc-title">{layout.name}</h2>
+          {layout.tab && (layout.tabs?.length ?? 0) > 1 && (
+            <span className="zc-muted">{layout.tab.name}</span>
+          )}
           {range && <span className="zc-muted">{range}</span>}
         </div>
         {isWebUrl(layout.url) && (

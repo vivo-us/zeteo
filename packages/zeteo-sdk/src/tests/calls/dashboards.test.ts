@@ -26,6 +26,7 @@ const summary: DashboardSummary = {
 };
 const panel: Panel = {
   id: PANEL,
+  tabId: SQ,
   kind: "own",
   x: 0,
   y: 0,
@@ -36,7 +37,11 @@ const panel: Panel = {
   chart: { type: "stat", version: 1, value: "revenue" },
   savedQueryId: SQ,
 };
-const dashboard: Dashboard = { ...summary, panels: [panel] };
+const dashboard: Dashboard = {
+  ...summary,
+  tabs: [{ id: SQ, name: "Overview", position: 0 }],
+  panels: [panel],
+};
 
 const collect = async (lines: AsyncIterable<PanelLine>) => {
   const out: PanelLine[] = [];
@@ -212,6 +217,46 @@ describe("dashboards", () => {
     });
   });
 
+  describe("tabs", () => {
+    const tab = { id: PANEL, name: "Costs", position: 1 };
+
+    it("addTab sends POST .../tabs with the tab", async () => {
+      t.stub.respond(() => ({ status: 201, body: tab }));
+      const input = { name: "Costs", position: 1 };
+      expect(await t.client.dashboards.addTab(ID, input)).toEqual(tab);
+      expect(t.stub.requests[0]).toMatchObject({
+        method: "POST",
+        path: `/v1/dashboards/${ID}/tabs`,
+        body: input,
+      });
+    });
+
+    it("updateTab sends PATCH .../tabs/{id} with If-Match when given", async () => {
+      t.stub.respond(() => ({ body: tab }));
+      await t.client.dashboards.updateTab(
+        ID,
+        PANEL,
+        { position: 0 },
+        { ifMatch: '"v1"' }
+      );
+      expect(t.stub.requests[0]).toMatchObject({
+        method: "PATCH",
+        path: `/v1/dashboards/${ID}/tabs/${PANEL}`,
+        body: { position: 0 },
+      });
+      expect(t.stub.requests[0].headers["if-match"]).toBe('"v1"');
+    });
+
+    it("removeTab sends DELETE .../tabs/{id}", async () => {
+      t.stub.respond(() => ({ status: 204 }));
+      expect(await t.client.dashboards.removeTab(ID, PANEL)).toBeUndefined();
+      expect(t.stub.requests[0]).toMatchObject({
+        method: "DELETE",
+        path: `/v1/dashboards/${ID}/tabs/${PANEL}`,
+      });
+    });
+  });
+
   describe("panels", () => {
     it("addPanel sends POST .../panels with the panel", async () => {
       t.stub.respond(() => ({ status: 201, body: panel }));
@@ -323,6 +368,12 @@ describe("dashboards", () => {
         panels: [PANEL],
         timeRange: null,
       });
+    });
+
+    it("sends the tab to run", async () => {
+      t.stub.respond(() => ({ chunks: ['{"done":true}\n'] }));
+      await collect(t.client.dashboards.run(ID, { tabId: PANEL }));
+      expect(t.stub.requests[0].body).toEqual({ tabId: PANEL });
     });
 
     it("does not send until iteration starts", async () => {

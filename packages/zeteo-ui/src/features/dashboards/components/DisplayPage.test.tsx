@@ -13,6 +13,7 @@ import {
   okLine,
   PANEL_B,
   streamOf,
+  TAB_ID,
 } from "@/features/dashboards/testing/fixtures";
 
 const get = vi.hoisted(() => vi.fn());
@@ -100,7 +101,11 @@ describe("DisplayPage", () => {
     renderDisplay();
     expect(await screen.findByTestId("chart")).toBeInTheDocument();
     expect(post).toHaveBeenCalledTimes(1);
-    expect(post).toHaveBeenCalledWith(runUrl, {}, expect.anything());
+    expect(post).toHaveBeenCalledWith(
+      runUrl,
+      { tabId: TAB_ID },
+      expect.anything()
+    );
     await act(async () => vi.advanceTimersByTimeAsync(60_000));
     expect(post).toHaveBeenCalledTimes(2);
     await act(async () => vi.advanceTimersByTimeAsync(60_000));

@@ -102,6 +102,13 @@ PanelIdParam:
   description: The panel's id, on the dashboard named by the path. A panel of another dashboard is `404 not_found`; a value that is not a UUID is `400 invalid_request`.
   schema: { type: string, format: uuid }
 
+TabIdParam:
+  name: tabId
+  in: path
+  required: true
+  description: The tab's id, on the dashboard named by the path. A tab of another dashboard is `404 not_found`; a value that is not a UUID is `400 invalid_request`.
+  schema: { type: string, format: uuid }
+
 SavedPanelIdParam:
   name: savedPanelId
   in: path

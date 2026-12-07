@@ -546,6 +546,7 @@ model Dashboard {
   updatedBy      String         @map("updated_by") @db.Uuid
   updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamp(3)
 
+  tabs   DashboardTab[]
   panels DashboardPanel[]
   shares DashboardShare[]
   runs   QueryRun[]
@@ -555,9 +556,31 @@ model Dashboard {
   @@schema("dashboards")
 }
 
+// A page of a dashboard, with its own grid. A dashboard has at least one;
+// `position` orders them from 0. Names are unique per dashboard whatever the
+// case (an index in the migration).
+model DashboardTab {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  dashboardId String   @map("dashboard_id") @db.Uuid
+  name        String
+  position    Int
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamp(3)
+
+  dashboard Dashboard        @relation(fields: [dashboardId], references: [id], onDelete: Cascade)
+  panels    DashboardPanel[]
+
+  // The target of a panel's (tab, dashboard) key, so a panel's tab is always of its own dashboard.
+  @@unique([id, dashboardId])
+  @@index([dashboardId, position])
+  @@map("dashboard_tabs")
+  @@schema("dashboards")
+}
+
 model DashboardPanel {
   id           String    @id @default(uuid(7)) @db.Uuid
   dashboardId  String    @map("dashboard_id") @db.Uuid
+  tabId        String    @map("tab_id") @db.Uuid
   kind         PanelKind
   x            Int
   y            Int
@@ -573,11 +596,13 @@ model DashboardPanel {
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamp(3)
   updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamp(3)
 
-  dashboard  Dashboard   @relation(fields: [dashboardId], references: [id], onDelete: Cascade)
-  savedQuery SavedQuery? @relation(fields: [savedQueryId], references: [id], onDelete: SetNull)
-  savedPanel SavedPanel? @relation(fields: [savedPanelId], references: [id], onDelete: SetNull)
+  dashboard  Dashboard    @relation(fields: [dashboardId], references: [id], onDelete: Cascade)
+  tab        DashboardTab @relation(fields: [tabId, dashboardId], references: [id, dashboardId], onDelete: Cascade)
+  savedQuery SavedQuery?  @relation(fields: [savedQueryId], references: [id], onDelete: SetNull)
+  savedPanel SavedPanel?  @relation(fields: [savedPanelId], references: [id], onDelete: SetNull)
 
   @@index([dashboardId])
+  @@index([tabId])
   @@index([savedQueryId])
   @@index([savedPanelId])
   @@map("dashboard_panels")

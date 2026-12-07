@@ -19,11 +19,13 @@ import {
 import {
   BAR,
   TABLE,
+  addTab,
   chartedQuery,
   dashboardOf,
   dashboardsCall,
   ownPanel,
   shareDashboardDirectly,
+  tabsOf,
 } from "../../../../support/dashboards.js";
 import {
   removeRunsOf,
@@ -280,6 +282,48 @@ describe("/v1/dashboards/:dashboardId", () => {
     }
     const still = await dashboardsCall("GET", `/${id}`, owner.token);
     expect(still.body.panels).toHaveLength(2);
+  });
+
+  it("moves a kept panel to the tab named, puts a new one on its tab or the first, and refuses a tab of another dashboard", async () => {
+    const owner = await user();
+    const sq = await savedQuery(owner.token);
+    const id = await dashboardOf(owner.token, { panels: [ownPanel(sq)] });
+    const costs = (await addTab(owner.token, id, { name: "Costs" })).body;
+    const [overview] = (await tabsOf(owner.token, id)).tabs;
+    const [a] = (await tabsOf(owner.token, id)).panels;
+    const res = await dashboardsCall("PATCH", `/${id}`, owner.token, {
+      panels: [
+        { id: a!.id, tabId: costs.id, x: 0, y: 0, w: 6, h: 4 },
+        ownPanel(sq, { tabId: costs.id }),
+        ownPanel(sq),
+      ],
+    });
+    expect(res.status).toBe(200);
+    const panels = res.body.panels as Array<{
+      id: string;
+      tabId: string;
+      x: number;
+      y: number;
+    }>;
+    expect(panels.find((p) => p.id === a!.id)!.tabId).toBe(costs.id);
+    const added = panels.filter((p) => p.id !== a!.id);
+    // The new panel on Costs goes beside the one moved there; the other is alone on Overview.
+    expect(added.map((p) => [p.tabId, p.x, p.y]).sort()).toEqual(
+      [
+        [costs.id, 6, 0],
+        [overview!.id, 0, 0],
+      ].sort()
+    );
+    const other = await dashboardOf(owner.token);
+    const foreign = (await tabsOf(owner.token, other)).tabs[0]!.id;
+    const bad = await dashboardsCall("PATCH", `/${id}`, owner.token, {
+      panels: [{ id: a!.id, tabId: foreign, x: 0, y: 0, w: 6, h: 4 }],
+    });
+    expect(bad.status).toBe(400);
+    expect(bad.body.problems).toEqual([
+      { setting: "tabId", problem: "unknown_tab" },
+    ]);
+    expect((await tabsOf(owner.token, id)).panels).toHaveLength(3);
   });
 
   it("deletes for the owner and a holder of zeteo.dashboards.write; a recipient gets a 404", async () => {

@@ -10,6 +10,8 @@ export const UNTITLED = "Untitled panel";
 
 export interface PanelView {
   id: string;
+  /** The tab it is on. */
+  tabId: string;
   kind: PanelKind;
   x: number;
   y: number;
@@ -31,6 +33,7 @@ export interface PanelView {
 /** A section header as every viewer sees it: its place, title and subtitle; always `ok`, as it runs nothing. */
 const sectionView = (panel: DashboardPanel): PanelView => ({
   id: panel.id,
+  tabId: panel.tabId,
   kind: panel.kind,
   x: panel.x,
   y: panel.y,
@@ -46,6 +49,7 @@ const queryPanelView = (
   decision: PanelDecision
 ): PanelView => ({
   id: panel.id,
+  tabId: panel.tabId,
   kind: panel.kind,
   x: panel.x,
   y: panel.y,

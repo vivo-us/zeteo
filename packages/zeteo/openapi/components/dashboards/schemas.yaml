@@ -416,9 +416,15 @@ Panel:
     null) otherwise. Of a saved query or saved panel it cannot run, a viewer is never told more than
     the state and `message`. A section header (`kind: section`) is always `ok`, spans the grid
     (`x` 0, `w` 12), is at most 3 rows tall, has its `title` and, when it has one, its `subtitle`, and nothing else.
-  required: [id, kind, x, y, w, h, title, state]
+  required: [id, tabId, kind, x, y, w, h, title, state]
   properties:
     id: { type: string, format: uuid }
+    tabId:
+      {
+        type: string,
+        format: uuid,
+        description: The tab it is on; its place is on that tab's grid,
+      }
     kind: { $ref: "#/PanelKind" }
     x:
       {
@@ -510,13 +516,76 @@ DashboardSummary:
         description: "Where the admin UI shows it; present only when the admin UI is served (`UI_CLIENT_ID` and `PUBLIC_URL` are set)",
       }
 
+DashboardTab:
+  type: object
+  description: A page of a dashboard, with its own grid of panels
+  required: [id, name, position]
+  properties:
+    id: { type: string, format: uuid }
+    name: { $ref: "#/TabName" }
+    position:
+      {
+        type: integer,
+        minimum: 0,
+        description: "Its place among the dashboard's tabs, from 0",
+      }
+
+TabName:
+  {
+    type: string,
+    minLength: 1,
+    maxLength: 60,
+    description: "Trimmed; unique on its dashboard, whatever the case",
+  }
+
+TabPosition:
+  {
+    type: integer,
+    minimum: 0,
+    maximum: 1000,
+    description: "A place among the dashboard's tabs, from 0; past the end is the end",
+  }
+
+AddTabRequest:
+  type: object
+  additionalProperties: false
+  required: [name]
+  properties:
+    name: { $ref: "#/TabName" }
+    position:
+      allOf: [{ $ref: "#/TabPosition" }]
+      description: Where among the tabs; at the end when left out
+
+UpdateTabRequest:
+  type: object
+  additionalProperties: false
+  minProperties: 1
+  description: At least one of `name` and `position`
+  properties:
+    name: { $ref: "#/TabName" }
+    position: { $ref: "#/TabPosition" }
+
+PanelTabId:
+  {
+    type: string,
+    format: uuid,
+    description: "The tab it goes on, one of the dashboard's (else `400 invalid_panel`, problem `unknown_tab`); the first tab when left out",
+  }
+
 Dashboard:
-  description: A dashboard with its panels, each decided for the viewer
+  description: |
+    A dashboard with its tabs, in order, and its panels of every tab, each decided for the viewer.
+    It always has at least one tab.
   allOf:
     - { $ref: "#/DashboardSummary" }
     - type: object
-      required: [panels]
+      required: [tabs, panels]
       properties:
+        tabs:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items: { $ref: "#/DashboardTab" }
         panels:
           type: array
           items: { $ref: "#/Panel" }
@@ -557,6 +626,7 @@ OwnPanelInput:
   required: [kind, savedQueryId, chart]
   properties:
     kind: { type: string, const: own }
+    tabId: { $ref: "#/PanelTabId" }
     savedQueryId: { type: string, format: uuid }
     chart: { $ref: "#/ChartSettings" }
     timeColumn: { $ref: "#/PanelTimeColumn" }
@@ -573,6 +643,7 @@ LinkedPanelInput:
   required: [kind, savedPanelId]
   properties:
     kind: { type: string, const: linked }
+    tabId: { $ref: "#/PanelTabId" }
     savedPanelId: { type: string, format: uuid }
     title: { $ref: "#/PanelTitle" }
     x: { $ref: "#/PlaceX" }
@@ -591,6 +662,7 @@ SectionPanelInput:
   required: [kind, title]
   properties:
     kind: { type: string, const: section }
+    tabId: { $ref: "#/PanelTabId" }
     title: { $ref: "#/PanelTitle" }
     subtitle: { $ref: "#/PanelSubtitle" }
     x: { $ref: "#/PlaceX" }
@@ -628,6 +700,12 @@ ExistingPanelInput:
   required: [id]
   properties:
     id: { type: string, format: uuid, description: A panel of this dashboard }
+    tabId:
+      {
+        type: string,
+        format: uuid,
+        description: "Moves it to this tab of the dashboard (else `400 invalid_panel`, problem `unknown_tab`); it stays on its own when left out",
+      }
     title:
       {
         type: [string, "null"],
@@ -691,6 +769,7 @@ CreateDashboardRequest:
     panels:
       type: array
       maxItems: 50
+      description: The panels of the new dashboard's one tab, named Overview; a `tabId` is `400 invalid_panel` (problem `unknown_tab`)
       items: { $ref: "#/PanelInput" }
 
 UpdateDashboardRequest:
@@ -722,9 +801,10 @@ UpdateDashboardRequest:
       type: array
       maxItems: 50
       description: |
-        The whole panel list: a panel named by `id` is kept (and changed as given), a panel without
-        one is added, and a panel of the dashboard not listed is removed. An `id` not on this
-        dashboard, or named twice, is `400 invalid_panel`.
+        The whole panel list, of every tab: a panel named by `id` is kept (and changed as given, its
+        tab included), a panel without one is added (to its `tabId`, else the first tab), and a
+        panel of the dashboard not listed is removed. An `id` not on this dashboard, or named twice,
+        is `400 invalid_panel`.
       items: { $ref: "#/ReplacementPanel" }
 
 UpdatePanelRequest:
@@ -735,8 +815,15 @@ UpdatePanelRequest:
     At least one field. `savedQueryId`, `chart` and `timeColumn` are for an own panel only (`400
     invalid_panel` for a linked one or a section header). `subtitle` is for a section header only,
     which keeps its title (null is `400 invalid_panel`), spans the grid (`x` 0, `w` 12; problem
-    `not_full_width`) and is at most 3 rows tall (problem `section_too_tall`).
+    `not_full_width`) and is at most 3 rows tall (problem `section_too_tall`). `tabId` moves the panel
+    to another tab of the dashboard: to the first free cell there unless `x` and `y` are given.
   properties:
+    tabId:
+      {
+        type: string,
+        format: uuid,
+        description: "The tab to move it to, one of the dashboard's (else `400 invalid_panel`, problem `unknown_tab`)",
+      }
     title:
       {
         type: [string, "null"],
@@ -799,7 +886,16 @@ TransferOwnerRequest:
 RunDashboardRequest:
   type: object
   additionalProperties: false
+  description: |
+    Which panels run: `tabId`'s, or `panels` (of any tab; of `tabId` when both are given); with
+    neither, the first tab's.
   properties:
+    tabId:
+      {
+        type: string,
+        format: uuid,
+        description: "Run this tab's panels; one not on the dashboard is `404 not_found`",
+      }
     panels:
       type: array
       minItems: 1

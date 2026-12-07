@@ -15,15 +15,18 @@ import {
   makeResult,
   okLine,
   streamOf,
+  TAB_B,
+  TAB_ID,
 } from "@/features/dashboards/testing/fixtures";
 
 const get = vi.hoisted(() => vi.fn());
 const post = vi.hoisted(() => vi.fn());
 const patch = vi.hoisted(() => vi.fn());
+const del = vi.hoisted(() => vi.fn());
 vi.mock("@tereo-io/react", async () =>
   (await import("@/testing/authMock")).mockTereo({
     permissions: ["zeteo.data.read"],
-    api: { get, post, patch },
+    api: { get, post, patch, delete: del },
   })
 );
 vi.mock("./charts/Chart", () => ({
@@ -43,12 +46,12 @@ const COPY = {
 
 let current: Dashboard;
 
-const renderView = () =>
+const renderView = (search = "") =>
   renderWithProviders(
     <Routes>
       <Route path="/dashboards/:dashboardId" element={<DashboardView />} />
     </Routes>,
-    { route: `/dashboards/${DASHBOARD_ID}` }
+    { route: `/dashboards/${DASHBOARD_ID}${search}` }
   );
 
 const runUrl = `/v1/dashboards/${DASHBOARD_ID}/run`;
@@ -114,7 +117,11 @@ describe("DashboardView", () => {
     const updated = screen.getByText(/^Updated /);
     expect(updated.closest(".z-panel")).toBeNull();
     expect(updated).toHaveClass("z-dashboard-updated");
-    expect(post).toHaveBeenCalledWith(runUrl, {}, expect.anything());
+    expect(post).toHaveBeenCalledWith(
+      runUrl,
+      { tabId: TAB_ID },
+      expect.anything()
+    );
   });
 
   it.each(Object.entries(COPY))(
@@ -180,7 +187,7 @@ describe("DashboardView", () => {
     await waitFor(() =>
       expect(post).toHaveBeenLastCalledWith(
         runUrl,
-        { timeRange: "last_7_days" },
+        { tabId: TAB_ID, timeRange: "last_7_days" },
         expect.anything()
       )
     );
@@ -262,6 +269,122 @@ describe("DashboardView", () => {
       expect(patch).toHaveBeenCalledWith(`/v1/dashboards/${DASHBOARD_ID}`, {
         panels: [{ id: PANEL_A, x: 0, y: 0, w: 6, h: 4 }],
       })
+    );
+  });
+});
+
+describe("DashboardView: tabs", () => {
+  const twoTabs = () =>
+    makeDashboard({
+      tabs: [
+        { id: TAB_ID, name: "Overview", position: 0 },
+        { id: TAB_B, name: "Costs", position: 1 },
+      ],
+      panels: [
+        makePanel({ id: PANEL_A, title: "Revenue", tabId: TAB_ID }),
+        makePanel({ id: PANEL_B, title: "Spend", tabId: TAB_B }),
+      ],
+    });
+  const runBodies = () =>
+    post.mock.calls.filter(([url]) => url === runUrl).map(([, body]) => body);
+
+  it("shows no tab bar for a dashboard with one tab", async () => {
+    renderView();
+    await screen.findByTestId("chart");
+    expect(screen.queryByRole("tablist")).toBeNull();
+  });
+
+  it("shows the first tab's panels and runs only them, then another tab's when chosen", async () => {
+    current = twoTabs();
+    renderView();
+    expect(await screen.findByText("Revenue")).toBeInTheDocument();
+    expect(screen.queryByText("Spend")).toBeNull();
+    expect(runBodies()).toEqual([{ tabId: TAB_ID }]);
+    await userEvent.click(screen.getByRole("tab", { name: "Costs" }));
+    expect(await screen.findByText("Spend")).toBeInTheDocument();
+    expect(screen.queryByText("Revenue")).toBeNull();
+    expect(screen.getByRole("tab", { name: "Costs" })).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
+    await waitFor(() =>
+      expect(runBodies()).toEqual([{ tabId: TAB_ID }, { tabId: TAB_B }])
+    );
+  });
+
+  it("opens the tab the address names", async () => {
+    current = twoTabs();
+    renderView(`?tab=${TAB_B}`);
+    expect(await screen.findByText("Spend")).toBeInTheDocument();
+    expect(runBodies()).toEqual([{ tabId: TAB_B }]);
+  });
+
+  it("adds a tab in Edit layout and asks before deleting one with panels", async () => {
+    current = twoTabs();
+    post.mockImplementation(async (url: string, body: unknown) => {
+      if (url === runUrl) return { data: streamOf([]) };
+      if (url === `/v1/dashboards/${DASHBOARD_ID}/tabs`) {
+        return {
+          data: {
+            id: "t-new",
+            name: "Later",
+            position: 2,
+            ...(body as object),
+          },
+        };
+      }
+      throw new Error(`unexpected POST ${url}`);
+    });
+    del.mockReset().mockResolvedValue({ data: undefined });
+    renderView();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Edit layout" })
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Add tab" }));
+    const dialog = screen.getByRole("dialog");
+    await userEvent.type(within(dialog).getByLabelText("Name"), "Later");
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Add tab" })
+    );
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(`/v1/dashboards/${DASHBOARD_ID}/tabs`, {
+        name: "Later",
+      })
+    );
+
+    await userEvent.click(screen.getByRole("tab", { name: "Overview" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: 'Delete tab "Overview"' })
+    );
+    const confirm = screen.getByRole("dialog");
+    expect(confirm).toHaveTextContent(
+      'Delete the tab "Overview" and its panel?'
+    );
+    await userEvent.click(
+      within(confirm).getByRole("button", { name: "Delete tab" })
+    );
+    await waitFor(() =>
+      expect(del).toHaveBeenCalledWith(
+        `/v1/dashboards/${DASHBOARD_ID}/tabs/${TAB_ID}`
+      )
+    );
+  });
+
+  it("moves a panel to another tab from its actions in Edit layout", async () => {
+    current = twoTabs();
+    patch.mockResolvedValue({ data: makePanel({ tabId: TAB_B }) });
+    renderView();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Edit layout" })
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Move to tab" }));
+    const dialog = screen.getByRole("dialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Move" }));
+    await waitFor(() =>
+      expect(patch).toHaveBeenCalledWith(
+        `/v1/dashboards/${DASHBOARD_ID}/panels/${PANEL_A}`,
+        { tabId: TAB_B }
+      )
     );
   });
 });

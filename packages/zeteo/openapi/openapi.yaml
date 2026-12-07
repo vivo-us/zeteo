@@ -145,8 +145,8 @@ info:
 
     ## Dashboards
 
-    A dashboard (`/v1/dashboards`) is a grid of panels over saved queries, with an optional time
-    range, auto-refresh and theme. It is shared with users and groups, copied and handed to another
+    A dashboard (`/v1/dashboards`) is one or more tabs (`/v1/dashboards/{dashboardId}/tabs`), each
+    a grid of panels over saved queries, with an optional time range, auto-refresh and theme. It is shared with users and groups, copied and handed to another
     owner as a saved query is. A panel is `own` (a saved query, a chart and an optional time column)
     or `linked` to a saved panel (`/v1/saved-panels`: a chart on a saved query, owned and shared on
     its own, so one change reaches every dashboard that links it). A saved query is offered to
@@ -154,8 +154,8 @@ info:
     lists what a caller may build on. Sharing a dashboard never widens anyone's access: every panel
     is decided for its viewer against their own grants, and one they cannot run says only that
     (`state: not_accessible`), never why and never what it reads. `POST
-    /v1/dashboards/{dashboardId}/run` streams the panels' results as NDJSON, a line per panel as it
-    is ready. `GET /v1/dashboards`, `GET /v1/saved-panels` and everything on them need
+    /v1/dashboards/{dashboardId}/run` streams one tab's panels' results as NDJSON, a line per panel
+    as it is ready. `GET /v1/dashboards`, `GET /v1/saved-panels` and everything on them need
     `zeteo.data.read`; `zeteo.dashboards.read` lets an administrator see every dashboard and saved
     panel, their shares and what uses a saved query, and `zeteo.dashboards.write` change shares,
     transfer and delete them.
@@ -377,6 +377,10 @@ paths:
     $ref: "./paths/dashboards/shares.yaml#/~1v1~1dashboards~1{dashboardId}~1shares"
   /v1/dashboards/{dashboardId}/transfer:
     $ref: "./paths/dashboards/transfer.yaml#/~1v1~1dashboards~1{dashboardId}~1transfer"
+  /v1/dashboards/{dashboardId}/tabs:
+    $ref: "./paths/dashboards/tabs.yaml#/~1v1~1dashboards~1{dashboardId}~1tabs"
+  /v1/dashboards/{dashboardId}/tabs/{tabId}:
+    $ref: "./paths/dashboards/tab.yaml#/~1v1~1dashboards~1{dashboardId}~1tabs~1{tabId}"
   /v1/dashboards/{dashboardId}/panels:
     $ref: "./paths/dashboards/panels.yaml#/~1v1~1dashboards~1{dashboardId}~1panels"
   /v1/dashboards/{dashboardId}/panels/{panelId}:
@@ -675,6 +679,12 @@ components:
       $ref: "./components/dashboards/schemas.yaml#/ChartSettings"
     Panel:
       $ref: "./components/dashboards/schemas.yaml#/Panel"
+    DashboardTab:
+      $ref: "./components/dashboards/schemas.yaml#/DashboardTab"
+    AddTabRequest:
+      $ref: "./components/dashboards/schemas.yaml#/AddTabRequest"
+    UpdateTabRequest:
+      $ref: "./components/dashboards/schemas.yaml#/UpdateTabRequest"
     DashboardSummary:
       $ref: "./components/dashboards/schemas.yaml#/DashboardSummary"
     Dashboard:
