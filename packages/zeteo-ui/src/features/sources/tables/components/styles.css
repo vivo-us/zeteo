@@ -86,11 +86,6 @@
   white-space: nowrap;
 }
 
-.z-wrap td,
-.z-wrap th {
-  overflow-wrap: anywhere;
-}
-
 .z-tables-name {
   display: inline-flex;
   align-items: center;

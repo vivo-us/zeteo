@@ -27,11 +27,6 @@
   align-items: end;
 }
 
-.z-wrap td,
-.z-wrap th {
-  overflow-wrap: anywhere;
-}
-
 .z-relation-name {
   display: inline-flex;
   align-items: center;

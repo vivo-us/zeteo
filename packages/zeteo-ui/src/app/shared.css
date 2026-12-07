@@ -118,6 +118,17 @@
   color: var(--k-text-color);
 }
 
+/* A table whose long names and descriptions wrap rather than widen it. A
+   header breaks only between words: with "anywhere" its narrowest width is
+   one letter, and an empty table shrinks short headers to a letter a line. */
+.z-wrap td {
+  overflow-wrap: anywhere;
+}
+
+.z-wrap th {
+  overflow-wrap: break-word;
+}
+
 /* A table's last column of row actions: only as wide as its buttons. */
 .z-actions-last th:last-child,
 .z-actions-last td:last-child {
