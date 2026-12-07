@@ -264,9 +264,11 @@ describe("DashboardView", () => {
     renderView();
     await screen.findByTestId("chart");
     await user.click(screen.getByRole("button", { name: "Edit layout" }));
-    expect(
-      screen.getByRole("button", { name: "Add panel" })
-    ).toBeInTheDocument();
+    for (const name of ["Add panel", "Save layout"]) {
+      const button = screen.getByRole("button", { name });
+      expect(button).toHaveAttribute("title", name);
+      expect(button).toHaveTextContent("");
+    }
     await user.click(screen.getByRole("button", { name: "Save layout" }));
     await waitFor(() =>
       expect(patch).toHaveBeenCalledWith(`/v1/dashboards/${DASHBOARD_ID}`, {

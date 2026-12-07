@@ -5,6 +5,7 @@ import { useDashboard } from "@/features/dashboards/api/useDashboard";
 import { TransferDialog } from "@/components/sharing/TransferDialog";
 import { freshnessOf } from "@/features/dashboards/utils/freshness";
 import { Link, useNavigate, useSearchParams } from "react-router";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { usePanels } from "@/features/dashboards/api/usePanels";
 import { Badge, Button, Spinner, Tabs } from "@kosmeo-ui/react";
 import { ShareDialog } from "@/components/sharing/ShareDialog";
@@ -51,6 +52,7 @@ import {
   faFloppyDisk,
   faLinkSlash,
   faPen,
+  faPlus,
   faRightLeft,
   faShareNodes,
   faTableColumns,
@@ -306,17 +308,21 @@ const DashboardPage = ({ dashboardId }: { dashboardId: string }) => {
           <Button
             size="sm"
             fullWidth={false}
+            aria-label="Add panel"
+            title="Add panel"
             onClick={() => setDialog({ kind: "add" })}
           >
-            Add panel
+            <FontAwesomeIcon icon={faPlus} />
           </Button>
           <Button
             size="sm"
             fullWidth={false}
+            aria-label="Save layout"
+            title="Save layout"
             isLoading={save.isPending}
             onClick={saveLayout}
           >
-            Save layout
+            <FontAwesomeIcon icon={faFloppyDisk} />
           </Button>
           <Button
             size="sm"
