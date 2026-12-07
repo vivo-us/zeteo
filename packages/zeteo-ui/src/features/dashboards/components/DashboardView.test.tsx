@@ -214,17 +214,20 @@ describe("DashboardView", () => {
     );
   });
 
-  it("gives the owner the edit controls", async () => {
+  it("gives the owner the edit controls, as icon buttons", async () => {
     renderView();
     await screen.findByTestId("chart");
     for (const name of [
+      "Display",
       "Edit layout",
       "Share",
       "Transfer",
       "Edit details",
       "Delete",
     ]) {
-      expect(screen.getByRole("button", { name })).toBeInTheDocument();
+      const button = screen.getByRole("button", { name });
+      expect(button).toHaveAttribute("title", name);
+      expect(button).toHaveTextContent("");
     }
   });
 
