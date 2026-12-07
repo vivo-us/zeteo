@@ -1,4 +1,5 @@
 import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
+import { pushRight } from "@/features/dashboards/utils/pushAside";
 import type { Panel } from "@/features/dashboards/api/types";
 import { useEffect, useState } from "react";
 import { Button } from "@kosmeo-ui/react";
@@ -121,6 +122,24 @@ export const DashboardGrid = ({
     });
   };
 
+  // Live while widening a panel: the panels it runs into on its right move
+  // right with it while the row has room, before the grid would drop them
+  // below it.
+  const moveAside = (
+    next: Layout,
+    old: LayoutItem | null,
+    item: LayoutItem | null
+  ) => {
+    if (!old || !item) return;
+    const moved = pushRight(next, item.i, old.x + old.w, GRID_COLUMNS);
+    if (!moved) return;
+    const items = next as LayoutItem[];
+    items.forEach((other, k) => {
+      const x = moved.get(other.i);
+      if (x !== undefined) items[k] = { ...other, x };
+    });
+  };
+
   const onItemClick = (e: MouseEvent, id: string) => {
     if (!arranging || !(e.ctrlKey || e.metaKey) || onControl(e.target)) return;
     e.preventDefault();
@@ -206,7 +225,10 @@ export const DashboardGrid = ({
           cancel: "button, a, input",
         }}
         resizeConfig={{ enabled: arranging }}
-        onResize={(next, _old, item) => resizeWith(next, item)}
+        onResize={(next, old, item) => {
+          resizeWith(next, item);
+          moveAside(next, old, item);
+        }}
         onLayoutChange={(next) => {
           if (!arranging) return;
           change(
