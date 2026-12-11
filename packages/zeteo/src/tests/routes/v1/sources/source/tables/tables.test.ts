@@ -1,14 +1,24 @@
 // @module-tag int
 // @module-tag platform
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { serviceCaller } from "../../../../../support/callers.js";
 import { startV1Routes } from "../../../../../support/v1App.js";
 import { prisma } from "../../../../../../utils/db/prisma.js";
 import { fetchJson } from "../../../../../support/http.js";
 import { randomUUID } from "crypto";
 import {
+  DATA_READ,
+  UPLOADS_WRITE,
+} from "../../../../../../definitions/tereoDeclaration.js";
+import {
   createThrowawayDb,
   type ThrowawayDb,
 } from "../../../../../support/throwawayDb.js";
+import {
+  createUploadSource,
+  csvOf,
+  removeUploadSourcesOf,
+} from "../../../../../support/uploads.js";
 import {
   auditRows,
   readToken,
@@ -434,5 +444,93 @@ describe("/v1/sources/:sourceId/tables", () => {
       expect(one.status).toBe(200);
       expect(one.body.rowCount).toBe(12);
     });
+  });
+});
+
+const managedBody = (name: string) => ({
+  kind: "managed",
+  name,
+  columns: [{ name: "title", type: "text", nullable: false, unique: false }],
+});
+
+describe("POST /v1/sources/:sourceId/tables (managed)", () => {
+  let app: Awaited<ReturnType<typeof startV1Routes>>;
+  let ownerId: string;
+  let owner: string;
+  let outsider: string;
+  let sourceId: string;
+
+  const post = (token: string, payload: unknown, headers = {}) =>
+    fetch(`${app.url}/v1/sources/${sourceId}/tables`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+        ...headers,
+      },
+      body: JSON.stringify(payload),
+    });
+
+  beforeAll(async () => {
+    app = await startV1Routes();
+    const o = await serviceCaller([DATA_READ, UPLOADS_WRITE]);
+    ownerId = o.userId;
+    owner = o.token;
+    outsider = (await serviceCaller([DATA_READ, UPLOADS_WRITE])).token;
+    sourceId = (
+      await createUploadSource(app.url, owner, ownerId, csvOf(["a"], [["1"]]))
+    ).id;
+  });
+  afterAll(async () => {
+    await removeUploadSourcesOf([ownerId]);
+    await prisma.source.deleteMany({ where: { createdBy: ownerId } });
+    await app.close();
+  });
+
+  it("creates the table for the owner: 201 with the table", async () => {
+    const res = await fetchJson(
+      "POST",
+      `${app.url}/v1/sources/${sourceId}/tables`,
+      owner,
+      managedBody("deals")
+    );
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({
+      name: "deals",
+      origin: { kind: "managed" },
+    });
+    expect(res.body.columns.map((c: { name: string }) => c.name)).toEqual([
+      "id",
+      "version",
+      "created_at",
+      "updated_at",
+      "title",
+    ]);
+  });
+
+  it("is 403 for a caller who is neither owner nor holds zeteo.sources.write", async () => {
+    const res = await post(outsider, managedBody("other"));
+    expect(res.status).toBe(403);
+  });
+
+  it("is 400 for an invalid definition", async () => {
+    const res = await post(owner, {
+      ...managedBody("bad"),
+      primaryKey: "nope",
+    });
+    expect(res.status).toBe(400);
+  });
+
+  it("replays with the same Idempotency-Key", async () => {
+    const key = randomUUID();
+    const first = await post(owner, managedBody("keyed"), {
+      "Idempotency-Key": key,
+    });
+    expect(first.status).toBe(201);
+    const second = await post(owner, managedBody("keyed"), {
+      "Idempotency-Key": key,
+    });
+    expect(second.status).toBe(201);
+    expect(second.headers.get("Idempotent-Replayed")).toBe("true");
   });
 });

@@ -1,3 +1,5 @@
+// @module-tag unit
+// @module-tag platform
 import type { ManagedTableDef } from "../../managed/types.js";
 import { describe, expect, it } from "vitest";
 import {

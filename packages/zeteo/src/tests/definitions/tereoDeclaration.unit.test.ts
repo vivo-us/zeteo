@@ -268,6 +268,7 @@ describe("buildTereoDocument", () => {
       "zeteo.identity_key.updated",
       "zeteo.identity_value.added",
       "zeteo.identity_value.removed",
+      "zeteo.managed_table.created",
       "zeteo.measure.created",
       "zeteo.measure.deleted",
       "zeteo.measure.updated",

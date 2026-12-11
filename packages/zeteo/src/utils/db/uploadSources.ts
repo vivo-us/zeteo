@@ -365,7 +365,8 @@ export const giveOwnerGrant = async (
   tableId: string,
   ownerId: string,
   actorId: string,
-  tx: Client
+  tx: Client,
+  canWrite = false
 ): Promise<string | null> => {
   const [before] = await tx.$queryRaw<
     Array<{ id: string; row_access: string }>
@@ -388,12 +389,14 @@ export const giveOwnerGrant = async (
       tableId,
       allColumns: true,
       ownerGrant: true,
+      canWrite,
       createdBy: actorId,
       updatedBy: actorId,
     },
     update: {
       allColumns: true,
       ownerGrant: true,
+      canWrite,
       rowAccess: "unlimited_default",
       rowRule: PrismaRuntime.DbNull,
       rowRuleDescription: null,

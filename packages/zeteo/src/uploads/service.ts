@@ -196,14 +196,22 @@ const freeSlug = async (name: string): Promise<string> => {
  * without row access of its own, and flagged, or is created so. Returns the
  * grant's id when it had row access of its own (`all` or a rule) that this
  * reset, else null; the row is locked first, so what it says is what was reset.
+ * `canWrite` makes it a write grant, for a managed table.
  */
 export const giveOwnerGrant = async (
   tx: Prisma.TransactionClient,
   tableId: string,
   ownerId: string,
-  actorId: string
+  actorId: string,
+  canWrite = false
 ): Promise<string | null> => {
-  return db.uploadSources.giveOwnerGrant(tableId, ownerId, actorId, tx);
+  return db.uploadSources.giveOwnerGrant(
+    tableId,
+    ownerId,
+    actorId,
+    tx,
+    canWrite
+  );
 };
 
 type Staged = Awaited<ReturnType<typeof getStaging>>;

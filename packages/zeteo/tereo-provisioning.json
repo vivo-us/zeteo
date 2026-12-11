@@ -210,6 +210,11 @@
         "readPermission": "zeteo.sources.read"
       },
       {
+        "eventType": "zeteo.managed_table.created",
+        "description": "A managed table was created in an upload source",
+        "readPermission": "zeteo.sources.read"
+      },
+      {
         "eventType": "zeteo.connection.updated",
         "description": "The Google service-account key was set or replaced",
         "readPermission": "zeteo.sources.read"
