@@ -97,6 +97,12 @@
         "orgAssignable": false
       },
       {
+        "name": "zeteo.data.write",
+        "displayName": "Write data",
+        "description": "Insert, change and delete rows of the managed tables the holder is granted write access to",
+        "orgAssignable": false
+      },
+      {
         "name": "zeteo.calendar.write",
         "displayName": "Manage the calendar",
         "description": "Change the working days, holidays, fiscal year start and time zone that dates and business-day functions use",
@@ -123,6 +129,7 @@
           "zeteo.dashboards.write",
           "zeteo.uploads.write",
           "zeteo.measures.write",
+          "zeteo.data.write",
           "zeteo.calendar.write"
         ]
       },
@@ -132,7 +139,8 @@
         "description": "Queries the data they are granted",
         "permissions": [
           "zeteo.data.read",
-          "zeteo.measures.write"
+          "zeteo.measures.write",
+          "zeteo.data.write"
         ]
       },
       {

@@ -308,6 +308,18 @@ export class UploadsNotConfiguredError extends AppError {
   }
 }
 
+/** Managed tables are off: `MANAGED_WRITER_URL` (or uploads) is not set. */
+export class ManagedTablesNotConfiguredError extends AppError {
+  constructor() {
+    super(
+      404,
+      "managed_tables_not_configured",
+      "Managed tables are not enabled"
+    );
+    this.name = "ManagedTablesNotConfiguredError";
+  }
+}
+
 /**
  * Uploads are on but `UPLOADS_READER_URL` cannot be used (an
  * unsupported `sslmode`). `problem` names what is wrong for the log and for

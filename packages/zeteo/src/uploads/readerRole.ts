@@ -42,27 +42,81 @@ export const readerRoleName = (): string => {
   return name;
 };
 
+/** What `checkLimitedRole` reads about a login. */
+export interface LimitedRoleFacts {
+  db: string;
+  role: string;
+  superuser: boolean;
+  bypassrls: boolean;
+  member_of: string[];
+  usable: string[];
+  temp: boolean;
+  create: boolean;
+}
+
 /**
- * The start-up check of the reader. It holds only what storage grants it,
- * `USAGE` on `zu_*` schemas and `SELECT` on their tables, so this refuses a
- * reader that:
- * - is on another database than Zeteo's (upload source data lives beside the
- *   `sources` schema);
- * - signs in as another role than the one storage grants to;
- * - is a superuser, bypasses row security, or is a member of any role (it
+ * What is wrong with a Zeteo-owned limited login (the uploads reader, the
+ * managed tables' writer), or null. `label` names it in the message (`The
+ * uploads reader role`), `envName` its URL variable. It must:
+ * - be on Zeteo's own database `own`;
+ * - sign in as `expected`, the role Zeteo grants to;
+ * - not be a superuser, bypass row security, or be a member of any role (it
  *   would hold that role's privileges);
- * - can use one of Zeteo's schemas or the staging schema;
- * - may create temporary tables or schemas in the database (`TEMP`, `CREATE`;
- *   PUBLIC holds `TEMP` by default, so the operator revokes it, see
- *   docker/postgres/uploads-reader.sql).
- * Postgres's own privileges are what keep the reader out; this refuses a
- * deployment whose role was given more.
+ * - not use one of Zeteo's schemas or the staging schema;
+ * - not have `TEMP` or `CREATE` on the database (PUBLIC holds `TEMP` by
+ *   default, so the operator revokes it).
  */
-export const checkReaderRole = async (
-  url: string | undefined = env.UPLOADS_READER_URL
+export const limitedRoleProblem = (
+  facts: LimitedRoleFacts,
+  {
+    own,
+    expected,
+    label,
+    envName,
+  }: {
+    own: string;
+    expected: string;
+    label: string;
+    envName: string;
+  }
+): string | null => {
+  const refuse = (problem: string) => `${label} "${facts.role}" ${problem}`;
+  if (facts.db !== own) {
+    return `${envName} must name Zeteo's own database "${own}", not "${facts.db}"`;
+  }
+  if (facts.role !== expected) {
+    return refuse(`must sign in as "${expected}", the role it is granted to`);
+  }
+  if (facts.superuser || facts.bypassrls) {
+    return refuse("must not be a superuser or bypass row security");
+  }
+  if (facts.member_of.length > 0) {
+    return refuse(
+      `must not be a member of any role (${facts.member_of.join(", ")})`
+    );
+  }
+  if (facts.usable.length > 0) {
+    return refuse(`must not use the schemas ${facts.usable.join(", ")}`);
+  }
+  if (facts.temp || facts.create) {
+    return refuse(
+      `must not have TEMP or CREATE on the database "${own}" (revoke TEMP from PUBLIC)`
+    );
+  }
+  return null;
+};
+
+/**
+ * The start-up check of a limited login: connects as it and refuses what
+ * `limitedRoleProblem` finds. Postgres's own privileges are what keep it out
+ * of Zeteo's schemas; this refuses a deployment whose role was given more.
+ */
+export const checkLimitedRole = async (
+  url: string,
+  expected: string,
+  label: string,
+  envName: string
 ): Promise<void> => {
-  if (!url) throw new Error("UPLOADS_READER_URL is not set");
-  const expected = readerRoleName();
   const own = await db.uploadStorage.currentDatabase();
   const client = new pg.Client({
     connectionString: url,
@@ -70,16 +124,7 @@ export const checkReaderRole = async (
   });
   await client.connect();
   try {
-    const { rows } = await client.query<{
-      db: string;
-      role: string;
-      superuser: boolean;
-      bypassrls: boolean;
-      member_of: string[];
-      usable: string[];
-      temp: boolean;
-      create: boolean;
-    }>(
+    const { rows } = await client.query<LimitedRoleFacts>(
       `SELECT current_database() AS db, current_user AS role,
               r.rolsuper AS superuser, r.rolbypassrls AS bypassrls,
               ARRAY(
@@ -98,37 +143,29 @@ export const checkReaderRole = async (
        FROM pg_roles r WHERE r.rolname = current_user`,
       [FORBIDDEN_SCHEMAS]
     );
-    const [reader] = rows;
-    const refuse = (problem: string) => {
-      throw new Error(`The uploads reader role "${reader.role}" ${problem}`);
-    };
-    if (reader.db !== own) {
-      throw new Error(
-        `UPLOADS_READER_URL must name Zeteo's own database "${own}", not "${reader.db}"`
-      );
-    }
-    if (reader.role !== expected) {
-      refuse(`must sign in as "${expected}", the role it is granted to`);
-    }
-    if (reader.superuser || reader.bypassrls) {
-      refuse("must not be a superuser or bypass row security");
-    }
-    if (reader.member_of.length > 0) {
-      refuse(
-        `must not be a member of any role (${reader.member_of.join(", ")})`
-      );
-    }
-    if (reader.usable.length > 0) {
-      refuse(`must not use the schemas ${reader.usable.join(", ")}`);
-    }
-    if (reader.temp || reader.create) {
-      refuse(
-        `must not have TEMP or CREATE on the database "${own}" (revoke TEMP from PUBLIC)`
-      );
-    }
+    const problem = limitedRoleProblem(rows[0], {
+      own,
+      expected,
+      label,
+      envName,
+    });
+    if (problem) throw new Error(problem);
   } finally {
     await client.end();
   }
+};
+
+/** The start-up check of the reader (`checkLimitedRole`; docker/postgres/uploads-reader.sql). */
+export const checkReaderRole = async (
+  url: string | undefined = env.UPLOADS_READER_URL
+): Promise<void> => {
+  if (!url) throw new Error("UPLOADS_READER_URL is not set");
+  await checkLimitedRole(
+    url,
+    readerRoleName(),
+    "The uploads reader role",
+    "UPLOADS_READER_URL"
+  );
 };
 
 /** `server_version_num` of PostgreSQL 16: loads use `pg_input_is_valid`. */

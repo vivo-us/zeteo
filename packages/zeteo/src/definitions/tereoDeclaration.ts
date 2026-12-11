@@ -61,6 +61,12 @@ export const CALENDAR_WRITE = "zeteo.calendar.write";
 /** Creates, changes and deletes measures on sources the holder may edit measures of. */
 export const MEASURES_WRITE = "zeteo.measures.write";
 
+/**
+ * Writes rows to managed tables the holder may write (granted by an owner or
+ * admin). Every managed-table route also requires `zeteo.data.read`.
+ */
+export const DATA_WRITE = "zeteo.data.write";
+
 /** The audit trail's event names, one per recorded change. */
 export const AUDIT_EVENTS = {
   sourceCreated: "zeteo.source.created",
@@ -372,6 +378,13 @@ export const buildTereoDocument = (version: string): ProvisioningDocument => ({
         orgAssignable: false,
       },
       {
+        name: DATA_WRITE,
+        displayName: "Write data",
+        description:
+          "Insert, change and delete rows of the managed tables the holder is granted write access to",
+        orgAssignable: false,
+      },
+      {
         name: CALENDAR_WRITE,
         displayName: "Manage the calendar",
         description:
@@ -401,6 +414,7 @@ export const buildTereoDocument = (version: string): ProvisioningDocument => ({
           DASHBOARDS_WRITE,
           UPLOADS_WRITE,
           MEASURES_WRITE,
+          DATA_WRITE,
           CALENDAR_WRITE,
         ],
       },
@@ -408,7 +422,7 @@ export const buildTereoDocument = (version: string): ProvisioningDocument => ({
         name: "zeteo_user",
         displayName: "Zeteo user",
         description: "Queries the data they are granted",
-        permissions: [DATA_READ, MEASURES_WRITE],
+        permissions: [DATA_READ, MEASURES_WRITE, DATA_WRITE],
       },
       {
         name: "zeteo_mcp_user",
