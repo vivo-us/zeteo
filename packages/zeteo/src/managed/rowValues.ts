@@ -152,17 +152,12 @@ export const rowToWire = (
 };
 
 /**
- * A row key from the URL's raw (still percent-encoded) segment, by the key
- * column's type: text as it decodes, a number as a plain decimal string, a
- * uuid lower-cased. Any other type cannot be a key.
+ * A row key from the URL's path segment, which arrives already decoded (Express
+ * decodes `req.params`; it is never decoded again here), by the key column's
+ * type: text as it is, a number as a plain decimal string, a uuid lower-cased.
+ * Any other type cannot be a key.
  */
-export const parseKey = (meta: ManagedColumnMeta, raw: string): unknown => {
-  let key: string;
-  try {
-    key = decodeURIComponent(raw);
-  } catch {
-    throw new InvalidKeyError("malformed percent-encoding");
-  }
+export const parseKey = (meta: ManagedColumnMeta, key: string): unknown => {
   if (key === "" || key.includes("\u0000")) {
     throw new InvalidKeyError("empty or contains NUL");
   }

@@ -120,13 +120,13 @@ describe("toParam", () => {
 });
 
 describe("parseKey", () => {
-  it("decodes a text key", () => {
-    expect(parseKey(meta("text"), "a%2Fb%20c")).toBe("a/b c");
+  it("takes a text key as it is, never decoding again", () => {
+    expect(parseKey(meta("text"), "a%2Fb%20c")).toBe("a%2Fb%20c");
+    expect(parseKey(meta("text"), "100%")).toBe("100%");
   });
-  it("refuses a malformed encoding, an empty key and a NUL", () => {
-    expect(code(() => parseKey(meta("text"), "%E0%A4%A"))).toBe("invalid_key");
+  it("refuses an empty key and a NUL", () => {
     expect(code(() => parseKey(meta("text"), ""))).toBe("invalid_key");
-    expect(code(() => parseKey(meta("text"), "a%00b"))).toBe("invalid_key");
+    expect(code(() => parseKey(meta("text"), "a\u0000b"))).toBe("invalid_key");
   });
   it("takes a number key as a plain decimal, refusing an exponent", () => {
     expect(parseKey(meta("number"), "42")).toBe("42");
