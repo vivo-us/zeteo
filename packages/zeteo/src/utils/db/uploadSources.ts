@@ -365,9 +365,13 @@ export const giveOwnerGrant = async (
   tableId: string,
   ownerId: string,
   actorId: string,
-  tx: Client,
-  canWrite = false
+  tx: Client
 ): Promise<string | null> => {
+  // The owner of a managed table can always write it.
+  const [{ managed }] = await tx.$queryRaw<Array<{ managed: boolean }>>`
+    SELECT COALESCE("origin"->>'kind' = 'managed', false) AS "managed"
+    FROM "sources"."source_tables" WHERE "id" = ${tableId}::uuid`;
+  const canWrite = managed;
   const [before] = await tx.$queryRaw<
     Array<{ id: string; row_access: string }>
   >`

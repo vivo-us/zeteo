@@ -216,7 +216,7 @@ export const createManagedTable = async (
       },
       tx
     );
-    await giveOwnerGrant(tx, table.id, row.ownerId, actor.actorId, true);
+    await giveOwnerGrant(tx, table.id, row.ownerId, actor.actorId);
     audit(tx, {
       action: AUDIT_EVENTS.managedTableCreated,
       resourceType: "source",

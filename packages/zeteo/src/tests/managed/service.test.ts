@@ -1,12 +1,11 @@
 // @module-tag int
 // @module-tag platform
-import { stageFile, csvOf, removeUploadSourcesOf } from "../support/uploads.js";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createManagedTable } from "../../managed/service.js";
-import { createUploadSource } from "../../uploads/service.js";
 import type { ManagedTableDef } from "../../managed/types.js";
 import { auditRows, uniqueSlug } from "../support/sources.js";
 import { writerRoleName } from "../../managed/writerRole.js";
+import { withTransaction } from "../../utils/transaction.js";
 import { withWriter } from "../../managed/writerPool.js";
 import type { Caller } from "../../middleware/auth.js";
 import { schemaFor } from "../../uploads/storage.js";
@@ -18,6 +17,16 @@ import {
   DATA_READ,
   UPLOADS_WRITE,
 } from "../../definitions/tereoDeclaration.js";
+import {
+  createUploadSource,
+  transferUploadSource,
+} from "../../uploads/service.js";
+import {
+  stageFile,
+  csvOf,
+  removeUploadSources,
+  removeUploadSourcesOf,
+} from "../support/uploads.js";
 
 const ownerId = randomUUID();
 const owner: Caller = {
@@ -206,5 +215,34 @@ describe("createManagedTable", () => {
       tableId: table.id,
       name: "deals",
     });
+  });
+
+  it("transferring the source keeps the owner grant a write grant on managed tables only", async () => {
+    const id = await newSource();
+    const table = await createManagedTable(actor, id, def("deals"));
+    const file = await prisma.sourceTable.findFirstOrThrow({
+      where: { sourceId: id, name: "seed" },
+    });
+    const newOwner = randomUUID();
+    await withTransaction((tx) =>
+      transferUploadSource(tx, owner, id, {
+        userId: newOwner,
+        keepAccess: true,
+      })
+    );
+    const grantOn = (tableId: string) =>
+      prisma.grant.findFirstOrThrow({
+        where: { tableId, principalId: newOwner },
+      });
+    expect(await grantOn(table.id)).toMatchObject({
+      ownerGrant: true,
+      canWrite: true,
+    });
+    expect(await grantOn(file.id)).toMatchObject({
+      ownerGrant: true,
+      canWrite: false,
+    });
+    // Owned by someone else now, so afterEach no longer finds it.
+    await removeUploadSources([id]);
   });
 });
