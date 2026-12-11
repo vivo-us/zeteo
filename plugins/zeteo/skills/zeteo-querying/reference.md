@@ -123,6 +123,9 @@ The source's measure editors (people an admin listed, holding `zeteo.measures.wr
 `{ columns, rows, truncated, truncatedBy?, warnings, rowsLimited, runId }`: `rows` are arrays in `columns` order. 64-bit integers, decimals, counts and sums of integers or decimals arrive as strings, to keep their precision. A `join_multiplies_rows` warning means an aggregate may count a row more than once.
 `rowsLimited: true` means your access shows you only some rows of a table the query read (`describe_table` gives `rowsLimitedReason`): call the figures "your" orders, sales and so on, never totals.
 
+## Managed tables
+`describe_table` marks a managed table (an app's own table in an upload source) with `primaryKey`, `canWrite` and, on its columns, `enumValues`. Query it like any table. Its rows are written over the REST rows API, never through MCP: `canWrite` says whether you may.
+
 ## Limits
 A query returns 100 rows unless its `limit` asks for more, and at most 5,000 rows or 1 MB of rows. When rows were left out, `truncated` is true and `truncatedBy` says why (`rows` or `bytes`): narrow the query (filter, aggregate, fewer columns) rather than paging through everything. Each source has a time limit (`query_timeout`), and only a few queries may run at once (`too_many_queries`, `source_busy`: wait and retry).
 

@@ -81,12 +81,19 @@ export const visibleCatalogView = (
       ...(table.rowRule !== undefined && {
         rowsLimitedReason: table.rowsLimitedReason,
       }),
+      // A managed table also says how it is keyed (by column name, never id)
+      // and whether the caller may write its rows.
+      ...(table.managed && {
+        primaryKey: table.primaryKey ?? null,
+        canWrite: table.canWrite ?? false,
+      }),
       columns: table.columns.map((c) => ({
         name: c.name,
         type: c.type,
         nullable: c.nullable,
         description: c.description,
         missing: c.missing,
+        ...(c.enumValues && { enumValues: c.enumValues }),
       })),
       relations: (relationsByTable.get(table.id) ?? []).flatMap((r) => {
         const to = queryNames.get(r.toTableId);

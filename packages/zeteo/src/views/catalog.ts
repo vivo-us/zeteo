@@ -1,3 +1,4 @@
+import { parseManagedColumnMeta } from "../managed/schema.js";
 import { originOf } from "../uploads/origin.js";
 import { tableSyncError } from "./source.js";
 import type {
@@ -42,6 +43,17 @@ export const originView = (row: { origin: unknown }) => {
 
 const iso = (date: Date | null) => date?.toISOString() ?? null;
 
+/** A managed table's key column and key strategy; null for any other table. */
+const managedTableView = (row: SourceTable) => {
+  const origin = originOf(row);
+  return origin?.kind === "managed"
+    ? {
+        primaryKeyColumnId: origin.primaryKeyColumnId,
+        keyStrategy: origin.keyStrategy,
+      }
+    : null;
+};
+
 export const tableView = (row: SourceTable) => ({
   id: row.id,
   sourceId: row.sourceId,
@@ -68,7 +80,20 @@ export const tableView = (row: SourceTable) => ({
    * or it has none. These views are its owner's and `zeteo.sources.read`'s only.
    */
   syncError: tableSyncError(row.lastSyncError),
+  /** A managed table's key column and key strategy; null for any other table. */
+  managed: managedTableView(row),
 });
+
+const managedColumnView = (row: SourceColumn) => {
+  if (row.managed === null || row.managed === undefined) return null;
+  const {
+    type,
+    unique,
+    default: defaultValue,
+    enumValues,
+  } = parseManagedColumnMeta(row.managed);
+  return { type, unique, default: defaultValue, enumValues };
+};
 
 export const columnView = (row: SourceColumn) => ({
   id: row.id,
@@ -82,6 +107,8 @@ export const columnView = (row: SourceColumn) => ({
   /** An upload source's column: the file's header text; null for a database source's. */
   originalName: row.originalName,
   missingSince: iso(row.missingSince),
+  /** A managed column's definition; null for any other column. */
+  managed: managedColumnView(row),
 });
 
 export const relationView = (row: Relation) => ({

@@ -122,3 +122,41 @@ describe("visibleCatalogViews", () => {
     expect(views.map((v) => v.slug)).toEqual(["sales"]);
   });
 });
+
+describe("visibleCatalogView managed tables", () => {
+  it("shows a managed table's primaryKey and canWrite and its columns' enumValues, and nothing for other tables", () => {
+    const view = visibleCatalogView(
+      catalog({
+        tables: [
+          {
+            ...table("m", "public", "items"),
+            managed: true,
+            primaryKey: "id",
+            canWrite: true,
+            columns: [
+              {
+                id: "c",
+                name: "status",
+                type: "text",
+                nativeType: "text",
+                nullable: false,
+                description: null,
+                missing: false,
+                enumValues: ["a", "b"],
+              },
+            ],
+          },
+          table("plain", "public", "plain"),
+        ],
+        relations: [],
+      }),
+      null
+    );
+    const items = view.tables.find((t) => t.name === "items")!;
+    expect(items).toMatchObject({ primaryKey: "id", canWrite: true });
+    expect(items.columns[0]).toMatchObject({ enumValues: ["a", "b"] });
+    const plain = view.tables.find((t) => t.name === "plain")!;
+    expect(plain).not.toHaveProperty("canWrite");
+    expect(plain).not.toHaveProperty("primaryKey");
+  });
+});
