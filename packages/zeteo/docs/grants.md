@@ -31,7 +31,10 @@ updatedAt }`; `updatedBy` is who last changed it (its creator until someone does
   grant does). It needs `allColumns` (`422 write_grant_needs_all_columns`) and a managed table (`422
 table_not_writable`); the owner's grant on a managed table has it and cannot lose it. A caller writes only
   with `zeteo.data.write` too. The rows a caller may write are the formula of [row-rules.md](row-rules.md) over
-  their write grants alone: a read grant's `all` does not widen them. `GET /v1/grants/effective` adds
+  their write grants alone, limited to the rows they can read (a caller never writes a row they cannot
+  read): a read grant's `all` does not widen them. A `PUT` takes `canWrite` too and defaults it to
+  `false`, so replacing a write grant means sending `canWrite: true`
+  ([managed-tables.md](managed-tables.md)). `GET /v1/grants/effective` adds
   `canWrite` and `writeReach` (`all`, `limited`, `none`).
 - `principalType` is `user` or `group`; `principalId` is the Tereo id. A grant does not need its
   principal to exist when it is created, and a user's id and a group's id with the same value are

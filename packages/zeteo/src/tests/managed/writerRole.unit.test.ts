@@ -7,9 +7,16 @@ const fakeEnv = vi.hoisted(
   () => ({}) as { UPLOADS_READER_URL?: string; MANAGED_WRITER_URL?: string }
 );
 vi.mock("../../env.js", () => ({ default: fakeEnv }));
+const warn = vi.hoisted(() => vi.fn());
+vi.mock("../../utils/logger.js", () => ({ logger: { warn } }));
 
-const { assertManagedOn, roleOverlapProblem, writerProblem, writerRoleName } =
-  await import("../../managed/writerRole.js");
+const {
+  assertManagedOn,
+  roleOverlapProblem,
+  warnManagedWithoutUploads,
+  writerProblem,
+  writerRoleName,
+} = await import("../../managed/writerRole.js");
 const { limitedRoleProblem } = await import("../../uploads/readerRole.js");
 const { ManagedTablesNotConfiguredError } =
   await import("../../utils/errors.js");
@@ -118,5 +125,27 @@ describe("writerRoleName and assertManagedOn", () => {
     fakeEnv.MANAGED_WRITER_URL = "postgresql://zeteo_managed_writer:p%40ss@x/y";
     expect(() => assertManagedOn()).not.toThrow();
     expect(writerRoleName()).toBe("zeteo_managed_writer");
+  });
+});
+
+describe("warnManagedWithoutUploads", () => {
+  beforeEach(() => {
+    warn.mockClear();
+    delete fakeEnv.UPLOADS_READER_URL;
+    delete fakeEnv.MANAGED_WRITER_URL;
+  });
+
+  it("warns when a writer URL is set without a reader URL", () => {
+    fakeEnv.MANAGED_WRITER_URL = "postgresql://w:p@h:5432/zeteo";
+    expect(warnManagedWithoutUploads()).toBe(true);
+    expect(warn).toHaveBeenCalledOnce();
+  });
+
+  it("is silent when uploads are on or no writer URL is set", () => {
+    expect(warnManagedWithoutUploads()).toBe(false);
+    fakeEnv.MANAGED_WRITER_URL = "postgresql://w:p@h:5432/zeteo";
+    fakeEnv.UPLOADS_READER_URL = "postgresql://r:p@h:5432/zeteo";
+    expect(warnManagedWithoutUploads()).toBe(false);
+    expect(warn).not.toHaveBeenCalled();
   });
 });

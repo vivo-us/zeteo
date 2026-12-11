@@ -8,7 +8,8 @@ under grants. A file table never refreshes by itself and changes only when its o
 There is one type of upload source, and its tables can come from different places: each table has an
 **origin**, a file, a Google spreadsheet tab (synced on an interval, [Google Sheets](#google-sheets)) or
 a merged table (a view over other tables of the source, [Merged tables](#merged-tables)), so one source
-can mix them. SharePoint does not exist yet.
+can mix them; a fourth origin, a **managed table** whose rows an app writes through the API, is in
+[managed-tables.md](managed-tables.md). SharePoint does not exist yet.
 
 Uploads are **off** until `UPLOADS_READER_URL` is set. While it is unset `/v1/uploads`,
 `POST /v1/sources` with `type: "upload"` and the upload-only routes on an upload source answer
@@ -400,6 +401,13 @@ Error codes: `invalid_sheet_link`, `sheet_in_use`, `sheet_not_accessible`, `goog
 `google_key_rejected`, `google_unavailable`, `google_sign_in_failed`,
 `tab_already_added`, `not_a_file_upload`, `not_synced`, `sync_too_soon`,
 `nothing_to_sync`, `table_in_merged_table`.
+
+## Managed tables
+
+A table can be defined in an upload source and written row by row through the API, under write
+grants, when `MANAGED_WRITER_URL` is also set ([managed-tables.md](managed-tables.md)). Its data counts
+toward the owner's quota, a merged table may stack it, and the file-only routes (re-upload,
+retype through staging) answer `409 not_a_file_table` on it.
 
 ## Not supported yet
 

@@ -2,6 +2,7 @@ import { checkLimitedRole, limitedRoleProblem } from "../uploads/readerRole.js";
 import { ManagedTablesNotConfiguredError } from "../utils/errors.js";
 import type { LimitedRoleFacts } from "../uploads/readerRole.js";
 import { settingsFromUrl } from "../sources/connect.js";
+import { logger } from "../utils/logger.js";
 import env from "../env.js";
 
 const LABEL = "The managed writer role";
@@ -15,6 +16,18 @@ export const assertManagedOn = (): void => {
   if (!env.MANAGED_WRITER_URL || !env.UPLOADS_READER_URL) {
     throw new ManagedTablesNotConfiguredError();
   }
+};
+
+/**
+ * Logs a warning, and returns true, when a writer URL is set without uploads:
+ * managed tables then stay off, as they live in upload sources.
+ */
+export const warnManagedWithoutUploads = (): boolean => {
+  if (!env.MANAGED_WRITER_URL || env.UPLOADS_READER_URL) return false;
+  logger.warn(
+    "MANAGED_WRITER_URL is set but UPLOADS_READER_URL is not: managed tables are off, as they need uploads"
+  );
+  return true;
 };
 
 /** The role `MANAGED_WRITER_URL` signs in as. Throws when managed tables are off. */

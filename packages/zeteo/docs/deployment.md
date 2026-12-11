@@ -33,6 +33,20 @@ The worker's health port checks nothing outside the process: liveness is "it ans
 drops only while the process drains, so a Postgres or Redis outage does not pull every pod from
 service.
 
+## Managed tables
+
+With `MANAGED_WRITER_URL` set ([managed-tables.md](managed-tables.md)), Zeteo's Postgres holds data
+that exists nowhere else, written by apps. So:
+
+- **Point-in-time recovery is required**, not advised: a restore to a moment is the only way back
+  from a bad write. The catalogue and the data change together, so restore the whole database.
+- **Autovacuum** must stay on and keep up. Updates and deletes leave dead rows in the `zu_*` tables;
+  watch their dead tuples and tune `autovacuum_vacuum_scale_factor` per busy table if needed.
+- **`MANAGED_WRITER_POOL_SIZE`** (default 10) is writer connections per process: total at most
+  replicas times it, which counts against the database's `max_connections` beside `DB_POOL_MAX`.
+  A write waits up to 5 seconds for a free connection.
+- The writer role (`docker/postgres/managed-writer.sql`) is created by the operator, as the reader is.
+
 ## Cursor keys
 
 Every role needs `CURSOR_KEYS` and `CURSOR_KEY_ID` outside `NODE_ENV=test` ([configuration.md](configuration.md);

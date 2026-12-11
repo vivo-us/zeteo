@@ -15,7 +15,10 @@ version 15 or later, highly available (a primary with a standby that takes over)
 with point-in-time recovery. Zeteo holds sealed source credentials, grants, saved queries and the
 audit outbox there; losing it loses them. The migration Job's role needs to create schemas and
 tables. With uploads (`UPLOADS_READER_URL`) the database also needs the read-only role in
-[`docker/postgres/uploads-reader.sql`](../../docker/postgres/uploads-reader.sql).
+[`docker/postgres/uploads-reader.sql`](../../docker/postgres/uploads-reader.sql), and with managed
+tables (`MANAGED_WRITER_URL`, which needs uploads) the writer role in
+[`docker/postgres/managed-writer.sql`](../../docker/postgres/managed-writer.sql). Managed tables
+hold data that exists nowhere else, so point-in-time recovery is required, not advised.
 
 **Redis**: version 7 or later, with persistence (AOF) and failover (Sentinel or a managed
 service). It holds rate limits, run leases, refresh locks and the dashboard cache. Losing it
@@ -50,6 +53,7 @@ kubectl create secret generic zeteo-secrets \
 | `TEREO_CLIENT_SECRET`           | The secret of Zeteo's service account in Tereo                                                                                        |
 | `REQUEST_HANDLER_KEY`           | The key Zeteo's request handler shares with Tereo                                                                                     |
 | `UPLOADS_READER_URL` (optional) | Turns uploads on: the read-only role's URL                                                                                            |
+| `MANAGED_WRITER_URL` (optional) | With uploads, turns managed tables on: the writer role's URL (`MANAGED_WRITER_POOL_SIZE` and `MANAGED_MAX_INSERT_ROWS` go in `env`)   |
 
 ## Install
 
