@@ -1,0 +1,151 @@
+import type { ManagedTableDef } from "../../managed/types.js";
+import { describe, expect, it } from "vitest";
+import {
+  createTableSql,
+  grantRolesSql,
+  addForeignKeySql,
+  constraintName,
+  setEnumSql,
+  retypeColumnSql,
+} from "../../managed/ddl.js";
+
+const def = (over: Partial<ManagedTableDef> = {}): ManagedTableDef => ({
+  name: "orders",
+  columns: [{ name: "note", type: "text", nullable: true, unique: false }],
+  ...over,
+});
+
+describe("managed DDL", () => {
+  it("creates the system columns first, in order", () => {
+    const [sql] = createTableSql("zu_x", def());
+    const at = (s: string) => sql.indexOf(s);
+    expect(at('"id" bigint')).toBeLessThan(
+      at('"version" integer NOT NULL DEFAULT 1')
+    );
+    expect(at('"version"')).toBeLessThan(
+      at('"created_at" timestamp with time zone NOT NULL DEFAULT now()')
+    );
+    expect(at('"created_at"')).toBeLessThan(
+      at('"updated_at" timestamp with time zone NOT NULL DEFAULT now()')
+    );
+    expect(at('"updated_at"')).toBeLessThan(at('"note"'));
+  });
+
+  it("uses GENERATED ALWAYS AS IDENTITY for an identity key", () => {
+    const [sql] = createTableSql("zu_x", def());
+    expect(sql).toContain('"id" bigint GENERATED ALWAYS AS IDENTITY');
+    expect(sql).toContain('PRIMARY KEY ("id")');
+    const [other] = createTableSql(
+      "zu_x",
+      def({
+        primaryKey: "code",
+        keyStrategy: "supplied",
+        columns: [
+          { name: "code", type: "text", nullable: false, unique: false },
+        ],
+      })
+    );
+    expect(other).toContain(
+      '"id" bigint GENERATED ALWAYS AS IDENTITY NOT NULL UNIQUE'
+    );
+    expect(other).toContain('PRIMARY KEY ("code")');
+  });
+
+  it("a uuid column is text with a format CHECK and gen_random_uuid()::text default", () => {
+    const [sql] = createTableSql(
+      "zu_x",
+      def({
+        columns: [
+          {
+            name: "ref",
+            type: "uuid",
+            nullable: false,
+            unique: false,
+            default: { uuid: true },
+          },
+        ],
+      })
+    );
+    expect(sql).toContain(
+      '"ref" text NOT NULL DEFAULT gen_random_uuid()::text'
+    );
+    expect(sql).toContain('CONSTRAINT "orders_ref_uuid" CHECK');
+    expect(sql).toContain(
+      "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+    );
+  });
+
+  it("quotes a name containing a double quote", () => {
+    const [sql] = createTableSql(
+      "zu_x",
+      def({
+        name: 'a"b',
+        columns: [{ name: 'c"d', type: "text", nullable: true, unique: true }],
+      })
+    );
+    expect(sql).toContain('"zu_x"."a""b"');
+    expect(sql).toContain('"c""d" text');
+    expect(sql).toContain('UNIQUE ("c""d")');
+  });
+
+  it("escapes a single quote in an enum value and a default", () => {
+    const [sql] = createTableSql(
+      "zu_x",
+      def({
+        columns: [
+          {
+            name: "s",
+            type: "text",
+            nullable: false,
+            unique: false,
+            enum: ["it's", "b"],
+            default: { value: "it's" },
+          },
+        ],
+      })
+    );
+    expect(sql).toContain("DEFAULT E'it''s'");
+    expect(sql).toContain("IN (E'it''s', E'b')");
+    expect(setEnumSql("zu_x", "orders", "s", ["o'k"]).join(" ")).toContain(
+      "E'o''k'"
+    );
+  });
+
+  it("foreign keys are ON DELETE RESTRICT ON UPDATE RESTRICT", () => {
+    const sql = addForeignKeySql(
+      "zu_x",
+      "orders",
+      "cid",
+      "customers",
+      "id",
+      "orders_customer"
+    );
+    expect(sql).toContain('CONSTRAINT "orders_customer_fk"');
+    expect(sql).toContain("ON DELETE RESTRICT ON UPDATE RESTRICT");
+  });
+
+  it("a constraint name over 63 bytes is truncated with a hash", () => {
+    const long = constraintName("t".repeat(40), "c".repeat(40), "key");
+    expect(Buffer.byteLength(long)).toBeLessThanOrEqual(63);
+    expect(constraintName("t".repeat(40), "c".repeat(41), "key")).not.toBe(
+      long
+    );
+    expect(constraintName("t", "c", "key")).toBe("t_c_key");
+  });
+
+  it("grants the writer only what it needs", () => {
+    const sql = grantRolesSql("zu_x", "orders", "rd", "wr").join("\n");
+    expect(sql).toContain('GRANT SELECT ON "zu_x"."orders" TO "rd"');
+    expect(sql).toContain('GRANT USAGE ON SCHEMA "zu_x" TO "wr"');
+    expect(sql).toContain(
+      'GRANT SELECT, INSERT, UPDATE, DELETE ON "zu_x"."orders" TO "wr"'
+    );
+    expect(sql).not.toMatch(/TRUNCATE|REFERENCES|TRIGGER/);
+  });
+
+  it("retypes through the upload casts", () => {
+    expect(
+      retypeColumnSql("zu_x", "orders", "n", "number").join(" ")
+    ).toContain("TYPE numeric USING");
+  });
+});

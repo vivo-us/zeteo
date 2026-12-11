@@ -241,7 +241,7 @@ const badValue = (type: Exclude<UploadColumnType, "text">, v: string) => {
 };
 
 /** The staged value as its column's type; empty is null. */
-const cast = (type: UploadColumnType, v: string) =>
+export const cast = (type: UploadColumnType, v: string) =>
   type === "text"
     ? `NULLIF(${v}, '')`
     : `${comparable(type, v)}::${ACCEPTS[type].pgType}`;
