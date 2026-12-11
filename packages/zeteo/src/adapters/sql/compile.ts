@@ -169,6 +169,41 @@ const ruleSubject = (dialect: SqlDialect) => (c: RuleSubject) => ({
   nativeType: c.nativeType,
 });
 
+/**
+ * A resolved row rule as a condition on `alias`'s columns (or bare ones), the
+ * planner's own rendering of a ruled table's filter, values bound.
+ */
+export const compileRuleCondition = (
+  filter: ResolvedFilter<RuleSubject>,
+  dialect: SqlDialect,
+  alias?: string
+): Expression<SqlBool> => {
+  const comp: Compilation = {
+    dialect,
+    staging: { statements: [], at: [] },
+    scope: "",
+    reads: new Map(),
+    ruled: new Map(),
+    made: new Map(),
+    pushDown: false,
+    ruledReads: [],
+  };
+  return compileFilter(
+    filter,
+    dialect,
+    (c: RuleSubject) => ({
+      expression: dialect.column(
+        alias === undefined ? sql.id(c.name) : sql.id(alias, c.name),
+        c.nativeType
+      ),
+      type: c.type,
+      nativeType: c.nativeType,
+    }),
+    levelContext(comp, false),
+    { mode: "rule" }
+  );
+};
+
 /** A filter's columns: each subject it compares, at any depth. */
 const subjectsOf = <S>(f: ResolvedFilter<S>): S[] => {
   switch (f.kind) {

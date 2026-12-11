@@ -190,3 +190,92 @@ export class TableNotWritableError extends AppError {
     this.name = "TableNotWritableError";
   }
 }
+
+/** A value that does not fit its column's type. */
+export class InvalidValueError extends AppError {
+  constructor(column: string, reason: string) {
+    super(
+      422,
+      "invalid_value",
+      `The value for column "${column}" is not valid: ${reason}`,
+      { details: { column, reason } }
+    );
+    this.name = "InvalidValueError";
+  }
+}
+
+/** A value that is not one of an enum column's. */
+export class EnumViolationError extends AppError {
+  constructor(column: string) {
+    super(
+      422,
+      "enum_violation",
+      `The value for column "${column}" is not one of its allowed values`,
+      { details: { column } }
+    );
+    this.name = "EnumViolationError";
+  }
+}
+
+/** A row key in the URL that is not a key of the table's type. */
+export class InvalidKeyError extends AppError {
+  constructor(reason: string) {
+    super(400, "invalid_key", `The row key is not valid: ${reason}`);
+    this.name = "InvalidKeyError";
+  }
+}
+
+export class UniqueViolationError extends AppError {
+  constructor(column?: string) {
+    super(
+      409,
+      "unique_violation",
+      column === undefined
+        ? "A row with this value already exists"
+        : `A row with this value of column "${column}" already exists`,
+      { details: column === undefined ? undefined : { column } }
+    );
+    this.name = "UniqueViolationError";
+  }
+}
+
+/** A write names a row of another table that does not exist (or is hidden: the answer is the same). */
+export class ReferenceNotFoundError extends AppError {
+  constructor(column?: string) {
+    super(
+      422,
+      "reference_not_found",
+      column === undefined
+        ? "A value refers to a row that does not exist"
+        : `The value of column "${column}" refers to a row that does not exist`,
+      { details: column === undefined ? undefined : { column } }
+    );
+    this.name = "ReferenceNotFoundError";
+  }
+}
+
+/** A delete of a row another table's rows still point at. */
+export class RowReferencedError extends AppError {
+  constructor() {
+    super(
+      409,
+      "row_referenced",
+      "Other rows still refer to this row, so it cannot be deleted"
+    );
+    this.name = "RowReferencedError";
+  }
+}
+
+export class RequiredColumnError extends AppError {
+  constructor(column?: string) {
+    super(
+      422,
+      "required_column",
+      column === undefined
+        ? "A required column has no value"
+        : `Column "${column}" is required and has no value`,
+      { details: column === undefined ? undefined : { column } }
+    );
+    this.name = "RequiredColumnError";
+  }
+}

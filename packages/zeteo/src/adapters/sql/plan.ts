@@ -1,3 +1,4 @@
+import type { RowRule } from "../../row-rules/resolve.js";
 import type { SqlQueryErrorCode } from "./errors.js";
 import { aggregatesRows } from "./aggregates.js";
 import type {
@@ -1629,6 +1630,45 @@ const resolveCondition = <S>(
       };
   }
 };
+
+/**
+ * A row rule's filter resolved against `now` and the calendar, as the planner
+ * resolves a ruled table's: the columns read from the rule by id, a measure
+ * refused. Throws a `QueryError` for a rule that does not fit its columns.
+ */
+export const resolveRuleFilter = (
+  rule: Extract<RowRule, { kind: "filter" }>,
+  now: Date,
+  calendar: Calendar
+): ResolvedFilter<RuleSubject> =>
+  resolveFilter<RuleSubject>(
+    rule.filter as Filter,
+    [],
+    (columnId, path) => {
+      const column = rule.columns.get(columnId);
+      if (!column) throw fail("invalid_value", "A rule column is gone", path);
+      return {
+        subject: {
+          name: column.name,
+          type: column.type,
+          nativeType: column.nativeType,
+        },
+        type: column.type,
+      };
+    },
+    {
+      now,
+      calendar,
+      compiled: () => compiledCalendar(calendar, now),
+      measure: (_name, path) => {
+        throw fail(
+          "invalid_value",
+          "A row rule compares with no measure",
+          path
+        );
+      },
+    }
+  );
 
 /** A filter tree, each path resolved by `subjectOf`. */
 const resolveFilter = <S>(
