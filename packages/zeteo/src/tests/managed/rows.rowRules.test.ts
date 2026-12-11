@@ -3,12 +3,13 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { DATA_READ, DATA_WRITE } from "../../definitions/tereoDeclaration.js";
 import { clearTestReports, failTestReports } from "../support/hierarchy.js";
+import { addMembers, createGroup, createUser } from "../support/tereo.js";
+import { effectiveAccess } from "../../row-rules/effective.js";
 import { createManagedTable } from "../../managed/service.js";
 import { removeUploadSourcesOf } from "../support/uploads.js";
 import { schemaFor } from "../../uploads/storage.js";
 import { startV1Routes } from "../support/v1App.js";
 import { prisma } from "../../utils/db/prisma.js";
-import { createUser } from "../support/tereo.js";
 import { AppError } from "../../utils/errors.js";
 import { randomUUID } from "crypto";
 import {
@@ -249,5 +250,73 @@ describe("writes under a row rule", () => {
       { code: "e1", version: 1 },
       { code: "w1", version: 1 },
     ]);
+  });
+
+  it("keeps a write within the read reach: a rule-limited read grant narrows an unlimited write grant", async () => {
+    await seed();
+    const user = await createUser({ password: false });
+    const group = await createGroup({});
+    await addMembers(group.id, [user.id]);
+    const caller = callerOf(user.id, { permissions: [DATA_READ, DATA_WRITE] });
+    await grantOn(tableId, user.id, ownerId, { canWrite: true });
+    await prisma.grant.create({
+      data: {
+        principalType: "group",
+        principalId: group.id,
+        tableId,
+        allColumns: true,
+        rowAccess: "rule",
+        rowRule: { [regionId]: { eq: "east" } },
+        identityKeyIds: [],
+        createdBy: ownerId,
+        updatedBy: ownerId,
+      },
+    });
+
+    expect(
+      await failure(getRow(caller, sourceId, tableId, "w1"))
+    ).toMatchObject({ status: 404 });
+    const patched = await failure(
+      updateRow(caller, sourceId, tableId, "w1", { qty: 9 })
+    );
+    expect(patched).toEqual({
+      status: 404,
+      code: "not_found_or_not_accessible",
+    });
+    expect(
+      await failure(updateRow(caller, sourceId, tableId, "w1", { qty: 9 }, 1))
+    ).toMatchObject({ status: 404 });
+    expect(
+      await failure(deleteRow(caller, sourceId, tableId, "w1"))
+    ).toMatchObject({ status: 404 });
+    expect(
+      await failure(
+        insertRows(caller, sourceId, tableId, [{ code: "w2", region: "west" }])
+      )
+    ).toMatchObject({ status: 403, code: "row_rule_violation" });
+    expect(
+      await failure(
+        updateRow(caller, sourceId, tableId, "e1", { region: "west" })
+      )
+    ).toMatchObject({ status: 403, code: "row_rule_violation" });
+
+    expect(
+      (await updateRow(caller, sourceId, tableId, "e1", { qty: 4 })).row.qty
+    ).toBe("4");
+    await insertRows(caller, sourceId, tableId, [
+      { code: "e2", region: "east" },
+    ]);
+    await deleteRow(caller, sourceId, tableId, "e2");
+    expect(
+      (await rows()).map((r) => [r.code, r.region, String(r.qty), r.version])
+    ).toEqual([
+      ["e1", "east", "4", 2],
+      ["w1", "west", "1", 1],
+    ]);
+    expect(await effectiveAccess(user.id, tableId, null)).toMatchObject({
+      rows: "limited",
+      canWrite: true,
+      writeReach: "limited",
+    });
   });
 });

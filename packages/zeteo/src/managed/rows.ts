@@ -127,11 +127,41 @@ const loadWriteTarget = async (
   caller: Caller,
   sourceId: string,
   tableId: string
-): Promise<Target & { write: Extract<WriteAccess, { kind: "write" }> }> => {
+): Promise<WriteTarget> => {
   const target = await loadTarget(caller, sourceId, tableId);
   const write = await loadWriteAccess(caller, tableId);
   if (write.kind === "none") throw new RowNotFoundError("table");
   return { ...target, write };
+};
+
+type WriteTarget = Target & { write: Extract<WriteAccess, { kind: "write" }> };
+
+const isLimited = (write: WriteTarget["write"]) =>
+  write.reach !== undefined || write.readReach !== undefined;
+
+/**
+ * The rows a write may reach: those the write grants reach AND those every
+ * grant lets the caller read, so a write never reaches or returns a row the
+ * caller could not read. `never` in either is `never`; a rule that cannot be
+ * applied in either throws `row_rule_unavailable`.
+ */
+const writeReachOf = (t: WriteTarget): RawBuilder<boolean> | "never" => {
+  const write = reachCondition(
+    t.write.reach,
+    t.table.name,
+    undefined,
+    t.context
+  );
+  const read = reachCondition(
+    t.write.readReach,
+    t.table.name,
+    undefined,
+    t.context
+  );
+  if (write === "never" || read === "never") return "never";
+  if (t.write.readReach === undefined) return write;
+  if (t.write.reach === undefined) return read;
+  return sql<boolean>`(${write}) AND (${read})`;
 };
 
 const isIdentityKey = (t: Target, c: Live) =>
@@ -283,12 +313,7 @@ export const insertRows = async (
 ): Promise<WireRow[]> => {
   if (rows.length === 0) throw new ValidationError("No rows to insert");
   const t = await loadWriteTarget(caller, sourceId, tableId);
-  const reach = reachCondition(
-    t.write.reach,
-    t.table.name,
-    undefined,
-    t.context
-  );
+  const reach = writeReachOf(t);
   if (reach === "never") throw new RowRuleViolationError();
   const values = rows.map((row, i) => {
     try {
@@ -327,7 +352,7 @@ export const insertRows = async (
       );
     }
     await checkReferences(client, references, inserted);
-    if (t.write.reach !== undefined) {
+    if (isLimited(t.write)) {
       const ids = inserted.map((r) => r.id!);
       const kept = new Set(
         (
@@ -395,12 +420,7 @@ export const updateRow = async (
       [t.byName.get(name), valueFor(t, name, value, "update")] as const
   );
   if (entries.length === 0) throw new ValidationError("Nothing to change");
-  const reach = reachCondition(
-    t.write.reach,
-    t.table.name,
-    undefined,
-    t.context
-  );
+  const reach = writeReachOf(t);
   if (reach === "never") throw new RowNotFoundError("row");
   const versions = versionsOf(expectedVersion);
   const references = await prepareReferences(t.access, t.table, t.context);
@@ -420,7 +440,7 @@ export const updateRow = async (
     );
     if (!updated) return missingOrStale(client, t, key, reach, versions);
     await checkReferences(client, references, [updated], written);
-    if (t.write.reach !== undefined) {
+    if (isLimited(t.write)) {
       const kept = await run(
         client,
         sql`SELECT 1 FROM ${table(t)}
@@ -447,12 +467,7 @@ export const deleteRow = async (
 ): Promise<void> => {
   const t = await loadWriteTarget(caller, sourceId, tableId);
   const key = keyOf(t, rawKey);
-  const reach = reachCondition(
-    t.write.reach,
-    t.table.name,
-    undefined,
-    t.context
-  );
+  const reach = writeReachOf(t);
   if (reach === "never") throw new RowNotFoundError("row");
   const versions = versionsOf(expectedVersion);
   await writing(t, "delete", async (client) => {

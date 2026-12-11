@@ -44,7 +44,7 @@ export interface EffectiveAccess {
   ruleSummary: string | null;
   /** Some grant reaching the user lets them write the table's rows. */
   canWrite: boolean;
-  /** The rows the write grants reach: `none` without one. */
+  /** The rows the caller may write: the write grants' reach within the read reach; `none` without a write grant. */
   writeReach: "all" | "limited" | "none";
   grants: Array<{
     grantId: string;
@@ -192,15 +192,6 @@ export const effectiveAccess = async (
     writing.length === 0
       ? undefined
       : await resolveReach(userId, tableId, writing, false);
-  const writeReach: EffectiveAccess["writeReach"] =
-    writing.length === 0
-      ? "none"
-      : writeRule === undefined
-        ? "all"
-        : writeRule.kind === "filter"
-          ? "limited"
-          : "none";
-
   const rows: EffectiveAccess["rows"] =
     held === undefined
       ? "none"
@@ -209,6 +200,22 @@ export const effectiveAccess = async (
         : rule.kind === "filter"
           ? "limited"
           : "none";
+
+  // A write reaches only rows the caller may also read: the write grants' reach AND the read reach.
+  const writeOnly: EffectiveAccess["writeReach"] =
+    writing.length === 0
+      ? "none"
+      : writeRule === undefined
+        ? "all"
+        : writeRule.kind === "filter"
+          ? "limited"
+          : "none";
+  const writeReach: EffectiveAccess["writeReach"] =
+    writeOnly === "none" || rows === "none"
+      ? "none"
+      : writeOnly === "all" && rows === "all"
+        ? "all"
+        : "limited";
 
   if (grants.some((g) => g.rowAccess === "rule")) {
     for (const g of grants) {
