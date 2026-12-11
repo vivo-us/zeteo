@@ -277,6 +277,8 @@ paths:
     $ref: "./paths/catalog/merged-columns.yaml#/~1v1~1sources~1{sourceId}~1merged-tables~1columns"
   /v1/sources/{sourceId}/tables/{tableId}/merged:
     $ref: "./paths/catalog/merged-table.yaml#/~1v1~1sources~1{sourceId}~1tables~1{tableId}~1merged"
+  /v1/sources/{sourceId}/tables/{tableId}/columns:
+    $ref: "./paths/catalog/columns.yaml#/~1v1~1sources~1{sourceId}~1tables~1{tableId}~1columns"
   /v1/sources/{sourceId}/tables/{tableId}/columns/{columnId}:
     $ref: "./paths/catalog/column.yaml#/~1v1~1sources~1{sourceId}~1tables~1{tableId}~1columns~1{columnId}"
   /v1/sources/{sourceId}/relations:

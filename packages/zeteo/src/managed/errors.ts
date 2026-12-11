@@ -1,0 +1,151 @@
+import { AppError } from "../utils/errors.js";
+
+/** A non-null column added to a table with rows, with no default to fill them. */
+export class ColumnNeedsDefaultError extends AppError {
+  constructor(column: string) {
+    super(
+      409,
+      "column_needs_default",
+      `Column "${column}" is not nullable and the table has rows: give it a default`,
+      { details: { column } }
+    );
+    this.name = "ColumnNeedsDefaultError";
+  }
+}
+
+/** Existing rows break a constraint a change would add; `values` only when the caller may read them. */
+export class ConstraintInvalidError extends AppError {
+  constructor(
+    column: string,
+    constraint: "not_null" | "unique" | "enum",
+    count: number,
+    values?: string[]
+  ) {
+    super(
+      409,
+      "constraint_invalid",
+      `${count} existing ${count === 1 ? "row breaks" : "rows break"} the ${constraint.replace("_", " ")} constraint on column "${column}"`,
+      {
+        details: {
+          column,
+          constraint,
+          count,
+          ...(values !== undefined && { values }),
+        },
+      }
+    );
+    this.name = "ConstraintInvalidError";
+  }
+}
+
+export class EnumValueInUseError extends AppError {
+  constructor(column: string, value: string, count: number) {
+    super(
+      409,
+      "enum_value_in_use",
+      `${count} ${count === 1 ? "row uses" : "rows use"} a value of column "${column}" that the change removes`,
+      { details: { column, value, count } }
+    );
+    this.name = "EnumValueInUseError";
+  }
+}
+
+/** The column chosen as the key is not unique and non-null (or not a type that can be a key). */
+export class PrimaryKeyInvalidError extends AppError {
+  constructor(
+    message: string,
+    details: { column: string; count?: number; values?: string[] }
+  ) {
+    super(409, "primary_key_invalid", message, { details });
+    this.name = "PrimaryKeyInvalidError";
+  }
+}
+
+export class PrimaryKeyReferencedError extends AppError {
+  constructor() {
+    super(
+      409,
+      "primary_key_referenced",
+      "A relation points at the current primary key; remove it first"
+    );
+    this.name = "PrimaryKeyReferencedError";
+  }
+}
+
+export class TableReferencedError extends AppError {
+  constructor(from: string) {
+    super(
+      409,
+      "table_referenced",
+      `The table "${from}" has a foreign key pointing at this table; remove the relation first`,
+      { details: { table: from } }
+    );
+    this.name = "TableReferencedError";
+  }
+}
+
+/** The key column cannot be dropped, retyped or made nullable. */
+export class PrimaryKeyImmutableError extends AppError {
+  constructor(message = "The primary key cannot be changed this way") {
+    super(422, "primary_key_immutable", message);
+    this.name = "PrimaryKeyImmutableError";
+  }
+}
+
+/** A system column is read only. */
+export class ReadOnlyColumnError extends AppError {
+  constructor(column: string) {
+    super(
+      422,
+      "read_only_column",
+      `${column} is a system column and cannot be changed`,
+      { details: { column } }
+    );
+    this.name = "ReadOnlyColumnError";
+  }
+}
+
+/** A change that does not fit the column it makes (an enum on a number column, a default outside the enum...). */
+export class InvalidColumnError extends AppError {
+  constructor(message: string, issues: { path: string; message: string }[]) {
+    super(422, "invalid_column", message, { details: { issues } });
+    this.name = "InvalidColumnError";
+  }
+}
+
+/** A retype some values do not survive; names the rows by their keys. */
+export class ManagedCastFailedError extends AppError {
+  constructor(table: string, column: string, keys: string[]) {
+    super(
+      422,
+      "cast_failed",
+      `Column "${column}" of table "${table}" has values that are not of its new type`,
+      { details: { table, column, keys } }
+    );
+    this.name = "ManagedCastFailedError";
+  }
+}
+
+/** A table-level change on a table that is not managed. */
+export class NotAManagedTableError extends AppError {
+  constructor() {
+    super(
+      409,
+      "not_a_managed_table",
+      "This table is not a managed table; it has no definition to change"
+    );
+    this.name = "NotAManagedTableError";
+  }
+}
+
+/** A file-only route (re-upload, retype by reload) on a managed table. */
+export class NotAFileTableError extends AppError {
+  constructor() {
+    super(
+      409,
+      "not_a_file_table",
+      "This table is a managed table, not a file's; change its columns through its definition"
+    );
+    this.name = "NotAFileTableError";
+  }
+}

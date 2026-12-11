@@ -215,6 +215,26 @@
         "readPermission": "zeteo.sources.read"
       },
       {
+        "eventType": "zeteo.managed_table.updated",
+        "description": "A managed table was renamed, described or given another primary key",
+        "readPermission": "zeteo.sources.read"
+      },
+      {
+        "eventType": "zeteo.managed_column.created",
+        "description": "A column was added to a managed table",
+        "readPermission": "zeteo.sources.read"
+      },
+      {
+        "eventType": "zeteo.managed_column.updated",
+        "description": "A column of a managed table was renamed, retyped or had its constraints, default or enum changed",
+        "readPermission": "zeteo.sources.read"
+      },
+      {
+        "eventType": "zeteo.managed_column.deleted",
+        "description": "A column was dropped from a managed table",
+        "readPermission": "zeteo.sources.read"
+      },
+      {
         "eventType": "zeteo.connection.updated",
         "description": "The Google service-account key was set or replaced",
         "readPermission": "zeteo.sources.read"

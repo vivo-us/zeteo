@@ -1,11 +1,12 @@
 // @module-tag int
 // @module-tag platform
+import { insertRows, newManagedTable, selectAll } from "../support/managed.js";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { createManagedTable } from "../../managed/service.js";
 import type { ManagedTableDef } from "../../managed/types.js";
 import { auditRows, uniqueSlug } from "../support/sources.js";
 import { writerRoleName } from "../../managed/writerRole.js";
 import { withTransaction } from "../../utils/transaction.js";
+import { saveMergedTable } from "../../uploads/merged.js";
 import { withWriter } from "../../managed/writerPool.js";
 import type { Caller } from "../../middleware/auth.js";
 import { schemaFor } from "../../uploads/storage.js";
@@ -17,6 +18,13 @@ import {
   DATA_READ,
   UPLOADS_WRITE,
 } from "../../definitions/tereoDeclaration.js";
+import {
+  addManagedColumn,
+  changeManagedColumn,
+  changeManagedTable,
+  createManagedTable,
+  dropManagedColumn,
+} from "../../managed/service.js";
 import {
   createUploadSource,
   transferUploadSource,
@@ -244,5 +252,295 @@ describe("createManagedTable", () => {
     });
     // Owned by someone else now, so afterEach no longer finds it.
     await removeUploadSources([id]);
+  });
+});
+
+const dealsDef = (name = "deals"): ManagedTableDef => ({
+  name,
+  columns: [
+    { name: "title", type: "text", nullable: false, unique: true },
+    {
+      name: "status",
+      type: "text",
+      nullable: true,
+      unique: false,
+      enum: ["open", "won", "lost"],
+    },
+    { name: "amount", type: "number", nullable: true, unique: false },
+  ],
+});
+
+const columnOf = async (tableId: string, name: string) =>
+  prisma.sourceColumn.findFirstOrThrow({ where: { tableId, name } });
+
+const constraintNames = async (sourceId: string, table: string) =>
+  (
+    await prisma.$queryRawUnsafe<Array<{ conname: string }>>(
+      `SELECT conname FROM pg_constraint WHERE contype IN ('p', 'u', 'c') AND conrelid = '"${schemaFor(sourceId)}"."${table}"'::regclass ORDER BY 1`
+    )
+  ).map((r) => r.conname);
+
+describe("changeManagedTable", () => {
+  it("renames the table and its named constraints, and a later enum change still works", async () => {
+    const { sourceId, tableId } = await newManagedTable(owner, dealsDef());
+    await insertRows(sourceId, "deals", [{ title: "a", status: "open" }]);
+    const renamed = await changeManagedTable(actor, sourceId, tableId, {
+      name: "opportunities",
+      description: "All of them",
+    });
+    expect(renamed).toMatchObject({
+      name: "opportunities",
+      description: "All of them",
+    });
+    expect(await constraintNames(sourceId, "opportunities")).toEqual([
+      "opportunities_pkey",
+      "opportunities_status_enum",
+      "opportunities_title_key",
+    ]);
+    const status = await columnOf(tableId, "status");
+    await changeManagedColumn(actor, sourceId, tableId, status.id, {
+      enum: ["open", "won", "lost", "stalled"],
+    });
+    expect(
+      (await selectAll(sourceId, "opportunities")).map((r) => r.title)
+    ).toEqual(["a"]);
+  });
+
+  it("is name_taken for a table of the source", async () => {
+    const { sourceId, tableId } = await newManagedTable(owner, dealsDef());
+    await expect(
+      changeManagedTable(actor, sourceId, tableId, { name: "seed" })
+    ).rejects.toMatchObject({ statusCode: 409, code: "name_taken" });
+  });
+
+  it("chooses another column as the primary key, and back to id", async () => {
+    const { sourceId, tableId } = await newManagedTable(owner, dealsDef());
+    await insertRows(sourceId, "deals", [{ title: "a" }, { title: "b" }]);
+    const table = await changeManagedTable(actor, sourceId, tableId, {
+      primaryKey: "title",
+    });
+    const title = table.columns.find((c) => c.name === "title")!;
+    const id = table.columns.find((c) => c.name === "id")!;
+    expect(table.origin).toMatchObject({
+      kind: "managed",
+      primaryKeyColumnId: title.id,
+      keyStrategy: "supplied",
+    });
+    expect(title).toMatchObject({ isPrimaryKey: true, nullable: false });
+    expect(id.isPrimaryKey).toBe(false);
+    expect(id.managed).toMatchObject({ unique: true });
+    const back = await changeManagedTable(actor, sourceId, tableId, {
+      primaryKey: "id",
+    });
+    expect(back.origin).toMatchObject({
+      primaryKeyColumnId: id.id,
+      keyStrategy: "identity",
+    });
+  });
+});
+
+describe("addManagedColumn", () => {
+  it("adds a column; a default fills the existing rows", async () => {
+    const { sourceId, tableId } = await newManagedTable(owner, dealsDef());
+    await insertRows(sourceId, "deals", [{ title: "a" }, { title: "b" }]);
+    const column = await addManagedColumn(actor, sourceId, tableId, {
+      name: "region",
+      type: "text",
+      nullable: false,
+      unique: false,
+      default: { value: "emea" },
+    });
+    expect(column).toMatchObject({
+      name: "region",
+      type: "text",
+      nullable: false,
+      position: 8,
+    });
+    expect(column.managed).toMatchObject({ default: { value: "emea" } });
+    expect((await selectAll(sourceId, "deals")).map((r) => r.region)).toEqual([
+      "emea",
+      "emea",
+    ]);
+  });
+
+  it("a dropped column's name can be used again, as a new column", async () => {
+    const { sourceId, tableId } = await newManagedTable(owner, dealsDef());
+    const amount = await columnOf(tableId, "amount");
+    await dropManagedColumn(actor, sourceId, tableId, amount.id);
+    const again = await addManagedColumn(actor, sourceId, tableId, {
+      name: "amount",
+      type: "text",
+      nullable: true,
+      unique: false,
+    });
+    expect(again.id).not.toBe(amount.id);
+    const old = await prisma.sourceColumn.findUniqueOrThrow({
+      where: { id: amount.id },
+    });
+    expect(old.missingSince).not.toBeNull();
+    expect(old.name).not.toBe("amount");
+  });
+});
+
+describe("dropManagedColumn", () => {
+  it("marks the catalogue row missing, keeps its grants and drops the physical column", async () => {
+    const { sourceId, tableId } = await newManagedTable(owner, dealsDef());
+    const amount = await columnOf(tableId, "amount");
+    await dropManagedColumn(actor, sourceId, tableId, amount.id);
+    const row = await prisma.sourceColumn.findUniqueOrThrow({
+      where: { id: amount.id },
+    });
+    expect(row.missingSince).not.toBeNull();
+    const physical = await prisma.$queryRawUnsafe<
+      Array<{ column_name: string }>
+    >(
+      `SELECT column_name FROM information_schema.columns WHERE table_schema = '${schemaFor(sourceId)}' AND table_name = 'deals'`
+    );
+    expect(physical.map((c) => c.column_name)).not.toContain("amount");
+  });
+});
+
+describe("changeManagedColumn", () => {
+  it("retypes keeping the column id and its grants, and text keeps empty strings", async () => {
+    const { sourceId, tableId } = await newManagedTable(owner, dealsDef());
+    await insertRows(sourceId, "deals", [
+      { title: "a", amount: 10 },
+      { title: "b", amount: 2.5 },
+    ]);
+    const amount = await columnOf(tableId, "amount");
+    const { column } = await changeManagedColumn(
+      actor,
+      sourceId,
+      tableId,
+      amount.id,
+      { type: "text" }
+    );
+    expect(column).toMatchObject({ id: amount.id, type: "text" });
+    expect((await selectAll(sourceId, "deals")).map((r) => r.amount)).toEqual([
+      "10",
+      "2.5",
+    ]);
+    await prisma.$executeRawUnsafe(
+      `UPDATE "${schemaFor(sourceId)}"."deals" SET "amount" = '' WHERE "title" = 'a'`
+    );
+    await changeManagedColumn(actor, sourceId, tableId, amount.id, {
+      type: "text",
+      description: "same type",
+    });
+    const title = await columnOf(tableId, "title");
+    // a retype of the empty string to text through another type keeps it
+    await changeManagedColumn(actor, sourceId, tableId, title.id, {
+      description: "x",
+    });
+    expect((await selectAll(sourceId, "deals"))[0]!.amount).toBe("");
+    const grant = await prisma.grant.findFirstOrThrow({ where: { tableId } });
+    expect(grant.allColumns).toBe(true);
+  });
+
+  it("retypes a text column to uuid with its format check, and renames a column with its constraints", async () => {
+    const { sourceId, tableId } = await newManagedTable(owner, dealsDef());
+    await insertRows(sourceId, "deals", [
+      { title: "11111111-1111-4111-8111-111111111111" },
+    ]);
+    const title = await columnOf(tableId, "title");
+    await changeManagedColumn(actor, sourceId, tableId, title.id, {
+      type: "uuid",
+      name: "ref",
+    });
+    expect(await constraintNames(sourceId, "deals")).toEqual([
+      "deals_pkey",
+      "deals_ref_key",
+      "deals_ref_uuid",
+      "deals_status_enum",
+    ]);
+    await expect(
+      prisma.$executeRawUnsafe(
+        `INSERT INTO "${schemaFor(sourceId)}"."deals" ("ref") VALUES ('nope')`
+      )
+    ).rejects.toThrow();
+  });
+
+  it("enumRenames rewrites the rows in the same transaction", async () => {
+    const { sourceId, tableId } = await newManagedTable(owner, dealsDef());
+    await insertRows(sourceId, "deals", [
+      { title: "a", status: "open" },
+      { title: "b", status: "won" },
+      { title: "c", status: "won" },
+    ]);
+    const status = await columnOf(tableId, "status");
+    const { column } = await changeManagedColumn(
+      actor,
+      sourceId,
+      tableId,
+      status.id,
+      {
+        enum: ["new", "won", "lost"],
+        enumRenames: { open: "new" },
+      }
+    );
+    expect(column.managed).toMatchObject({
+      enumValues: ["new", "won", "lost"],
+    });
+    const rows = await selectAll(sourceId, "deals", "title");
+    expect(rows.map((r) => r.status)).toEqual(["new", "won", "won"]);
+    expect(rows[0]!.version).toBe(2);
+    expect(rows[1]!.version).toBe(1);
+  });
+
+  it("makes a column non-null and unique when the rows allow it, and writes audit entries", async () => {
+    const { sourceId, tableId } = await newManagedTable(owner, dealsDef());
+    await insertRows(sourceId, "deals", [
+      { title: "a", amount: 1 },
+      { title: "b", amount: 2 },
+    ]);
+    const amount = await columnOf(tableId, "amount");
+    const { column } = await changeManagedColumn(
+      actor,
+      sourceId,
+      tableId,
+      amount.id,
+      { nullable: false, unique: true, default: { value: 0 } }
+    );
+    expect(column).toMatchObject({ nullable: false });
+    expect(column.managed).toMatchObject({
+      unique: true,
+      default: { value: 0 },
+    });
+    const events = (await auditRows(sourceId)).map(
+      (e) => e.payload.metadata?.event
+    );
+    expect(events).toContain("zeteo.managed_column.updated");
+  });
+
+  it("a change inside a merged table's member keeps the merged view working", async () => {
+    const a = await newManagedTable(owner, dealsDef("deals_a"));
+    const sourceId = a.sourceId;
+    const b = await createManagedTable(actor, sourceId, dealsDef("deals_b"));
+    await insertRows(sourceId, "deals_a", [{ title: "a1" }]);
+    await insertRows(sourceId, "deals_b", [{ title: "b1" }]);
+    await saveMergedTable(owner, sourceId, {
+      name: "all_deals",
+      labelColumn: "which",
+      members: [
+        { tableId: a.tableId, label: "a" },
+        { tableId: b.id, label: "b" },
+      ],
+      columns: [
+        { name: "title", fromName: "title", include: true },
+        { name: "amount", fromName: "amount", include: true },
+      ],
+    });
+    const amount = await columnOf(a.tableId, "amount");
+    await changeManagedColumn(actor, sourceId, a.tableId, amount.id, {
+      name: "total",
+    });
+    await addManagedColumn(actor, sourceId, a.tableId, {
+      name: "extra",
+      type: "text",
+      nullable: true,
+      unique: false,
+    });
+    const rows = await selectAll(sourceId, "all_deals", "title");
+    expect(rows.map((r) => r.title)).toEqual(["a1", "b1"]);
   });
 });

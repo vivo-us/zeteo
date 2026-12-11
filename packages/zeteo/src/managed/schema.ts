@@ -42,6 +42,9 @@ const nameSchema = z.string().superRefine((name, ctx) => {
   }
 });
 
+/** A table name by the upload rules. */
+export const tableNameSchema = nameSchema;
+
 const columnNameSchema = nameSchema.superRefine((name, ctx) => {
   if ((SYSTEM_COLUMNS as readonly string[]).includes(name)) {
     ctx.addIssue({
@@ -140,6 +143,8 @@ export const managedColumnChangeSchema = z
   })
   .strict();
 
+export type ManagedColumnChange = z.infer<typeof managedColumnChangeSchema>;
+
 export const managedTableDefSchema = z
   .object({
     name: nameSchema,
@@ -212,3 +217,38 @@ const metaSchema = z.object({
 /** A column's stored managed definition; throws when it is not one (only Zeteo writes it). */
 export const parseManagedColumnMeta = (json: unknown): ManagedColumnMeta =>
   metaSchema.parse(json);
+
+const mergedColumnSchema = z
+  .object({
+    type: managedTypeSchema,
+    default: z.unknown().nullable(),
+    enum: z.array(z.string()).nullable(),
+  })
+  .superRefine((col, ctx) =>
+    checkTypeRules(
+      {
+        type: col.type,
+        default: col.default as ColumnDefault | null,
+        enum: col.enum,
+      },
+      ctx
+    )
+  );
+
+/**
+ * The cross-field problems of a column as a change leaves it (the stored
+ * definition with the change applied), as the checks of a new definition find
+ * them: an enum on a number column, a default outside the enum.
+ */
+export const mergedColumnProblems = (col: {
+  type: ManagedType;
+  default: ColumnDefault | null;
+  enum: string[] | null;
+}): { path: string; message: string }[] => {
+  const parsed = mergedColumnSchema.safeParse(col);
+  if (parsed.success) return [];
+  return parsed.error.issues.map((i) => ({
+    path: i.path.join("."),
+    message: i.message,
+  }));
+};

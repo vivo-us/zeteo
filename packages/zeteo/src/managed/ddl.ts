@@ -158,6 +158,39 @@ export interface ColumnConstraints {
   unique?: boolean;
 }
 
+/** What a table's rename must carry along: the named constraints its definition has. */
+export interface TableConstraints {
+  columns: { name: string; has: ColumnConstraints }[];
+}
+
+/** Renames a table and every constraint named after it, so a later change finds them by the new name. */
+export const renameTableSql = (
+  schema: string,
+  from: string,
+  to: string,
+  { columns }: TableConstraints
+): string[] => {
+  const rename = (old: string, next: string) =>
+    alter(schema, to, `RENAME CONSTRAINT ${quote(old)} TO ${quote(next)}`);
+  const named = (
+    column: string | null,
+    suffix: "uuid" | "enum" | "key" | "pkey"
+  ) =>
+    rename(
+      constraintName(from, column, suffix),
+      constraintName(to, column, suffix)
+    );
+  return [
+    alter(schema, from, `RENAME TO ${quote(to)}`),
+    named(null, "pkey"),
+    ...columns.flatMap((c) => [
+      ...(c.has.uuid ? [named(c.name, "uuid")] : []),
+      ...(c.has.enum ? [named(c.name, "enum")] : []),
+      ...(c.has.unique ? [named(c.name, "key")] : []),
+    ]),
+  ];
+};
+
 export const renameColumnSql = (
   schema: string,
   table: string,
@@ -188,8 +221,13 @@ export const retypeColumnSql = (
   from?: ManagedType
 ): string[] => {
   const text = `${quote(column)}::text`;
+  // Text keeps what it holds, empty strings too; an upload's text cast makes them null.
   const using =
-    type === "uuid" ? `lower(NULLIF(btrim(${text}), ''))` : cast(type, text);
+    type === "uuid"
+      ? `lower(NULLIF(btrim(${text}), ''))`
+      : type === "text"
+        ? text
+        : cast(type, text);
   return [
     ...(from === "uuid" && type !== "uuid"
       ? [

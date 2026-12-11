@@ -9,6 +9,7 @@ import {
   constraintName,
   setEnumSql,
   retypeColumnSql,
+  renameTableSql,
   renameColumnSql,
 } from "../../managed/ddl.js";
 
@@ -203,5 +204,33 @@ describe("managed DDL", () => {
     expect(
       grantRolesSql("zu_x", "orders", "rd", "wr", "k").join("\n")
     ).toContain("'k'");
+  });
+});
+
+describe("renameTableSql and the text retype", () => {
+  it("renames the table and each constraint named after it", () => {
+    const sql = renameTableSql("zu_x", "deals", "opps", {
+      columns: [
+        { name: "t", has: { unique: true, enum: true } },
+        { name: "u", has: { uuid: true } },
+      ],
+    });
+    expect(sql[0]).toBe('ALTER TABLE "zu_x"."deals" RENAME TO "opps"');
+    expect(sql.slice(1).join("\n")).toContain(
+      'RENAME CONSTRAINT "deals_pkey" TO "opps_pkey"'
+    );
+    expect(sql).toContain(
+      'ALTER TABLE "zu_x"."opps" RENAME CONSTRAINT "deals_t_enum" TO "opps_t_enum"'
+    );
+    expect(sql).toContain(
+      'ALTER TABLE "zu_x"."opps" RENAME CONSTRAINT "deals_u_uuid" TO "opps_u_uuid"'
+    );
+    expect(sql).toHaveLength(5);
+  });
+
+  it("a retype to text is a plain cast that keeps empty strings", () => {
+    const sql = retypeColumnSql("zu_x", "t", "c", "text", "number").join(" ");
+    expect(sql).toContain('TYPE text USING "c"::text');
+    expect(sql).not.toContain("NULLIF");
   });
 });

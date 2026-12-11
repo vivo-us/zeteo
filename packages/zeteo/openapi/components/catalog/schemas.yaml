@@ -238,6 +238,16 @@ PatchTableRequest:
   additionalProperties: false
   minProperties: 1
   properties:
+    name:
+      {
+        type: string,
+        description: "A managed table's new name; another table is `409 not_a_managed_table`",
+      }
+    primaryKey:
+      {
+        type: string,
+        description: "A managed table's new key column (or `id`), which must be non-null and unique across its rows",
+      }
     description: { type: [string, "null"], maxLength: 2000 }
     columns:
       type: array

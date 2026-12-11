@@ -354,3 +354,7 @@ export const runStatements = async (
 ): Promise<void> => {
   for (const sql of statements) await tx.$executeRawUnsafe(sql);
 };
+
+/** Runs one read, a managed table's pre-change check, and returns its rows. */
+export const queryRows = <T>(sql: string, tx: Client): Promise<T[]> =>
+  tx.$queryRawUnsafe<T[]>(sql);

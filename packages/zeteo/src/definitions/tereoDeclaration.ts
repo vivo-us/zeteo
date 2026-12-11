@@ -81,6 +81,10 @@ export const AUDIT_EVENTS = {
   sourceTableSynced: "zeteo.source.table_synced",
   sourceMergedTableSaved: "zeteo.source.merged_table_saved",
   managedTableCreated: "zeteo.managed_table.created",
+  managedTableUpdated: "zeteo.managed_table.updated",
+  managedColumnCreated: "zeteo.managed_column.created",
+  managedColumnUpdated: "zeteo.managed_column.updated",
+  managedColumnDeleted: "zeteo.managed_column.deleted",
   connectionUpdated: "zeteo.connection.updated",
   relationDeclared: "zeteo.relation.declared",
   relationRenamed: "zeteo.relation.renamed",
@@ -152,6 +156,13 @@ const EVENT_DESCRIPTIONS: Record<AuditEvent, string> = {
     "A merged table of an upload source was created or changed",
   [AUDIT_EVENTS.managedTableCreated]:
     "A managed table was created in an upload source",
+  [AUDIT_EVENTS.managedTableUpdated]:
+    "A managed table was renamed, described or given another primary key",
+  [AUDIT_EVENTS.managedColumnCreated]: "A column was added to a managed table",
+  [AUDIT_EVENTS.managedColumnUpdated]:
+    "A column of a managed table was renamed, retyped or had its constraints, default or enum changed",
+  [AUDIT_EVENTS.managedColumnDeleted]:
+    "A column was dropped from a managed table",
   [AUDIT_EVENTS.connectionUpdated]:
     "The Google service-account key was set or replaced",
   [AUDIT_EVENTS.relationDeclared]: "A relation was declared between two tables",
@@ -222,6 +233,10 @@ const EVENT_READ_PERMISSION: Record<AuditEvent, string> = {
   [AUDIT_EVENTS.sourceTableSynced]: SOURCES_READ,
   [AUDIT_EVENTS.sourceMergedTableSaved]: SOURCES_READ,
   [AUDIT_EVENTS.managedTableCreated]: SOURCES_READ,
+  [AUDIT_EVENTS.managedTableUpdated]: SOURCES_READ,
+  [AUDIT_EVENTS.managedColumnCreated]: SOURCES_READ,
+  [AUDIT_EVENTS.managedColumnUpdated]: SOURCES_READ,
+  [AUDIT_EVENTS.managedColumnDeleted]: SOURCES_READ,
   [AUDIT_EVENTS.connectionUpdated]: SOURCES_READ,
   [AUDIT_EVENTS.relationDeclared]: SOURCES_READ,
   [AUDIT_EVENTS.relationRenamed]: SOURCES_READ,

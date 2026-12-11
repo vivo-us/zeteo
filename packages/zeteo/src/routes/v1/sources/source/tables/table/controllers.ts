@@ -1,5 +1,8 @@
+import { NotAManagedTableError } from "../../../../../../managed/errors.js";
+import { changeManagedTable } from "../../../../../../managed/service.js";
 import { withTransaction } from "../../../../../../utils/transaction.js";
 import { tableDetailView } from "../../../../../../views/catalog.js";
+import { isManagedTable } from "../../../../../../uploads/origin.js";
 import { describeTable } from "../../../../../../catalog/service.js";
 import { mergedDetail } from "../../../../../../uploads/merged.js";
 import { NotFoundError } from "../../../../../../utils/errors.js";
@@ -35,10 +38,54 @@ export const getTable = async (req: Request, res: Response) => {
   });
 };
 
+/**
+ * A description of the table and its columns, for any source; and, for a
+ * managed table only, its `name` and `primaryKey`.
+ */
 export const patchTable = async (req: Request, res: Response) => {
   const { sourceId, tableId } = validateParams(TableParamsSchema, req);
   const body = validateBody(PatchTableSchema, req);
-  const { userId } = callerOf(req);
+  const caller = callerOf(req);
+  const { userId } = caller;
+  const found = await db.catalog.findTable(sourceId, tableId);
+  const managed = found !== null && isManagedTable(found);
+  if (body.name !== undefined || body.primaryKey !== undefined) {
+    if (found && !managed) throw new NotAManagedTableError();
+  }
+  if (managed) {
+    const { name, primaryKey, ...described } = body;
+    if (described.columns) {
+      await withTransaction((tx) =>
+        describeTable(
+          tx,
+          sourceId,
+          tableId,
+          { columns: described.columns },
+          userId
+        )
+      );
+    }
+    const table = await changeManagedTable(
+      { actorId: userId, caller },
+      sourceId,
+      tableId,
+      {
+        name,
+        primaryKey,
+        description: described.description,
+      }
+    );
+    res
+      .status(200)
+      .json(
+        tableDetailView(
+          table,
+          table.columns,
+          await db.catalog.listRelationsFrom(tableId)
+        )
+      );
+    return;
+  }
   const { table, columns, relations } = await withTransaction((tx) =>
     describeTable(tx, sourceId, tableId, body, userId)
   );

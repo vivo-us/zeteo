@@ -49,6 +49,16 @@ export const listRelationsFrom = (
     orderBy: { name: "asc" },
   });
 
+/** The live relations that point at `tableId`, by name. */
+export const listRelationsTo = (
+  tableId: string,
+  tx?: Prisma.TransactionClient
+): Promise<Relation[]> =>
+  (tx ?? prisma).relation.findMany({
+    where: { toTableId: tableId, missingSince: null },
+    orderBy: { name: "asc" },
+  });
+
 /** The relations a list window reads (one past the page), and the count of those the filters match. */
 export const listRelationsPage = async (
   window: ListWindow,

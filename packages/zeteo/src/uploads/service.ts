@@ -1,3 +1,4 @@
+import { NotAFileTableError, TableReferencedError } from "../managed/errors.js";
 import { alreadyOwnerError, checkTransferTarget } from "../sharing/shares.js";
 import { audit, withTransaction } from "../utils/transaction.js";
 import { toRow as toMeasureRow } from "../utils/db/measures.js";
@@ -67,6 +68,7 @@ import {
 } from "./storage.js";
 import {
   isFileTable,
+  isManagedTable,
   isMergedTable,
   originOf,
   sheetOfKey,
@@ -847,6 +849,7 @@ export const reuploadTable = async (
 ): Promise<SourceView> => {
   await findChangeable(caller, id);
   const table = await findTable(id, tableId);
+  if (isManagedTable(table)) throw new NotAFileTableError();
   // Only a file's table is re-uploaded; a Sheets table follows its tab.
   if (!isFileTable(table)) throw new NotAFileUploadError();
   const staging = await getStaging(input.stagingId, caller.userId);
@@ -960,6 +963,15 @@ export const removeTable = async (
         throw new NotFoundError("Table not found");
       }
       await assertNotMerged(tx, id, tableId);
+      // A foreign key of another managed table would stop the drop.
+      const pointing = (await db.catalog.listRelationsTo(tableId, tx)).find(
+        (r) => r.enforced && r.fromTableId !== tableId
+      );
+      if (pointing) {
+        throw new TableReferencedError(
+          (await db.uploadSources.findTableById(pointing.fromTableId, tx)).name
+        );
+      }
       // A measure lives on its home table: it goes with it, as does a metric
       // using one. A measure of another table using one (a fixed measure is
       // usable from any table) would be left broken: as for a measure's
@@ -1102,6 +1114,7 @@ export const changeColumn = async (
     (c) => c.id === columnId && c.missingSince === null
   );
   if (!column) throw new NotFoundError("Column not found");
+  if (isManagedTable(table)) throw new NotAFileTableError();
   const rename = change.name !== undefined && change.name !== column.name;
   if (rename && table.columns.some((c) => c.name === change.name)) {
     throw columnNameTaken();

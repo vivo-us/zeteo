@@ -1809,12 +1809,133 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/sources/{sourceId}/tables/{tableId}/columns:
+    post:
+      tags:
+        - Catalogue
+      summary: Add a column to a managed table
+      description: |
+        Adds a column to a managed table with the same definition a table is created with (`name`,
+        `type`, `nullable`, `unique`, `default`, `enum`, `description`). A non-null column without a
+        default on a table that has rows is `409 column_needs_default`; a unique column the existing
+        rows would repeat is `409 constraint_invalid`. A `zeteo.managed_column.created` audit entry
+        is written.
+
+        **Required permissions:** `zeteo.sources.write`, or the source's owner (holding
+        `zeteo.uploads.write` and `zeteo.data.read`); anyone else gets the same `403 forbidden`.
+
+        **Managed tables only:** another table is `409 not_a_managed_table`.
+      operationId: addManagedColumn
+      security:
+        - BearerAuth:
+            - zeteo.sources.write
+        - BearerAuth:
+            - zeteo.data.read
+            - zeteo.uploads.write
+      parameters:
+        - $ref: '#/components/parameters/SourceIdParam'
+        - $ref: '#/components/parameters/TableIdParam'
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
+        - $ref: '#/components/parameters/IfMatchParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: The column's definition, as in a managed table's `columns`
+              required:
+                - name
+                - type
+                - nullable
+                - unique
+              additionalProperties: false
+              properties:
+                name:
+                  type: string
+                type:
+                  type: string
+                  enum:
+                    - text
+                    - number
+                    - boolean
+                    - date
+                    - timestamp
+                    - uuid
+                nullable:
+                  type: boolean
+                unique:
+                  type: boolean
+                default:
+                  type: object
+                enum:
+                  type: array
+                  items:
+                    type: string
+                description:
+                  type: string
+                  maxLength: 1000
+      responses:
+        '201':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
+          description: The column
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Column'
+        '400':
+          $ref: '#/components/responses/BadRequestResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenResponse'
+        '404':
+          description: Not found - `not_found` (no such source, table or column), or `managed_tables_not_configured`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict - `not_a_managed_table`, `source_archived`, `name_taken`, `column_needs_default`, `constraint_invalid`, `primary_key_referenced`, or `column_referenced`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
+        '422':
+          description: Unprocessable - `read_only_column`, `primary_key_immutable`, or `invalid_column`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
+        '500':
+          $ref: '#/components/responses/ServerErrorResponse'
+        '503':
+          description: Service unavailable - `upload_source_busy` (a lock the change needs was not free within 5 seconds; retry after `Retry-After`), or `service_unavailable`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/sources/{sourceId}/tables/{tableId}/columns/{columnId}:
     patch:
       tags:
         - Catalogue
-      summary: Retype, rename or describe an upload source's column
+      summary: Retype, rename or describe a column
       description: |
+        **Managed tables:** the body is a column change instead (`name`, `type`, `description`,
+        `nullable`, `unique`, `default`, `enum` and `enumRenames`, which rewrites rows holding a
+        renamed enum value) and the answer is the column. The change is made in place in one
+        transaction after the existing rows are checked: `422 cast_failed` names `keys` of the
+        first rows that do not cast, `409 constraint_invalid` the rows that break a new constraint,
+        `409 enum_value_in_use` a removed value rows use, and `422 invalid_column` a change that
+        does not fit the column it makes. A `zeteo.managed_column.updated` audit entry is written.
+
+        **Upload tables:**
         Changes a column's type (the table is reloaded from its values; values that do not fit are
         `422 cast_failed`, naming the column and the first rows, numbered as 1-based data rows of
         the table, header not counted, in the order of its last load), its name (`409 name_taken`
@@ -1900,6 +2021,74 @@ paths:
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
           description: Service unavailable - `upload_source_busy` (an upload source's load could not finish in time; retry after `Retry-After`), or `service_unavailable`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      tags:
+        - Catalogue
+      summary: Drop a managed table's column
+      description: |
+        Drops the column from the table and marks its catalogue row missing, so grants keep their
+        references. The primary key and system columns cannot be dropped (`422
+        primary_key_immutable`, `422 read_only_column`), nor can a column a relation uses (`409
+        column_referenced`). A `zeteo.managed_column.deleted` audit entry is written.
+
+        **Managed tables only:** another table is `409 not_a_managed_table`.
+      operationId: deleteManagedColumn
+      security:
+        - BearerAuth:
+            - zeteo.sources.write
+        - BearerAuth:
+            - zeteo.data.read
+            - zeteo.uploads.write
+      parameters:
+        - $ref: '#/components/parameters/SourceIdParam'
+        - $ref: '#/components/parameters/TableIdParam'
+        - name: columnId
+          in: path
+          required: true
+          description: The column's id. A value that is not a UUID is `400 invalid_request`.
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/IfMatchParam'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContentResponse'
+        '400':
+          $ref: '#/components/responses/BadRequestResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenResponse'
+        '404':
+          description: Not found - `not_found` (no such source, table or column), or `managed_tables_not_configured`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict - `not_a_managed_table`, `source_archived`, `name_taken`, `column_needs_default`, `constraint_invalid`, `primary_key_referenced`, or `column_referenced`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
+        '422':
+          description: Unprocessable - `read_only_column`, `primary_key_immutable`, or `invalid_column`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
+        '500':
+          $ref: '#/components/responses/ServerErrorResponse'
+        '503':
+          description: Service unavailable - `upload_source_busy` (a lock the change needs was not free within 5 seconds; retry after `Retry-After`), or `service_unavailable`
           content:
             application/json:
               schema:
@@ -10691,6 +10880,12 @@ components:
       additionalProperties: false
       minProperties: 1
       properties:
+        name:
+          type: string
+          description: A managed table's new name; another table is `409 not_a_managed_table`
+        primaryKey:
+          type: string
+          description: A managed table's new key column (or `id`), which must be non-null and unique across its rows
         description:
           type:
             - string
