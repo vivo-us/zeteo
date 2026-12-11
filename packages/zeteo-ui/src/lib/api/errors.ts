@@ -19,7 +19,21 @@ export interface ApiError {
   retryAfter?: number;
   /** `cast_failed`: the column (and table) whose values do not fit its type, and the first 1-based rows at fault. */
   cast?: { table?: string; column: string; rows: number[] };
+  /** A managed table's constraint errors: the body's other fields (`column`, `count`, `value`, ...). */
+  details?: Record<string, unknown>;
 }
+
+/** Codes whose bodies carry facts the screen words itself. */
+const DETAILED = new Set([
+  "constraint_invalid",
+  "enum_value_in_use",
+  "column_needs_default",
+  "primary_key_invalid",
+  "primary_key_referenced",
+  "column_referenced",
+  "table_referenced",
+  "cast_failed",
+]);
 
 const isApiError = (err: unknown): err is ApiError =>
   typeof err === "object" &&
@@ -133,6 +147,7 @@ export const toApiError = (err: unknown): ApiError => {
   if (out.code === "identity_value_taken" && typeof body.value === "string") {
     out.taken_value = body.value;
   }
+  if (DETAILED.has(out.code)) out.details = body;
   if (out.code === "cast_failed") {
     const cast = castOf(body);
     if (cast) out.cast = cast;

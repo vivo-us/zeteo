@@ -8,6 +8,7 @@ import { useAuth } from "@tereo-io/react";
 import {
   AddDataPage,
   AddTablesPage,
+  ManagedTableNewPage,
   MeasureEditPage,
   MeasureNewPage,
   MergedTableEditPage,
@@ -122,6 +123,14 @@ export const createSourceRoutes = (sharingPage: ReactNode) => [
     element: (
       <UploadGuard permissions={CHANGE_UPLOAD}>
         <AddTablesPage />
+      </UploadGuard>
+    ),
+  },
+  {
+    path: "/sources/:sourceId/managed/new",
+    element: (
+      <UploadGuard permissions={CHANGE_UPLOAD}>
+        <ManagedTableNewPage />
       </UploadGuard>
     ),
   },

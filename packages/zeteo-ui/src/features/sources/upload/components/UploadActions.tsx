@@ -23,7 +23,7 @@ const tablesSynced = (summary: SyncSummary) => {
 };
 
 /**
- * An upload's header actions (Sync now for a source with Google Sheets tables, Add tables, Add merged table, Transfer, Edit, Delete) and the
+ * An upload's header actions (Sync now for a source with Google Sheets tables, Add tables, New table, Add merged table, Transfer, Edit, Delete) and the
  * dialogs they open: for its owner or a sources admin, until it is deleted.
  */
 export const useUploadActions = (source: Source, access: SourceAccess) => {
@@ -79,6 +79,14 @@ export const useUploadActions = (source: Source, access: SourceAccess) => {
         onClick={() => navigate(`${sourceHref(source.id)}/add`)}
       >
         Add tables
+      </Button>
+      <Button
+        size="sm"
+        variant="secondary"
+        fullWidth={false}
+        onClick={() => navigate(`${sourceHref(source.id)}/managed/new`)}
+      >
+        New table
       </Button>
       {canMerge && (
         <Button
