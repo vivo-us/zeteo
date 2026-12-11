@@ -1,9 +1,9 @@
 import { DEFAULT_CALENDAR, type Calendar } from "../calendar/calendar.js";
 import { postgresDialect } from "../adapters/sql/dialects/postgres.js";
+import { QueryError, rowRuleUnavailable } from "../engine/errors.js";
 import { compileRuleCondition } from "../adapters/sql/compile.js";
 import { resolveRuleFilter } from "../adapters/sql/plan.js";
 import type { RowRule } from "../row-rules/resolve.js";
-import { QueryError } from "../engine/errors.js";
 import { sql, type RawBuilder } from "kysely";
 
 /**
@@ -33,4 +33,27 @@ export const ruleCondition = (
     if (err instanceof QueryError) return "unavailable";
     throw err;
   }
+};
+
+/**
+ * `ruleCondition` for a write or a row read: the condition, or `"never"`; a
+ * rule that cannot be applied throws `row_rule_unavailable` (503 when Tereo
+ * could not say who is below the caller, else 409), so nothing runs
+ * unfiltered.
+ */
+export const reachCondition = (
+  rule: RowRule | undefined,
+  table: string,
+  alias: string | undefined,
+  context: { now: Date; calendar: Calendar }
+): RawBuilder<boolean> | "never" => {
+  const condition = ruleCondition(rule, alias, context);
+  if (condition === "unavailable") {
+    throw rowRuleUnavailable(
+      table,
+      [],
+      rule?.kind === "unavailable" ? rule.reason : undefined
+    );
+  }
+  return condition;
 };

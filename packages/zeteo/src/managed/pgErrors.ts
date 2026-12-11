@@ -56,6 +56,9 @@ export const mapPgError = (
       return operation === "delete"
         ? new RowReferencedError()
         : new ReferenceNotFoundError(detailColumn());
+    // A RESTRICT foreign key: the row is still referenced (a key change is refused before it gets here).
+    case "23001":
+      return new RowReferencedError();
     case "23502": {
       const c = pg["column"];
       return new RequiredColumnError(

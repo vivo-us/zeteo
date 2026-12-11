@@ -279,3 +279,50 @@ export class RequiredColumnError extends AppError {
     this.name = "RequiredColumnError";
   }
 }
+
+/** A write names a column the table does not have (or no longer has). */
+export class UnknownColumnError extends AppError {
+  constructor(column: string) {
+    super(422, "unknown_column", `The table has no column "${column}"`, {
+      details: { column },
+    });
+    this.name = "UnknownColumnError";
+  }
+}
+
+/** A row a write would leave outside the caller's write reach (their row rule). */
+export class RowRuleViolationError extends AppError {
+  constructor() {
+    super(
+      403,
+      "row_rule_violation",
+      "The row would be outside the rows you may write"
+    );
+    this.name = "RowRuleViolationError";
+  }
+}
+
+/**
+ * A table or row the caller cannot reach: missing, ungranted, outside their
+ * row rule, or of an archived source all answer the same.
+ */
+export class RowNotFoundError extends AppError {
+  constructor(what: "table" | "row") {
+    super(
+      404,
+      "not_found_or_not_accessible",
+      what === "table"
+        ? "The table was not found, or you cannot access it"
+        : "The row was not found, or you cannot access it"
+    );
+    this.name = "RowNotFoundError";
+  }
+}
+
+/** `err` with the 0-based index of the batch row it is about added to its details. */
+export const atIndex = (err: unknown, index: number): unknown => {
+  if (err instanceof AppError) {
+    err.details = { ...err.details, index };
+  }
+  return err;
+};

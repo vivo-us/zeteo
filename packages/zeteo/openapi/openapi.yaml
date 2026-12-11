@@ -281,6 +281,10 @@ paths:
     $ref: "./paths/catalog/columns.yaml#/~1v1~1sources~1{sourceId}~1tables~1{tableId}~1columns"
   /v1/sources/{sourceId}/tables/{tableId}/columns/{columnId}:
     $ref: "./paths/catalog/column.yaml#/~1v1~1sources~1{sourceId}~1tables~1{tableId}~1columns~1{columnId}"
+  /v1/sources/{sourceId}/tables/{tableId}/rows:
+    $ref: "./paths/catalog/rows.yaml#/~1v1~1sources~1{sourceId}~1tables~1{tableId}~1rows"
+  /v1/sources/{sourceId}/tables/{tableId}/rows/{key}:
+    $ref: "./paths/catalog/row.yaml#/~1v1~1sources~1{sourceId}~1tables~1{tableId}~1rows~1{key}"
   /v1/sources/{sourceId}/relations:
     $ref: "./paths/catalog/relations.yaml#/~1v1~1sources~1{sourceId}~1relations"
   /v1/sources/{sourceId}/relations/{relationId}:

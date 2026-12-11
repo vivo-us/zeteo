@@ -76,6 +76,14 @@ describe("mapPgError", () => {
     expect(d.code).toBe("row_referenced");
   });
 
+  it("maps a RESTRICT violation (23001) to row_referenced", () => {
+    for (const op of ["write", "delete"] as const) {
+      expect(mapPgError(pg({ code: "23001" }), table, op)!.code).toBe(
+        "row_referenced"
+      );
+    }
+  });
+
   it("maps a not-null violation", () => {
     const e = mapPgError(pg({ code: "23502", column: "sku" }), table)!;
     expect(e.statusCode).toBe(422);

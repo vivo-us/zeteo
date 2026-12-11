@@ -1,0 +1,156 @@
+/v1/sources/{sourceId}/tables/{tableId}/rows/{key}:
+  parameters:
+    - $ref: "../../components/parameters.yaml#/SourceIdParam"
+    - $ref: "../../components/parameters.yaml#/TableIdParam"
+    - name: key
+      in: path
+      required: true
+      description: |
+        The row's primary key value, URL-encoded once, read with the key column's type (a number
+        as a plain decimal, a uuid in any case). A value that does not parse is `400 invalid_key`.
+      schema: { type: string }
+  get:
+    tags: [Catalogue]
+    summary: Read one row of a managed table
+    description: |
+      The row of `key`, with only the columns the caller may read, and a strong `ETag` made from
+      its `version` (`"v<version>"`). A row outside the caller's read reach answers as a missing
+      one. To list or search rows, use `POST /v1/query`.
+
+      **Required permissions:** `zeteo.data.read` and any grant on the table.
+    operationId: getRow
+    security:
+      - BearerAuth:
+          - zeteo.data.read
+    responses:
+      "200":
+        headers:
+          ETag: { $ref: "../../components/headers.yaml#/ETagHeader" }
+        description: The row
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404":
+        description: Not found - `not_found_or_not_accessible` (the table or the row), or `managed_tables_not_configured`
+        content:
+          application/json:
+            schema:
+              $ref: "../../components/responses.yaml#/Error"
+      "409":
+        description: Conflict - `table_not_writable` (not a managed table), or `row_rule_unavailable`
+        content:
+          application/json:
+            schema:
+              $ref: "../../components/responses.yaml#/Error"
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/RowRuleUnavailableResponse" }
+  patch:
+    tags: [Catalogue]
+    summary: Change one row of a managed table
+    description: |
+      Changes the columns the body names (at least one) of the row of `key`, bumping its `version`
+      and `updated_at`, and answers the row with its new `ETag`. The update reaches only a row in
+      the caller's write reach (else `404`, as a missing row), and the row it leaves must still be
+      in it (else `403 row_rule_violation`, and nothing changes). The key and system columns
+      cannot be changed. With `If-Match`, a row of another version is `412`.
+
+      **Required permissions:** `zeteo.data.write` and a grant with `canWrite` reaching the table.
+    operationId: updateRow
+    security:
+      - BearerAuth:
+          - zeteo.data.write
+    parameters:
+      - $ref: "../../components/parameters.yaml#/IfMatchParam"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { type: object, minProperties: 1, additionalProperties: true }
+    responses:
+      "200":
+        headers:
+          ETag: { $ref: "../../components/headers.yaml#/ETagHeader" }
+        description: The row as changed
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "403":
+        description: Forbidden - `forbidden`, or `row_rule_violation`
+        content:
+          application/json:
+            schema:
+              $ref: "../../components/responses.yaml#/Error"
+      "404":
+        description: Not found - `not_found_or_not_accessible` (the table or the row), or `managed_tables_not_configured`
+        content:
+          application/json:
+            schema:
+              $ref: "../../components/responses.yaml#/Error"
+      "409":
+        description: Conflict - `table_not_writable`, `unique_violation`, or `row_rule_unavailable`
+        content:
+          application/json:
+            schema:
+              $ref: "../../components/responses.yaml#/Error"
+      "412":
+        { $ref: "../../components/responses.yaml#/PreconditionFailedResponse" }
+      "413":
+        { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
+      "422":
+        description: Unprocessable - `invalid_value`, `unknown_column`, `read_only_column`, `primary_key_immutable`, `required_column`, `enum_violation` or `reference_not_found`
+        content:
+          application/json:
+            schema:
+              $ref: "../../components/responses.yaml#/Error"
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/RowRuleUnavailableResponse" }
+  delete:
+    tags: [Catalogue]
+    summary: Delete one row of a managed table
+    description: |
+      Deletes the row of `key` when it is in the caller's write reach (else `404`, as a missing
+      row). A row other rows still refer to is `409 row_referenced`. With `If-Match`, a row of
+      another version is `412`.
+
+      **Required permissions:** `zeteo.data.write` and a grant with `canWrite` reaching the table.
+    operationId: deleteRow
+    security:
+      - BearerAuth:
+          - zeteo.data.write
+    parameters:
+      - $ref: "../../components/parameters.yaml#/IfMatchParam"
+    responses:
+      "204": { $ref: "../../components/responses.yaml#/NoContentResponse" }
+      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+      "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
+      "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
+      "404":
+        description: Not found - `not_found_or_not_accessible` (the table or the row), or `managed_tables_not_configured`
+        content:
+          application/json:
+            schema:
+              $ref: "../../components/responses.yaml#/Error"
+      "409":
+        description: Conflict - `table_not_writable`, `row_referenced`, or `row_rule_unavailable`
+        content:
+          application/json:
+            schema:
+              $ref: "../../components/responses.yaml#/Error"
+      "412":
+        { $ref: "../../components/responses.yaml#/PreconditionFailedResponse" }
+      "429":
+        { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
+      "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
+      "503":
+        { $ref: "../../components/responses.yaml#/RowRuleUnavailableResponse" }

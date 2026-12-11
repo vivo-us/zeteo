@@ -8,6 +8,7 @@ import { csvOf, stageFile } from "./uploads.js";
 import { randomUUID } from "crypto";
 import {
   UPLOADS_WRITE,
+  DATA_WRITE,
   DATA_READ,
   SOURCES_WRITE,
 } from "../../definitions/tereoDeclaration.js";
@@ -89,3 +90,49 @@ export const selectAll = (
   prisma.$queryRawUnsafe(
     `SELECT * FROM "${schemaFor(sourceId)}"."${table}" ORDER BY "${order}"`
   );
+
+/** A service account's caller (no groups to look up) who may read and write data. */
+export const writerCaller = (extra: Partial<Caller> = {}): Caller =>
+  callerOf(randomUUID(), {
+    permissions: [DATA_READ, DATA_WRITE],
+    isServiceAccount: true,
+    ...extra,
+  });
+
+/** A user grant on `tableId` made directly (rules stored by column and key ids), by `createdBy`. */
+export const grantOn = (
+  tableId: string,
+  userId: string,
+  createdBy: string,
+  data: {
+    canWrite?: boolean;
+    rowAccess?: "unlimited_default" | "all" | "rule";
+    rule?: unknown;
+    identityKeyIds?: string[];
+  } = {}
+) =>
+  prisma.grant.create({
+    data: {
+      principalType: "user",
+      principalId: userId,
+      tableId,
+      allColumns: true,
+      canWrite: data.canWrite ?? false,
+      rowAccess: data.rowAccess ?? "unlimited_default",
+      ...(data.rule !== undefined && { rowRule: data.rule as object }),
+      identityKeyIds: data.identityKeyIds ?? [],
+      createdBy,
+      updatedBy: createdBy,
+    },
+  });
+
+/** The id of `tableId`'s column `name`. */
+export const columnIdOf = async (
+  tableId: string,
+  name: string
+): Promise<string> =>
+  (
+    await prisma.sourceColumn.findFirstOrThrow({
+      where: { tableId, name },
+    })
+  ).id;
