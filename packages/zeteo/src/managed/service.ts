@@ -114,13 +114,6 @@ export const inSchemaChange = <T>(
     }
   });
 
-/** `work`, then the table's cache generation moved on: its data or shape changed and committed. */
-const thenBumped = async <T>(tableId: string, work: Promise<T>): Promise<T> => {
-  const result = await work;
-  await bumpGeneration(tableId);
-  return result;
-};
-
 const SYSTEM_DEFS: {
   name: string;
   type: "number" | "timestamp";
@@ -682,76 +675,75 @@ export const addManagedColumn = async (
   const source = await findChangeable(caller, sourceId);
   const see = await valueVisibility(caller, source.ownerId, tableId);
 
-  return thenBumped(
-    tableId,
-    inSchemaChange(sourceId, [tableId], async (tx) => {
-      await lockChangeable(tx, caller, sourceId);
-      const { table } = await loadManaged(sourceId, tableId, tx);
-      await claimColumnName(tx, table.columns, def.name);
-      const schema = table.schemaName;
-      if (
-        !def.nullable &&
-        def.default === undefined &&
-        (await countOf(hasRowsSql(schema, table.name), tx)) > 0
-      ) {
-        throw new ColumnNeedsDefaultError(def.name);
-      }
+  const result = await inSchemaChange(sourceId, [tableId], async (tx) => {
+    await lockChangeable(tx, caller, sourceId);
+    const { table } = await loadManaged(sourceId, tableId, tx);
+    await claimColumnName(tx, table.columns, def.name);
+    const schema = table.schemaName;
+    if (
+      !def.nullable &&
+      def.default === undefined &&
+      (await countOf(hasRowsSql(schema, table.name), tx)) > 0
+    ) {
+      throw new ColumnNeedsDefaultError(def.name);
+    }
+    await db.uploadStorage.runStatements(
+      addColumnSql(schema, table.name, { ...def, unique: false }),
+      tx
+    );
+    if (def.unique) {
+      await requireNone(
+        tx,
+        duplicatesCheck(schema, table.name, def.name),
+        def.name,
+        "unique",
+        // The column is new, so only a grant of the whole table or being the owner shows it.
+        see("")
+      );
       await db.uploadStorage.runStatements(
-        addColumnSql(schema, table.name, { ...def, unique: false }),
+        setUniqueSql(schema, table.name, def.name, true),
         tx
       );
-      if (def.unique) {
-        await requireNone(
-          tx,
-          duplicatesCheck(schema, table.name, def.name),
-          def.name,
-          "unique",
-          // The column is new, so only a grant of the whole table or being the owner shows it.
-          see("")
-        );
-        await db.uploadStorage.runStatements(
-          setUniqueSql(schema, table.name, def.name, true),
-          tx
-        );
-      }
-      const meta: ManagedColumnMeta = {
-        type: def.type,
-        unique: def.unique,
-        default: def.default ?? null,
-        enumValues: def.enum ?? null,
-        system: false,
-      };
-      const position = Math.max(0, ...table.columns.map((c) => c.position)) + 1;
-      const column = await db.uploadSources.createColumn(
-        {
-          tableId,
-          name: def.name,
-          type: catalogTypeOf(def.type),
-          nativeType: nativeOf(def.type),
-          nullable: def.nullable,
-          position,
-          isPrimaryKey: false,
-          originalName: def.name,
-          description: def.description ?? null,
-          managed: { ...meta },
-          updatedBy: caller.userId,
-        },
-        tx
-      );
-      await db.uploadSources.updateTable(
+    }
+    const meta: ManagedColumnMeta = {
+      type: def.type,
+      unique: def.unique,
+      default: def.default ?? null,
+      enumValues: def.enum ?? null,
+      system: false,
+    };
+    const position = Math.max(0, ...table.columns.map((c) => c.position)) + 1;
+    const column = await db.uploadSources.createColumn(
+      {
         tableId,
-        { updatedBy: caller.userId },
-        tx
-      );
-      auditChange(tx, AUDIT_EVENTS.managedColumnCreated, actor, sourceId, {
-        tableId,
-        columnId: column.id,
         name: def.name,
-        type: def.type,
-      });
-      return column;
-    })
-  );
+        type: catalogTypeOf(def.type),
+        nativeType: nativeOf(def.type),
+        nullable: def.nullable,
+        position,
+        isPrimaryKey: false,
+        originalName: def.name,
+        description: def.description ?? null,
+        managed: { ...meta },
+        updatedBy: caller.userId,
+      },
+      tx
+    );
+    await db.uploadSources.updateTable(
+      tableId,
+      { updatedBy: caller.userId },
+      tx
+    );
+    auditChange(tx, AUDIT_EVENTS.managedColumnCreated, actor, sourceId, {
+      tableId,
+      columnId: column.id,
+      name: def.name,
+      type: def.type,
+    });
+    return column;
+  });
+  await bumpGeneration(tableId);
+  return result;
 };
 
 /**
@@ -769,50 +761,48 @@ export const dropManagedColumn = async (
   const { caller } = actor;
   await findChangeable(caller, sourceId);
 
-  await thenBumped(
-    tableId,
-    inSchemaChange(sourceId, [tableId], async (tx) => {
-      await lockChangeable(tx, caller, sourceId);
-      const { table, origin } = await loadManaged(sourceId, tableId, tx);
-      const column = liveOf(table.columns).find((c) => c.id === columnId);
-      if (!column) throw new NotFoundError("Column not found");
-      const meta = parseManagedColumnMeta(column.managed);
-      if (meta.system) throw new ReadOnlyColumnError(column.name);
-      if (origin.primaryKeyColumnId === column.id) {
-        throw new PrimaryKeyImmutableError("The primary key cannot be dropped");
-      }
-      const relations = [
-        ...(await db.catalog.listRelationsFrom(tableId, tx)),
-        ...(await db.catalog.listRelationsTo(tableId, tx)),
-      ].filter(
-        (r) =>
-          r.missingSince === null &&
-          ((r.fromTableId === tableId && r.fromColumns.includes(column.name)) ||
-            (r.toTableId === tableId && r.toColumns.includes(column.name)))
+  await inSchemaChange(sourceId, [tableId], async (tx) => {
+    await lockChangeable(tx, caller, sourceId);
+    const { table, origin } = await loadManaged(sourceId, tableId, tx);
+    const column = liveOf(table.columns).find((c) => c.id === columnId);
+    if (!column) throw new NotFoundError("Column not found");
+    const meta = parseManagedColumnMeta(column.managed);
+    if (meta.system) throw new ReadOnlyColumnError(column.name);
+    if (origin.primaryKeyColumnId === column.id) {
+      throw new PrimaryKeyImmutableError("The primary key cannot be dropped");
+    }
+    const relations = [
+      ...(await db.catalog.listRelationsFrom(tableId, tx)),
+      ...(await db.catalog.listRelationsTo(tableId, tx)),
+    ].filter(
+      (r) =>
+        r.missingSince === null &&
+        ((r.fromTableId === tableId && r.fromColumns.includes(column.name)) ||
+          (r.toTableId === tableId && r.toColumns.includes(column.name)))
+    );
+    if (relations.length > 0) {
+      throw new ConflictError(
+        `Relation "${relations[0]!.name}" uses this column; remove it first`,
+        "column_referenced"
       );
-      if (relations.length > 0) {
-        throw new ConflictError(
-          `Relation "${relations[0]!.name}" uses this column; remove it first`,
-          "column_referenced"
-        );
-      }
-      await db.uploadStorage.runStatements(
-        dropColumnSql(table.schemaName, table.name, column.name),
-        tx
-      );
-      await db.uploadSources.markColumnsMissing([column.id], new Date(), tx);
-      await db.uploadSources.updateTable(
-        tableId,
-        { updatedBy: actor.caller.userId },
-        tx
-      );
-      auditChange(tx, AUDIT_EVENTS.managedColumnDeleted, actor, sourceId, {
-        tableId,
-        columnId,
-        name: column.name,
-      });
-    })
-  );
+    }
+    await db.uploadStorage.runStatements(
+      dropColumnSql(table.schemaName, table.name, column.name),
+      tx
+    );
+    await db.uploadSources.markColumnsMissing([column.id], new Date(), tx);
+    await db.uploadSources.updateTable(
+      tableId,
+      { updatedBy: actor.caller.userId },
+      tx
+    );
+    auditChange(tx, AUDIT_EVENTS.managedColumnDeleted, actor, sourceId, {
+      tableId,
+      columnId,
+      name: column.name,
+    });
+  });
+  await bumpGeneration(tableId);
 };
 
 /** Relations name their columns, so a renamed column is renamed in every relation that uses it. */
@@ -863,280 +853,278 @@ export const changeManagedColumn = async (
   const source = await findChangeable(caller, sourceId);
   const see = await valueVisibility(caller, source.ownerId, tableId);
 
-  return thenBumped(
-    tableId,
-    inSchemaChange(sourceId, [tableId], async (tx) => {
-      await lockChangeable(tx, caller, sourceId);
-      const { table, origin } = await loadManaged(sourceId, tableId, tx);
-      const col = liveOf(table.columns).find((c) => c.id === columnId);
-      if (!col) throw new NotFoundError("Column not found");
-      const old = parseManagedColumnMeta(col.managed);
-      if (old.system) throw new ReadOnlyColumnError(col.name);
-      const isKey = origin.primaryKeyColumnId === col.id;
+  const result = await inSchemaChange(sourceId, [tableId], async (tx) => {
+    await lockChangeable(tx, caller, sourceId);
+    const { table, origin } = await loadManaged(sourceId, tableId, tx);
+    const col = liveOf(table.columns).find((c) => c.id === columnId);
+    if (!col) throw new NotFoundError("Column not found");
+    const old = parseManagedColumnMeta(col.managed);
+    if (old.system) throw new ReadOnlyColumnError(col.name);
+    const isKey = origin.primaryKeyColumnId === col.id;
 
-      const renames = change.enumRenames ?? {};
-      const hasRenames = Object.keys(renames).length > 0;
-      const type = change.type ?? old.type;
-      const enumValues =
-        change.enum !== undefined ? change.enum : old.enumValues;
-      let def = change.default !== undefined ? change.default : old.default;
-      if (
-        change.default === undefined &&
-        def !== null &&
-        "value" in def &&
-        renames[String(def.value)] !== undefined
-      ) {
-        def = { value: renames[String(def.value)]! };
-      }
-      const nullable = isKey ? false : (change.nullable ?? col.nullable);
-      const unique = change.unique ?? old.unique;
-      const name = change.name ?? col.name;
-      const retype = type !== old.type;
-      const enumChanged = !sameJson(enumValues, old.enumValues);
+    const renames = change.enumRenames ?? {};
+    const hasRenames = Object.keys(renames).length > 0;
+    const type = change.type ?? old.type;
+    const enumValues = change.enum !== undefined ? change.enum : old.enumValues;
+    let def = change.default !== undefined ? change.default : old.default;
+    if (
+      change.default === undefined &&
+      def !== null &&
+      "value" in def &&
+      renames[String(def.value)] !== undefined
+    ) {
+      def = { value: renames[String(def.value)]! };
+    }
+    const nullable = isKey ? false : (change.nullable ?? col.nullable);
+    const unique = change.unique ?? old.unique;
+    const name = change.name ?? col.name;
+    const retype = type !== old.type;
+    const enumChanged = !sameJson(enumValues, old.enumValues);
 
-      if (retype || (old.unique && !unique)) {
-        // A foreign key needs both ends of one type and its target unique.
-        const enforced = (
-          await db.catalog.listRelationsOfSource(sourceId, tx)
-        ).find(
-          (r) =>
-            r.enforced &&
-            ((r.fromTableId === tableId &&
-              r.fromColumns.includes(col.name) &&
-              retype) ||
-              (r.toTableId === tableId &&
-                r.toColumns.includes(col.name) &&
-                (retype || (old.unique && !unique))))
+    if (retype || (old.unique && !unique)) {
+      // A foreign key needs both ends of one type and its target unique.
+      const enforced = (
+        await db.catalog.listRelationsOfSource(sourceId, tx)
+      ).find(
+        (r) =>
+          r.enforced &&
+          ((r.fromTableId === tableId &&
+            r.fromColumns.includes(col.name) &&
+            retype) ||
+            (r.toTableId === tableId &&
+              r.toColumns.includes(col.name) &&
+              (retype || (old.unique && !unique))))
+      );
+      if (enforced) {
+        throw new ConflictError(
+          `Relation "${enforced.name}" is a foreign key that uses this column; remove it first`,
+          "column_referenced"
         );
-        if (enforced) {
-          throw new ConflictError(
-            `Relation "${enforced.name}" is a foreign key that uses this column; remove it first`,
-            "column_referenced"
-          );
-        }
       }
+    }
 
-      if (isKey) {
-        if (
-          retype ||
-          change.nullable === true ||
-          (change.unique !== undefined && change.unique !== old.unique) ||
-          (change.default !== undefined && origin.keyStrategy !== "supplied")
-        ) {
-          throw new PrimaryKeyImmutableError();
-        }
+    if (isKey) {
+      if (
+        retype ||
+        change.nullable === true ||
+        (change.unique !== undefined && change.unique !== old.unique) ||
+        (change.default !== undefined && origin.keyStrategy !== "supplied")
+      ) {
+        throw new PrimaryKeyImmutableError();
       }
-      const problems = mergedColumnProblems({
-        type,
-        default: def,
-        enum: enumValues,
-      });
-      if (hasRenames) {
-        if (enumValues === null) {
-          problems.push({
-            path: "enumRenames",
-            message: "enumRenames needs an enum",
-          });
-        } else {
-          for (const [from, to] of Object.entries(renames)) {
-            if (old.enumValues === null || !old.enumValues.includes(from)) {
-              problems.push({
-                path: `enumRenames.${from}`,
-                message: "Not a value of the column's enum",
-              });
-            }
-            if (!enumValues.includes(to)) {
-              problems.push({
-                path: `enumRenames.${from}`,
-                message: "The new value must be in the enum",
-              });
-            }
+    }
+    const problems = mergedColumnProblems({
+      type,
+      default: def,
+      enum: enumValues,
+    });
+    if (hasRenames) {
+      if (enumValues === null) {
+        problems.push({
+          path: "enumRenames",
+          message: "enumRenames needs an enum",
+        });
+      } else {
+        for (const [from, to] of Object.entries(renames)) {
+          if (old.enumValues === null || !old.enumValues.includes(from)) {
+            problems.push({
+              path: `enumRenames.${from}`,
+              message: "Not a value of the column's enum",
+            });
+          }
+          if (!enumValues.includes(to)) {
+            problems.push({
+              path: `enumRenames.${from}`,
+              message: "The new value must be in the enum",
+            });
           }
         }
       }
-      if (problems.length > 0) {
-        throw new InvalidColumnError(
-          `Invalid column change. ${problems.map((p) => `${p.path}: ${p.message}`).join(", ")}`,
-          problems
-        );
-      }
+    }
+    if (problems.length > 0) {
+      throw new InvalidColumnError(
+        `Invalid column change. ${problems.map((p) => `${p.path}: ${p.message}`).join(", ")}`,
+        problems
+      );
+    }
 
-      if (name !== col.name) {
-        await claimColumnName(
-          tx,
-          table.columns.filter((c) => c.id !== col.id),
-          name
-        );
-      }
-      const schema = table.schemaName;
-      const tableName = table.name;
-      const mayShow = see(col.id);
+    if (name !== col.name) {
+      await claimColumnName(
+        tx,
+        table.columns.filter((c) => c.id !== col.id),
+        name
+      );
+    }
+    const schema = table.schemaName;
+    const tableName = table.name;
+    const mayShow = see(col.id);
 
-      // Checks that need the column as it is stored.
-      if (retype && type !== "text") {
-        const key = table.columns.find(
-          (c) => c.id === origin.primaryKeyColumnId
-        )!;
-        const sql = castFailuresSql(
-          schema,
+    // Checks that need the column as it is stored.
+    if (retype && type !== "text") {
+      const key = table.columns.find(
+        (c) => c.id === origin.primaryKeyColumnId
+      )!;
+      const sql = castFailuresSql(
+        schema,
+        tableName,
+        col.name,
+        type,
+        nullable,
+        key.name
+      );
+      const failing = await countOf(sql.count, tx);
+      if (failing > 0) {
+        throw new ManagedCastFailedError(
           tableName,
           col.name,
-          type,
-          nullable,
-          key.name
+          failing,
+          see(origin.primaryKeyColumnId)
+            ? await valuesOf(sql.keys, tx)
+            : undefined
         );
-        const failing = await countOf(sql.count, tx);
-        if (failing > 0) {
-          throw new ManagedCastFailedError(
-            tableName,
-            col.name,
-            failing,
-            see(origin.primaryKeyColumnId)
-              ? await valuesOf(sql.keys, tx)
-              : undefined
-          );
-        }
       }
-      if (old.enumValues !== null && (enumChanged || hasRenames)) {
-        const kept = new Set(enumValues ?? []);
-        for (const value of old.enumValues) {
-          if (kept.has(value) || renames[value] !== undefined) continue;
-          const count = await countOf(
-            valueCountCheck(schema, tableName, col.name, value),
-            tx
-          );
-          if (count > 0) throw new EnumValueInUseError(col.name, value, count);
-        }
-      }
-
-      const dropEnum =
-        old.enumValues !== null && (enumChanged || hasRenames || retype);
-      const dropDefault = retype && old.default !== null;
-      const before: string[] = [
-        ...(dropDefault
-          ? setDefaultSql(schema, tableName, col.name, old.type, null)
-          : []),
-        ...(dropEnum ? setEnumSql(schema, tableName, col.name, null) : []),
-        ...(name !== col.name
-          ? renameColumnSql(schema, tableName, col.name, name, {
-              uuid: old.type === "uuid",
-              enum: old.enumValues !== null && !dropEnum,
-              unique: old.unique,
-            })
-          : []),
-        ...(retype
-          ? retypeColumnSql(schema, tableName, name, type, old.type)
-          : []),
-      ];
-      await db.uploadStorage.runStatements(before, tx);
-      if (hasRenames) {
-        await db.uploadStorage.runStatements(
-          [renameEnumValuesSql(schema, tableName, name, renames)],
+    }
+    if (old.enumValues !== null && (enumChanged || hasRenames)) {
+      const kept = new Set(enumValues ?? []);
+      for (const value of old.enumValues) {
+        if (kept.has(value) || renames[value] !== undefined) continue;
+        const count = await countOf(
+          valueCountCheck(schema, tableName, col.name, value),
           tx
         );
+        if (count > 0) throw new EnumValueInUseError(col.name, value, count);
       }
+    }
 
-      // Constraints the change adds, checked against the rows as they now stand.
-      const addEnum = enumValues !== null && (enumChanged || dropEnum);
-      if (addEnum && old.enumValues === null) {
-        await requireNone(
-          tx,
-          outsideEnumCheck(schema, tableName, name, enumValues),
-          col.name,
-          "enum",
-          mayShow
-        );
-      }
-      if (!nullable && col.nullable) {
-        await requireNone(
-          tx,
-          nullsCheck(schema, tableName, name),
-          col.name,
-          "not_null",
-          mayShow
-        );
-      }
-      if (unique && !old.unique) {
-        await requireNone(
-          tx,
-          duplicatesCheck(schema, tableName, name),
-          col.name,
-          "unique",
-          mayShow
-        );
-      }
-
-      const after: string[] = [
-        ...(addEnum ? setEnumSql(schema, tableName, name, enumValues) : []),
-        ...(nullable !== col.nullable
-          ? setNullableSql(schema, tableName, name, nullable)
-          : []),
-        ...(unique !== old.unique
-          ? setUniqueSql(schema, tableName, name, unique)
-          : []),
-        ...(def !== null && (retype || !sameJson(def, old.default))
-          ? setDefaultSql(schema, tableName, name, type, def)
-          : def === null && old.default !== null && !dropDefault
-            ? setDefaultSql(schema, tableName, name, type, null)
-            : []),
-      ];
-      await db.uploadStorage.runStatements(after, tx);
-
-      const meta: ManagedColumnMeta = {
-        type,
-        unique,
-        default: def,
-        enumValues,
-        system: false,
-      };
-      const changed = [
-        ...(name !== col.name ? ["name"] : []),
-        ...(retype ? ["type"] : []),
-        ...(nullable !== col.nullable ? ["nullable"] : []),
-        ...(unique !== old.unique ? ["unique"] : []),
-        ...(!sameJson(def, old.default) ? ["default"] : []),
-        ...(enumChanged || hasRenames ? ["enum"] : []),
-        ...(change.description !== undefined ? ["description"] : []),
-      ];
-      const column = await db.uploadSources.updateColumn(
-        columnId,
-        {
-          name,
-          type: catalogTypeOf(type),
-          nativeType: nativeOf(type),
-          nullable,
-          managed: { ...meta },
-          ...(change.description !== undefined && {
-            description: change.description,
-          }),
-          updatedBy: caller.userId,
-        },
+    const dropEnum =
+      old.enumValues !== null && (enumChanged || hasRenames || retype);
+    const dropDefault = retype && old.default !== null;
+    const before: string[] = [
+      ...(dropDefault
+        ? setDefaultSql(schema, tableName, col.name, old.type, null)
+        : []),
+      ...(dropEnum ? setEnumSql(schema, tableName, col.name, null) : []),
+      ...(name !== col.name
+        ? renameColumnSql(schema, tableName, col.name, name, {
+            uuid: old.type === "uuid",
+            enum: old.enumValues !== null && !dropEnum,
+            unique: old.unique,
+          })
+        : []),
+      ...(retype
+        ? retypeColumnSql(schema, tableName, name, type, old.type)
+        : []),
+    ];
+    await db.uploadStorage.runStatements(before, tx);
+    if (hasRenames) {
+      await db.uploadStorage.runStatements(
+        [renameEnumValuesSql(schema, tableName, name, renames)],
         tx
       );
-      if (name !== col.name) {
-        await renameInRelations(
-          tx,
-          sourceId,
-          tableId,
-          col.name,
-          name,
-          caller.userId
-        );
-      }
-      await db.uploadSources.updateTable(
-        tableId,
-        { updatedBy: caller.userId },
-        tx
+    }
+
+    // Constraints the change adds, checked against the rows as they now stand.
+    const addEnum = enumValues !== null && (enumChanged || dropEnum);
+    if (addEnum && old.enumValues === null) {
+      await requireNone(
+        tx,
+        outsideEnumCheck(schema, tableName, name, enumValues),
+        col.name,
+        "enum",
+        mayShow
       );
-      auditChange(tx, AUDIT_EVENTS.managedColumnUpdated, actor, sourceId, {
-        tableId,
-        columnId,
+    }
+    if (!nullable && col.nullable) {
+      await requireNone(
+        tx,
+        nullsCheck(schema, tableName, name),
+        col.name,
+        "not_null",
+        mayShow
+      );
+    }
+    if (unique && !old.unique) {
+      await requireNone(
+        tx,
+        duplicatesCheck(schema, tableName, name),
+        col.name,
+        "unique",
+        mayShow
+      );
+    }
+
+    const after: string[] = [
+      ...(addEnum ? setEnumSql(schema, tableName, name, enumValues) : []),
+      ...(nullable !== col.nullable
+        ? setNullableSql(schema, tableName, name, nullable)
+        : []),
+      ...(unique !== old.unique
+        ? setUniqueSql(schema, tableName, name, unique)
+        : []),
+      ...(def !== null && (retype || !sameJson(def, old.default))
+        ? setDefaultSql(schema, tableName, name, type, def)
+        : def === null && old.default !== null && !dropDefault
+          ? setDefaultSql(schema, tableName, name, type, null)
+          : []),
+    ];
+    await db.uploadStorage.runStatements(after, tx);
+
+    const meta: ManagedColumnMeta = {
+      type,
+      unique,
+      default: def,
+      enumValues,
+      system: false,
+    };
+    const changed = [
+      ...(name !== col.name ? ["name"] : []),
+      ...(retype ? ["type"] : []),
+      ...(nullable !== col.nullable ? ["nullable"] : []),
+      ...(unique !== old.unique ? ["unique"] : []),
+      ...(!sameJson(def, old.default) ? ["default"] : []),
+      ...(enumChanged || hasRenames ? ["enum"] : []),
+      ...(change.description !== undefined ? ["description"] : []),
+    ];
+    const column = await db.uploadSources.updateColumn(
+      columnId,
+      {
         name,
-        changed,
-        ...(name !== col.name && { previousName: col.name }),
-        ...(retype && { type: { from: old.type, to: type } }),
-      });
-      return { table: await withColumns(tx, tableId), column };
-    })
-  );
+        type: catalogTypeOf(type),
+        nativeType: nativeOf(type),
+        nullable,
+        managed: { ...meta },
+        ...(change.description !== undefined && {
+          description: change.description,
+        }),
+        updatedBy: caller.userId,
+      },
+      tx
+    );
+    if (name !== col.name) {
+      await renameInRelations(
+        tx,
+        sourceId,
+        tableId,
+        col.name,
+        name,
+        caller.userId
+      );
+    }
+    await db.uploadSources.updateTable(
+      tableId,
+      { updatedBy: caller.userId },
+      tx
+    );
+    auditChange(tx, AUDIT_EVENTS.managedColumnUpdated, actor, sourceId, {
+      tableId,
+      columnId,
+      name,
+      changed,
+      ...(name !== col.name && { previousName: col.name }),
+      ...(retype && { type: { from: old.type, to: type } }),
+    });
+    return { table: await withColumns(tx, tableId), column };
+  });
+  await bumpGeneration(tableId);
+  return result;
 };

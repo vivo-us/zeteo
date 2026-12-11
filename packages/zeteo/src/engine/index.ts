@@ -607,13 +607,9 @@ const runDashboardQuery = async (
   const { plan, catalog } = planned;
   const profile = LIMIT_PROFILES.dashboard;
   const { maxRows } = runLimits("dashboard", plan.limit, catalog.source);
-  const managedIds = [
-    ...new Set(
-      plan.references
-        .map((r) => r.tableId)
-        .filter((id) => catalog.tables.find((t) => t.id === id)?.managed)
-    ),
-  ];
+  const managedIds = plan.tableIds.filter(
+    (id) => catalog.tables.find((t) => t.id === id)?.managed
+  );
   const generations = await generationsOf(managedIds);
   const fingerprint = fingerprintOf(
     catalog.source.id,

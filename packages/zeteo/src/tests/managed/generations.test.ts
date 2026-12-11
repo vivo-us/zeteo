@@ -36,7 +36,8 @@ const owner = callerOf(ownerId);
 const writer = writerCaller();
 let sourceId: string;
 let tableId: string;
-let seeded: Parameters<typeof runOnDashboard>[1];
+type Seeded = Parameters<typeof runOnDashboard>[1];
+let seeded: Seeded;
 
 let app: Awaited<ReturnType<typeof startV1Routes>>;
 beforeAll(async () => {
@@ -114,6 +115,41 @@ describe("managed table cache generations", () => {
     const after = await run();
     expect(after.cachedAt).toBeUndefined();
     expect(after.rows).toEqual([["a", "A"]]);
+  });
+
+  it("a count-only panel, which touches no column, shows the new count after an insert", async () => {
+    const source = await prisma.source.findUniqueOrThrow({
+      where: { id: sourceId },
+    });
+    const query = {
+      source: source.slug,
+      from: "notes",
+      select: [{ count: "*" }],
+    };
+    const saved = await prisma.savedQuery.create({
+      data: {
+        ownerId,
+        createdBy: ownerId,
+        updatedBy: ownerId,
+        sourceId,
+        name: `gen-${randomUUID()}`,
+        query,
+      },
+      select: { id: true },
+    });
+    const counting: Seeded = {
+      savedQuery: { id: saved.id, sourceId },
+      dashboardId: seeded.dashboardId,
+      query: query as unknown as Seeded["query"],
+    };
+    const count = async () => runOnDashboard(ownerId, counting);
+    const before = await count();
+    expect((await count()).cachedAt).toEqual(expect.any(String));
+    await insertRows(writer, sourceId, tableId, [{ code: "c1", label: "C" }]);
+    const after = await count();
+    expect(after.cachedAt).toBeUndefined();
+    expect(Number(after.rows[0]![0])).toBe(Number(before.rows[0]![0]) + 1);
+    await deleteRow(writer, sourceId, tableId, "c1");
   });
 
   it("an update and a delete each show on the next run", async () => {

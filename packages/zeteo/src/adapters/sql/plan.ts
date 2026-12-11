@@ -288,6 +288,8 @@ export const queryNameOf = (
  */
 export interface QueryState {
   references: Map<string, Reference>;
+  /** Every table the query reads, whether or not it touches one of its columns (`count(*)`, a row rule). */
+  tableIds: Set<string>;
   expandedNodes: number;
   /** Each fixed measure is planned once per query, by name. */
   fixed: Map<string, ScalarExpr>;
@@ -388,6 +390,7 @@ const businessShape = (
 /** A query's shared state before anything is planned. */
 export const newQueryState = (): QueryState => ({
   references: new Map(),
+  tableIds: new Set(),
   expandedNodes: 0,
   fixed: new Map(),
   fixedStack: [],
@@ -461,6 +464,8 @@ export class Planner {
    * unfiltered.
    */
   private rowFilterOf(table: VisibleTable, path: QueryPath): RowFiltered {
+    // Called wherever a table is read: the one place no table can be missed.
+    this.state.tableIds.add(table.id);
     const rule = table.rowRule;
     if (!rule) return {};
     this.state.rowsLimited = true;
@@ -1530,6 +1535,10 @@ export class Planner {
     };
   }
 
+  tableIdList(): string[] {
+    return [...this.state.tableIds].sort();
+  }
+
   referenceList(): Reference[] {
     return [...this.state.references.values()];
   }
@@ -2102,6 +2111,7 @@ export const planSql = (
     orderBy,
     defaultOrder: (query.orderBy?.length ?? 0) === 0,
     references: planner.referenceList(),
+    tableIds: planner.tableIdList(),
     columns,
     warnings,
     limit: query.limit,

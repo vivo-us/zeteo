@@ -142,6 +142,7 @@ describe("planSql: the spec's example", () => {
       },
       orderBy: [{ target: { kind: "output", index: 2 }, direction: "desc" }],
       defaultOrder: false,
+      tableIds: ["customers", "order_lines", "orders"],
       references: [
         ref("orders", "customer_id"),
         ref("customers", "id"),
