@@ -245,3 +245,47 @@ export const markUnreachable = async (
     data: { status: "unreachable" },
   });
 };
+
+/** The unarchived upload sources among `ids`, with their owners. */
+export const listUploadOwners = (
+  ids: string[]
+): Promise<{ id: string; ownerId: string | null }[]> =>
+  prisma.source.findMany({
+    where: { id: { in: ids }, type: "upload", archivedAt: null },
+    select: { id: true, ownerId: true },
+  });
+
+/**
+ * Blocks (keeping the time of an earlier block) or unblocks writes on every
+ * unarchived upload source of the owner.
+ */
+export const setOwnerWritesBlocked = async (
+  ownerId: string,
+  blocked: boolean,
+  now: Date
+): Promise<void> => {
+  const where = { ownerId, type: "upload" as const, archivedAt: null };
+  if (blocked) {
+    await prisma.source.updateMany({
+      where: { ...where, writesBlockedAt: null },
+      data: { writesBlockedAt: now },
+    });
+  } else {
+    await prisma.source.updateMany({
+      where: { ...where, writesBlockedAt: { not: null } },
+      data: { writesBlockedAt: null },
+    });
+  }
+};
+
+/** Records the measured size of an upload source. */
+export const setMeasuredSize = async (
+  id: string,
+  bytes: number,
+  now: Date
+): Promise<void> => {
+  await prisma.source.updateMany({
+    where: { id, archivedAt: null },
+    data: { sizeBytes: BigInt(bytes), sizeMeasuredAt: now },
+  });
+};

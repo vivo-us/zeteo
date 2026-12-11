@@ -18,6 +18,8 @@ import { bumpGeneration } from "./generations.js";
 import { loadAccess } from "../grants/access.js";
 import { originOf } from "../uploads/origin.js";
 import { db } from "../utils/db/index.js";
+import { markWritten } from "./quota.js";
+import env from "../env.js";
 import {
   findChangeable,
   giveOwnerGrant,
@@ -27,6 +29,7 @@ import {
 import {
   ConflictError,
   NotFoundError,
+  QuotaExceededError,
   UploadSourceBusyError,
   ValidationError,
   isDatabaseBusy,
@@ -680,6 +683,12 @@ export const addManagedColumn = async (
     const { table } = await loadManaged(sourceId, tableId, tx);
     await claimColumnName(tx, table.columns, def.name);
     const schema = table.schemaName;
+    // A default fills every existing row, which is data added.
+    if (def.default !== undefined && source.writesBlockedAt !== null) {
+      if ((await countOf(hasRowsSql(schema, table.name), tx)) > 0) {
+        throw new QuotaExceededError(env.UPLOAD_QUOTA_BYTES);
+      }
+    }
     if (
       !def.nullable &&
       def.default === undefined &&
@@ -743,6 +752,7 @@ export const addManagedColumn = async (
     return column;
   });
   await bumpGeneration(tableId);
+  if (def.default !== undefined) await markWritten(sourceId);
   return result;
 };
 

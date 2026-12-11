@@ -19,10 +19,13 @@ import { sql, type RawBuilder } from "kysely";
 import { withWriter } from "./writerPool.js";
 import { mapPgError } from "./pgErrors.js";
 import { db } from "../utils/db/index.js";
+import { markWritten } from "./quota.js";
+import env from "../env.js";
 import type pg from "pg";
 import {
   AppError,
   PreconditionFailedError,
+  QuotaExceededError,
   ValidationError,
 } from "../utils/errors.js";
 import {
@@ -73,6 +76,8 @@ interface Target {
   readable: Live[];
   access: CallerAccess;
   context: { now: Date; calendar: Calendar };
+  /** The owner is over their storage quota: inserts and updates are refused. */
+  writesBlocked: boolean;
 }
 
 const INTEGER = /^-?\d+$/;
@@ -120,7 +125,13 @@ const loadTarget = async (
     readable: held === "all" ? columns : columns.filter((c) => held.has(c.id)),
     access,
     context: { now: new Date(), calendar },
+    writesBlocked: source.writesBlockedAt !== null,
   };
+};
+
+/** `409 quota_exceeded` for an insert or update while the source's writes are blocked. */
+const assertWritable = (t: Target): void => {
+  if (t.writesBlocked) throw new QuotaExceededError(env.UPLOAD_QUOTA_BYTES);
 };
 
 /** `loadTarget` for a write: the caller's write access too, 404 when they have none. */
@@ -314,6 +325,7 @@ export const insertRows = async (
 ): Promise<WireRow[]> => {
   if (rows.length === 0) throw new ValidationError("No rows to insert");
   const t = await loadWriteTarget(caller, sourceId, tableId);
+  assertWritable(t);
   const reach = writeReachOf(t);
   if (reach === "never") throw new RowRuleViolationError();
   const values = rows.map((row, i) => {
@@ -370,6 +382,7 @@ export const insertRows = async (
     return inserted;
   });
   await bumpGeneration(tableId);
+  await markWritten(sourceId);
   return stored.map((r) => present(t, r));
 };
 
@@ -416,6 +429,7 @@ export const updateRow = async (
   expectedVersion?: number | readonly number[]
 ): Promise<StoredRow> => {
   const t = await loadWriteTarget(caller, sourceId, tableId);
+  assertWritable(t);
   const key = keyOf(t, rawKey);
   const entries = Object.entries(patch).map(
     ([name, value]) =>
@@ -453,6 +467,7 @@ export const updateRow = async (
     return updated;
   });
   await bumpGeneration(tableId);
+  await markWritten(sourceId);
   return { row: present(t, row), version: Number(row.version) };
 };
 
@@ -486,4 +501,5 @@ export const deleteRow = async (
     }
   });
   await bumpGeneration(tableId);
+  await markWritten(sourceId);
 };
