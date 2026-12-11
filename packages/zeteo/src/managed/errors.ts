@@ -115,12 +115,13 @@ export class InvalidColumnError extends AppError {
 
 /** A retype some values do not survive; names the rows by their keys. */
 export class ManagedCastFailedError extends AppError {
-  constructor(table: string, column: string, keys: string[]) {
+  /** `keys` are left out when the caller may not read the rows. */
+  constructor(table: string, column: string, count: number, keys?: string[]) {
     super(
       422,
       "cast_failed",
       `Column "${column}" of table "${table}" has values that are not of its new type`,
-      { details: { table, column, keys } }
+      { details: { table, column, count, ...(keys !== undefined && { keys }) } }
     );
     this.name = "ManagedCastFailedError";
   }

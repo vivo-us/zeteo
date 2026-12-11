@@ -52,28 +52,13 @@ export const patchTable = async (req: Request, res: Response) => {
   if (body.name !== undefined || body.primaryKey !== undefined) {
     if (found && !managed) throw new NotAManagedTableError();
   }
-  if (managed) {
-    const { name, primaryKey, ...described } = body;
-    if (described.columns) {
-      await withTransaction((tx) =>
-        describeTable(
-          tx,
-          sourceId,
-          tableId,
-          { columns: described.columns },
-          userId
-        )
-      );
-    }
+  // Only a new name or key changes the stored table; descriptions alone are catalogue changes.
+  if (managed && (body.name !== undefined || body.primaryKey !== undefined)) {
     const table = await changeManagedTable(
       { actorId: userId, caller },
       sourceId,
       tableId,
-      {
-        name,
-        primaryKey,
-        description: described.description,
-      }
+      body
     );
     res
       .status(200)
@@ -86,8 +71,9 @@ export const patchTable = async (req: Request, res: Response) => {
       );
     return;
   }
+  const { name: _name, primaryKey: _key, ...described } = body;
   const { table, columns, relations } = await withTransaction((tx) =>
-    describeTable(tx, sourceId, tableId, body, userId)
+    describeTable(tx, sourceId, tableId, described, userId)
   );
   res.status(200).json(tableDetailView(table, columns, relations));
 };

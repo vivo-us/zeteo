@@ -27,6 +27,7 @@ import {
   ConflictError,
   NotFoundError,
   UploadSourceBusyError,
+  ValidationError,
   isDatabaseBusy,
 } from "../utils/errors.js";
 import {
@@ -289,6 +290,8 @@ export interface ManagedTableChange {
   description?: string | null;
   /** The column to make the key, or `id` for the system key. */
   primaryKey?: string;
+  /** Column descriptions by column name, set in the same transaction. */
+  columns?: { name: string; description: string | null }[];
 }
 
 const sameJson = (a: unknown, b: unknown) =>
@@ -325,7 +328,10 @@ const valueVisibility = async (
   tableId: string
 ): Promise<(columnId: string) => boolean> => {
   if (caller.userId === ownerId) return () => true;
-  const held = (await loadAccess(caller)).tableAccess(tableId);
+  const access = await loadAccess(caller);
+  // A row-limited grant reaches only some rows; offending values may be outside them.
+  if (access.rowRule(tableId) !== undefined) return () => false;
+  const held = access.tableAccess(tableId);
   return (columnId) =>
     held === "all" || (held !== undefined && held.has(columnId));
 };
@@ -426,6 +432,35 @@ export const changeManagedTable = async (
     const live = liveOf(table.columns);
     const changed: string[] = [];
     let name = table.name;
+
+    if (change.columns) {
+      const known = await db.catalog.columnIdsByName(
+        tableId,
+        change.columns.map((c) => c.name),
+        tx
+      );
+      const idByName = new Map(known.map((c) => [c.name, c.id]));
+      const issues = change.columns.flatMap((c, i) =>
+        idByName.has(c.name)
+          ? []
+          : [{ path: `columns.${i}.name`, message: "No such column" }]
+      );
+      if (issues.length > 0) {
+        throw new ValidationError(
+          `Invalid request body. ${issues.map((i) => `${i.path}: ${i.message}`).join(", ")}`,
+          issues
+        );
+      }
+      for (const c of change.columns) {
+        await db.catalog.setColumnDescription(
+          idByName.get(c.name)!,
+          c.description,
+          caller.userId,
+          tx
+        );
+      }
+      changed.push("columns");
+    }
 
     if (change.name !== undefined && change.name !== table.name) {
       if (
@@ -881,11 +916,15 @@ export const changeManagedColumn = async (
         nullable,
         key.name
       );
-      if ((await countOf(sql.count, tx)) > 0) {
+      const failing = await countOf(sql.count, tx);
+      if (failing > 0) {
         throw new ManagedCastFailedError(
           tableName,
           col.name,
-          await valuesOf(sql.keys, tx)
+          failing,
+          see(origin.primaryKeyColumnId)
+            ? await valuesOf(sql.keys, tx)
+            : undefined
         );
       }
     }

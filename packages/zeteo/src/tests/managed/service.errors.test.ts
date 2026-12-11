@@ -190,6 +190,47 @@ describe("changing a column", () => {
     ).rejects.toMatchObject({ details: { values: ["dup"] } });
   });
 
+  it("an admin whose grant is limited to some rows sees no values", async () => {
+    const { sourceId, tableId, columnId } = await table();
+    await insertRows(sourceId, "deals", [{ title: "dup" }, { title: "dup" }]);
+    const titleId = await columnId("title");
+    await prisma.grant.create({
+      data: {
+        principalType: "user",
+        principalId: admin.userId,
+        tableId,
+        allColumns: true,
+        rowAccess: "rule",
+        rowRule: { [titleId]: { in: ["dup"] } },
+        createdBy: ownerId,
+        updatedBy: ownerId,
+      },
+    });
+    const err = await failure<{ details: object }>(
+      changeManagedColumn(adminActor, sourceId, tableId, titleId, {
+        unique: true,
+      })
+    );
+    expect(err.details).toMatchObject({ count: 2 });
+    expect(err.details).not.toHaveProperty("values");
+  });
+
+  it("cast_failed names keys for the owner and only the count for an admin without a read grant", async () => {
+    const { sourceId, tableId, columnId } = await table();
+    await insertRows(sourceId, "deals", [{ title: "x" }, { title: "y" }]);
+    const id = await columnId("title");
+    const hidden = await failure<{ details: { count: number } }>(
+      changeManagedColumn(adminActor, sourceId, tableId, id, { type: "number" })
+    );
+    expect(hidden.details.count).toBe(2);
+    expect(hidden.details).not.toHaveProperty("keys");
+    const shown = await failure<{ details: { count: number; keys: string[] } }>(
+      changeManagedColumn(actor, sourceId, tableId, id, { type: "number" })
+    );
+    expect(shown.details).toMatchObject({ count: 2 });
+    expect(shown.details.keys).toHaveLength(2);
+  });
+
   it("an enum over values outside it is constraint_invalid", async () => {
     const { sourceId, tableId, columnId } = await table();
     await insertRows(sourceId, "deals", [{ title: "a" }, { title: "b" }]);
@@ -386,5 +427,27 @@ describe("removing and file-only routes", () => {
     await expect(
       changeManagedTable(actor, sourceId, seed.id, { name: "x" })
     ).rejects.toMatchObject({ statusCode: 409, code: "not_a_managed_table" });
+  });
+});
+
+describe("changeManagedTable with column descriptions", () => {
+  it("a body with descriptions and a taken name changes nothing", async () => {
+    const { sourceId, tableId } = await table();
+    await expect(
+      changeManagedTable(actor, sourceId, tableId, {
+        name: "seed",
+        columns: [{ name: "title", description: "kept?" }],
+      })
+    ).rejects.toMatchObject({ code: "name_taken" });
+    expect((await columnOf(tableId, "title")).description).toBeNull();
+  });
+
+  it("sets descriptions with a rename in one audited change", async () => {
+    const { sourceId, tableId } = await table();
+    await changeManagedTable(actor, sourceId, tableId, {
+      name: "opps",
+      columns: [{ name: "title", description: "The title" }],
+    });
+    expect((await columnOf(tableId, "title")).description).toBe("The title");
   });
 });

@@ -4,6 +4,7 @@ import { serviceCaller } from "../../../../../../support/callers.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startV1Routes } from "../../../../../../support/v1App.js";
 import { insertRows } from "../../../../../../support/managed.js";
+import { auditRows } from "../../../../../../support/sources.js";
 import { prisma } from "../../../../../../../utils/db/prisma.js";
 import { fetchJson } from "../../../../../../support/http.js";
 import {
@@ -110,6 +111,26 @@ describe("PATCH /v1/sources/:sourceId/tables/:tableId (managed)", () => {
     });
     expect(taken.status).toBe(409);
     expect(taken.body.error).toBe("name_taken");
+  });
+
+  it("a columns-only body sets descriptions without a schema change entry", async () => {
+    const res = await fetchJson("PATCH", path(tableId), owner, {
+      columns: [{ name: "title", description: "Only this" }],
+    });
+    expect(res.status).toBe(200);
+    expect(
+      res.body.columns.find((c: { name: string }) => c.name === "title")
+        .description
+    ).toBe("Only this");
+    const entries = (await auditRows(sourceId)).filter(
+      (e) => e.payload.metadata?.event === "zeteo.managed_table.updated"
+    );
+    expect(
+      entries.every(
+        (e) =>
+          (e.payload.metadata as { changed?: string[] }).changed?.length !== 0
+      )
+    ).toBe(true);
   });
 
   it("answers 409 not_a_managed_table for a name or key on a file's table", async () => {
