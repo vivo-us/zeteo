@@ -96,6 +96,8 @@ services:
       POSTGRES_DB: zeteo
     volumes:
       # The uploads reader and managed tables writer roles, on first start.
+      # initdb runs only on a fresh volume: an older one needs managed-writer.sql run once
+      # with psql (see README.md); recreating the volume deletes its data.
       - ../../docker/postgres/uploads-reader.sql:/docker-entrypoint-initdb.d/uploads-reader.sql:ro
       - ../../docker/postgres/managed-writer.sql:/docker-entrypoint-initdb.d/managed-writer.sql:ro
     healthcheck:

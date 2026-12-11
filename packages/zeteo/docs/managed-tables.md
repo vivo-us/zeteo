@@ -170,8 +170,10 @@ quota_exceeded`; deletes still work. Up to one interval of writes can go over.
 Each managed table has a generation in Redis (`zeteo:tablegen:<tableId>`), moved after every
 committed write and schema change. A dashboard run's cache key includes the generation of every
 managed table its plan reads, so a write is visible to the next run instead of after the cache's TTL.
-If Redis is down the run skips the cache. The generations enter the plan fingerprint, so every
-fingerprint changed once when this shipped (one cache miss per panel).
+If Redis is down the run skips the cache. Plans now record the tables they read (`tableIds`), and the
+whole plan is hashed, so every dashboard cache key changed once at deploy (one cache miss per panel).
+Afterwards a plan over no managed table keeps its key, and one over managed tables also carries their
+generations.
 
 ## The writer role (operators)
 

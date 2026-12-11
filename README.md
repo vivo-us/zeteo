@@ -185,7 +185,7 @@ and changes write audit entries to Tereo's outbox.
   tables, and its rows written over REST (`/v1/sources/:id/tables/:tableId/rows`: insert one or up to
   1,000, read, update and delete, with `ETag`/`If-Match` and idempotency keys) by callers holding
   `zeteo.data.write` and a write grant (`canWrite`), whose row rule bounds the rows they may write.
-  Rows are read through the query language. Counts toward the upload quota; row writes are not
+  A row is read with `GET .../rows/:key` and many through the query language. Counts toward the upload quota; row writes are not
   audited, schema changes are ([docs/managed-tables.md](packages/zeteo/docs/managed-tables.md)). Not
   there: bulk update and delete, composite keys, writes from the UI or MCP.
 - **Run log.** Every query and export is recorded, with an audit entry in Tereo; a job closes
