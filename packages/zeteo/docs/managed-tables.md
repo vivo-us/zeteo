@@ -172,7 +172,7 @@ committed write and schema change. A dashboard run's cache key includes the gene
 managed table its plan reads, so a write is visible to the next run instead of after the cache's TTL.
 If Redis is down the run skips the cache. Plans now record the tables they read (`tableIds`), and the
 whole plan is hashed, so every dashboard cache key changed once at deploy (one cache miss per panel).
-Afterwards a plan over no managed table keeps its key, and one over managed tables also carries their
+Afterwards a plan over no managed table has the same key from run to run, and one over managed tables also carries their
 generations.
 
 ## The writer role (operators)

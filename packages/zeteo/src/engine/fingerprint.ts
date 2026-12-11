@@ -49,7 +49,7 @@ export const fingerprintOf = (
       sourceId,
       plan,
       rows,
-      // Left out when empty, so a plan over no managed table keeps its fingerprint.
+      // Left out when empty, so a plan over no managed table has the same fingerprint from run to run.
       ...(Object.keys(generations).length > 0 && { generations }),
     })
   );

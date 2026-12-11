@@ -66,9 +66,11 @@ minute of it in the group case, which waits out Zeteo's 30 s group cache twice.
 - **Managed tables' writer role.** `docker/postgres/managed-writer.sql` runs through Postgres's initdb,
   so only on a **fresh** volume. A stack kept from before managed tables lacks the role, and the new
   Zeteo image refuses to start. Create the role on the existing volume by running that file once as
-  the `zeteo` user against the stack's Postgres (`psql -v ON_ERROR_STOP=1 -U zeteo -d zeteo -f
-docker/postgres/managed-writer.sql`, for example through `docker compose exec`); it is safe to run
-  again. Do not recreate the volume for it: that deletes the stack's data.
+  the `zeteo` user against the stack's Postgres, by piping it in from the checkout (an older
+  container has no copy of the file): from the repository root, with the stack's compose file and
+  project, `docker compose -f packages/zeteo-e2e/docker-compose.yml -p <project> exec -T
+zeteo-postgres psql -v ON_ERROR_STOP=1 -U zeteo -d zeteo < docker/postgres/managed-writer.sql`.
+  It is safe to run again. Do not recreate the volume for it: that deletes the stack's data.
 - **Warning: `down` deletes volumes.** `packages/zeteo-e2e/run.sh down`, and any run's teardown, remove the
   project's containers, networks **and volumes**. Under the default project name `zeteo-e2e` that
   destroys whatever stack already uses the name, such as a long-running demo. A stack meant to
