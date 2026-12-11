@@ -1,5 +1,6 @@
 import { keysById, valuesOfUser, valuesOfUsers } from "../identity/service.js";
 import { identityKeysOf, isIdentityRef, mapRule, opOf } from "./store.js";
+import { resolveReach, writeGrantsOf } from "../managed/writeAccess.js";
 import type { RowAccess, RuleFilter } from "./types.js";
 import { namedGroupsOf } from "../grants/principals.js";
 import { loadAccessAs } from "../grants/access.js";
@@ -41,11 +42,16 @@ export interface EffectiveAccess {
   columns: "all" | string[];
   rows: "all" | "limited" | "none";
   ruleSummary: string | null;
+  /** Some grant reaching the user lets them write the table's rows. */
+  canWrite: boolean;
+  /** The rows the write grants reach: `none` without one. */
+  writeReach: "all" | "limited" | "none";
   grants: Array<{
     grantId: string;
     principalType: "user" | "group";
     principalId: string;
     rowAccess: RowAccess;
+    canWrite: boolean;
   }>;
   warnings: EffectiveWarning[];
   /** The organizations of the user's groups, to ask again as signed in to one. */
@@ -181,6 +187,20 @@ export const effectiveAccess = async (
   const rule = access.rowRule(tableId);
   const warnings: EffectiveWarning[] = [];
 
+  const writing = writeGrantsOf(grants);
+  const writeRule =
+    writing.length === 0
+      ? undefined
+      : await resolveReach(userId, tableId, writing, false);
+  const writeReach: EffectiveAccess["writeReach"] =
+    writing.length === 0
+      ? "none"
+      : writeRule === undefined
+        ? "all"
+        : writeRule.kind === "filter"
+          ? "limited"
+          : "none";
+
   const rows: EffectiveAccess["rows"] =
     held === undefined
       ? "none"
@@ -311,11 +331,14 @@ export const effectiveAccess = async (
     columns,
     rows,
     ruleSummary,
+    canWrite: writing.length > 0,
+    writeReach,
     grants: grants.map((g) => ({
       grantId: g.id,
       principalType: g.principalType,
       principalId: g.principalId,
       rowAccess: g.rowAccess,
+      canWrite: g.canWrite,
     })),
     warnings,
     organizations: [

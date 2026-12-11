@@ -21,6 +21,8 @@ export const grantView = (
     missing: row.table.missingSince !== null,
   },
   allColumns: row.allColumns,
+  /** May write the table's rows (a managed table's; every column). */
+  canWrite: row.canWrite,
   /** The upload source owner's own grant: not removed or narrowed while set. */
   ownerGrant: row.ownerGrant,
   columns: row.columns.map(({ column }) => ({

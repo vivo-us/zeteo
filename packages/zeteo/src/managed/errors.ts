@@ -163,3 +163,30 @@ export class ForeignKeyTargetInvalidError extends AppError {
     this.name = "ForeignKeyTargetInvalidError";
   }
 }
+
+/** A write grant must cover every column, so a required column never makes an insert impossible. */
+export class WriteGrantNeedsAllColumnsError extends AppError {
+  constructor() {
+    super(
+      422,
+      "write_grant_needs_all_columns",
+      "A grant that can write must cover every column of the table"
+    );
+    this.name = "WriteGrantNeedsAllColumnsError";
+  }
+}
+
+/**
+ * The table's rows cannot be written: it is a file, Sheets or merged table.
+ * A grant asking for it is a 422 (the default); a row write is a 409.
+ */
+export class TableNotWritableError extends AppError {
+  constructor(status: 409 | 422 = 409) {
+    super(
+      status,
+      "table_not_writable",
+      "Only a managed table's rows can be written"
+    );
+    this.name = "TableNotWritableError";
+  }
+}

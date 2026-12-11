@@ -55,15 +55,17 @@ body as `retryAfter`.
 
 ## Grants, row rules and identity keys
 
-| Status | Code                   | Meaning                                                              |
-| ------ | ---------------------- | -------------------------------------------------------------------- |
-| 400    | `invalid_row_rule`     | A row rule does not fit its table; `path` says where                 |
-| 409    | `grant_exists`         | The principal already has a grant on the table; replace it           |
-| 409    | `owner_grant_locked`   | An upload source owner's grant cannot be removed or narrowed         |
-| 409    | `identity_key_in_use`  | A grant still uses the key; `grantIds` lists them                    |
-| 409    | `identity_value_taken` | Another user already holds this value of the key                     |
-| 422    | `invalid_grant`        | The grant names a column, table or principal that does not fit       |
-| 422    | `group_not_allowed`    | Groups can be granted to only in the caller's signed-in organization |
+| Status | Code                            | Meaning                                                                 |
+| ------ | ------------------------------- | ----------------------------------------------------------------------- |
+| 400    | `invalid_row_rule`              | A row rule does not fit its table; `path` says where                    |
+| 409    | `grant_exists`                  | The principal already has a grant on the table; replace it              |
+| 409    | `owner_grant_locked`            | An upload source owner's grant cannot be removed or narrowed            |
+| 409    | `identity_key_in_use`           | A grant still uses the key; `grantIds` lists them                       |
+| 409    | `identity_value_taken`          | Another user already holds this value of the key                        |
+| 422    | `invalid_grant`                 | The grant names a column, table or principal that does not fit          |
+| 422    | `group_not_allowed`             | Groups can be granted to only in the caller's signed-in organization    |
+| 422    | `write_grant_needs_all_columns` | A grant with `canWrite` must be `allColumns`                            |
+| 422    | `table_not_writable`            | `canWrite` on a table that is not managed (a row write on one is `409`) |
 
 ## Querying and exports
 

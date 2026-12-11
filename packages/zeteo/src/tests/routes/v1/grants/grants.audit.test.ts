@@ -61,6 +61,7 @@ describe("grant audit entries", () => {
         metadata: {
           ...base,
           allColumns: true,
+          canWrite: false,
           columnIds: [],
           rowAccess: "unlimited_default",
           rowRule: null,
@@ -85,6 +86,7 @@ describe("grant audit entries", () => {
       metadata: {
         ...base,
         allColumns: false,
+        canWrite: false,
         event: "zeteo.grant.updated",
       },
     });
@@ -104,6 +106,7 @@ describe("grant audit entries", () => {
       metadata: {
         ...base,
         allColumns: false,
+        canWrite: false,
         event: "zeteo.grant.removed",
       },
     });

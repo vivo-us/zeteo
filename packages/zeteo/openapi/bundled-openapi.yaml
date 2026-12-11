@@ -11050,6 +11050,7 @@ components:
         - source
         - table
         - allColumns
+        - canWrite
         - columns
         - ownerGrant
         - rowAccess
@@ -11122,6 +11123,9 @@ components:
               missing:
                 type: boolean
                 description: The last refresh no longer found the column; the grant is kept
+        canWrite:
+          type: boolean
+          description: The grant lets its principal write the rows of the table (a managed table; every column). The owner's grant on a managed table has it and keeps it
         ownerGrant:
           type: boolean
           description: The owner's grant on a table of their upload source. It is an ordinary all-columns user grant that cannot be removed or narrowed (`409 owner_grant_locked`); transfer the upload source instead
@@ -11200,6 +11204,8 @@ components:
             allColumns:
               type: boolean
               const: true
+            canWrite:
+              $ref: '#/components/schemas/canWrite'
             rowAccess:
               $ref: '#/components/schemas/RowAccess'
             rowRule:
@@ -11228,6 +11234,8 @@ components:
               const: false
             columnIds:
               $ref: '#/components/schemas/GrantColumnIds'
+            canWrite:
+              $ref: '#/components/schemas/canWrite'
             rowAccess:
               $ref: '#/components/schemas/RowAccess'
             rowRule:
@@ -11248,6 +11256,8 @@ components:
             allColumns:
               type: boolean
               const: true
+            canWrite:
+              $ref: '#/components/schemas/canWrite'
             rowAccess:
               $ref: '#/components/schemas/RowAccess'
             rowRule:
@@ -11266,6 +11276,8 @@ components:
               const: false
             columnIds:
               $ref: '#/components/schemas/GrantColumnIds'
+            canWrite:
+              $ref: '#/components/schemas/canWrite'
             rowAccess:
               $ref: '#/components/schemas/RowAccess'
             rowRule:
@@ -11387,6 +11399,8 @@ components:
         - columns
         - rows
         - ruleSummary
+        - canWrite
+        - writeReach
         - grants
         - warnings
         - organizations
@@ -11411,6 +11425,16 @@ components:
             - string
             - 'null'
           description: The combined rule in words, naming every column (an admin sees them all); null when rows are not limited
+        canWrite:
+          type: boolean
+          description: A grant that reaches the user lets them write the table's rows (whether they hold `zeteo.data.write` is not judged here)
+        writeReach:
+          type: string
+          enum:
+            - all
+            - limited
+            - none
+          description: The rows the write grants reach (read grants do not widen it); `none` without a write grant
         grants:
           type: array
           description: The grants that reach the user on the table, their own and their groups'
@@ -11421,6 +11445,7 @@ components:
               - principalType
               - principalId
               - rowAccess
+              - canWrite
             properties:
               grantId:
                 type: string
@@ -11432,6 +11457,8 @@ components:
                 format: uuid
               rowAccess:
                 $ref: '#/components/schemas/RowAccess'
+              canWrite:
+                type: boolean
         warnings:
           type: array
           items:
@@ -15560,6 +15587,10 @@ components:
         timeZone:
           type: string
           description: '`UTC`, or an IANA region name with a "/" (`Europe/Paris`, `Etc/GMT+5`). A name without one (`CET`, `EST5EDT`…) is refused: Postgres may read it as a fixed offset with no summer time.'
+    canWrite:
+      type: boolean
+      default: false
+      description: Lets the principal write the rows of a managed table. Needs `allColumns` (`422 write_grant_needs_all_columns`) and a managed table (`422 table_not_writable`)
     rowRule:
       oneOf:
         - $ref: '#/components/schemas/RowRule'
