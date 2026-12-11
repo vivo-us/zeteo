@@ -873,6 +873,28 @@ export const changeManagedColumn = async (
     const retype = type !== old.type;
     const enumChanged = !sameJson(enumValues, old.enumValues);
 
+    if (retype || (old.unique && !unique)) {
+      // A foreign key needs both ends of one type and its target unique.
+      const enforced = (
+        await db.catalog.listRelationsOfSource(sourceId, tx)
+      ).find(
+        (r) =>
+          r.enforced &&
+          ((r.fromTableId === tableId &&
+            r.fromColumns.includes(col.name) &&
+            retype) ||
+            (r.toTableId === tableId &&
+              r.toColumns.includes(col.name) &&
+              (retype || (old.unique && !unique))))
+      );
+      if (enforced) {
+        throw new ConflictError(
+          `Relation "${enforced.name}" is a foreign key that uses this column; remove it first`,
+          "column_referenced"
+        );
+      }
+    }
+
     if (isKey) {
       if (
         retype ||

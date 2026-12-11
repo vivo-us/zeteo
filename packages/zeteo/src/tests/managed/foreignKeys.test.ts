@@ -218,4 +218,24 @@ describe("foreign keys between managed tables", () => {
       dropManagedColumn(actor, sourceId, c.id, col(c, "customer").id)
     ).rejects.toMatchObject({ code: "column_referenced" });
   });
+
+  it("refuses to retype either end of an enforced relation, or to drop unique from its target", async () => {
+    const { sourceId, p, c, col } = await setup();
+    await relate(sourceId, c.id, ["customer"], p.id, ["code"]);
+    await expect(
+      changeManagedColumn(actor, sourceId, c.id, col(c, "customer").id, {
+        type: "uuid",
+      })
+    ).rejects.toMatchObject({ statusCode: 409, code: "column_referenced" });
+    await expect(
+      changeManagedColumn(actor, sourceId, p.id, col(p, "code").id, {
+        type: "uuid",
+      })
+    ).rejects.toMatchObject({ statusCode: 409, code: "column_referenced" });
+    await expect(
+      changeManagedColumn(actor, sourceId, p.id, col(p, "code").id, {
+        unique: false,
+      })
+    ).rejects.toMatchObject({ statusCode: 409, code: "column_referenced" });
+  });
 });

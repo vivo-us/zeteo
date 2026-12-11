@@ -65,6 +65,9 @@ export const addForeignKey = async (
   const fromColumn = live(fromColumns).find((c) => c.name === fromName);
   const toColumn = live(toColumns).find((c) => c.name === toName);
   const toOrigin = originOf(to);
+  if (originOf(from)?.kind !== "managed") {
+    throw new InvalidRelationError("The from table is not a managed table");
+  }
   if (!fromColumn || !toColumn || toOrigin?.kind !== "managed") {
     throw new InvalidRelationError("The relation's columns are not present");
   }
