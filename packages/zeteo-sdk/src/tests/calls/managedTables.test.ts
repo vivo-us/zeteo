@@ -218,4 +218,42 @@ describe("rows", () => {
     expect(req).toMatchObject({ method: "DELETE", path: `${rowsPath}/abc` });
     expect(req?.headers["if-match"]).toBe('"v3"');
   });
+
+  it.each([
+    ["a/b", "a%2Fb"],
+    ["100%", "100%25"],
+    ["a?b#c", "a%3Fb%23c"],
+    ["a\\b", "a%5Cb"],
+  ])("rows keys are encoded, not refused: %s", async (key, encoded) => {
+    t.stub.respond(() => ({ status: 204 }));
+    await t.client.rows.delete(SRC, TBL, key);
+    expect(t.stub.requests.at(-1)?.rawUrl).toBe(`${rowsPath}/${encoded}`);
+  });
+
+  it.each([".", ".."])(
+    "rows key %s cannot be sent, as a client would resolve it",
+    async (key) => {
+      await expect(t.client.rows.get(SRC, TBL, key)).rejects.toMatchObject({
+        code: "invalid_id",
+      });
+      expect(t.stub.requests).toHaveLength(0);
+    }
+  );
+
+  it("still refuses a bad id", async () => {
+    await expect(t.client.rows.get("a/b", TBL, 1)).rejects.toMatchObject({
+      code: "invalid_id",
+    });
+  });
+
+  it("rows.get rethrows a 404 that is not a missing row", async () => {
+    t.stub.respond(() => ({
+      status: 404,
+      body: { error: "managed_tables_not_configured" },
+    }));
+    await expect(t.client.rows.get(SRC, TBL, 1)).rejects.toMatchObject({
+      status: 404,
+      code: "managed_tables_not_configured",
+    });
+  });
 });

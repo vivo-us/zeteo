@@ -27,10 +27,17 @@ export const rowsCalls = (ctx: CallContext) => {
         await sendRaw(ctx, {
           op: "getRow",
           params: { sourceId, tableId, key: keyParam(key) },
+          dataParams: ["key"],
         })
       );
     } catch (error) {
-      if (error instanceof ZeteoError && error.status === 404) return null;
+      if (
+        error instanceof ZeteoError &&
+        error.status === 404 &&
+        error.code === "not_found_or_not_accessible"
+      ) {
+        return null;
+      }
       throw error;
     }
   };
@@ -87,6 +94,7 @@ export const rowsCalls = (ctx: CallContext) => {
         await sendRaw(ctx, {
           op: "updateRow",
           params: { sourceId, tableId, key: keyParam(key) },
+          dataParams: ["key"],
           body: patch,
           once: true,
           ifMatch: options?.ifMatch,
@@ -102,6 +110,7 @@ export const rowsCalls = (ctx: CallContext) => {
       await send(ctx, {
         op: "deleteRow",
         params: { sourceId, tableId, key: keyParam(key) },
+        dataParams: ["key"],
         once: true,
         ifMatch: options?.ifMatch,
       });
