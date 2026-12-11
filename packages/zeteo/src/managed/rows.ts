@@ -12,6 +12,7 @@ import { parseManagedColumnMeta } from "./schema.js";
 import type { Caller } from "../middleware/auth.js";
 import { NATIVE_TYPE } from "../uploads/loading.js";
 import type { ManagedColumnMeta } from "./types.js";
+import { bumpGeneration } from "./generations.js";
 import { assertManagedOn } from "./writerRole.js";
 import { reachCondition } from "./ruleSql.js";
 import { sql, type RawBuilder } from "kysely";
@@ -368,6 +369,7 @@ export const insertRows = async (
     }
     return inserted;
   });
+  await bumpGeneration(tableId);
   return stored.map((r) => present(t, r));
 };
 
@@ -450,6 +452,7 @@ export const updateRow = async (
     }
     return updated;
   });
+  await bumpGeneration(tableId);
   return { row: present(t, row), version: Number(row.version) };
 };
 
@@ -482,4 +485,5 @@ export const deleteRow = async (
       await missingOrStale(client, t, key, reach, versions);
     }
   });
+  await bumpGeneration(tableId);
 };

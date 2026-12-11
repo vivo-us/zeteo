@@ -7,6 +7,7 @@ import { loadVisibleCatalog } from "../grants/visibleCatalog.js";
 import { stampSavedQueryRun } from "../saved-queries/stamps.js";
 import { coalesce, waitForLeases } from "./dashboardRun.js";
 import { withSourceConnection } from "../sources/pools.js";
+import { generationsOf } from "../managed/generations.js";
 import { invalidRequest } from "../utils/validateReq.js";
 import { loadUserLimits } from "../limits/resolve.js";
 import type { CachedResult } from "./resultCache.js";
@@ -606,10 +607,20 @@ const runDashboardQuery = async (
   const { plan, catalog } = planned;
   const profile = LIMIT_PROFILES.dashboard;
   const { maxRows } = runLimits("dashboard", plan.limit, catalog.source);
-  const fingerprint = fingerprintOf(catalog.source.id, plan, {
-    limit: maxRows,
-    offset: plan.offset,
-  });
+  const managedIds = [
+    ...new Set(
+      plan.references
+        .map((r) => r.tableId)
+        .filter((id) => catalog.tables.find((t) => t.id === id)?.managed)
+    ),
+  ];
+  const generations = await generationsOf(managedIds);
+  const fingerprint = fingerprintOf(
+    catalog.source.id,
+    plan,
+    { limit: maxRows, offset: plan.offset },
+    generations ?? {}
+  );
   const recordAs = recordIdentityOf(
     catalog.source.id,
     savedQuery.id,
@@ -619,7 +630,8 @@ const runDashboardQuery = async (
 
   let shown: CachedResult;
   try {
-    const hit = await resultCache.get(fingerprint);
+    // Redis down: the generations are unknown, so the cache is skipped.
+    const hit = generations ? await resultCache.get(fingerprint) : null;
     if (hit) {
       cached = true;
       shown = hit;
@@ -627,12 +639,14 @@ const runDashboardQuery = async (
       shown = await coalesce(fingerprint, signal, async () => {
         const result = await runPlanned(input, planned);
         const fresh = shownOf(result, new Date());
-        await resultCache.set(
-          fingerprint,
-          fresh,
-          env.DASHBOARD_CACHE_TTL_SECONDS,
-          profile.maxBytes
-        );
+        if (generations) {
+          await resultCache.set(
+            fingerprint,
+            fresh,
+            env.DASHBOARD_CACHE_TTL_SECONDS,
+            profile.maxBytes
+          );
+        }
         return fresh;
       });
     }

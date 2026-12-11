@@ -7,6 +7,7 @@ import type { RowRule } from "../row-rules/resolve.js";
 import { identityKeysOf } from "../row-rules/store.js";
 import { loadCalendar } from "../calendar/service.js";
 import { keysById } from "../identity/service.js";
+import { originOf } from "../uploads/origin.js";
 import { typeOf } from "../sources/types.js";
 import { logger } from "../utils/logger.js";
 import { db } from "../utils/db/index.js";
@@ -37,6 +38,8 @@ export interface VisibleTable {
   missing: boolean;
   /** When an upload source's table was last loaded; null for a database source. */
   lastSyncedAt: Date | null;
+  /** Set for a managed table: dashboard results over it are cached by its generation. Never shown. */
+  managed?: true;
   columns: VisibleColumn[];
   /**
    * The caller's rows on the table when their grants limit them; absent when
@@ -177,6 +180,7 @@ export const buildVisibleCatalog = (
       description: table.description,
       missing: table.missingSince !== null,
       lastSyncedAt: table.lastSyncedAt,
+      ...(originOf(table)?.kind === "managed" && { managed: true as const }),
       columns: granted.map((c) => ({
         id: c.id,
         name: c.name,

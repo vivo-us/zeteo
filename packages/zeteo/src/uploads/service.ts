@@ -4,6 +4,7 @@ import { audit, withTransaction } from "../utils/transaction.js";
 import { toRow as toMeasureRow } from "../utils/db/measures.js";
 import { mapUniqueViolation } from "../utils/prismaErrors.js";
 import { isUploadSource, typeOf } from "../sources/types.js";
+import { bumpGeneration } from "../managed/generations.js";
 import { discardStaging, getStaging } from "./staging.js";
 import { presentSourceById } from "../sources/present.js";
 import { lockSourceMeasures } from "../measures/lock.js";
@@ -955,10 +956,12 @@ export const removeTable = async (
   const found = await db.uploadSources.findTable(id, tableId);
   if (!found || !removable(found)) throw new NotFoundError("Table not found");
   await assertNotMerged(undefined, id, tableId);
+  let wasManaged = false;
   await withLoadLock(id, () =>
     inDrop(id, [tableId], async (tx) => {
       const row = await lockChangeable(tx, caller, id);
       const table = await db.uploadSources.findTable(id, tableId, tx);
+      wasManaged = table !== null && originOf(table)?.kind === "managed";
       if (!table || !removable(table)) {
         throw new NotFoundError("Table not found");
       }
@@ -1069,6 +1072,7 @@ export const removeTable = async (
       });
     })
   );
+  if (wasManaged) await bumpGeneration(tableId);
 };
 
 /** 409 `table_in_merged_table` when a live merged table of the source lists the table as a member. */

@@ -33,12 +33,26 @@ const sha256 = (text: string): string =>
  * and all. Equal plans therefore compile to the same SQL with the same
  * parameters, over rows both viewers may read: two viewers share a cache
  * entry or an execution only when their rules resolve the same.
+ *
+ * `generations` are those of the managed tables the plan reads
+ * (`managed/generations.ts`): a write moves them, so the next run is a new
+ * fingerprint and misses the cache.
  */
 export const fingerprintOf = (
   sourceId: string,
   plan: QueryPlan,
-  rows: { limit: number; offset: number }
-): string => sha256(canonical({ sourceId, plan, rows }));
+  rows: { limit: number; offset: number },
+  generations: Record<string, number> = {}
+): string =>
+  sha256(
+    canonical({
+      sourceId,
+      plan,
+      rows,
+      // Left out when empty, so a plan over no managed table keeps its fingerprint.
+      ...(Object.keys(generations).length > 0 && { generations }),
+    })
+  );
 
 /**
  * The identity a dashboard run of a saved query is recorded under, once per
