@@ -45,12 +45,20 @@ const ID = "11111111-1111-4111-8111-111111111111";
 const ID2 = "22222222-2222-4222-8222-222222222222";
 const query = { source: "s", from: "t", select: ["id"] };
 
+// One operation behind two functions: a managed table's call and its upload
+// table's (the body tells them apart).
+const SHARED = new Set<OperationId>([
+  "addTables",
+  "patchTable",
+  "updateColumn",
+]);
+
 describe("operations against the API description", () => {
-  it("lists the same 118 operations as the description", () => {
+  it("lists the same 124 operations as the description", () => {
     const { found, blocks } = operationsInSpec();
     // A method block without an operationId would otherwise go unnoticed.
-    expect(blocks).toBe(118);
-    expect(Object.keys(found)).toHaveLength(118);
+    expect(blocks).toBe(124);
+    expect(Object.keys(found)).toHaveLength(124);
     expect(found).toEqual(OPERATIONS);
   });
 
@@ -331,6 +339,39 @@ describe("operations against the API description", () => {
         "sources.updateColumn",
         (c) => c.sources.updateColumn(ID, ID2, ID, { type: "text" }),
       ],
+      [
+        "sources.createManagedTable",
+        (c) =>
+          c.sources.createManagedTable(ID, {
+            name: "orders",
+            columns: [
+              { name: "sku", type: "text", nullable: false, unique: true },
+            ],
+          }),
+      ],
+      [
+        "sources.changeManagedTable",
+        (c) => c.sources.changeManagedTable(ID, ID2, { name: "n" }),
+      ],
+      [
+        "sources.addColumn",
+        (c) =>
+          c.sources.addColumn(ID, ID2, {
+            name: "qty",
+            type: "number",
+            nullable: true,
+            unique: false,
+          }),
+      ],
+      [
+        "sources.changeColumn",
+        (c) => c.sources.changeColumn(ID, ID2, ID, { nullable: true }),
+      ],
+      ["sources.dropColumn", (c) => c.sources.dropColumn(ID, ID2, ID)],
+      ["rows.insert", (c) => c.rows.insert(ID, ID2, [{ sku: "a" }])],
+      ["rows.get", (c) => c.rows.get(ID, ID2, 1)],
+      ["rows.update", (c) => c.rows.update(ID, ID2, 1, { qty: 2 })],
+      ["rows.delete", (c) => c.rows.delete(ID, ID2, 1)],
       ["sources.archive", (c) => c.sources.archive(ID)],
       ["sources.test", (c) => c.sources.test(ID)],
       ["sources.refresh", (c) => c.sources.refresh(ID)],
@@ -479,7 +520,7 @@ describe("operations against the API description", () => {
 
       for (const id of Object.keys(OPERATIONS) as OperationId[]) {
         const exported = id === "exportQuery" || id === "exportSavedQuery";
-        expect(hits.get(id), id).toBe(exported ? 2 : 1);
+        expect(hits.get(id), id).toBe(exported || SHARED.has(id) ? 2 : 1);
       }
     });
   });

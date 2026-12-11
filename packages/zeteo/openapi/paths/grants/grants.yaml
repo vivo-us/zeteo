@@ -111,7 +111,13 @@
 
       **Errors:** `400 invalid_row_rule` (the rule is not valid: `path` points into the body,
       starting `rowRule`), `404 not_found` (the table), `409 source_archived`, `409 grant_exists`,
-      `422 invalid_grant` (a column that is not on the table).
+      `422 invalid_grant` (a column that is not on the table), `422 write_grant_needs_all_columns`
+      (`canWrite` with `allColumns: false`), `422 table_not_writable` (`canWrite` on a table that
+      is not a managed table).
+
+      **Write grants:** `canWrite: true` lets the principal insert, change and delete the rows of a
+      managed table through `/rows` (it also reads them). Writing needs `zeteo.data.write` as well,
+      and the rows a write reaches follow `rowAccess` and `rowRule` as reads do.
     operationId: createGrant
     security:
       - BearerAuth:
@@ -144,7 +150,7 @@
       "413":
         { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
       "422":
-        description: The grant is not valid - `invalid_grant`
+        description: The grant is not valid - `invalid_grant`, `write_grant_needs_all_columns` or `table_not_writable`
         content:
           application/json:
             schema:

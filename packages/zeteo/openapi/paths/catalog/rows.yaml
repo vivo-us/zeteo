@@ -72,7 +72,7 @@
             schema:
               $ref: "../../components/responses.yaml#/Error"
       "409":
-        description: Conflict - `table_not_writable` (not a managed table), `unique_violation` (with `column`), `row_rule_unavailable`, or on a request with an `Idempotency-Key`, `idempotency_key_reused` or `idempotency_key_in_progress`
+        description: Conflict - `table_not_writable` (not a managed table), `unique_violation` (with `column`), `quota_exceeded` (the owner's stored data is over the quota; deletes still work), `row_rule_unavailable`, or on a request with an `Idempotency-Key`, `idempotency_key_reused` or `idempotency_key_in_progress`
         content:
           application/json:
             schema:

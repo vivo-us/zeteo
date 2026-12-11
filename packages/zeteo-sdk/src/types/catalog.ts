@@ -13,6 +13,8 @@ export interface DiscoveredColumn {
   description: string | null;
   /** The last refresh did not find the column; a query using it fails with `missing_in_source`. */
   missing: boolean;
+  /** A managed table's enum column: the values it is limited to. */
+  enumValues?: string[];
 }
 
 export interface DiscoveredRelation {
@@ -64,6 +66,10 @@ export interface DiscoveredTable {
    * `rowRuleDescription` replaces the generated sentence.
    */
   rowsLimitedReason?: string;
+  /** A managed table only: the column its rows are addressed by in `rows.get`, `update` and `delete`; null when the caller cannot read it. */
+  primaryKey?: string | null;
+  /** A managed table only: a grant of the caller's lets them write its rows (they also need `zeteo.data.write`). */
+  canWrite?: boolean;
   columns: DiscoveredColumn[];
   relations: DiscoveredRelation[];
   /** The table's measures the caller can use. */

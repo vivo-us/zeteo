@@ -750,6 +750,10 @@ DiscoveredColumn:
         type: boolean,
         description: "The last refresh did not find the column; a query that uses it fails with `missing_in_source`",
       }
+    enumValues:
+      type: array
+      items: { type: string }
+      description: Present on a managed table's enum column, the values it is limited to
 
 DiscoveredRelation:
   type: object
@@ -806,6 +810,16 @@ DiscoveredTable:
       {
         type: boolean,
         description: "The caller's grants show them only some of the table's rows",
+      }
+    primaryKey:
+      {
+        type: [string, "null"],
+        description: "Present on a managed table only: the name of the column its rows are addressed by in `/rows/{key}`; null when the caller cannot read it",
+      }
+    canWrite:
+      {
+        type: boolean,
+        description: "Present on a managed table only: a grant of the caller's lets them write its rows (they also need `zeteo.data.write`)",
       }
     rowsLimitedReason:
       {

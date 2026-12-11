@@ -11,6 +11,10 @@ import type {
   UpdateUploadColumnRequest,
 } from "../types/uploads.js";
 import type {
+  Column,
+  CreateManagedTableRequest,
+  ManagedColumnChange,
+  ManagedColumnDefinition,
   CreateSourceRequest,
   DeclareRelationRequest,
   RenameRelationRequest,
@@ -208,6 +212,68 @@ export const sourcesCalls = (ctx: CallContext) => {
         once: true,
         ifMatch: options?.ifMatch,
       }),
+    /** A managed table (an upload source's, written through `rows`): creates it from a definition. */
+    createManagedTable: (
+      sourceId: string,
+      body: CreateManagedTableRequest
+    ): Promise<TableDetail> =>
+      send(ctx, {
+        op: "addTables",
+        params: { sourceId },
+        body: { kind: "managed", ...body },
+        once: true,
+      }),
+    /** A managed table only: renames it or changes its primary key. */
+    changeManagedTable: (
+      sourceId: string,
+      tableId: string,
+      body: Pick<PatchTableRequest, "name" | "primaryKey">,
+      options?: UpdateOptions
+    ): Promise<WithVersion<TableDetail>> =>
+      updateTable(sourceId, tableId, body, options),
+    /** A managed table only: adds a column. */
+    addColumn: (
+      sourceId: string,
+      tableId: string,
+      body: ManagedColumnDefinition,
+      options?: UpdateOptions
+    ): Promise<WithVersion<Column>> =>
+      sendVersioned(ctx, {
+        op: "addManagedColumn",
+        params: { sourceId, tableId },
+        body,
+        once: true,
+        ifMatch: options?.ifMatch,
+      }),
+    /** A managed table only: changes a column in place (type, name, nullability, unique, default, enum, `enumRenames`). */
+    changeColumn: (
+      sourceId: string,
+      tableId: string,
+      columnId: string,
+      body: ManagedColumnChange,
+      options?: UpdateOptions
+    ): Promise<WithVersion<Column>> =>
+      sendVersioned(ctx, {
+        op: "updateColumn",
+        params: { sourceId, tableId, columnId },
+        body,
+        once: true,
+        ifMatch: options?.ifMatch,
+      }),
+    /** A managed table only: drops a column. The API answers 204. */
+    dropColumn: async (
+      sourceId: string,
+      tableId: string,
+      columnId: string,
+      options?: UpdateOptions
+    ): Promise<void> => {
+      await send(ctx, {
+        op: "deleteManagedColumn",
+        params: { sourceId, tableId, columnId },
+        once: true,
+        ifMatch: options?.ifMatch,
+      });
+    },
     test: (sourceId: string): Promise<TestSourceResponse> =>
       send(ctx, { op: "testSource", params: { sourceId }, once: true }),
     /** An upload source is synced instead (Sync now) and answers a `SyncSummary`; `409 nothing_to_sync` without Google Sheets tables. */
