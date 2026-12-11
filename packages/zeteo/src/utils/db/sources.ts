@@ -289,3 +289,18 @@ export const setMeasuredSize = async (
     data: { sizeBytes: BigInt(bytes), sizeMeasuredAt: now },
   });
 };
+
+/** The owners with an unarchived upload source whose writes are blocked. */
+export const listBlockedOwners = async (): Promise<string[]> =>
+  (
+    await prisma.source.findMany({
+      where: {
+        type: "upload",
+        archivedAt: null,
+        writesBlockedAt: { not: null },
+        ownerId: { not: null },
+      },
+      select: { ownerId: true },
+      distinct: ["ownerId"],
+    })
+  ).map((s) => s.ownerId!);

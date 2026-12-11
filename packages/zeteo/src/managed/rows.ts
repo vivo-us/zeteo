@@ -381,8 +381,8 @@ export const insertRows = async (
     }
     return inserted;
   });
-  await bumpGeneration(tableId);
   await markWritten(sourceId);
+  await bumpGeneration(tableId);
   return stored.map((r) => present(t, r));
 };
 
@@ -466,8 +466,8 @@ export const updateRow = async (
     }
     return updated;
   });
-  await bumpGeneration(tableId);
   await markWritten(sourceId);
+  await bumpGeneration(tableId);
   return { row: present(t, row), version: Number(row.version) };
 };
 
@@ -500,6 +500,6 @@ export const deleteRow = async (
       await missingOrStale(client, t, key, reach, versions);
     }
   });
-  await bumpGeneration(tableId);
   await markWritten(sourceId);
+  await bumpGeneration(tableId);
 };

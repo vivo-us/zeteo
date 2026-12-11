@@ -126,9 +126,40 @@ describe("storage quota", () => {
     await insert(a, "after");
   });
 
-  it("leaves an owner alone until one of their sources is written", async () => {
+  it("measures only written or already blocked owners", async () => {
     env.UPLOAD_QUOTA_BYTES = 1;
     await sweepManagedQuota();
+    expect(await blockedAt(a.sourceId)).toBeNull();
     expect(await blockedAt(b.sourceId)).toBeNull();
+  });
+
+  it("unblocks an owner who freed bytes without deleting a row", async () => {
+    const c = callerOf(randomUUID());
+    const t = await newManagedTable(c, def);
+    await grantOn(t.tableId, writer.userId, c.userId, { canWrite: true });
+    try {
+      await insert(t, "k");
+      env.UPLOAD_QUOTA_BYTES = await storedBytes(c.userId);
+      await insertRows(
+        writer,
+        t.sourceId,
+        t.tableId,
+        Array.from({ length: 400 }, (_, i) => ({
+          code: `r${i}`,
+          label: "y".repeat(200),
+        }))
+      );
+      await sweepManagedQuota();
+      expect(await blockedAt(t.sourceId)).not.toBeNull();
+
+      await prisma.$executeRawUnsafe(
+        `DROP TABLE "zu_${t.sourceId.replace(/-/g, "")}"."notes"`
+      );
+      expect(await redis.scard(WRITTEN)).toBe(0);
+      await sweepManagedQuota();
+      expect(await blockedAt(t.sourceId)).toBeNull();
+    } finally {
+      await removeUploadSourcesOf([c.userId]);
+    }
   });
 });

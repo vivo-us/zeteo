@@ -85,10 +85,10 @@ export const startRefreshJob = (): (() => Promise<void>) => {
   const sweep = () => {
     if (sweeping || stopped) return;
     sweeping = refreshStaleSources(new Date(), () => stopped)
-      .then(() => (stopped ? undefined : sweepManagedQuota()))
       .catch((err: unknown) => {
         logger.error({ err }, "scheduled refresh sweep failed");
       })
+      .then(() => (stopped ? undefined : sweepManagedQuota()))
       .finally(() => {
         sweeping = null;
       });
