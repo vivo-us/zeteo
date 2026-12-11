@@ -17,7 +17,7 @@ export class ColumnNeedsDefaultError extends AppError {
 export class ConstraintInvalidError extends AppError {
   constructor(
     column: string,
-    constraint: "not_null" | "unique" | "enum",
+    constraint: "not_null" | "unique" | "enum" | "foreign_key",
     count: number,
     values?: string[]
   ) {
@@ -148,5 +148,18 @@ export class NotAFileTableError extends AppError {
       "This table is a managed table, not a file's; change its columns through its definition"
     );
     this.name = "NotAFileTableError";
+  }
+}
+
+/** The column a foreign key points at is neither the target's primary key nor unique. */
+export class ForeignKeyTargetInvalidError extends AppError {
+  constructor(column: string) {
+    super(
+      422,
+      "foreign_key_target_invalid",
+      `Column "${column}" is neither the primary key nor a unique column of its table, so a foreign key cannot point at it`,
+      { details: { column } }
+    );
+    this.name = "ForeignKeyTargetInvalidError";
   }
 }

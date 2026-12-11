@@ -271,6 +271,8 @@ describe("buildTereoDocument", () => {
       "zeteo.managed_column.created",
       "zeteo.managed_column.deleted",
       "zeteo.managed_column.updated",
+      "zeteo.managed_relation.created",
+      "zeteo.managed_relation.deleted",
       "zeteo.managed_table.created",
       "zeteo.managed_table.updated",
       "zeteo.measure.created",

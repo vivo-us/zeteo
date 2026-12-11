@@ -162,6 +162,7 @@ Relation:
       toColumns,
       toMany,
       origin,
+      enforced,
       missingSince,
     ]
   properties:
@@ -185,6 +186,9 @@ Relation:
       type: string
       enum: [discovered, declared]
       description: "`discovered` relations come from foreign keys and a refresh keeps them current; `declared` ones are added by an administrator and a refresh never touches them"
+    enforced:
+      type: boolean
+      description: True when the relation is a real foreign key, which only a relation between two managed tables of one source can be
     missingSince:
       type: [string, "null"]
       format: date-time

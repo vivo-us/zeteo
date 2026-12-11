@@ -235,6 +235,16 @@
         "readPermission": "zeteo.sources.read"
       },
       {
+        "eventType": "zeteo.managed_relation.created",
+        "description": "A foreign key was created between two managed tables",
+        "readPermission": "zeteo.sources.read"
+      },
+      {
+        "eventType": "zeteo.managed_relation.deleted",
+        "description": "A foreign key between two managed tables was dropped",
+        "readPermission": "zeteo.sources.read"
+      },
+      {
         "eventType": "zeteo.connection.updated",
         "description": "The Google service-account key was set or replaced",
         "readPermission": "zeteo.sources.read"

@@ -157,6 +157,12 @@ export const findRelation = (
 ): Promise<Relation | null> =>
   tx.relation.findFirst({ where: { id, sourceId } });
 
+/** A relation by id alone. */
+export const findRelationById = (
+  id: string,
+  tx: Prisma.TransactionClient
+): Promise<Relation | null> => tx.relation.findUnique({ where: { id } });
+
 /** Whether a relation called `name` starts at the table, other than `exceptId`. */
 export const relationNameTaken = async (
   fromTableId: string,

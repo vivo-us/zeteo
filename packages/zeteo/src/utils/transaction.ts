@@ -39,6 +39,8 @@ const VERB: Record<AuditEvent, AuditLogWritableAction> = {
   [AUDIT_EVENTS.managedColumnCreated]: "CREATE",
   [AUDIT_EVENTS.managedColumnUpdated]: "UPDATE",
   [AUDIT_EVENTS.managedColumnDeleted]: "DELETE",
+  [AUDIT_EVENTS.managedRelationCreated]: "CREATE",
+  [AUDIT_EVENTS.managedRelationDeleted]: "DELETE",
   [AUDIT_EVENTS.connectionUpdated]: "UPDATE",
   [AUDIT_EVENTS.relationDeclared]: "CREATE",
   [AUDIT_EVENTS.relationRenamed]: "UPDATE",

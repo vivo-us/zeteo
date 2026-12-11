@@ -56,7 +56,8 @@
     summary: Remove a declared relation
     description: |
       Removes a declared relation. A discovered relation comes from a foreign key and cannot be
-      removed. An audit entry `zeteo.relation.removed` is written.
+      removed. An audit entry `zeteo.relation.removed` is written. A relation that is a real foreign
+      (`enforced`) has the foreign key dropped with it, and `zeteo.managed_relation.deleted` is written.
 
       **Required permissions:** `zeteo.sources.write` (`403 forbidden` without). On an upload source its owner (holding `zeteo.uploads.write` and `zeteo.data.read`) may too; anyone else gets the same 403.
 

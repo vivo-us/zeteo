@@ -115,3 +115,13 @@ export const castFailuresSql = (
 
 export const hasRowsSql = (schema: string, table: string): string =>
   `SELECT count(*)::int AS n FROM (SELECT 1 FROM ${from(schema, table)} LIMIT 1) t`;
+
+/** Rows whose non-null value has no match in the referenced column. */
+export const orphansCheck = (
+  schema: string,
+  table: string,
+  column: string,
+  parentTable: string,
+  parentColumn: string
+): string =>
+  `SELECT count(*)::int AS n FROM ${from(schema, table)} f WHERE f.${quote(column)} IS NOT NULL AND NOT EXISTS (SELECT 1 FROM ${from(schema, parentTable)} p WHERE p.${quote(parentColumn)} = f.${quote(column)})`;

@@ -93,6 +93,7 @@ export const relationView = (row: Relation) => ({
   toColumns: row.toColumns,
   toMany: row.toMany,
   origin: row.origin,
+  enforced: row.enforced,
   missingSince: iso(row.missingSince),
 });
 

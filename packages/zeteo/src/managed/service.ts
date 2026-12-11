@@ -797,6 +797,32 @@ export const dropManagedColumn = async (
   });
 };
 
+/** Relations name their columns, so a renamed column is renamed in every relation that uses it. */
+const renameInRelations = async (
+  tx: Prisma.TransactionClient,
+  sourceId: string,
+  tableId: string,
+  from: string,
+  to: string,
+  actorId: string
+) => {
+  const rename = (names: string[]) => names.map((n) => (n === from ? to : n));
+  for (const r of await db.catalog.listRelationsOfSource(sourceId, tx)) {
+    const fromHit = r.fromTableId === tableId && r.fromColumns.includes(from);
+    const toHit = r.toTableId === tableId && r.toColumns.includes(from);
+    if (!fromHit && !toHit) continue;
+    await db.catalog.updateRelation(
+      r.id,
+      {
+        ...(fromHit && { fromColumns: rename(r.fromColumns) }),
+        ...(toHit && { toColumns: rename(r.toColumns) }),
+        updatedBy: actorId,
+      },
+      tx
+    );
+  }
+};
+
 /**
  * Changes a managed column in place: `name`, `description`, `type`,
  * `nullable`, `unique`, `default` and `enum`, with `enumRenames` rewriting the
@@ -1044,6 +1070,16 @@ export const changeManagedColumn = async (
       },
       tx
     );
+    if (name !== col.name) {
+      await renameInRelations(
+        tx,
+        sourceId,
+        tableId,
+        col.name,
+        name,
+        caller.userId
+      );
+    }
     await db.uploadSources.updateTable(
       tableId,
       { updatedBy: caller.userId },
