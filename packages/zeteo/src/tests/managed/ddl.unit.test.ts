@@ -7,6 +7,7 @@ import {
   constraintName,
   setEnumSql,
   retypeColumnSql,
+  renameColumnSql,
 } from "../../managed/ddl.js";
 
 const def = (over: Partial<ManagedTableDef> = {}): ManagedTableDef => ({
@@ -147,5 +148,58 @@ describe("managed DDL", () => {
     expect(
       retypeColumnSql("zu_x", "orders", "n", "number").join(" ")
     ).toContain("TYPE numeric USING");
+  });
+
+  it("rename carries the column's constraints and a later setEnum matches", () => {
+    const sql = renameColumnSql("zu_x", "orders", "a", "b", {
+      enum: true,
+      unique: true,
+      uuid: true,
+    }).join("\n");
+    expect(sql).toContain(
+      'RENAME CONSTRAINT "orders_a_enum" TO "orders_b_enum"'
+    );
+    expect(sql).toContain('RENAME CONSTRAINT "orders_a_key" TO "orders_b_key"');
+    expect(sql).toContain(
+      'RENAME CONSTRAINT "orders_a_uuid" TO "orders_b_uuid"'
+    );
+    expect(setEnumSql("zu_x", "orders", "b", ["x"])[0]).toContain(
+      '"orders_b_enum"'
+    );
+    expect(renameColumnSql("zu_x", "orders", "a", "b")).toHaveLength(1);
+  });
+
+  it("retyping away from uuid drops the uuid check", () => {
+    const sql = retypeColumnSql("zu_x", "orders", "u", "text", "uuid");
+    expect(sql[0]).toContain('DROP CONSTRAINT "orders_u_uuid"');
+    expect(
+      retypeColumnSql("zu_x", "orders", "t", "uuid", "text").join(" ")
+    ).toContain("ADD CONSTRAINT");
+  });
+
+  it("honours the key strategy on a named key", () => {
+    const make = (
+      keyStrategy: "identity" | "uuid" | "supplied",
+      type: "number" | "uuid" | "text"
+    ) =>
+      createTableSql(
+        "zu_x",
+        def({
+          primaryKey: "k",
+          keyStrategy,
+          columns: [{ name: "k", type, nullable: false, unique: false }],
+        })
+      )[0];
+    expect(make("identity", "number")).toContain(
+      '"k" bigint GENERATED ALWAYS AS IDENTITY NOT NULL'
+    );
+    expect(make("uuid", "uuid")).toContain(
+      '"k" text NOT NULL DEFAULT gen_random_uuid()::text'
+    );
+    expect(make("supplied", "text")).toContain('"k" text NOT NULL,');
+    expect(make("supplied", "text")).not.toContain('"k" text NOT NULL DEFAULT');
+    expect(
+      grantRolesSql("zu_x", "orders", "rd", "wr", "k").join("\n")
+    ).toContain("'k'");
   });
 });

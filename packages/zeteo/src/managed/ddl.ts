@@ -4,6 +4,7 @@ import { cast, quote } from "../uploads/storage.js";
 import { createHash } from "node:crypto";
 import type {
   ColumnDefault,
+  KeyStrategy,
   ManagedColumnDef,
   ManagedTableDef,
   ManagedType,
@@ -61,15 +62,19 @@ const enumCheck = (table: string, column: string, values: string[]): string =>
 const uuidCheck = (table: string, column: string): string =>
   `CONSTRAINT ${quote(constraintName(table, column, "uuid"))} CHECK (${quote(column)} ~ ${escapeLiteral(UUID_PATTERN)})`;
 
-const columnSql = (c: ManagedColumnDef): string =>
-  [
+const columnSql = (c: ManagedColumnDef, strategy?: KeyStrategy): string => {
+  if (strategy === "identity") {
+    return `${quote(c.name)} bigint GENERATED ALWAYS AS IDENTITY NOT NULL`;
+  }
+  const def: ColumnDefault | undefined =
+    c.default ?? (strategy === "uuid" ? { uuid: true } : undefined);
+  return [
     quote(c.name),
     nativeType(c.type),
-    c.nullable ? "NULL" : "NOT NULL",
-    ...(c.default === undefined
-      ? []
-      : [`DEFAULT ${defaultSql(c.type, c.default)}`]),
+    c.nullable && strategy === undefined ? "NULL" : "NOT NULL",
+    ...(def === undefined ? [] : [`DEFAULT ${defaultSql(c.type, def)}`]),
   ].join(" ");
+};
 
 /** The statements creating a managed table; the caller runs them in order. */
 export const createTableSql = (
@@ -84,7 +89,9 @@ export const createTableSql = (
     `${quote("version")} integer NOT NULL DEFAULT 1`,
     `${quote("created_at")} ${NATIVE_TYPE.timestamp} NOT NULL DEFAULT now()`,
     `${quote("updated_at")} ${NATIVE_TYPE.timestamp} NOT NULL DEFAULT now()`,
-    ...def.columns.map(columnSql),
+    ...def.columns.map((c) =>
+      columnSql(c, c.name === key ? (def.keyStrategy ?? "supplied") : undefined)
+    ),
     `CONSTRAINT ${quote(constraintName(def.name, null, "pkey"))} PRIMARY KEY (${quote(key ?? "id")})`,
   ];
   for (const c of def.columns) {
@@ -101,20 +108,25 @@ export const createTableSql = (
 
 /**
  * Reader: SELECT. Writer: USAGE on the schema, SELECT, INSERT, UPDATE and
- * DELETE on the table and USAGE on the sequence behind `id`, nothing else.
+ * DELETE on the table and USAGE on the sequence behind `id` and, for an
+ * identity key, behind `keyColumn`, nothing else.
  */
 export const grantRolesSql = (
   schema: string,
   table: string,
   reader: string,
-  writer: string
+  writer: string,
+  keyColumn?: string
 ): string[] => {
   const t = qualified(schema, table);
+  const sequence = (column: string) =>
+    `DO $grant$ BEGIN EXECUTE format('GRANT USAGE ON SEQUENCE %s TO %I', pg_get_serial_sequence(${escapeLiteral(t)}, ${escapeLiteral(column)}), ${escapeLiteral(writer)}); END $grant$`;
   return [
     `GRANT SELECT ON ${t} TO ${quote(reader)}`,
     `GRANT USAGE ON SCHEMA ${quote(schema)} TO ${quote(writer)}`,
     `GRANT SELECT, INSERT, UPDATE, DELETE ON ${t} TO ${quote(writer)}`,
-    `DO $grant$ BEGIN EXECUTE format('GRANT USAGE ON SEQUENCE %s TO %I', pg_get_serial_sequence(${escapeLiteral(t)}, 'id'), ${escapeLiteral(writer)}); END $grant$`,
+    sequence("id"),
+    ...(keyColumn === undefined ? [] : [sequence(keyColumn)]),
   ];
 };
 
@@ -139,31 +151,63 @@ export const dropColumnSql = (
   column: string
 ): string[] => [alter(schema, table, `DROP COLUMN ${quote(column)}`)];
 
+/** Which named constraints a column has, so a rename carries them along. */
+export interface ColumnConstraints {
+  uuid?: boolean;
+  enum?: boolean;
+  unique?: boolean;
+}
+
 export const renameColumnSql = (
   schema: string,
   table: string,
   from: string,
-  to: string
-): string[] => [
-  alter(schema, table, `RENAME COLUMN ${quote(from)} TO ${quote(to)}`),
-];
+  to: string,
+  has: ColumnConstraints = {}
+): string[] => {
+  const rename = (suffix: "uuid" | "enum" | "key") =>
+    alter(
+      schema,
+      table,
+      `RENAME CONSTRAINT ${quote(constraintName(table, from, suffix))} TO ${quote(constraintName(table, to, suffix))}`
+    );
+  return [
+    alter(schema, table, `RENAME COLUMN ${quote(from)} TO ${quote(to)}`),
+    ...(has.uuid ? [rename("uuid")] : []),
+    ...(has.enum ? [rename("enum")] : []),
+    ...(has.unique ? [rename("key")] : []),
+  ];
+};
 
 /** Changes a column's type with the casts an upload load uses, read from the column as text. */
 export const retypeColumnSql = (
   schema: string,
   table: string,
   column: string,
-  type: ManagedType
+  type: ManagedType,
+  from?: ManagedType
 ): string[] => {
   const text = `${quote(column)}::text`;
   const using =
     type === "uuid" ? `lower(NULLIF(btrim(${text}), ''))` : cast(type, text);
   return [
+    ...(from === "uuid" && type !== "uuid"
+      ? [
+          alter(
+            schema,
+            table,
+            `DROP CONSTRAINT ${quote(constraintName(table, column, "uuid"))}`
+          ),
+        ]
+      : []),
     alter(
       schema,
       table,
       `ALTER COLUMN ${quote(column)} TYPE ${nativeType(type)} USING ${using}`
     ),
+    ...(type === "uuid" && from !== undefined && from !== "uuid"
+      ? uuidCheckSql(schema, table, column)
+      : []),
   ];
 };
 
