@@ -68,10 +68,12 @@ minute of it in the group case, which waits out Zeteo's 30 s group cache twice.
   Zeteo image refuses to start. Create the role on the existing volume by running that file once as
   the `zeteo` user against the stack's Postgres, by piping it in from the checkout (an older
   container has no copy of the file): from the repository root, with the stack's compose file and
-  project:
+  project (`zeteo-e2e` unless `E2E_PROJECT` named another), and the env file the run wrote, which
+  the compose file needs to interpolate and which exists while a stack is kept (as `run.sh` does):
 
   ```sh
-  docker compose -f packages/zeteo-e2e/docker-compose.yml -p <project> exec -T zeteo-postgres \
+  docker compose -p <project> -f packages/zeteo-e2e/docker-compose.yml \
+    --env-file packages/zeteo-e2e/.env.run exec -T zeteo-postgres \
     psql -v ON_ERROR_STOP=1 -U zeteo -d zeteo < docker/postgres/managed-writer.sql
   ```
 
