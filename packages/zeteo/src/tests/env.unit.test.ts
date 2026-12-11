@@ -580,7 +580,7 @@ describe("managed tables settings", () => {
   it.each([
     ["MANAGED_WRITER_POOL_SIZE", 1, 100],
     ["MANAGED_MAX_INSERT_ROWS", 1, 10000],
-  ])("bounds %s to %i..%i", (name, min, max) => {
+  ] as const)("bounds %s to %i..%i", (name, min, max) => {
     expect(parseEnv({ ...base, [name]: String(min) })[name]).toBe(min);
     expect(parseEnv({ ...base, [name]: String(max) })[name]).toBe(max);
     expect(() => parseEnv({ ...base, [name]: String(min - 1) })).toThrow(

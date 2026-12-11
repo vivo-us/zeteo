@@ -129,7 +129,9 @@ describe("buildTereoDocument", () => {
         CALENDAR_WRITE,
       ].sort()
     );
-    expect(roles.zeteo_user).toEqual([DATA_READ, MEASURES_WRITE, DATA_WRITE].sort());
+    expect(roles.zeteo_user).toEqual(
+      [DATA_READ, MEASURES_WRITE, DATA_WRITE].sort()
+    );
     expect(roles.zeteo_mcp_user).toEqual([DATA_READ, MCP_READ].sort());
   });
 
