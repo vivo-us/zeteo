@@ -35,6 +35,7 @@ const row = (overrides: Partial<Source>): Source => ({
   syncIntervalMinutes: null,
   lastSyncAttemptAt: null,
   lastSyncError: null,
+  writesBlockedAt: null,
   ...overrides,
 });
 

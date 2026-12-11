@@ -1,4 +1,5 @@
 import type { ColumnType } from "../adapters/types.js";
+import type { KeyStrategy } from "../managed/types.js";
 import { logger } from "../utils/logger.js";
 import { z } from "zod";
 
@@ -38,7 +39,12 @@ export type TableOrigin =
       headerRow: number | null;
       removed?: boolean;
     }
-  | { kind: "merged"; definition: MergedDefinition };
+  | { kind: "merged"; definition: MergedDefinition }
+  | {
+      kind: "managed";
+      primaryKeyColumnId: string;
+      keyStrategy: KeyStrategy;
+    };
 
 /** The worksheet or named table a staged file table's key (`csv`, `sheet:<name>`, `table:<name>`) names; undefined for a CSV. */
 export const sheetOfKey = (key: string): string | undefined => {
@@ -90,6 +96,11 @@ const originSchema = z.discriminatedUnion("kind", [
     removed: z.boolean().optional(),
   }),
   z.object({ kind: z.literal("merged"), definition: mergedDefinitionSchema }),
+  z.object({
+    kind: z.literal("managed"),
+    primaryKeyColumnId: z.string(),
+    keyStrategy: z.enum(["identity", "uuid", "supplied"]),
+  }),
 ]);
 
 /**
@@ -115,3 +126,7 @@ export const isFileTable = (table: { origin: unknown }): boolean =>
 /** True for a merged table (a view over other tables of its source). */
 export const isMergedTable = (table: { origin: unknown }): boolean =>
   originOf(table)?.kind === "merged";
+
+/** True for a table whose rows are written through the API. */
+export const isManagedTable = (table: { origin: unknown }): boolean =>
+  originOf(table)?.kind === "managed";
