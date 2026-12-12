@@ -1,6 +1,5 @@
 // @module-tag int
 // @module-tag platform
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { deleteRow, insertRows, updateRow } from "../../managed/rows.js";
 import { removeUploadSourcesOf } from "../support/uploads.js";
 import type { ManagedTableDef } from "../../managed/types.js";
@@ -19,6 +18,15 @@ import {
   newManagedTable,
   writerCaller,
 } from "../support/managed.js";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from "vitest";
 
 const def: ManagedTableDef = {
   name: "notes",
@@ -48,6 +56,11 @@ beforeAll(async () => {
   ] as const) {
     await grantOn(t.tableId, writer.userId, o.userId, { canWrite: true });
   }
+});
+// Redis is shared across files: a sweep lock left by another file would make
+// every sweep here skip.
+beforeEach(async () => {
+  await redis.del("zeteo:managed:quota-sweep");
 });
 afterEach(async () => {
   env.UPLOAD_QUOTA_BYTES = quota;

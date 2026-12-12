@@ -109,6 +109,7 @@ describe("/v1/sources/:sourceId/tables", () => {
         lastLoadedAt: null,
         origin: null,
         syncError: null,
+        managed: null,
       });
       expect(
         res.body.data.find((t: { name: string }) => t.name === "paid_orders")
@@ -234,6 +235,7 @@ describe("/v1/sources/:sourceId/tables", () => {
         description: null,
         originalName: null,
         missingSince: null,
+        managed: null,
       });
       expect(
         res.body.columns.find((c: { name: string }) => c.name === "created_at")
@@ -253,6 +255,7 @@ describe("/v1/sources/:sourceId/tables", () => {
         toMany: expect.any(Boolean),
         origin: "discovered",
         missingSince: null,
+        enforced: false,
       });
     });
 
