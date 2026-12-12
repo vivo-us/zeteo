@@ -983,5 +983,21 @@ describe("GrantDialog", () => {
         )
       );
     });
+
+    it("keeps a write grant writing when saved while managed tables are off", async () => {
+      held.managed = false;
+      managedOrders();
+      const user = userEvent.setup();
+      renderForm(makeGrant({ canWrite: true }));
+      await screen.findByLabelText("All columns");
+      expect(screen.queryByLabelText("Can write rows")).toBeNull();
+      await user.click(screen.getByRole("button", { name: "Save grant" }));
+      await waitFor(() =>
+        expect(put).toHaveBeenCalledWith(
+          `/v1/grants/${GRANT_ID}`,
+          expect.objectContaining({ allColumns: true, canWrite: true })
+        )
+      );
+    });
   });
 });

@@ -1276,7 +1276,8 @@ export const prepareTransfer = async (
 /**
  * Hands the source to another user (not a service account), in the caller's
  * transaction: the owner grants move to them (a grant they had becomes the
- * owner grant), and the previous owner keeps an ordinary `allColumns` grant
+ * owner grant), and the previous owner keeps an ordinary `allColumns` grant,
+ * read access only (a managed table's write access goes with the ownership),
  * unless `keepAccess` is false. A lock wait that runs out is
  * `upload_source_busy`.
  */

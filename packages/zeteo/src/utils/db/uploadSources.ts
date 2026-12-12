@@ -412,7 +412,11 @@ export const giveOwnerGrant = async (
   return before && before.row_access !== "unlimited_default" ? before.id : null;
 };
 
-/** Clears the owner-grant flag of every grant on the source's tables; with `tableIds`, on those tables only. */
+/**
+ * Clears the owner-grant flag of every grant on the source's tables (with
+ * `tableIds`, on those tables only), and with it the write access only an
+ * owner grant gave: what stays is an ordinary read grant.
+ */
 export const clearOwnerGrantFlags = async (
   where: { sourceId: string } | { tableIds: string[] },
   updatedBy: string,
@@ -425,7 +429,7 @@ export const clearOwnerGrantFlags = async (
         : { tableId: { in: where.tableIds } }),
       ownerGrant: true,
     },
-    data: { ownerGrant: false, updatedBy },
+    data: { ownerGrant: false, canWrite: false, updatedBy },
   });
 };
 

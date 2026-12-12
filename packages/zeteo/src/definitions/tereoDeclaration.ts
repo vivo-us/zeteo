@@ -63,7 +63,8 @@ export const MEASURES_WRITE = "zeteo.measures.write";
 
 /**
  * Writes rows to managed tables the holder may write (granted by an owner or
- * admin). Every managed-table route also requires `zeteo.data.read`.
+ * admin): inserting, changing and deleting rows. Reading a row by its key
+ * needs `zeteo.data.read` instead; the write routes need only this.
  */
 export const DATA_WRITE = "zeteo.data.write";
 

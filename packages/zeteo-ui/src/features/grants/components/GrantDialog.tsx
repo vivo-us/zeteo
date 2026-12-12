@@ -191,7 +191,8 @@ const GrantDialogBody = ({
   const managedOn = useManagedEnabled() === true;
   const managed = managedOn && (!!table.data?.managed || !!grant?.canWrite);
   const writeLocked = ownerLocked;
-  const canWrite = managed && writes;
+  // With the switch hidden (managed tables off), a grant keeps what it has.
+  const canWrite = managed ? writes : !!grant?.canWrite;
 
   const liveColumns: ChooserColumn[] = (table.data?.columns ?? [])
     .filter((c) => !c.missingSince)
