@@ -1,6 +1,6 @@
 import { ManagedErrorNotice } from "./ManagedErrorNotice";
 import { ManagedColumnForm } from "./ManagedColumnForm";
-import { Button, Modal } from "@kosmeo-ui/react";
+import { Alert, Button, Modal } from "@kosmeo-ui/react";
 import type { Column } from "@/types/tables";
 import { useState } from "react";
 import {
@@ -39,6 +39,8 @@ export const ManagedColumnDialog = ({
   const [was] = useState(() => (column ? fromColumn(column) : newDraft("new")));
   const [draft, setDraft] = useState(was);
   const [tried, setTried] = useState(false);
+  // Renames rewrite stored rows, so they are read back before they are sent.
+  const [confirming, setConfirming] = useState(false);
 
   const found = columnProblems(draft);
   if (!found.name && otherNames.includes(draft.name.trim())) {
@@ -48,9 +50,15 @@ export const ManagedColumnDialog = ({
   const nothing = change !== null && Object.keys(change).length === 0;
   const retyping = change?.type !== undefined;
 
-  const submit = () => {
+  const renames = Object.entries(change?.enumRenames ?? {});
+  const submit = (confirmed = false) => {
     setTried(true);
     if (Object.keys(found).length > 0 || mutation.isPending || nothing) return;
+    if (renames.length > 0 && !confirmed) {
+      setConfirming(true);
+      return;
+    }
+    setConfirming(false);
     const done = column
       ? edit.mutateAsync({ columnId: column.id, change: change! })
       : add.mutateAsync(toDefinition(draft));
@@ -79,17 +87,48 @@ export const ManagedColumnDialog = ({
           fullWidth={false}
           isLoading={mutation.isPending}
           disabled={mutation.isPending || nothing}
-          onClick={submit}
+          onClick={() => submit()}
         >
           {column ? "Save column" : "Add column"}
         </Button>,
       ]}
     >
       <ManagedErrorNotice error={mutation.error} />
+      {confirming && (
+        <Alert variant="warning">
+          <p>These values change in every row that holds them:</p>
+          <ul>
+            {renames.map(([from, to]) => (
+              <li key={from}>
+                Rows with {from} become {to}
+              </li>
+            ))}
+          </ul>
+          <Button
+            size="sm"
+            fullWidth={false}
+            isLoading={mutation.isPending}
+            onClick={() => submit(true)}
+          >
+            Rename values and save
+          </Button>{" "}
+          <Button
+            size="sm"
+            variant="secondary"
+            fullWidth={false}
+            onClick={() => setConfirming(false)}
+          >
+            Back
+          </Button>
+        </Alert>
+      )}
       <ManagedColumnForm
         draft={draft}
         problems={tried ? found : {}}
-        onChange={setDraft}
+        onChange={(d) => {
+          setConfirming(false);
+          setDraft(d);
+        }}
         typeNote={
           retyping
             ? "The table's rows are converted to the new type. If a value does not fit, nothing changes. Saved queries and dashboards that use this column may stop working."
@@ -98,8 +137,8 @@ export const ManagedColumnDialog = ({
       />
       {column && (
         <p className="z-muted z-managed-note">
-          Changing a line of the allowed values renames that value in every row
-          that holds it. Removing one is refused while rows still use it.
+          Type a new name beside a value to rename it in every row that holds
+          it. Removing a value is refused while rows still use it.
         </p>
       )}
     </Modal>

@@ -1,6 +1,6 @@
+import { useManagedEnabled, useUploadsEnabled } from "@/lib/useUiConfig";
 import { RequirePermission } from "@/components/RequirePermission";
 import { NoAccessSection } from "@/components/NoAccessSection";
-import { useUploadsEnabled } from "@/lib/useUiConfig";
 import { NotFound } from "@/components/NotFound";
 import { Suspense, type ReactNode } from "react";
 import { Spinner } from "@kosmeo-ui/react";
@@ -79,6 +79,14 @@ const UploadGuard = ({
   return loading(children);
 };
 
+/** The managed table designer: not found while managed tables are off. */
+const ManagedGuard = ({ children }: { children: ReactNode }) => {
+  const enabled = useManagedEnabled();
+  if (enabled === undefined) return <Spinner size="lg" />;
+  if (!enabled) return <NotFound />;
+  return <>{children}</>;
+};
+
 // Changing an upload's tables: its owner, or a sources admin (zeteo decides).
 const CHANGE_UPLOAD = [UPLOADS_WRITE, WRITE];
 
@@ -130,7 +138,9 @@ export const createSourceRoutes = (sharingPage: ReactNode) => [
     path: "/sources/:sourceId/managed/new",
     element: (
       <UploadGuard permissions={CHANGE_UPLOAD}>
-        <ManagedTableNewPage />
+        <ManagedGuard>
+          <ManagedTableNewPage />
+        </ManagedGuard>
       </UploadGuard>
     ),
   },

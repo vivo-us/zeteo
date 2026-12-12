@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   changeOf,
   columnProblems,
-  enumRenamesOf,
+  fromColumn,
+  allowedValues,
   newDraft,
   retyped,
   tableProblems,
@@ -140,20 +141,76 @@ describe("what is sent", () => {
     });
   });
 
-  it("sends only what a change touched, and renames values in place", () => {
-    const was = draft({ enumText: "open\nwon\nlost" });
+  // A column that already has three values, as its dialog opens.
+  const existing = () =>
+    fromColumn({
+      id: "c",
+      name: "status",
+      type: "text",
+      nativeType: "text",
+      nullable: true,
+      position: 1,
+      isPrimaryKey: false,
+      description: null,
+      missingSince: null,
+      originalName: null,
+      managed: {
+        type: "text",
+        unique: false,
+        default: null,
+        enumValues: ["open", "won", "lost"],
+      },
+    });
+  const entries = (d: ColumnDraft, over: Record<string, object>) => ({
+    ...d,
+    enumKept: d.enumKept.map((e) => ({ ...e, ...over[e.value] })),
+  });
+
+  it("sends only what a change touched", () => {
+    const was = existing();
     expect(changeOf(was, was)).toEqual({});
+    expect(changeOf(was, { ...was, name: "state" })).toEqual({ name: "state" });
+  });
+
+  it("sends enumRenames only for an explicit rename", () => {
+    const was = existing();
+    expect(changeOf(was, entries(was, { lost: { rename: "closed" } }))).toEqual(
+      {
+        enum: ["open", "won", "closed"],
+        enumRenames: { lost: "closed" },
+      }
+    );
+  });
+
+  it("never infers a rename: a shift, or a removal plus an addition, sends none", () => {
+    const was = existing();
+    // [open, won, lost] to [won, lost, new]: open removed, new added.
+    const shifted = {
+      ...entries(was, { open: { removed: true } }),
+      enumText: "new",
+    };
+    expect(allowedValues(shifted)).toEqual(["won", "lost", "new"]);
+    expect(changeOf(was, shifted)).toEqual({ enum: ["won", "lost", "new"] });
+    // lost removed and closed added.
+    const swapped = {
+      ...entries(was, { lost: { removed: true } }),
+      enumText: "closed",
+    };
+    expect(changeOf(was, swapped)).toEqual({ enum: ["open", "won", "closed"] });
+  });
+
+  it("removes the limit when every value is removed", () => {
+    const was = existing();
     expect(
-      changeOf(was, { ...was, name: "state", enumText: "open\nwon\nclosed" })
-    ).toEqual({
-      name: "state",
-      enum: ["open", "won", "closed"],
-      enumRenames: { lost: "closed" },
-    });
-    expect(changeOf(was, { ...was, enumText: "" })).toEqual({ enum: null });
-    expect(changeOf(was, { ...was, enumText: "open\nwon" })).toEqual({
-      enum: ["open", "won"],
-    });
+      changeOf(
+        was,
+        entries(was, {
+          open: { removed: true },
+          won: { removed: true },
+          lost: { removed: true },
+        })
+      )
+    ).toEqual({ enum: null });
   });
 
   it("removes a default with null", () => {
@@ -161,9 +218,5 @@ describe("what is sent", () => {
     expect(changeOf(was, { ...was, defaultKind: "none" })).toEqual({
       default: null,
     });
-  });
-
-  it("finds no renames when a value was removed", () => {
-    expect(enumRenamesOf(["a", "b"], ["a"])).toEqual({});
   });
 });

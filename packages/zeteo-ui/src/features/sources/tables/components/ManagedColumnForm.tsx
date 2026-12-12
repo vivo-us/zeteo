@@ -1,4 +1,5 @@
-import { Input, SearchSelect, Switch, TextArea } from "@kosmeo-ui/react";
+import { faRotateLeft, faTrash } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import type { ManagedType } from "@/types/tables";
 import "./managed.css";
 import {
@@ -9,6 +10,13 @@ import {
   type ColumnProblems,
   type DefaultKind,
 } from "@/features/sources/tables/utils/managedDesign";
+import {
+  Button,
+  Input,
+  SearchSelect,
+  Switch,
+  TextArea,
+} from "@kosmeo-ui/react";
 
 interface Choice<T extends string> {
   id: T;
@@ -112,9 +120,56 @@ export const ManagedColumnForm = ({
       {draft.defaultKind === "value" &&
         draft.type === "boolean" &&
         problems.default && <p role="alert">{problems.default}</p>}
-      {(draft.type === "text" || draft.enumText.trim() !== "") && (
+      {draft.type === "text" && draft.enumKept.length > 0 && (
+        <div
+          className="z-managed-kept"
+          role="group"
+          aria-label="Current values"
+        >
+          {draft.enumKept.map((entry, i) => (
+            <div key={entry.value} className="z-managed-kept-row">
+              <Input
+                aria-label={`Rename ${entry.value} to`}
+                value={entry.rename}
+                disabled={entry.removed}
+                maxLength={200}
+                onChange={(e) =>
+                  set({
+                    enumKept: draft.enumKept.map((x, j) =>
+                      j === i ? { ...x, rename: e.target.value } : x
+                    ),
+                  })
+                }
+              />
+              <Button
+                size="sm"
+                variant={entry.removed ? "secondary" : "danger"}
+                fullWidth={false}
+                aria-label={`${entry.removed ? "Keep" : "Stop allowing"} ${entry.value}`}
+                title={entry.removed ? "Keep" : "Stop allowing"}
+                onClick={() =>
+                  set({
+                    enumKept: draft.enumKept.map((x, j) =>
+                      j === i ? { ...x, removed: !x.removed } : x
+                    ),
+                  })
+                }
+              >
+                <FontAwesomeIcon
+                  icon={entry.removed ? faRotateLeft : faTrash}
+                />
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
+      {draft.type === "text" && (
         <TextArea
-          label="Allowed values (optional)"
+          label={
+            draft.enumKept.length > 0
+              ? "Add allowed values"
+              : "Allowed values (optional)"
+          }
           rows={3}
           value={draft.enumText}
           onChange={(e) => set({ enumText: e.target.value })}

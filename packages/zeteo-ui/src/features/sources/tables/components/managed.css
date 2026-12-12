@@ -61,3 +61,15 @@
   flex-wrap: wrap;
   gap: 0.25rem;
 }
+
+.z-managed-kept {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.z-managed-kept-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+}

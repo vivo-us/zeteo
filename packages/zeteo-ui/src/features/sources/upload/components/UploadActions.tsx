@@ -6,6 +6,7 @@ import { ConfirmButton } from "@/components/ConfirmButton";
 import type { Source, SyncSummary } from "@/types/sources";
 import { useAllTables } from "@/hooks/tables/useAllTables";
 import { ErrorNotice } from "@/components/ErrorNotice";
+import { useManagedEnabled } from "@/lib/useUiConfig";
 import { sourceHref } from "@/utils/sourceLabels";
 import { TransferDialog } from "./TransferDialog";
 import { Alert, Button } from "@kosmeo-ui/react";
@@ -28,6 +29,7 @@ const tablesSynced = (summary: SyncSummary) => {
  */
 export const useUploadActions = (source: Source, access: SourceAccess) => {
   const navigate = useNavigate();
+  const managedOn = useManagedEnabled() === true;
   const remove = useDeleteUploadSource();
   const [dialog, setDialog] = useState<"edit" | "transfer" | null>(null);
   const close = () => setDialog(null);
@@ -80,14 +82,16 @@ export const useUploadActions = (source: Source, access: SourceAccess) => {
       >
         Add tables
       </Button>
-      <Button
-        size="sm"
-        variant="secondary"
-        fullWidth={false}
-        onClick={() => navigate(`${sourceHref(source.id)}/managed/new`)}
-      >
-        New table
-      </Button>
+      {managedOn && (
+        <Button
+          size="sm"
+          variant="secondary"
+          fullWidth={false}
+          onClick={() => navigate(`${sourceHref(source.id)}/managed/new`)}
+        >
+          New table
+        </Button>
+      )}
       {canMerge && (
         <Button
           size="sm"

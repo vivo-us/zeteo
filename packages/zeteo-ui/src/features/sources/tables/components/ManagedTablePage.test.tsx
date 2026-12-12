@@ -126,22 +126,46 @@ describe("a managed table's page", () => {
     ).toBeNull();
   });
 
-  it("changes a column, sending only what changed and renaming a value", async () => {
-    const user = userEvent.setup();
+  const openStatus = async (user: ReturnType<typeof userEvent.setup>) => {
     renderTable();
     const row = (await screen.findByText("status")).closest("tr")!;
     await user.click(within(row).getByRole("button", { name: "Edit" }));
-    const values = await screen.findByLabelText(/Allowed values/);
-    await user.clear(values);
-    await user.type(values, "open{Enter}won{Enter}closed");
+    await screen.findByRole("group", { name: "Current values" });
+  };
+
+  it("renames a value only through its own control, after a confirmation", async () => {
+    const user = userEvent.setup();
+    await openStatus(user);
+    const lost = screen.getByLabelText("Rename lost to");
+    await user.clear(lost);
+    await user.type(lost, "closed");
+    await user.click(screen.getByRole("button", { name: "Save column" }));
+    expect(
+      await screen.findByText("Rows with lost become closed")
+    ).toBeInTheDocument();
+    expect(patch).not.toHaveBeenCalled();
+    await user.click(
+      screen.getByRole("button", { name: "Rename values and save" })
+    );
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
+    expect(patch).toHaveBeenCalledWith(
+      `/v1/sources/${FS_ID}/tables/${TABLE_ID}/columns/${STATUS}`,
+      { enum: ["open", "won", "closed"], enumRenames: { lost: "closed" } }
+    );
+  });
+
+  it("sends no rename when a value is removed and another added", async () => {
+    const user = userEvent.setup();
+    await openStatus(user);
+    await user.click(
+      screen.getByRole("button", { name: "Stop allowing lost" })
+    );
+    await user.type(screen.getByLabelText("Add allowed values"), "closed");
     await user.click(screen.getByRole("button", { name: "Save column" }));
     await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
     expect(patch).toHaveBeenCalledWith(
       `/v1/sources/${FS_ID}/tables/${TABLE_ID}/columns/${STATUS}`,
-      {
-        enum: ["open", "won", "closed"],
-        enumRenames: { lost: "closed" },
-      }
+      { enum: ["open", "won", "closed"] }
     );
   });
 

@@ -10445,6 +10445,7 @@ components:
         - tereoUrl
         - clientId
         - uploads
+        - managed
       properties:
         tereoUrl:
           type: string
@@ -10456,6 +10457,9 @@ components:
         uploads:
           type: boolean
           description: Whether Uploads are on
+        managed:
+          type: boolean
+          description: Whether managed tables are on (`MANAGED_WRITER_URL` and `UPLOADS_READER_URL` are both set)
     SourceType:
       type: string
       enum:

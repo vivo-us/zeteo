@@ -31,7 +31,7 @@ Me:
 
 UiConfig:
   type: object
-  required: [tereoUrl, clientId, uploads]
+  required: [tereoUrl, clientId, uploads, managed]
   properties:
     tereoUrl:
       type: string
@@ -43,3 +43,6 @@ UiConfig:
     uploads:
       type: boolean
       description: Whether Uploads are on
+    managed:
+      type: boolean
+      description: Whether managed tables are on (`MANAGED_WRITER_URL` and `UPLOADS_READER_URL` are both set)

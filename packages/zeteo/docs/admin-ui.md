@@ -17,11 +17,12 @@ exercised end to end by `packages/zeteo-e2e/tests/me.e2e.test.ts`, `directory.e2
 | `UI_TEREO_URL` | `TEREO_URL`              | The Tereo URL the browser calls. It is published to browsers at `/v1/ui-config`. It must be `https` when `PUBLIC_URL` is `https` (a page served over https cannot call an http origin: browsers block mixed content); under an `http` `PUBLIC_URL` an `http` URL is accepted, in production too. It may carry no credentials, query or fragment. Set it whenever `TEREO_URL` is an internal address |
 | `UI_DIST_PATH` | `packages/zeteo-ui/dist` | The UI build to serve; a relative path resolves from `packages/zeteo`. Without an `index.html` there the UI is not served, and the start log says why                                                                                                                                                                                                                                               |
 
-`GET /v1/ui-config` returns `{ "tereoUrl": "...", "clientId": "...", "uploads": true }`,
+`GET /v1/ui-config` returns `{ "tereoUrl": "...", "clientId": "...", "uploads": true, "managed": true }`,
 needs no sign-in (it is mounted before `authenticate`, and counts against the per-address rate
 limit) and answers whenever `UI_CLIENT_ID` is set, build or not. `uploads` is true
 when `UPLOADS_READER_URL` is set (its value is never sent); the UI shows Uploads only
-then.
+then. `managed` is true when `MANAGED_WRITER_URL` is set as well; the UI offers New table, its
+page and the grant dialog's write switch only then.
 
 ## The login client in Tereo
 

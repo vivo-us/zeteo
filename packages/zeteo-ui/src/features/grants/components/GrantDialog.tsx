@@ -8,6 +8,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useAllSources } from "@/hooks/sources/useAllSources";
 import { ExistingGrantNotice } from "./ExistingGrantNotice";
 import { ErrorNotice } from "@/components/ErrorNotice";
+import { useManagedEnabled } from "@/lib/useUiConfig";
 import { useTable } from "@/hooks/tables/useTable";
 import { RowRuleBuilder } from "./RowRuleBuilder";
 import { type Source } from "@/types/sources";
@@ -187,7 +188,8 @@ const GrantDialogBody = ({
 
   // Only a managed table has rows to write. The owner's grant on one is a
   // write grant for good; a grant that already writes keeps its switch.
-  const managed = !!table.data?.managed || !!grant?.canWrite;
+  const managedOn = useManagedEnabled() === true;
+  const managed = managedOn && (!!table.data?.managed || !!grant?.canWrite);
   const writeLocked = ownerLocked;
   const canWrite = managed && writes;
 

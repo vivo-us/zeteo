@@ -19,7 +19,13 @@ const post = vi.hoisted(() => vi.fn());
 const put = vi.hoisted(() => vi.fn());
 const held = vi.hoisted(() => ({
   permissions: ["zeteo.grants.write", "zeteo.sources.read"],
+  managed: true,
 }));
+vi.mock("@/lib/config", async () =>
+  (await import("@/testing/uiConfig")).mockConfig({
+    managed: () => held.managed,
+  })
+);
 vi.mock("@tereo-io/react", async () =>
   (await import("@/testing/authMock")).mockTereo({
     permissions: () => held.permissions,
@@ -106,6 +112,7 @@ const chooseTable = async (user: User) => {
 describe("GrantDialog", () => {
   beforeEach(() => {
     onClose.mockReset();
+    held.managed = true;
     held.permissions = ["zeteo.grants.write", "zeteo.sources.read"];
     post
       .mockReset()
@@ -917,6 +924,16 @@ describe("GrantDialog", () => {
     const write = () => screen.getByLabelText("Can write rows");
 
     it("offers no write switch on a table that is not managed", async () => {
+      const user = userEvent.setup();
+      renderForm();
+      await chooseTable(user);
+      await screen.findByLabelText("All columns");
+      expect(screen.queryByLabelText("Can write rows")).toBeNull();
+    });
+
+    it("offers no write switch while managed tables are off", async () => {
+      held.managed = false;
+      managedOrders();
       const user = userEvent.setup();
       renderForm();
       await chooseTable(user);

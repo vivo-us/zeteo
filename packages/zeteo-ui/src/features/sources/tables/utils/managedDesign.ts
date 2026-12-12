@@ -30,6 +30,14 @@ export const KEY_TYPES: ManagedType[] = ["text", "number", "uuid"];
 
 export type DefaultKind = "none" | "value" | "now" | "uuid";
 
+/** An allowed value a column already has, while its dialog is open. */
+export interface EnumEntry {
+  value: string;
+  /** What it is called after the change; the same as `value` for no rename. */
+  rename: string;
+  removed: boolean;
+}
+
 /** A column as the designer holds it while it is being edited. */
 export interface ColumnDraft {
   /** Stable while editing, since the name may change. */
@@ -41,8 +49,10 @@ export interface ColumnDraft {
   defaultKind: DefaultKind;
   /** The literal of a `value` default; `true` or `false` for a true/false column. */
   defaultValue: string;
-  /** The enum's values, one per line; empty for none. */
+  /** New allowed values, one per line; for a new column, all of them. */
   enumText: string;
+  /** The values the column already has (changing a column only). */
+  enumKept: EnumEntry[];
   description: string;
 }
 
@@ -55,6 +65,7 @@ export const newDraft = (key: string): ColumnDraft => ({
   defaultKind: "none",
   defaultValue: "",
   enumText: "",
+  enumKept: [],
   description: "",
 });
 
@@ -78,6 +89,7 @@ export const retyped = (
     : "none",
   defaultValue: type === draft.type ? draft.defaultValue : "",
   enumText: type === "text" ? draft.enumText : "",
+  enumKept: type === "text" ? draft.enumKept : [],
 });
 
 export const enumValuesOf = (text: string): string[] =>
@@ -85,6 +97,12 @@ export const enumValuesOf = (text: string): string[] =>
     .split("\n")
     .map((v) => v.trim())
     .filter((v) => v !== "");
+
+/** The values the column allows once the draft is saved: kept ones under their new names, then added ones. */
+export const allowedValues = (d: ColumnDraft): string[] => [
+  ...d.enumKept.filter((e) => !e.removed).map((e) => e.rename.trim()),
+  ...enumValuesOf(d.enumText),
+];
 
 export interface ColumnProblems {
   name?: string;
@@ -107,12 +125,14 @@ export const columnProblems = (d: ColumnDraft): ColumnProblems => {
     if (problem) out.name = problem;
   }
 
-  const values = enumValuesOf(d.enumText);
+  const values = allowedValues(d);
   if (values.length > 0) {
     if (d.type !== "text") {
       out.enum = "Only a text column can limit its values.";
     } else if (values.length > MAX_ENUM_VALUES) {
       out.enum = `At most ${MAX_ENUM_VALUES} values.`;
+    } else if (values.some((v) => v === "")) {
+      out.enum = "A value cannot be empty.";
     } else if (values.some((v) => v.length > MAX_ENUM_VALUE_LENGTH)) {
       out.enum = `A value is at most ${MAX_ENUM_VALUE_LENGTH} characters.`;
     } else if (new Set(values).size !== values.length) {
@@ -170,7 +190,7 @@ export const defaultOf = (d: ColumnDraft): ColumnDefault | null => {
 /** A column of a table's definition, as `POST .../tables` and `.../columns` take it. */
 export const toDefinition = (d: ColumnDraft) => {
   const def = defaultOf(d);
-  const values = enumValuesOf(d.enumText);
+  const values = allowedValues(d);
   const description = d.description.trim();
   return {
     name: d.name.trim(),
@@ -202,7 +222,12 @@ export const fromColumn = (c: Column): ColumnDraft => {
           ? "uuid"
           : "value",
     defaultValue: d && "value" in d ? String(d.value) : "",
-    enumText: (m?.enumValues ?? []).join("\n"),
+    enumText: "",
+    enumKept: (m?.enumValues ?? []).map((value) => ({
+      value,
+      rename: value,
+      removed: false,
+    })),
     description: c.description ?? "",
   };
 };
@@ -280,22 +305,13 @@ const sameDefault = (a: ColumnDraft, b: ColumnDraft): boolean =>
   (a.defaultKind !== "value" ||
     a.defaultValue.trim() === b.defaultValue.trim());
 
-/**
- * Values an edit renamed: lines that changed in place, when the list is as
- * long as before and the old value is gone. Zeteo then rewrites the rows
- * that hold it.
- */
-export const enumRenamesOf = (
-  was: string[],
-  now: string[]
-): Record<string, string> => {
-  if (was.length !== now.length) return {};
-  const out: Record<string, string> = {};
-  was.forEach((old, i) => {
-    if (old !== now[i] && !now.includes(old)) out[old] = now[i]!;
-  });
-  return out;
-};
+/** The renames the person asked for, one control per value; never worked out from the list. */
+export const explicitRenames = (d: ColumnDraft): Record<string, string> =>
+  Object.fromEntries(
+    d.enumKept
+      .filter((e) => !e.removed && e.rename.trim() !== e.value)
+      .map((e) => [e.value, e.rename.trim()])
+  );
 
 /** What changed between a column as it was and as edited; empty when nothing did. */
 export const changeOf = (was: ColumnDraft, now: ColumnDraft) => {
@@ -319,11 +335,11 @@ export const changeOf = (was: ColumnDraft, now: ColumnDraft) => {
   ) {
     change.default = defaultOf(now);
   }
-  const oldValues = enumValuesOf(was.enumText);
-  const newValues = enumValuesOf(now.enumText);
+  const oldValues = allowedValues(was);
+  const newValues = allowedValues(now);
   if (oldValues.join("\n") !== newValues.join("\n")) {
     change.enum = newValues.length > 0 ? newValues : null;
-    const renames = enumRenamesOf(oldValues, newValues);
+    const renames = explicitRenames(now);
     if (Object.keys(renames).length > 0) change.enumRenames = renames;
   }
   if (now.description.trim() !== was.description.trim()) {
