@@ -1,3 +1,13 @@
+## 0.2.2 (2026-12-12)
+
+### 🚀 Features
+
+- Managed tables: `client.rows.insert` (one row or a batch, keyed), `get`, `update` and `delete` with `version`/`ETag` and `If-Match`, and on `client.sources` `createManagedTable`, `changeManagedTable`, `addColumn`, `changeColumn` and `dropColumn`; `canWrite` on grants. Row keys are encoded, and the keys `.` and `..` are refused as HTTP clients normalise dot segments. ([#97](https://github.com/vivo-us/zeteo/pull/97))
+
+### ❤️ Thank You
+
+- Aaron Leman
+
 ## 0.2.1 (2026-12-07)
 
 ### 🚀 Features
