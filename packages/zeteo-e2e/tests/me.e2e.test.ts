@@ -46,7 +46,11 @@ describe("GET /v1/me", () => {
       type: "user",
       name: "bob",
       email: e2e.bob.email,
-      permissions: ["zeteo.data.read", "zeteo.measures.write"],
+      permissions: [
+        "zeteo.data.read",
+        "zeteo.data.write",
+        "zeteo.measures.write",
+      ],
     });
   });
 

@@ -104,6 +104,8 @@ describe("zeteo with the admin UI configured", () => {
       clientId: "e2e-ui",
       // The stack sets UPLOADS_READER_URL.
       uploads: true,
+      // ...and MANAGED_WRITER_URL.
+      managed: true,
     });
   });
 

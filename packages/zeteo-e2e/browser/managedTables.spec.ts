@@ -33,7 +33,11 @@ test("a managed table is designed in the UI and written to over REST", async ({
   await ensurePeople();
   const slug = `managed-${Date.now().toString(36)}`;
 
-  const context = await browser.newContext({ baseURL });
+  // Tall, so the designer's dropdown lists open inside the viewport.
+  const context = await browser.newContext({
+    baseURL,
+    viewport: { width: 1280, height: 1600 },
+  });
   const seen = watch(context);
   const page = await context.newPage();
 
@@ -88,7 +92,9 @@ test("a managed table is designed in the UI and written to over REST", async ({
   await dialog.getByRole("textbox", { name: "Name" }).fill("amount");
   await choose(page, dialog.getByLabel("Type"), "Number");
   await dialog.getByRole("button", { name: "Add column" }).click();
-  await expect(page.getByRole("cell", { name: "amount" })).toBeVisible();
+  await expect(
+    page.getByRole("cell", { name: "amount" }).first()
+  ).toBeVisible();
 
   // The owner's grant is a write grant: rows go in over REST.
   const tableId = page.url().match(/tables\/([0-9a-f-]{36})$/)![1]!;
