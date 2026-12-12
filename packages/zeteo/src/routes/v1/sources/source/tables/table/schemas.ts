@@ -1,6 +1,6 @@
+import { DESCRIPTION_MAX, noNul } from "../../../../../../utils/text.js";
 import { tableNameSchema } from "../../../../../../managed/schema.js";
 import { IdSchema } from "../../../../../../utils/idSchema.js";
-import { noNul } from "../../../../../../utils/text.js";
 import { z } from "zod";
 import {
   ColumnCorrectionSchema,
@@ -12,9 +12,6 @@ export const TableParamsSchema = z.object({
   sourceId: IdSchema,
   tableId: IdSchema,
 });
-
-/** The longest description of a table or column. */
-export const DESCRIPTION_MAX = 2000;
 
 const Description = noNul(z.string().max(DESCRIPTION_MAX)).nullable();
 

@@ -11,6 +11,8 @@ import {
   retypeColumnSql,
   renameTableSql,
   renameColumnSql,
+  dropIdentitySql,
+  setUniqueSql,
 } from "../../managed/ddl.js";
 
 const def = (over: Partial<ManagedTableDef> = {}): ManagedTableDef => ({
@@ -50,7 +52,7 @@ describe("managed DDL", () => {
       })
     );
     expect(other).toContain(
-      '"id" bigint GENERATED ALWAYS AS IDENTITY NOT NULL UNIQUE'
+      '"id" bigint GENERATED ALWAYS AS IDENTITY NOT NULL CONSTRAINT "orders_id_key" UNIQUE'
     );
     expect(other).toContain('PRIMARY KEY ("code")');
   });
@@ -126,6 +128,8 @@ describe("managed DDL", () => {
     );
     expect(sql).toContain('CONSTRAINT "orders_customer_fk"');
     expect(sql).toContain("ON DELETE RESTRICT ON UPDATE RESTRICT");
+    // Deferrable, so a write's own reference check answers first (hidden == missing).
+    expect(sql).toContain("DEFERRABLE INITIALLY IMMEDIATE");
   });
 
   it("a constraint name over 63 bytes is truncated with a hash", () => {
@@ -204,6 +208,43 @@ describe("managed DDL", () => {
     expect(
       grantRolesSql("zu_x", "orders", "rd", "wr", "k").join("\n")
     ).toContain("'k'");
+  });
+});
+
+describe("keyed tables and key moves", () => {
+  it("names the unique constraint of id on a keyed table, so a rename of a long name finds it", () => {
+    const name = "t".repeat(60);
+    const sql = createTableSql(
+      "zu_x",
+      def({
+        name,
+        primaryKey: "k",
+        keyStrategy: "supplied",
+        columns: [{ name: "k", type: "text", nullable: false, unique: false }],
+      })
+    )[0]!;
+    const unique = constraintName(name, "id", "key");
+    expect(sql).toContain(`CONSTRAINT "${unique}" UNIQUE`);
+    expect(
+      renameTableSql("zu_x", name, "short", {
+        columns: [{ name: "id", has: { unique: true } }],
+      })
+    ).toContain(
+      `ALTER TABLE "zu_x"."short" RENAME CONSTRAINT "${unique}" TO "short_id_key"`
+    );
+  });
+
+  it("dropping a unique constraint tolerates its absence", () => {
+    expect(setUniqueSql("zu_x", "t", "c", false)[0]).toContain(
+      'DROP CONSTRAINT IF EXISTS "t_c_key"'
+    );
+  });
+
+  it("an identity column loses its generator and becomes numeric", () => {
+    expect(dropIdentitySql("zu_x", "t", "n")).toEqual([
+      'ALTER TABLE "zu_x"."t" ALTER COLUMN "n" DROP IDENTITY',
+      'ALTER TABLE "zu_x"."t" ALTER COLUMN "n" TYPE numeric',
+    ]);
   });
 });
 

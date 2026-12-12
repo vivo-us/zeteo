@@ -353,12 +353,13 @@ describe("changing the primary key", () => {
     ).rejects.toMatchObject({ code: "primary_key_invalid" });
   });
 
-  it("a relation pointing at the current key is primary_key_referenced", async () => {
+  it("a foreign key to the current key is primary_key_referenced; a declared relation is not", async () => {
     const { sourceId, tableId } = await table();
+    await insertRows(sourceId, "deals", [{ title: "a" }, { title: "b" }]);
     const other = await prisma.sourceTable.findFirstOrThrow({
       where: { sourceId, name: "seed" },
     });
-    await prisma.relation.create({
+    const declared = await prisma.relation.create({
       data: {
         sourceId,
         name: "to_deals",
@@ -372,10 +373,77 @@ describe("changing the primary key", () => {
     });
     await expect(
       changeManagedTable(actor, sourceId, tableId, { primaryKey: "title" })
+    ).resolves.toMatchObject({ name: "deals" });
+    await changeManagedTable(actor, sourceId, tableId, { primaryKey: "id" });
+    await prisma.relation.update({
+      where: { id: declared.id },
+      data: { enforced: true },
+    });
+    await expect(
+      changeManagedTable(actor, sourceId, tableId, { primaryKey: "title" })
     ).rejects.toMatchObject({
       statusCode: 409,
       code: "primary_key_referenced",
     });
+  });
+});
+
+describe("a retype or rename that would repeat a unique value", () => {
+  const uniqueDef: ManagedTableDef = {
+    name: "codes",
+    columns: [
+      { name: "code", type: "text", nullable: true, unique: true },
+      {
+        name: "tier",
+        type: "text",
+        nullable: true,
+        unique: true,
+        enum: ["gold", "silver", "bronze"],
+      },
+    ],
+  };
+
+  it("a retype that casts two values to one is constraint_invalid, and nothing changes", async () => {
+    const { sourceId, tableId } = await newManagedTable(owner, uniqueDef);
+    await insertRows(sourceId, "codes", [{ code: "1" }, { code: "01" }]);
+    const id = (await columnOf(tableId, "code")).id;
+    await expect(
+      changeManagedColumn(actor, sourceId, tableId, id, { type: "number" })
+    ).rejects.toMatchObject({
+      statusCode: 409,
+      code: "constraint_invalid",
+      details: {
+        column: "code",
+        constraint: "unique",
+        count: 2,
+        values: ["1"],
+      },
+    });
+    expect((await columnOf(tableId, "code")).type).toBe("text");
+    // Dropping unique in the same change lets the retype through.
+    await expect(
+      changeManagedColumn(actor, sourceId, tableId, id, {
+        type: "number",
+        unique: false,
+      })
+    ).resolves.toMatchObject({ column: { type: "number" } });
+  });
+
+  it("enumRenames merging two values is constraint_invalid on a unique column", async () => {
+    const { sourceId, tableId } = await newManagedTable(owner, uniqueDef);
+    await insertRows(sourceId, "codes", [{ tier: "gold" }, { tier: "silver" }]);
+    const id = (await columnOf(tableId, "tier")).id;
+    const err = await failure<{ code: string; details: object }>(
+      changeManagedColumn(adminActor, sourceId, tableId, id, {
+        enum: ["gold", "bronze"],
+        enumRenames: { silver: "gold" },
+      })
+    );
+    expect(err).toMatchObject({
+      code: "constraint_invalid",
+      details: { constraint: "unique", count: 2 },
+    });
+    expect(err.details).not.toHaveProperty("values");
   });
 });
 

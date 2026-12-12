@@ -1,4 +1,5 @@
 import type { ColumnDefault, ManagedColumnMeta, ManagedType } from "./types.js";
+import { DESCRIPTION_MAX, noNul } from "../utils/text.js";
 import { checkTableName } from "../uploads/loading.js";
 import { SYSTEM_COLUMNS } from "./types.js";
 import { z } from "zod";
@@ -20,15 +21,19 @@ const keyStrategySchema = z.enum(["identity", "uuid", "supplied"]);
 const KEY_TYPES: readonly ManagedType[] = ["text", "number", "uuid"];
 
 const defaultSchema = z.union([
-  z.object({ value: z.union([z.string(), z.number(), z.boolean()]) }).strict(),
+  z
+    .object({ value: z.union([noNul(z.string()), z.number(), z.boolean()]) })
+    .strict(),
   z.object({ now: z.literal(true) }).strict(),
   z.object({ uuid: z.literal(true) }).strict(),
 ]);
 
 const enumSchema = z
-  .array(z.string().min(1).max(MAX_ENUM_VALUE_LENGTH))
+  .array(noNul(z.string().min(1).max(MAX_ENUM_VALUE_LENGTH)))
   .min(1)
   .max(MAX_ENUM_VALUES);
+
+const descriptionSchema = noNul(z.string().max(DESCRIPTION_MAX));
 
 /** A table or column name by the upload rules, as a Zod issue rather than a thrown error. */
 const nameSchema = z.string().superRefine((name, ctx) => {
@@ -125,7 +130,7 @@ export const managedColumnDefSchema = z
     unique: z.boolean(),
     default: defaultSchema.optional(),
     enum: enumSchema.optional(),
-    description: z.string().max(1000).optional(),
+    description: descriptionSchema.optional(),
   })
   .strict()
   .superRefine(checkTypeRules);
@@ -138,8 +143,8 @@ export const managedColumnChangeSchema = z
     unique: z.boolean().optional(),
     default: defaultSchema.nullable().optional(),
     enum: enumSchema.nullable().optional(),
-    enumRenames: z.record(z.string(), z.string()).optional(),
-    description: z.string().max(1000).optional(),
+    enumRenames: z.record(noNul(z.string()), noNul(z.string())).optional(),
+    description: descriptionSchema.optional(),
   })
   .strict();
 
@@ -148,7 +153,7 @@ export type ManagedColumnChange = z.infer<typeof managedColumnChangeSchema>;
 export const managedTableDefSchema = z
   .object({
     name: nameSchema,
-    description: z.string().max(1000).optional(),
+    description: descriptionSchema.optional(),
     primaryKey: z.string().optional(),
     keyStrategy: keyStrategySchema.optional(),
     columns: z.array(managedColumnDefSchema),

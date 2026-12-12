@@ -37,6 +37,8 @@ import {
 import {
   castFailuresSql,
   duplicatesCheck,
+  expressionDuplicatesCheck,
+  renamedValueSql,
   hasRowsSql,
   nullsCheck,
   outsideEnumCheck,
@@ -66,11 +68,13 @@ import type {
 import {
   addColumnSql,
   createTableSql,
+  dropIdentitySql,
   dropColumnSql,
   grantRolesSql,
   renameColumnSql,
   renameTableSql,
   retypeColumnSql,
+  retypeUsing,
   setDefaultSql,
   setEnumSql,
   setNullableSql,
@@ -207,7 +211,8 @@ export const createManagedTable = async (
             kind: "table",
             description: def.description ?? null,
             lastSeenAt: now,
-            lastSyncedAt: now,
+            // Written row by row, never loaded.
+            lastSyncedAt: null,
             rowCount: 0,
             origin: { kind: "managed" },
             columns: {
@@ -515,7 +520,7 @@ export const changeManagedTable = async (
           tx,
           schema,
           name,
-          live,
+          origin.keyStrategy,
           current,
           next,
           see(next.id)
@@ -552,13 +557,16 @@ export const changeManagedTable = async (
 
 /**
  * Moves the primary key from `current` to `next` (checked, then made in the
- * database and the catalogue), returning the table's new origin.
+ * database and the catalogue), returning the table's new origin. The column
+ * leaving the key stays unique; one that was an identity key becomes a plain
+ * number column, keeping its values. Only a foreign key (an enforced
+ * relation) to the old key blocks the move; a declared relation does not.
  */
 const changeKey = async (
   tx: Prisma.TransactionClient,
   schema: string,
   table: string,
-  live: SourceColumn[],
+  strategyBefore: KeyStrategy,
   current: SourceColumn,
   next: SourceColumn,
   mayShow: boolean
@@ -578,7 +586,10 @@ const changeKey = async (
     );
   }
   const referenced = (await db.catalog.listRelationsTo(next.tableId, tx)).some(
-    (r) => r.toColumns.includes(current.name)
+    (r) =>
+      r.enforced &&
+      r.missingSince === null &&
+      r.toColumns.includes(current.name)
   );
   if (referenced) throw new PrimaryKeyReferencedError();
 
@@ -612,9 +623,15 @@ const changeKey = async (
       ? "uuid"
       : "supplied";
   const statements: string[] = [];
-  // The column leaving the key stays unique, as `id` is whenever another column is the key.
   const currentMeta = parseManagedColumnMeta(current.managed);
-  if (!currentMeta.unique && !isId) {
+  // A user column generated as an identity key keeps its values, not its generator.
+  const leavesIdentity = strategyBefore === "identity" && current.name !== "id";
+  if (leavesIdentity) {
+    statements.push(...dropIdentitySql(schema, table, current.name));
+  }
+  // The column leaving the key stays unique, as `id` is whenever another
+  // column is the key; dropping the primary key drops its index.
+  if (!currentMeta.unique) {
     statements.push(...setUniqueSql(schema, table, current.name, true));
   }
   if (next.nullable) {
@@ -633,6 +650,7 @@ const changeKey = async (
     current.id,
     {
       isPrimaryKey: false,
+      ...(leavesIdentity && { nativeType: nativeOf("number") }),
       managed: { ...currentMeta, unique: true },
     },
     tx
@@ -1006,10 +1024,33 @@ export const changeManagedColumn = async (
       }
     }
 
+    // A unique column (or the key) a retype or a rename would make repeat
+    // itself, checked before the change rather than failing it.
+    const keepsUnique = (old.unique && unique) || isKey;
+    if (keepsUnique && (retype || hasRenames)) {
+      await requireNone(
+        tx,
+        expressionDuplicatesCheck(
+          schema,
+          tableName,
+          retype
+            ? retypeUsing(col.name, type)
+            : renamedValueSql(col.name, renames)
+        ),
+        col.name,
+        "unique",
+        mayShow
+      );
+    }
+
     const dropEnum =
       old.enumValues !== null && (enumChanged || hasRenames || retype);
     const dropDefault = retype && old.default !== null;
+    const dropUnique = old.unique && !unique;
     const before: string[] = [
+      // A unique constraint going away goes first, so the rows the change
+      // rewrites are not held to it.
+      ...(dropUnique ? setUniqueSql(schema, tableName, col.name, false) : []),
       ...(dropDefault
         ? setDefaultSql(schema, tableName, col.name, old.type, null)
         : []),
@@ -1018,7 +1059,7 @@ export const changeManagedColumn = async (
         ? renameColumnSql(schema, tableName, col.name, name, {
             uuid: old.type === "uuid",
             enum: old.enumValues !== null && !dropEnum,
-            unique: old.unique,
+            unique: old.unique && !dropUnique,
           })
         : []),
       ...(retype
@@ -1068,8 +1109,8 @@ export const changeManagedColumn = async (
       ...(nullable !== col.nullable
         ? setNullableSql(schema, tableName, name, nullable)
         : []),
-      ...(unique !== old.unique
-        ? setUniqueSql(schema, tableName, name, unique)
+      ...(unique && !old.unique
+        ? setUniqueSql(schema, tableName, name, true)
         : []),
       ...(def !== null && (retype || !sameJson(def, old.default))
         ? setDefaultSql(schema, tableName, name, type, def)

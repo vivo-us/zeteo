@@ -47,6 +47,33 @@ export const duplicatesCheck = (
   };
 };
 
+/**
+ * Rows whose `expression` (a value the column will hold after a change, built
+ * from quoted names and escaped literals only) repeats another row's.
+ */
+export const expressionDuplicatesCheck = (
+  schema: string,
+  table: string,
+  expression: string
+): Check => {
+  const repeated = `SELECT ${expression} AS v, count(*) AS n FROM ${from(schema, table)} WHERE (${expression}) IS NOT NULL GROUP BY 1 HAVING count(*) > 1`;
+  return {
+    count: `SELECT coalesce(sum(n), 0)::int AS n FROM (${repeated}) d`,
+    values: `SELECT v::text AS v FROM (${repeated}) d ORDER BY d.v LIMIT ${SAMPLE_LIMIT}`,
+  };
+};
+
+/** The value `renameEnumValuesSql` leaves in `column`. */
+export const renamedValueSql = (
+  column: string,
+  renames: Record<string, string>
+): string => {
+  const c = quote(column);
+  return `CASE ${c} ${Object.entries(renames)
+    .map(([o, n]) => `WHEN ${escapeLiteral(o)} THEN ${escapeLiteral(n)}`)
+    .join(" ")} ELSE ${c} END`;
+};
+
 /** Rows holding a value other than `allowed`. */
 export const outsideEnumCheck = (
   schema: string,

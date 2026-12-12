@@ -105,6 +105,33 @@ describe("managedTableDefSchema", () => {
   });
 });
 
+describe("NUL and description lengths", () => {
+  const NUL = "a\u0000b";
+  it("refuses NUL in an enum value, a string default and descriptions", () => {
+    expect(issuesOf(table([col({ enum: [NUL] })]))).not.toEqual([]);
+    expect(issuesOf(table([col({ default: { value: NUL } })]))).not.toEqual([]);
+    expect(issuesOf(table([col({ description: NUL })]))).not.toEqual([]);
+    expect(issuesOf(table([col()], { description: NUL }))).not.toEqual([]);
+    for (const change of [
+      { enum: [NUL] },
+      { default: { value: NUL } },
+      { description: NUL },
+      { enumRenames: { [NUL]: "x" } },
+      { enumRenames: { x: NUL } },
+    ]) {
+      expect(managedColumnChangeSchema.safeParse(change).success).toBe(false);
+    }
+  });
+
+  it("takes descriptions up to 2,000 characters, as the catalogue does", () => {
+    const at = "d".repeat(2000);
+    expect(
+      issuesOf(table([col({ description: at })], { description: at }))
+    ).toEqual([]);
+    expect(issuesOf(table([col({ description: `${at}d` })]))).not.toEqual([]);
+  });
+});
+
 describe("managedColumnChangeSchema", () => {
   it("accepts nulls to clear a default and an enum, and renames", () => {
     expect(

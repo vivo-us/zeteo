@@ -85,7 +85,7 @@ export const createTableSql = (
   const parts: string[] = [
     key === undefined
       ? `${quote("id")} bigint GENERATED ALWAYS AS IDENTITY`
-      : `${quote("id")} bigint GENERATED ALWAYS AS IDENTITY NOT NULL UNIQUE`,
+      : `${quote("id")} bigint GENERATED ALWAYS AS IDENTITY NOT NULL CONSTRAINT ${quote(constraintName(def.name, "id", "key"))} UNIQUE`,
     `${quote("version")} integer NOT NULL DEFAULT 1`,
     `${quote("created_at")} ${NATIVE_TYPE.timestamp} NOT NULL DEFAULT now()`,
     `${quote("updated_at")} ${NATIVE_TYPE.timestamp} NOT NULL DEFAULT now()`,
@@ -212,7 +212,18 @@ export const renameColumnSql = (
   ];
 };
 
-/** Changes a column's type with the casts an upload load uses, read from the column as text. */
+/** The value a retype gives `column`: the casts an upload load uses, read from the column as text. */
+export const retypeUsing = (column: string, type: ManagedType): string => {
+  const text = `${quote(column)}::text`;
+  // Text keeps what it holds, empty strings too; an upload's text cast makes them null.
+  return type === "uuid"
+    ? `lower(NULLIF(btrim(${text}), ''))`
+    : type === "text"
+      ? text
+      : cast(type, text);
+};
+
+/** Changes a column's type with `retypeUsing`'s casts. */
 export const retypeColumnSql = (
   schema: string,
   table: string,
@@ -220,14 +231,7 @@ export const retypeColumnSql = (
   type: ManagedType,
   from?: ManagedType
 ): string[] => {
-  const text = `${quote(column)}::text`;
-  // Text keeps what it holds, empty strings too; an upload's text cast makes them null.
-  const using =
-    type === "uuid"
-      ? `lower(NULLIF(btrim(${text}), ''))`
-      : type === "text"
-        ? text
-        : cast(type, text);
+  const using = retypeUsing(column, type);
   return [
     ...(from === "uuid" && type !== "uuid"
       ? [
@@ -272,7 +276,7 @@ export const setUniqueSql = (
   return [
     unique
       ? alter(schema, table, `ADD CONSTRAINT ${name} UNIQUE (${quote(column)})`)
-      : alter(schema, table, `DROP CONSTRAINT ${name}`),
+      : alter(schema, table, `DROP CONSTRAINT IF EXISTS ${name}`),
   ];
 };
 
@@ -316,6 +320,23 @@ export const uuidCheckSql = (
   column: string
 ): string[] => [alter(schema, table, `ADD ${uuidCheck(table, column)}`)];
 
+/**
+ * Makes an identity column a plain number column: its generator goes (the
+ * values stay) and it takes the type every other number column has.
+ */
+export const dropIdentitySql = (
+  schema: string,
+  table: string,
+  column: string
+): string[] => [
+  alter(schema, table, `ALTER COLUMN ${quote(column)} DROP IDENTITY`),
+  alter(
+    schema,
+    table,
+    `ALTER COLUMN ${quote(column)} TYPE ${NATIVE_TYPE.number}`
+  ),
+];
+
 /** Replaces the primary key: `column` null means the system `id`. */
 export const setPrimaryKeySql = (
   schema: string,
@@ -345,7 +366,7 @@ export const addForeignKeySql = (
   alter(
     schema,
     from,
-    `ADD CONSTRAINT ${quote(constraintName(name, null, "fk"))} FOREIGN KEY (${quote(fromColumn)}) REFERENCES ${qualified(schema, to)} (${quote(toColumn)}) ON DELETE RESTRICT ON UPDATE RESTRICT`
+    `ADD CONSTRAINT ${quote(constraintName(name, null, "fk"))} FOREIGN KEY (${quote(fromColumn)}) REFERENCES ${qualified(schema, to)} (${quote(toColumn)}) ON DELETE RESTRICT ON UPDATE RESTRICT DEFERRABLE INITIALLY IMMEDIATE`
   );
 
 export const dropForeignKeySql = (

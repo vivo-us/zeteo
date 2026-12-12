@@ -7,6 +7,7 @@ import { addForeignKeySql, dropForeignKeySql } from "./ddl.js";
 import { InvalidRelationError } from "../utils/errors.js";
 import { parseManagedColumnMeta } from "./schema.js";
 import type { Prisma } from "../utils/db/prisma.js";
+import { assertManagedOn } from "./writerRole.js";
 import { originOf } from "../uploads/origin.js";
 import { inSchemaChange } from "./service.js";
 import { orphansCheck } from "./checks.js";
@@ -19,7 +20,7 @@ import {
 /**
  * Foreign keys between managed tables of one source. A relation between two
  * managed tables is a real constraint (`ON DELETE RESTRICT ON UPDATE
- * RESTRICT`) created with the declared relation in one transaction; between
+ * RESTRICT`, deferrable so a write's own reference check answers first) created with the declared relation in one transaction; between
  * any other tables it stays a declared relation. The constraint is named after
  * the relation's id, so renaming the relation leaves it alone.
  */
@@ -187,6 +188,8 @@ export const createRelation = async (
       declareRelation(tx, sourceId, input, actorId)
     );
   }
+  // A foreign key is made only while managed tables are on.
+  assertManagedOn();
   return inSchemaChange(sourceId, [], async (tx) => {
     const declared = await declareRelation(tx, sourceId, input, actorId);
     await addForeignKey(tx, declared, actorId);

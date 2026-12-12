@@ -2,6 +2,7 @@
 // @module-tag platform
 import { insertRows, newManagedTable, selectAll } from "../support/managed.js";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { isUniqueConstraintError } from "../../utils/prismaErrors.js";
 import type { ManagedTableDef } from "../../managed/types.js";
 import { auditRows, uniqueSlug } from "../support/sources.js";
 import { writerRoleName } from "../../managed/writerRole.js";
@@ -92,6 +93,8 @@ describe("createManagedTable", () => {
       keyStrategy: "identity",
     });
     expect(Number(table.rowCount)).toBe(0);
+    // Written row by row, never loaded.
+    expect(table.lastSyncedAt).toBeNull();
     expect(table.columns.map((c) => c.name)).toEqual([
       "id",
       "version",
@@ -250,6 +253,12 @@ describe("createManagedTable", () => {
       ownerGrant: true,
       canWrite: false,
     });
+    // The previous owner keeps read access only.
+    expect(
+      await prisma.grant.findFirstOrThrow({
+        where: { tableId: table.id, principalId: ownerId },
+      })
+    ).toMatchObject({ ownerGrant: false, canWrite: false, allColumns: true });
     // Owned by someone else now, so afterEach no longer finds it.
     await removeUploadSources([id]);
   });
@@ -336,6 +345,66 @@ describe("changeManagedTable", () => {
       primaryKeyColumnId: id.id,
       keyStrategy: "identity",
     });
+  });
+
+  it("a non-unique column leaving the key for id stays unique in the database", async () => {
+    const { sourceId, tableId } = await newManagedTable(owner, {
+      name: "deals",
+      primaryKey: "code",
+      columns: [{ name: "code", type: "text", nullable: false, unique: false }],
+    });
+    await insertRows(sourceId, "deals", [{ code: "a" }]);
+    const back = await changeManagedTable(actor, sourceId, tableId, {
+      primaryKey: "id",
+    });
+    expect(back.columns.find((c) => c.name === "code")!.managed).toMatchObject({
+      unique: true,
+    });
+    const dup: unknown = await insertRows(sourceId, "deals", [
+      { code: "a" },
+    ]).catch((err: unknown) => err);
+    expect(isUniqueConstraintError(dup)).toBe(true);
+  });
+
+  it("an identity key column leaving the key becomes a plain unique number column, values kept", async () => {
+    const { sourceId, tableId } = await newManagedTable(owner, {
+      name: "tickets",
+      primaryKey: "n",
+      keyStrategy: "identity",
+      columns: [
+        { name: "n", type: "number", nullable: false, unique: false },
+        { name: "title", type: "text", nullable: true, unique: true },
+      ],
+    });
+    await insertRows(sourceId, "tickets", [{ title: "a" }, { title: "b" }]);
+    const moved = await changeManagedTable(actor, sourceId, tableId, {
+      primaryKey: "title",
+    });
+    const n = moved.columns.find((c) => c.name === "n")!;
+    expect(n).toMatchObject({ isPrimaryKey: false, nativeType: "numeric" });
+    expect(n.managed).toMatchObject({ type: "number", unique: true });
+    const [physical] = await prisma.$queryRawUnsafe<
+      { is_identity: string; data_type: string }[]
+    >(
+      `SELECT is_identity, data_type FROM information_schema.columns WHERE table_schema = '${schemaFor(sourceId)}' AND table_name = 'tickets' AND column_name = 'n'`
+    );
+    expect(physical).toEqual({ is_identity: "NO", data_type: "numeric" });
+    expect(
+      (await selectAll(sourceId, "tickets")).map((r) => [Number(r.n), r.title])
+    ).toEqual([
+      [1, "a"],
+      [2, "b"],
+    ]);
+    // The writer now supplies it, as any number column.
+    await withWriter((client) =>
+      client.query(
+        `INSERT INTO "${schemaFor(sourceId)}"."tickets" (n, title) VALUES (7, 'c')`
+      )
+    );
+    const dup: unknown = await insertRows(sourceId, "tickets", [
+      { n: 7, title: "d" },
+    ]).catch((err: unknown) => err);
+    expect(isUniqueConstraintError(dup)).toBe(true);
   });
 });
 
