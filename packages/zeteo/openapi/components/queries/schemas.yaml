@@ -783,7 +783,6 @@ DiscoveredTable:
       kind,
       description,
       missing,
-      lastLoadedAt,
       rowsLimited,
       columns,
       relations,
@@ -804,7 +803,7 @@ DiscoveredTable:
       {
         type: [string, "null"],
         format: date-time,
-        description: "When an upload source's table was last loaded: its data is as of then. Null for a database table",
+        description: "When an upload source's table was last loaded: its data is as of then. Null for a database table; absent for a managed table, whose rows change as they are written",
       }
     rowsLimited:
       {

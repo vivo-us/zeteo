@@ -74,7 +74,10 @@ export const visibleCatalogView = (
       kind: table.kind,
       description: table.description,
       missing: table.missing,
-      lastLoadedAt: table.lastSyncedAt?.toISOString() ?? null,
+      // A managed table is written row by row, never loaded: it has no load time.
+      ...(!table.managed && {
+        lastLoadedAt: table.lastSyncedAt?.toISOString() ?? null,
+      }),
       // Whether the caller's grants show them only some rows, and which, in
       // words that name only their granted columns.
       rowsLimited: table.rowRule !== undefined,

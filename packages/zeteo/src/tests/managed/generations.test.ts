@@ -6,6 +6,7 @@ import { deleteRow, insertRows, updateRow } from "../../managed/rows.js";
 import { initializeTereo, stopTereo } from "../../utils/tereo.js";
 import { removeUploadSourcesOf } from "../support/uploads.js";
 import { closeAllSourcePools } from "../../sources/pools.js";
+import { saveMergedTable } from "../../uploads/merged.js";
 import { removeRunsOf } from "../support/queries.js";
 import { startV1Routes } from "../support/v1App.js";
 import { prisma } from "../../utils/db/prisma.js";
@@ -159,6 +160,63 @@ describe("managed table cache generations", () => {
     expect((await run()).rows).toContainEqual(["u", "two"]);
     await deleteRow(writer, sourceId, tableId, "u");
     expect((await run()).rows).not.toContainEqual(["u", "two"]);
+  });
+
+  it("a panel over a merged table shows a write to its managed member on the next run", async () => {
+    const other = await createManagedTable(
+      { actorId: ownerId, caller: owner },
+      sourceId,
+      {
+        name: "more_notes",
+        primaryKey: "code",
+        columns: [
+          { name: "code", type: "text", nullable: false, unique: false },
+          { name: "label", type: "text", nullable: true, unique: false },
+        ],
+      }
+    );
+    await saveMergedTable(owner, sourceId, {
+      name: "all_notes",
+      labelColumn: "which",
+      members: [
+        { tableId, label: "notes" },
+        { tableId: other.id, label: "more" },
+      ],
+      columns: [{ name: "code", fromName: "code", include: true }],
+    });
+    const source = await prisma.source.findUniqueOrThrow({
+      where: { id: sourceId },
+    });
+    const query = {
+      source: source.slug,
+      from: "all_notes",
+      select: ["code"],
+    };
+    const saved = await prisma.savedQuery.create({
+      data: {
+        ownerId,
+        createdBy: ownerId,
+        updatedBy: ownerId,
+        sourceId,
+        name: `gen-${randomUUID()}`,
+        query,
+      },
+      select: { id: true },
+    });
+    const merged: Seeded = {
+      savedQuery: { id: saved.id, sourceId },
+      dashboardId: seeded.dashboardId,
+      query: query as unknown as Seeded["query"],
+    };
+    const runMerged = () => runOnDashboard(ownerId, merged);
+    await runMerged();
+    expect((await runMerged()).cachedAt).toEqual(expect.any(String));
+    await grantOn(other.id, writer.userId, ownerId, { canWrite: true });
+    await insertRows(writer, sourceId, other.id, [{ code: "m1" }]);
+    const after = await runMerged();
+    expect(after.cachedAt).toBeUndefined();
+    expect(after.rows).toContainEqual(["m1"]);
+    await redis.del(`zeteo:tablegen:${other.id}`);
   });
 
   it("a failed write leaves the generation alone", async () => {

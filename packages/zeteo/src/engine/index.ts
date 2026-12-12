@@ -607,9 +607,15 @@ const runDashboardQuery = async (
   const { plan, catalog } = planned;
   const profile = LIMIT_PROFILES.dashboard;
   const { maxRows } = runLimits("dashboard", plan.limit, catalog.source);
-  const managedIds = plan.tableIds.filter(
-    (id) => catalog.tables.find((t) => t.id === id)?.managed
-  );
+  // A merged table reads its members, so their generations count too.
+  const managedIds = [
+    ...new Set(
+      plan.tableIds.flatMap((id) => {
+        const table = catalog.tables.find((t) => t.id === id);
+        return table?.managed ? [id] : (table?.managedMembers ?? []);
+      })
+    ),
+  ];
   const generations = await generationsOf(managedIds);
   const fingerprint = fingerprintOf(
     catalog.source.id,

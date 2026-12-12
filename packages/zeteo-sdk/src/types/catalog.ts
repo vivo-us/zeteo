@@ -56,8 +56,12 @@ export interface DiscoveredTable {
   kind: "table" | "view";
   description: string | null;
   missing: boolean;
-  /** When an upload source's table was last loaded (its data is as of then); null for a database table. */
-  lastLoadedAt: string | null;
+  /**
+   * When an upload source's table was last loaded (its data is as of then);
+   * null for a database table, absent for a managed table (its rows change as
+   * they are written).
+   */
+  lastLoadedAt?: string | null;
   /** The caller's grants show them only some of the table's rows. */
   rowsLimited: boolean;
   /**

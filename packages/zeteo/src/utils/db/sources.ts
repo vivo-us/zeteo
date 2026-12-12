@@ -278,18 +278,6 @@ export const setOwnerWritesBlocked = async (
   }
 };
 
-/** Records the measured size of an upload source. */
-export const setMeasuredSize = async (
-  id: string,
-  bytes: number,
-  now: Date
-): Promise<void> => {
-  await prisma.source.updateMany({
-    where: { id, archivedAt: null },
-    data: { sizeBytes: BigInt(bytes), sizeMeasuredAt: now },
-  });
-};
-
 /** The owners with an unarchived upload source whose writes are blocked. */
 export const listBlockedOwners = async (): Promise<string[]> =>
   (

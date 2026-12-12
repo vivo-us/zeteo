@@ -41,7 +41,7 @@ Table:
     lastLoadedAt:
       type: [string, "null"]
       format: date-time
-      description: An upload source's table, when it was last loaded (for a Sheets table, its last good sync; for a merged table, its last save); null for a database source's
+      description: An upload source's table, when it was last loaded (for a Sheets table, its last good sync; for a merged table, its last save); null for a database source's and for a managed table, which is written row by row
     origin:
       oneOf:
         - { $ref: "#/TableOrigin" }

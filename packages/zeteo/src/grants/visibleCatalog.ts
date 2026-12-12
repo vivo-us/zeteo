@@ -43,6 +43,11 @@ export interface VisibleTable {
   lastSyncedAt: Date | null;
   /** Set for a managed table: dashboard results over it are cached by its generation. Never shown. */
   managed?: true;
+  /**
+   * A merged table: the ids of its members that are managed tables, whose
+   * generations a cached result over it is keyed by too. Never shown.
+   */
+  managedMembers?: string[];
   /** A managed table: its key column's name when the caller is granted it. */
   primaryKey?: string;
   /** A managed table: whether the rows API would let the caller write its rows. */
@@ -171,6 +176,9 @@ export const buildVisibleCatalog = (
     columnsByTable.set(column.tableId, list);
   }
 
+  const managedIds = new Set(
+    tables.filter((t) => originOf(t)?.kind === "managed").map((t) => t.id)
+  );
   const visibleTables: VisibleTable[] = [];
   // Per visible table, the granted column names.
   const grantedNames = new Map<string, Set<string>>();
@@ -198,6 +206,11 @@ export const buildVisibleCatalog = (
       description: table.description,
       missing: table.missingSince !== null,
       lastSyncedAt: table.lastSyncedAt,
+      ...(origin?.kind === "merged" && {
+        managedMembers: origin.definition.members
+          .map((m) => m.tableId)
+          .filter((id) => managedIds.has(id)),
+      }),
       ...(origin?.kind === "managed" && {
         managed: true as const,
         canWrite: access.canWrite?.(table.id) ?? false,

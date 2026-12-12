@@ -83,7 +83,13 @@ describe("storage quota", () => {
       }))
     );
     await insert(b, "again");
+    const measuredAt = async () =>
+      (await prisma.source.findUniqueOrThrow({ where: { id: a.sourceId } }))
+        .sizeMeasuredAt;
+    const measuredBefore = await measuredAt();
     await sweepManagedQuota();
+    // The sweep measures owners; it records no size the view would discard.
+    expect(await measuredAt()).toEqual(measuredBefore);
     expect(await blockedAt(a.sourceId)).not.toBeNull();
     expect(await blockedAt(b.sourceId)).toBeNull();
     expect((await presentSourceById(a.sourceId)).writesBlockedAt).toEqual(

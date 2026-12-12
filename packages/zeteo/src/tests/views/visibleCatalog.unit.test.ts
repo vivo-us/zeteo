@@ -158,5 +158,8 @@ describe("visibleCatalogView managed tables", () => {
     const plain = view.tables.find((t) => t.name === "plain")!;
     expect(plain).not.toHaveProperty("canWrite");
     expect(plain).not.toHaveProperty("primaryKey");
+    // Written row by row, a managed table has no load time to show.
+    expect(items).not.toHaveProperty("lastLoadedAt");
+    expect(plain).toHaveProperty("lastLoadedAt", null);
   });
 });

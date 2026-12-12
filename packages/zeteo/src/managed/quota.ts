@@ -1,5 +1,5 @@
-import { sourceStoredBytes, storedBytes } from "../uploads/storage.js";
 import { withinRedisTimeout } from "../utils/redisTimeout.js";
+import { storedBytes } from "../uploads/storage.js";
 import { logger } from "../utils/logger.js";
 import { redis } from "../utils/redis.js";
 import { db } from "../utils/db/index.js";
@@ -30,7 +30,10 @@ export const markWritten = async (sourceId: string): Promise<void> => {
   }
 };
 
-/** Measures the owners of `sources` against the quota, and records each source's size. */
+/**
+ * Measures the owners of `sources` against the quota. A source's own size is
+ * not recorded here: an upload source's view measures it when read.
+ */
 const measureOwners = async (
   sources: { id: string; ownerId: string | null }[],
   extraOwners: string[],
@@ -48,9 +51,6 @@ const measureOwners = async (
       now
     );
   }
-  const sizes = await sourceStoredBytes(sources.map((s) => s.id));
-  for (const [id, bytes] of sizes)
-    await db.sources.setMeasuredSize(id, bytes, now);
 };
 
 /**
