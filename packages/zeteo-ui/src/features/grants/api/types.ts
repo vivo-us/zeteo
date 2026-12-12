@@ -17,7 +17,11 @@ export type ReplaceRows =
       rowRuleDescription?: string;
     };
 
-export type ReplaceGrant = ReplaceColumns & ReplaceRows;
+export type ReplaceGrant = ReplaceColumns &
+  ReplaceRows & {
+    /** A managed table's write grant; sent with every replace that keeps it. */
+    canWrite?: boolean;
+  };
 
 export type CreateGrant = ReplaceGrant & {
   principalType: PrincipalType;

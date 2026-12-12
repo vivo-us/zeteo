@@ -230,3 +230,89 @@ describe("PATCH /v1/sources/:sourceId/tables/:tableId/columns/:columnId", () => 
     expect(res.body.error).toBe("not_an_upload_source");
   });
 });
+
+describe("managed tables: PATCH and DELETE .../columns/:columnId", () => {
+  let tableId: string;
+  let sourceId: string;
+  const base = () => `/${sourceId}/tables/${tableId}/columns`;
+  const columnId = async (name: string) =>
+    (await prisma.sourceColumn.findFirstOrThrow({ where: { tableId, name } }))
+      .id;
+
+  beforeAll(async () => {
+    const source = await createUploadSource(app.url, owner, ownerId, CSV);
+    sourceId = source.id;
+    tableId = (
+      await call("POST", `/${sourceId}/tables`, owner, {
+        kind: "managed",
+        name: "deals",
+        columns: [
+          { name: "title", type: "text", nullable: true, unique: false },
+          { name: "amount", type: "number", nullable: true, unique: false },
+        ],
+      })
+    ).body.id;
+  });
+
+  it("changes the managed settings of a column and answers with it", async () => {
+    const res = await call(
+      "PATCH",
+      `${base()}/${await columnId("title")}`,
+      owner,
+      { nullable: false, default: { value: "untitled" }, name: "label" }
+    );
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ name: "label", nullable: false });
+  });
+
+  it("is 422 invalid_column for an enum on a number column and 422 read_only_column for a system one", async () => {
+    const bad = await call(
+      "PATCH",
+      `${base()}/${await columnId("amount")}`,
+      owner,
+      { enum: ["a"] }
+    );
+    expect(bad.status).toBe(422);
+    expect(bad.body.error).toBe("invalid_column");
+    const system = await call(
+      "PATCH",
+      `${base()}/${await columnId("version")}`,
+      owner,
+      { name: "v" }
+    );
+    expect(system.status).toBe(422);
+    expect(system.body.error).toBe("read_only_column");
+  });
+
+  it("is 400 for an unknown field", async () => {
+    const res = await call(
+      "PATCH",
+      `${base()}/${await columnId("amount")}`,
+      owner,
+      { bogus: 1 }
+    );
+    expect(res.status).toBe(400);
+  });
+
+  it("drops a column: 204, and it is marked missing", async () => {
+    const id = await columnId("amount");
+    const res = await call("DELETE", `${base()}/${id}`, owner);
+    expect(res.status).toBe(204);
+    const row = await prisma.sourceColumn.findUniqueOrThrow({ where: { id } });
+    expect(row.missingSince).not.toBeNull();
+    expect((await call("DELETE", `${base()}/${id}`, owner)).status).toBe(404);
+  });
+
+  it("an upload table's column refuses DELETE and a managed table refuses the file route's changes elsewhere", async () => {
+    const source = await createUploadSource(app.url, owner, ownerId, CSV);
+    const table = source.tables[0]!;
+    const col = table.columns[0]!;
+    const res = await call(
+      "DELETE",
+      `/${source.id}/tables/${table.id}/columns/${col.id}`,
+      owner
+    );
+    expect(res.status).toBe(409);
+    expect(res.body.error).toBe("not_a_managed_table");
+  });
+});

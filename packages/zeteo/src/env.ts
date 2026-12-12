@@ -205,6 +205,11 @@ const EnvFields = z
     // Uploads: the read-only role's URL (unset, Uploads are off) and
     // the limits on an upload and on what one owner stores.
     UPLOADS_READER_URL: z.string().url().optional(),
+    // Managed tables: the limited login that writes their rows (unset, they
+    // are off), its pool and the most rows one insert may carry.
+    MANAGED_WRITER_URL: z.string().url().optional(),
+    MANAGED_WRITER_POOL_SIZE: int(1, 100, 10),
+    MANAGED_MAX_INSERT_ROWS: int(1, 10000, 1000),
     UPLOAD_MAX_BYTES: int(1, Number.MAX_SAFE_INTEGER, 52_428_800),
     UPLOAD_MAX_ROWS: int(1, Number.MAX_SAFE_INTEGER, 1_000_000),
     UPLOAD_MAX_COLUMNS: int(1, Number.MAX_SAFE_INTEGER, 500),

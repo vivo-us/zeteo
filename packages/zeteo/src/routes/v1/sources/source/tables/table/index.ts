@@ -4,6 +4,7 @@ import { sourceOfParams } from "../../middleware.js";
 import columnsRouter from "./columns/index.js";
 import mergedRouter from "./merged/index.js";
 import express, { Router } from "express";
+import rowsRouter from "./rows/index.js";
 import {
   SOURCES_READ,
   SOURCES_WRITE,
@@ -26,6 +27,7 @@ const json1m = express.json({ limit: "1mb" });
 
 tableRouter.use("/columns", columnsRouter);
 tableRouter.use("/merged", mergedRouter);
+tableRouter.use("/rows", rowsRouter);
 
 tableRouter.get(
   "/",

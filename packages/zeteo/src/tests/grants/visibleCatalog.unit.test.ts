@@ -70,7 +70,10 @@ const relation = (over: Partial<Relation> = {}): Relation =>
     ...over,
   }) as Relation;
 
-const accessFor = (grants: Record<string, "all" | string[]>): Access => {
+const accessFor = (
+  grants: Record<string, "all" | string[]>,
+  writable: string[] = []
+): Access => {
   const held = new Map(
     Object.entries(grants).map(([t, g]) => [
       t,
@@ -81,6 +84,7 @@ const accessFor = (grants: Record<string, "all" | string[]>): Access => {
     sourceIds: new Set(["s1"]),
     tableAccess: (t) => held.get(t),
     rowRule: () => undefined,
+    canWrite: (t) => writable.includes(t),
     allows: (t, c) => {
       const g = held.get(t);
       return g === "all" || (g?.has(c) ?? false);
@@ -232,5 +236,51 @@ describe("buildVisibleCatalog", () => {
       columns: [{ name: "id", missing: true }],
     });
     expect(catalog.relations[0].missing).toBe(true);
+  });
+});
+
+describe("buildVisibleCatalog managed tables", () => {
+  const managedTable = {
+    ...table("m", "items"),
+    origin: {
+      kind: "managed",
+      primaryKeyColumnId: "m1",
+      keyStrategy: "identity",
+    },
+  } as unknown as SourceTable;
+  const managedColumns = [
+    column("m1", "m", "id", 1),
+    {
+      ...column("m2", "m", "status", 2),
+      managed: {
+        type: "text",
+        unique: false,
+        default: null,
+        enumValues: ["open", "closed"],
+        system: false,
+      },
+    } as SourceColumn,
+  ];
+  const build = (access: Access) =>
+    buildVisibleCatalog(source, [managedTable], managedColumns, [], access, {
+      calendar: DEFAULT_CALENDAR,
+      measures: [],
+    }).tables[0];
+
+  it("carries the primary key's name, enum values and canWrite", () => {
+    const t = build(accessFor({ m: "all" }, ["m"]));
+    expect(t.managed).toBe(true);
+    expect(t.primaryKey).toBe("id");
+    expect(t.canWrite).toBe(true);
+    expect(t.columns.find((c) => c.name === "status")?.enumValues).toEqual([
+      "open",
+      "closed",
+    ]);
+  });
+
+  it("is not writable without a write grant, and hides a key column that is not granted", () => {
+    const t = build(accessFor({ m: ["m2"] }));
+    expect(t.canWrite).toBe(false);
+    expect(t.primaryKey).toBeUndefined();
   });
 });

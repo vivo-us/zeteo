@@ -1,12 +1,14 @@
 import { visibleMeasures, visibleMetrics } from "../measures/visible.js";
 import type { CalcExpr, Filter } from "../adapters/sql/language.js";
 import type { ColumnType, SourceType } from "../adapters/types.js";
+import { parseManagedColumnMeta } from "../managed/schema.js";
 import { rowsLimitedReason } from "../row-rules/describe.js";
 import type { Calendar } from "../calendar/calendar.js";
 import type { RowRule } from "../row-rules/resolve.js";
 import { identityKeysOf } from "../row-rules/store.js";
 import { loadCalendar } from "../calendar/service.js";
 import { keysById } from "../identity/service.js";
+import { originOf } from "../uploads/origin.js";
 import { typeOf } from "../sources/types.js";
 import { logger } from "../utils/logger.js";
 import { db } from "../utils/db/index.js";
@@ -26,6 +28,8 @@ export interface VisibleColumn {
   nullable: boolean;
   description: string | null;
   missing: boolean;
+  /** A managed column's enum values, when it has them. */
+  enumValues?: string[];
 }
 
 export interface VisibleTable {
@@ -37,6 +41,17 @@ export interface VisibleTable {
   missing: boolean;
   /** When an upload source's table was last loaded; null for a database source. */
   lastSyncedAt: Date | null;
+  /** Set for a managed table: dashboard results over it are cached by its generation. Never shown. */
+  managed?: true;
+  /**
+   * A merged table: the ids of its members that are managed tables, whose
+   * generations a cached result over it is keyed by too. Never shown.
+   */
+  managedMembers?: string[];
+  /** A managed table: its key column's name when the caller is granted it. */
+  primaryKey?: string;
+  /** A managed table: whether the rows API would let the caller write its rows. */
+  canWrite?: boolean;
   columns: VisibleColumn[];
   /**
    * The caller's rows on the table when their grants limit them; absent when
@@ -134,6 +149,12 @@ export interface VisibleMeasure {
   dateColumn: string | null;
 }
 
+/** A managed column's enum values; undefined for any other column or one with none. */
+const enumValuesOf = (column: SourceColumn): string[] | undefined =>
+  column.managed === null || column.managed === undefined
+    ? undefined
+    : (parseManagedColumnMeta(column.managed).enumValues ?? undefined);
+
 export const buildVisibleCatalog = (
   source: Source,
   tables: SourceTable[],
@@ -155,6 +176,9 @@ export const buildVisibleCatalog = (
     columnsByTable.set(column.tableId, list);
   }
 
+  const managedIds = new Set(
+    tables.filter((t) => originOf(t)?.kind === "managed").map((t) => t.id)
+  );
   const visibleTables: VisibleTable[] = [];
   // Per visible table, the granted column names.
   const grantedNames = new Map<string, Set<string>>();
@@ -169,6 +193,11 @@ export const buildVisibleCatalog = (
     if (granted.length === 0) continue;
     grantedNames.set(table.id, new Set(granted.map((c) => c.name)));
     const rowRule = access.rowRule(table.id);
+    const origin = originOf(table);
+    const keyName =
+      origin?.kind === "managed"
+        ? granted.find((c) => c.id === origin.primaryKeyColumnId)?.name
+        : undefined;
     visibleTables.push({
       id: table.id,
       schemaName: table.schemaName,
@@ -177,6 +206,16 @@ export const buildVisibleCatalog = (
       description: table.description,
       missing: table.missingSince !== null,
       lastSyncedAt: table.lastSyncedAt,
+      ...(origin?.kind === "merged" && {
+        managedMembers: origin.definition.members
+          .map((m) => m.tableId)
+          .filter((id) => managedIds.has(id)),
+      }),
+      ...(origin?.kind === "managed" && {
+        managed: true as const,
+        canWrite: access.canWrite?.(table.id) ?? false,
+        ...(keyName !== undefined && { primaryKey: keyName }),
+      }),
       columns: granted.map((c) => ({
         id: c.id,
         name: c.name,
@@ -185,6 +224,7 @@ export const buildVisibleCatalog = (
         nullable: c.nullable,
         description: c.description,
         missing: c.missingSince !== null,
+        ...(enumValuesOf(c) && { enumValues: enumValuesOf(c) }),
       })),
       ...(rowRule && {
         rowRule,

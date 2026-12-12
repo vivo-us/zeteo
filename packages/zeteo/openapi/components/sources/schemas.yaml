@@ -104,6 +104,7 @@ Source:
     - lastRefreshedAt
     - sizeBytes
     - sizeMeasuredAt
+    - writesBlockedAt
     - shareCount
     - createdAt
     - archivedAt
@@ -178,6 +179,10 @@ Source:
       type: [string, "null"]
       format: date-time
       description: When a database source's `sizeBytes` was measured; null when it is null, and always for an upload source
+    writesBlockedAt:
+      type: [string, "null"]
+      format: date-time
+      description: When the owner's stored upload data went past the quota and inserts and updates to managed tables began to be refused (`409 quota_exceeded`; deletes stay allowed); null when writes are allowed. Measured by a check every 5 minutes
     shareCount:
       type: integer
       minimum: 0

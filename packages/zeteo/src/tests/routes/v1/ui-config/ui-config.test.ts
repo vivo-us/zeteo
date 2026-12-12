@@ -51,6 +51,7 @@ describe("GET /v1/ui-config", () => {
       tereoUrl: "https://core.example.com",
       clientId: "zeteo-ui",
       uploads: false,
+      managed: false,
     });
   });
 
@@ -79,7 +80,44 @@ describe("GET /v1/ui-config", () => {
       tereoUrl: "https://tereo.example.com",
       clientId: "zeteo-ui",
       uploads: false,
+      managed: false,
     });
+  });
+
+  it("says managed tables are on only with both the writer and the reader", async () => {
+    const managed = async (env: Record<string, string>) => {
+      const url = await serve({
+        UI_CLIENT_ID: "zeteo-ui",
+        TEREO_URL: "https://tereo.example.com",
+        ...env,
+      });
+      const body = (await (await fetch(`${url}/v1/ui-config`)).json()) as {
+        managed: unknown;
+      };
+      await new Promise((r) => server!.close(r));
+      server = undefined;
+      return { body, text: JSON.stringify(body) };
+    };
+    const reader = "postgresql://reader:secret@db.internal:5432/zeteo";
+    const writer = "postgresql://writer:hush@db.internal:5432/zeteo";
+    expect(
+      (
+        await managed({
+          UPLOADS_READER_URL: reader,
+          MANAGED_WRITER_URL: writer,
+        })
+      ).body.managed
+    ).toBe(true);
+    expect(
+      (await managed({ UPLOADS_READER_URL: reader, MANAGED_WRITER_URL: "" }))
+        .body.managed
+    ).toBe(false);
+    const orphan = await managed({
+      UPLOADS_READER_URL: "",
+      MANAGED_WRITER_URL: writer,
+    });
+    expect(orphan.body.managed).toBe(false);
+    expect(orphan.text).not.toContain("hush");
   });
 
   it("answers 404 not_found without UI_CLIENT_ID", async () => {

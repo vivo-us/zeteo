@@ -7,6 +7,7 @@ import {
   AUDIT_EVENTS,
   CALENDAR_WRITE,
   MEASURES_WRITE,
+  DATA_WRITE,
   EXPORTS_READ,
   DATA_READ,
   GRANTS_READ,
@@ -72,6 +73,7 @@ describe("buildTereoDocument", () => {
         DASHBOARDS_WRITE,
         UPLOADS_WRITE,
         MEASURES_WRITE,
+        DATA_WRITE,
         CALENDAR_WRITE,
       ].sort()
     );
@@ -98,7 +100,7 @@ describe("buildTereoDocument", () => {
     });
   });
 
-  it("declares zeteo_admin with all fourteen permissions, zeteo_user with data read only, and zeteo_mcp_user with data read and MCP read", () => {
+  it("declares zeteo_admin with all sixteen permissions, zeteo_user with data read, measures write and data write, and zeteo_mcp_user with data read and MCP read", () => {
     const roles = Object.fromEntries(
       service.systemRoles!.map((r) => [r.name, [...r.permissions!].sort()])
     );
@@ -123,10 +125,13 @@ describe("buildTereoDocument", () => {
         DASHBOARDS_WRITE,
         UPLOADS_WRITE,
         MEASURES_WRITE,
+        DATA_WRITE,
         CALENDAR_WRITE,
       ].sort()
     );
-    expect(roles.zeteo_user).toEqual([DATA_READ, MEASURES_WRITE].sort());
+    expect(roles.zeteo_user).toEqual(
+      [DATA_READ, MEASURES_WRITE, DATA_WRITE].sort()
+    );
     expect(roles.zeteo_mcp_user).toEqual([DATA_READ, MCP_READ].sort());
   });
 
@@ -263,6 +268,13 @@ describe("buildTereoDocument", () => {
       "zeteo.identity_key.updated",
       "zeteo.identity_value.added",
       "zeteo.identity_value.removed",
+      "zeteo.managed_column.created",
+      "zeteo.managed_column.deleted",
+      "zeteo.managed_column.updated",
+      "zeteo.managed_relation.created",
+      "zeteo.managed_relation.deleted",
+      "zeteo.managed_table.created",
+      "zeteo.managed_table.updated",
       "zeteo.measure.created",
       "zeteo.measure.deleted",
       "zeteo.measure.updated",
@@ -420,5 +432,20 @@ describe("measures", () => {
       expect(declared?.readPermission).toBe(SOURCES_READ);
       expect(declared?.description).toBeTruthy();
     }
+  });
+});
+
+describe("managed tables", () => {
+  it("declares zeteo.data.write for zeteo_admin and zeteo_user only, not assignable in an organization", () => {
+    expect(DATA_WRITE).toBe("zeteo.data.write");
+    const permission = service.permissions!.find((p) => p.name === DATA_WRITE);
+    expect(permission).toMatchObject({ orgAssignable: false });
+    expect(permission?.displayName).toBeTruthy();
+    expect(permission?.description).toBeTruthy();
+    const holders = service
+      .systemRoles!.filter((r) => r.permissions!.includes(DATA_WRITE))
+      .map((r) => r.name)
+      .sort();
+    expect(holders).toEqual(["zeteo_admin", "zeteo_user"]);
   });
 });

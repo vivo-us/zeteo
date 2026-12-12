@@ -82,6 +82,8 @@ export interface Source {
   sizeBytes: number | null;
   /** When a database source's `sizeBytes` was measured; null for an upload source. */
   sizeMeasuredAt: string | null;
+  /** When the owner's stored data went over the quota and inserts and updates to managed tables began to be refused (`409 quota_exceeded`; deletes stay allowed); null when writes are allowed. */
+  writesBlockedAt: string | null;
   /** How many people and groups its tables are granted to, an upload source's owner grants not counted. */
   shareCount: number;
   createdAt: string;
@@ -228,7 +230,81 @@ export type TableOrigin =
       /** The tab's title; absent on a table made before it was kept. */
       tabTitle?: string;
     }
-  | { kind: "merged"; /** The number of member tables. */ members: number };
+  | { kind: "merged"; /** The number of member tables. */ members: number }
+  | {
+      kind: "managed";
+      primaryKeyColumnId: string;
+      keyStrategy: KeyStrategy;
+    };
+
+/** How a new row of a managed table gets its key. */
+export type KeyStrategy = "identity" | "uuid" | "supplied";
+
+/** The types a managed column is defined with. */
+export type ManagedColumnType =
+  "text" | "number" | "boolean" | "date" | "timestamp" | "uuid";
+
+/** What a new row gets in a column when the writer gives no value. */
+export type ColumnDefault =
+  | { value: string | number | boolean }
+  /** The time of the insert, for a date or timestamp column. */
+  | { now: true }
+  /** A generated uuid, for a uuid column. */
+  | { uuid: true };
+
+/** A managed table's key column and key strategy. */
+export interface ManagedTable {
+  primaryKeyColumnId: string;
+  keyStrategy: KeyStrategy;
+}
+
+/** A managed column's definition. */
+export interface ManagedColumn {
+  type: ManagedColumnType;
+  unique: boolean;
+  default: ColumnDefault | null;
+  /** The values a text column is limited to; null when it is not an enum. */
+  enumValues: string[] | null;
+}
+
+/** A column of a managed table, as defined. The system columns `id`, `version`, `created_at` and `updated_at` cannot be defined. */
+export interface ManagedColumnDefinition {
+  name: string;
+  type: ManagedColumnType;
+  nullable: boolean;
+  /** One column only; a composite unique is not supported. */
+  unique: boolean;
+  default?: ColumnDefault;
+  /** Limits a text column to these values (1 to 500, each up to 200 characters). */
+  enum?: string[];
+  description?: string;
+}
+
+/** A managed table (`POST /v1/sources/{id}/tables` with `kind: "managed"`; the SDK adds the kind). */
+export interface CreateManagedTableRequest {
+  name: string;
+  description?: string;
+  /** One of `columns` (text, number or uuid); without it the table is keyed by `id`. */
+  primaryKey?: string;
+  /** Needs `primaryKey`: `identity` for a number key, `uuid` for a uuid key. */
+  keyStrategy?: KeyStrategy;
+  columns: ManagedColumnDefinition[];
+}
+
+/** What of a managed table's column to change; what is left out is not changed. */
+export interface ManagedColumnChange {
+  name?: string;
+  type?: ManagedColumnType;
+  nullable?: boolean;
+  unique?: boolean;
+  /** `null` removes the default. */
+  default?: ColumnDefault | null;
+  /** `null` removes the limit. */
+  enum?: string[] | null;
+  /** Old enum value to new; rows holding an old value are rewritten. */
+  enumRenames?: Record<string, string>;
+  description?: string;
+}
 
 export interface Table {
   id: string;
@@ -251,6 +327,8 @@ export interface Table {
   origin: TableOrigin | null;
   /** A Google Sheets table's last failed sync; null when it is good. Seen by the source's owner and `zeteo.sources.read` only. */
   syncError: TableSyncError | null;
+  /** A managed table's key column and key strategy; null for any other table. */
+  managed: ManagedTable | null;
 }
 
 export interface Column {
@@ -266,6 +344,8 @@ export interface Column {
   /** An upload source's column: its header in the file; null for a database source's. */
   originalName: string | null;
   missingSince: string | null;
+  /** A managed column's definition (the system columns have one too); null for any other column. */
+  managed: ManagedColumn | null;
 }
 
 export interface Relation {
@@ -277,6 +357,8 @@ export interface Relation {
   toColumns: string[];
   toMany: boolean;
   origin: "discovered" | "declared";
+  /** A real foreign key, which only a relation between two managed tables of one source can be. */
+  enforced: boolean;
   missingSince: string | null;
 }
 
@@ -346,6 +428,10 @@ export interface MergedColumnsResponse {
 
 /** At least one field; `null` clears a description. */
 export interface PatchTableRequest {
+  /** A managed table's new name; another table is `409 not_a_managed_table`. */
+  name?: string;
+  /** A managed table's new key column (or `id`), non-null and unique across its rows. */
+  primaryKey?: string;
   description?: string | null;
   columns?: { name: string; description: string | null }[];
 }

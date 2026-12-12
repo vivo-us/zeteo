@@ -133,6 +133,8 @@ model Source {
   syncIntervalMinutes  Int?         @map("sync_interval_minutes")
   lastSyncAttemptAt    DateTime?    @map("last_sync_attempt_at") @db.Timestamp(3)
   lastSyncError        Json?        @map("last_sync_error")
+  // Set while a managed-table write is refused because the source is over its quota.
+  writesBlockedAt      DateTime?    @map("writes_blocked_at") @db.Timestamp(3)
 
   tables         SourceTable[]
   relations      Relation[]
@@ -198,6 +200,8 @@ model SourceColumn {
   // Who last changed it by hand (its description, or an upload column's name
   // or type); null until someone does. A refresh or a load leaves it.
   updatedBy    String?    @map("updated_by") @db.Uuid
+  // A managed table's column definition (ManagedColumnMeta); null otherwise.
+  managed      Json?      @map("managed")
 
   table  SourceTable   @relation(fields: [tableId], references: [id], onDelete: Cascade)
   grants GrantColumn[]
@@ -222,6 +226,8 @@ model Relation {
   constraintName String?        @map("constraint_name")
   // Set when an admin renames a discovered relation: refreshes then leave the name alone.
   nameLocked     Boolean        @default(false) @map("name_locked")
+  // A real foreign key exists (between two managed tables).
+  enforced       Boolean        @default(false)
   missingSince   DateTime?      @map("missing_since") @db.Timestamp(3)
   // Null for a discovered relation, until someone renames it.
   createdBy      String?        @map("created_by") @db.Uuid
@@ -282,6 +288,8 @@ model Grant {
   principalId        String        @map("principal_id") @db.Uuid
   tableId            String        @map("table_id") @db.Uuid
   allColumns         Boolean       @map("all_columns")
+  // May write rows of a managed table; needs all_columns (CHECK in the migration).
+  canWrite           Boolean       @default(false) @map("can_write")
   rowAccess          RowAccess     @default(unlimited_default) @map("row_access")
   rowRule            Json?         @map("row_rule")
   rowRuleDescription String?       @map("row_rule_description") @db.VarChar(200)

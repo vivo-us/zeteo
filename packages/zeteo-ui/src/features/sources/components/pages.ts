@@ -77,6 +77,12 @@ export const MergedTableEditPage = lazy(() =>
   }))
 );
 
+export const ManagedTableNewPage = lazy(() =>
+  import("@/features/sources/tables/components/ManagedTableDesigner").then(
+    (m) => ({ default: m.ManagedTableNewPage })
+  )
+);
+
 export const MyDataPanel = lazy(() =>
   import("@/features/sources/upload/components/MyDataPanel").then((m) => ({
     default: m.MyDataPanel,

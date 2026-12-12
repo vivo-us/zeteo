@@ -96,6 +96,8 @@ services:
       # The uploads reader role, on the same database; globalSetup creates
       # it with this password (testEnv.ts's TEST_UPLOADS_READER).
       UPLOADS_READER_URL: postgresql://zeteo_uploads_reader:zeteo-uploads-reader-test-only@postgres:5432/zeteo_test
+      # The managed writer role, likewise (testEnv.ts's TEST_MANAGED_WRITER).
+      MANAGED_WRITER_URL: postgresql://zeteo_managed_writer:zeteo-managed-writer-test-only@postgres:5432/zeteo_test
       # Tests stage many files per user within the hour (testEnv.ts does the same).
       UPLOAD_MAX_STAGINGS: "1000"
       REDIS_URL: redis://redis:6379

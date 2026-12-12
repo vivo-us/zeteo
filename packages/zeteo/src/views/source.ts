@@ -122,6 +122,8 @@ export const sourceView = (row: Source, extras: SourceViewExtras) => ({
   sizeMeasuredAt: isUploadSource(row)
     ? null
     : (row.sizeMeasuredAt?.toISOString() ?? null),
+  /** When the owner's stored data went over `UPLOAD_QUOTA_BYTES` and writes to managed tables were blocked; null when they are not. */
+  writesBlockedAt: row.writesBlockedAt?.toISOString() ?? null,
   shareCount: extras.shareCount,
   createdAt: row.createdAt.toISOString(),
   archivedAt: row.archivedAt?.toISOString() ?? null,

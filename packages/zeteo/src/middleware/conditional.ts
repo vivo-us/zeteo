@@ -28,7 +28,7 @@ export const without =
     return copy;
   };
 
-type Kind = "etag" | "ifMatch";
+export type Kind = "etag" | "ifMatch";
 const kinds = new WeakMap<RequestHandler, Kind>();
 
 /**
@@ -39,7 +39,12 @@ const kinds = new WeakMap<RequestHandler, Kind>();
 export const conditionalOf = (handler: RequestHandler): Kind | undefined =>
   kinds.get(handler);
 
-const mark = (handler: RequestHandler, kind: Kind): RequestHandler => {
+/**
+ * Records `handler`'s conditional-request role for the conventions test: for
+ * a route's own ETag or If-Match middleware (a row's, made from its
+ * `version`), which stands in for `withEtag` or `ifMatch`.
+ */
+export const mark = (handler: RequestHandler, kind: Kind): RequestHandler => {
   kinds.set(handler, kind);
   return handler;
 };

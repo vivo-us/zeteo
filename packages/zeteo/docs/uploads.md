@@ -8,7 +8,8 @@ under grants. A file table never refreshes by itself and changes only when its o
 There is one type of upload source, and its tables can come from different places: each table has an
 **origin**, a file, a Google spreadsheet tab (synced on an interval, [Google Sheets](#google-sheets)) or
 a merged table (a view over other tables of the source, [Merged tables](#merged-tables)), so one source
-can mix them. SharePoint does not exist yet.
+can mix them; a fourth origin, a **managed table** whose rows an app writes through the API, is in
+[managed-tables.md](managed-tables.md). SharePoint does not exist yet.
 
 Uploads are **off** until `UPLOADS_READER_URL` is set. While it is unset `/v1/uploads`,
 `POST /v1/sources` with `type: "upload"` and the upload-only routes on an upload source answer
@@ -186,8 +187,9 @@ group_not_allowed`. (Saved queries' sharing answers the same rule as `400 invali
   on an upload source they own (any other id is `orphaned`), and counts against the search limit.
 - **Transfer** moves ownership and the owner flag to a user Tereo knows (not a service account),
   who need not hold `zeteo.uploads.write`. The recipient's quota is checked against the
-  source's size (`409 quota_exceeded`). The previous owner keeps an ordinary `allColumns` grant
-  unless `keepAccess` is `false`.
+  source's size (`409 quota_exceeded`). The previous owner keeps an ordinary `allColumns` grant,
+  read access only (on a managed table the write access goes to the new owner), unless
+  `keepAccess` is `false`.
 - **Delete** archives the source and **drops its data at once**: Zeteo holds the only copy. The
   catalogue rows stay, marked missing, so grants and saved queries keep their references and get
   the ordinary no-access behaviour. The owner grants lose their `ownerGrant` flag in the same
@@ -233,8 +235,9 @@ version, safe to run again, with a public password for stacks published on 127.0
 `sslmode` is not `disable`, `require` or `verify-full`; when its database runs a PostgreSQL older
 than 16; when its own role lacks `CREATE` on the database; when the URL's database is not its own;
 when the role in the URL is not the connected one; when it is a superuser or bypasses row
-security; when it is a member of a role; when it can use or read the `zeteo`, `core` or
-`zeteo_upload_staging` schemas; or when it has `TEMP` or `CREATE` on the database. A unix-socket URL
+security; when it may create roles or databases or replicate; when it is a member of a role; when it
+can use or read the `zeteo`, `core` or `zeteo_upload_staging` schemas; when it has `TEMP` or
+`CREATE` on the database or `CREATE` on any schema; or when it owns any object. A unix-socket URL
 (a `host` query parameter) is not supported: use a TCP host.
 
 Be aware that by default `PUBLIC` holds `CONNECT` on every database of the server, so the reader
@@ -400,6 +403,13 @@ Error codes: `invalid_sheet_link`, `sheet_in_use`, `sheet_not_accessible`, `goog
 `google_key_rejected`, `google_unavailable`, `google_sign_in_failed`,
 `tab_already_added`, `not_a_file_upload`, `not_synced`, `sync_too_soon`,
 `nothing_to_sync`, `table_in_merged_table`.
+
+## Managed tables
+
+A table can be defined in an upload source and written row by row through the API, under write
+grants, when `MANAGED_WRITER_URL` is also set ([managed-tables.md](managed-tables.md)). Its data counts
+toward the owner's quota, a merged table may stack it, and the file-only routes (re-upload,
+retype through staging) answer `409 not_a_file_table` on it.
 
 ## Not supported yet
 

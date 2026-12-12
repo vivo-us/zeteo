@@ -1,12 +1,20 @@
 // @module-tag int
 // @module-tag platform
 import { measureBody, metricBody, seedMeasures } from "../support/measures.js";
-import { DATA_READ, MCP_READ } from "../../definitions/tereoDeclaration.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { newManagedTable, callerOf } from "../support/managed.js";
+import { removeUploadSourcesOf } from "../support/uploads.js";
 import { removeSources } from "../support/sources.js";
+import { startV1Routes } from "../support/v1App.js";
 import { prisma } from "../../utils/db/prisma.js";
 import { ENGINES } from "../support/engines.js";
 import { BASE_URL } from "../support/http.js";
+import { randomUUID } from "crypto";
+import {
+  DATA_READ,
+  DATA_WRITE,
+  MCP_READ,
+} from "../../definitions/tereoDeclaration.js";
 import {
   grantTo,
   seedQuerySource,
@@ -332,5 +340,93 @@ describe("MCP discovery tools", () => {
     } finally {
       await other.close();
     }
+  });
+});
+
+const managedOwnerId = randomUUID();
+let managedSlug: string;
+let managedTableId: string;
+const managedSessions: McpSession[] = [];
+let managedApp: Awaited<ReturnType<typeof startV1Routes>>;
+
+beforeAll(async () => {
+  managedApp = await startV1Routes();
+  const made = await newManagedTable(callerOf(managedOwnerId), {
+    name: "tickets",
+    columns: [
+      {
+        name: "status",
+        type: "text",
+        nullable: false,
+        unique: false,
+        enum: ["open", "closed"],
+      },
+    ],
+  });
+  managedTableId = made.tableId;
+  managedSlug = (
+    await prisma.source.findUniqueOrThrow({ where: { id: made.sourceId } })
+  ).slug;
+});
+afterAll(async () => {
+  await Promise.all(managedSessions.map((s) => s.close()));
+  await removeUploadSourcesOf([managedOwnerId]);
+  await managedApp.close();
+});
+
+/** A caller granted the table, with or without a write grant and `zeteo.data.write`. */
+const describeAs = async (
+  permissions: string[],
+  canWrite: boolean
+): Promise<{
+  table: {
+    primaryKey: string;
+    canWrite: boolean;
+    columns: { name: string; enumValues?: string[] }[];
+  };
+}> => {
+  const caller = await mcpCaller(permissions);
+  await prisma.grant.create({
+    data: {
+      principalType: "user",
+      principalId: caller.userId,
+      tableId: managedTableId,
+      allColumns: true,
+      canWrite,
+      rowAccess: "unlimited_default",
+      identityKeyIds: [],
+      createdBy: managedOwnerId,
+      updatedBy: managedOwnerId,
+    },
+  });
+  const session = await connectMcp(caller.token);
+  managedSessions.push(session);
+  const call = await callTool(session.client, "describe_table", {
+    source: managedSlug,
+    table: "tickets",
+  });
+  expect(call.isError).toBe(false);
+  return call.json;
+};
+
+describe("describe_table on a managed table", () => {
+  it("lists the primary key, enum values and canWrite true with a write grant and zeteo.data.write", async () => {
+    const { table } = await describeAs([MCP_READ, DATA_READ, DATA_WRITE], true);
+    expect(table.primaryKey).toBe("id");
+    expect(table.canWrite).toBe(true);
+    expect(table.columns.find((c) => c.name === "status")?.enumValues).toEqual([
+      "open",
+      "closed",
+    ]);
+  });
+
+  it("says canWrite false with a write grant but no zeteo.data.write, and with only a read grant", async () => {
+    expect((await describeAs([MCP_READ, DATA_READ], true)).table.canWrite).toBe(
+      false
+    );
+    expect(
+      (await describeAs([MCP_READ, DATA_READ, DATA_WRITE], false)).table
+        .canWrite
+    ).toBe(false);
   });
 });

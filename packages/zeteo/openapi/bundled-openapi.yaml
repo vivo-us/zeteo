@@ -1199,8 +1199,18 @@ paths:
     post:
       tags:
         - Catalogue
-      summary: Add tables to an upload source
+      summary: Add tables to an upload source, or create a managed table
       description: |
+        **A managed table:** a body with `kind: "managed"` (`CreateManagedTableRequest`) creates a
+        table whose rows are written through the API (`/rows`): its columns, each with `type`,
+        `nullable`, `unique`, `default` and `enum`, and optionally its `primaryKey` and
+        `keyStrategy` (without them it is keyed by the system column `id`). The table also has the
+        system columns `id`, `version`, `created_at` and `updated_at`. The answer is the table
+        (`TableDetail`), not the source. A name the source has is `409 name_taken`. A `zeteo.managed_table.created`
+        audit entry is written. The owner gets an owner grant with `canWrite`.
+
+        **Files and spreadsheets:** any other body.
+
         Loads the chosen tables of the caller's staging into the upload source, each with an owner
         grant to the source's owner (also when an admin adds it). A table name the source already
         has is `409 name_taken`; the new data counts against the owner's quota (`409
@@ -1235,22 +1245,30 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AddTablesRequest'
+              oneOf:
+                - $ref: '#/components/schemas/AddTablesRequest'
+                - $ref: '#/components/schemas/CreateManagedTableRequest'
       responses:
         '201':
-          description: The source
+          description: The source (files and spreadsheets), or the table (a managed table)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Source'
+                oneOf:
+                  - $ref: '#/components/schemas/Source'
+                  - $ref: '#/components/schemas/TableDetail'
         '400':
-          $ref: '#/components/responses/BadRequestResponse'
+          description: 'Bad request - `invalid_request` (also a managed table''s definition that does not fit: a primary key that is not a column, a default outside its type or enum, a name that is a system column)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '401':
           $ref: '#/components/responses/UnauthorizedResponse'
         '403':
           $ref: '#/components/responses/ForbiddenResponse'
         '404':
-          description: Not found - `not_found`, `staging_not_found` (expired, missing or someone else's), or `uploads_not_configured`
+          description: Not found - `not_found`, `staging_not_found` (expired, missing or someone else's), `uploads_not_configured`, or `managed_tables_not_configured`
           content:
             application/json:
               schema:
@@ -1342,8 +1360,16 @@ paths:
 
         **Required permissions:** `zeteo.sources.write` (`403 forbidden` without). On an upload source its owner (holding `zeteo.uploads.write` and `zeteo.data.read`) may too; anyone else gets the same 403.
 
+        **A managed table** may also be renamed (`name`) and re-keyed (`primaryKey`: a column, or
+        `id`; it must be non-null and unique over the rows). Renaming or re-keying is one
+        transaction with one `zeteo.managed_table.updated` audit entry; a table that is not managed
+        is `409 not_a_managed_table`.
+
         **Errors:** `400 invalid_request` (a description too long, a column the table does not
-        have, an empty body), `404 not_found`, `409 source_archived`.
+        have, an empty body), `404 not_found`, `409 source_archived`, and for a managed table `409
+        name_taken`, `409 primary_key_invalid` (the column is null or repeats in rows, with
+        `column` and `count`), `409 primary_key_referenced` (a relation points at the current key),
+        `409 not_a_managed_table`, `503 upload_source_busy`.
       operationId: patchTable
       security:
         - BearerAuth:
@@ -1380,7 +1406,11 @@ paths:
         '404':
           $ref: '#/components/responses/NotFoundResponse'
         '409':
-          $ref: '#/components/responses/ConflictResponse'
+          description: Conflict - `source_archived`, `not_a_managed_table`, `name_taken`, `primary_key_invalid` or `primary_key_referenced`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '412':
           $ref: '#/components/responses/PreconditionFailedResponse'
         '413':
@@ -1390,7 +1420,11 @@ paths:
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
         '503':
-          $ref: '#/components/responses/ServiceUnavailableResponse'
+          description: Service unavailable - `upload_source_busy` (a managed table's change could not get its lock within 5 seconds; retry after `Retry-After`), or `service_unavailable`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
     put:
       tags:
         - Catalogue
@@ -1454,7 +1488,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: Conflict - `not_an_upload_source`, `source_archived`, `quota_exceeded`, or `not_a_file_upload` (the table is not a file's, or the staging is a spreadsheet's)
+          description: 'Conflict - `not_an_upload_source`, `source_archived`, `quota_exceeded`, `not_a_file_upload` (the table is not a file''s, or the staging is a spreadsheet''s), or `not_a_file_table` (a managed table: change it through its columns)'
           content:
             application/json:
               schema:
@@ -1536,7 +1570,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: Conflict - `not_an_upload_source`, `source_archived`, `table_in_merged_table` (a live merged table reads it; `mergedTable` names it), or `measure_in_use` (a measure of another table uses one of this table's; `dependents` names them)
+          description: Conflict - `not_an_upload_source`, `source_archived`, `table_in_merged_table` (a live merged table reads it; `mergedTable` names it), `measure_in_use` (a measure of another table uses one of this table's; `dependents` names them), or `table_referenced` (a managed table another managed table has a foreign key to; `table` names it, remove the relation first)
           content:
             application/json:
               schema:
@@ -1809,12 +1843,133 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/sources/{sourceId}/tables/{tableId}/columns:
+    post:
+      tags:
+        - Catalogue
+      summary: Add a column to a managed table
+      description: |
+        Adds a column to a managed table with the same definition a table is created with (`name`,
+        `type`, `nullable`, `unique`, `default`, `enum`, `description`). A non-null column without a
+        default on a table that has rows is `409 column_needs_default`; a unique column the existing
+        rows would repeat is `409 constraint_invalid`. A `zeteo.managed_column.created` audit entry
+        is written.
+
+        **Required permissions:** `zeteo.sources.write`, or the source's owner (holding
+        `zeteo.uploads.write` and `zeteo.data.read`); anyone else gets the same `403 forbidden`.
+
+        **Managed tables only:** another table is `409 not_a_managed_table`.
+      operationId: addManagedColumn
+      security:
+        - BearerAuth:
+            - zeteo.sources.write
+        - BearerAuth:
+            - zeteo.data.read
+            - zeteo.uploads.write
+      parameters:
+        - $ref: '#/components/parameters/SourceIdParam'
+        - $ref: '#/components/parameters/TableIdParam'
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
+        - $ref: '#/components/parameters/IfMatchParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: The column's definition, as in a managed table's `columns`
+              required:
+                - name
+                - type
+                - nullable
+                - unique
+              additionalProperties: false
+              properties:
+                name:
+                  type: string
+                type:
+                  type: string
+                  enum:
+                    - text
+                    - number
+                    - boolean
+                    - date
+                    - timestamp
+                    - uuid
+                nullable:
+                  type: boolean
+                unique:
+                  type: boolean
+                default:
+                  type: object
+                enum:
+                  type: array
+                  items:
+                    type: string
+                description:
+                  type: string
+                  maxLength: 1000
+      responses:
+        '201':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
+          description: The column
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Column'
+        '400':
+          $ref: '#/components/responses/BadRequestResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenResponse'
+        '404':
+          description: Not found - `not_found` (no such source, table or column), or `managed_tables_not_configured`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict - `not_a_managed_table`, `source_archived`, `name_taken`, `column_needs_default`, `constraint_invalid`, `primary_key_referenced`, or `column_referenced`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
+        '422':
+          description: Unprocessable - `read_only_column`, `primary_key_immutable`, or `invalid_column`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
+        '500':
+          $ref: '#/components/responses/ServerErrorResponse'
+        '503':
+          description: Service unavailable - `upload_source_busy` (a lock the change needs was not free within 5 seconds; retry after `Retry-After`), or `service_unavailable`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/sources/{sourceId}/tables/{tableId}/columns/{columnId}:
     patch:
       tags:
         - Catalogue
-      summary: Retype, rename or describe an upload source's column
+      summary: Retype, rename or describe a column
       description: |
+        **Managed tables:** the body is a column change instead (`name`, `type`, `description`,
+        `nullable`, `unique`, `default`, `enum` and `enumRenames`, which rewrites rows holding a
+        renamed enum value) and the answer is the column. The change is made in place in one
+        transaction after the existing rows are checked: `422 cast_failed` names `keys` of the
+        first rows that do not cast, `409 constraint_invalid` the rows that break a new constraint,
+        `409 enum_value_in_use` a removed value rows use, and `422 invalid_column` a change that
+        does not fit the column it makes. A `zeteo.managed_column.updated` audit entry is written.
+
+        **Upload tables:**
         Changes a column's type (the table is reloaded from its values; values that do not fit are
         `422 cast_failed`, naming the column and the first rows, numbered as 1-based data rows of
         the table, header not counted, in the order of its last load), its name (`409 name_taken`
@@ -1855,17 +2010,21 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UpdateUploadColumnRequest'
+              oneOf:
+                - $ref: '#/components/schemas/UpdateUploadColumnRequest'
+                - $ref: '#/components/schemas/ManagedColumnChange'
       responses:
         '200':
           headers:
             ETag:
               $ref: '#/components/headers/ETagHeader'
-          description: The source
+          description: The source (an upload table), or the column (a managed table)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Source'
+                oneOf:
+                  - $ref: '#/components/schemas/Source'
+                  - $ref: '#/components/schemas/Column'
         '400':
           $ref: '#/components/responses/BadRequestResponse'
         '401':
@@ -1873,13 +2032,13 @@ paths:
         '403':
           $ref: '#/components/responses/ForbiddenResponse'
         '404':
-          description: Not found - `not_found` (no such source, table or column), or `uploads_not_configured`
+          description: Not found - `not_found` (no such source, table or column), `uploads_not_configured`, or `managed_tables_not_configured`
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: Conflict - `not_an_upload_source`, `source_archived`, `name_taken`, or `quota_exceeded`
+          description: Conflict - `not_an_upload_source`, `source_archived`, `name_taken`, `quota_exceeded`, and for a managed table `constraint_invalid` (rows break a new constraint, with `column`, `constraint`, `count`), `enum_value_in_use` (`column`, `value`, `count`), `primary_key_referenced`, or `column_referenced`
           content:
             application/json:
               schema:
@@ -1889,7 +2048,7 @@ paths:
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '422':
-          description: Unprocessable - `cast_failed`
+          description: Unprocessable - `cast_failed` (a managed table's also carries `table`, `column`, `count` and, when the caller may read the rows, `keys` of the first that do not cast), and for a managed table `read_only_column` (a system column), `primary_key_immutable`, or `invalid_column` (`issues`)
           content:
             application/json:
               schema:
@@ -1904,6 +2063,362 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+    delete:
+      tags:
+        - Catalogue
+      summary: Drop a managed table's column
+      description: |
+        Drops the column from the table and marks its catalogue row missing, so grants keep their
+        references. The primary key and system columns cannot be dropped (`422
+        primary_key_immutable`, `422 read_only_column`), nor can a column a relation uses (`409
+        column_referenced`). A `zeteo.managed_column.deleted` audit entry is written.
+
+        **Managed tables only:** another table is `409 not_a_managed_table`.
+      operationId: deleteManagedColumn
+      security:
+        - BearerAuth:
+            - zeteo.sources.write
+        - BearerAuth:
+            - zeteo.data.read
+            - zeteo.uploads.write
+      parameters:
+        - $ref: '#/components/parameters/SourceIdParam'
+        - $ref: '#/components/parameters/TableIdParam'
+        - name: columnId
+          in: path
+          required: true
+          description: The column's id. A value that is not a UUID is `400 invalid_request`.
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/IfMatchParam'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContentResponse'
+        '400':
+          $ref: '#/components/responses/BadRequestResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenResponse'
+        '404':
+          description: Not found - `not_found` (no such source, table or column), or `managed_tables_not_configured`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict - `not_a_managed_table`, `source_archived`, `name_taken`, `column_needs_default`, `constraint_invalid`, `primary_key_referenced`, or `column_referenced`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
+        '422':
+          description: Unprocessable - `read_only_column`, `primary_key_immutable`, or `invalid_column`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
+        '500':
+          $ref: '#/components/responses/ServerErrorResponse'
+        '503':
+          description: Service unavailable - `upload_source_busy` (a lock the change needs was not free within 5 seconds; retry after `Retry-After`), or `service_unavailable`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/sources/{sourceId}/tables/{tableId}/rows:
+    post:
+      tags:
+        - Catalogue
+      summary: Insert rows into a managed table
+      description: |
+        Inserts one row (`{ "row": {...} }`) or a batch (`{ "rows": [...] }`, 1 to
+        `MANAGED_MAX_INSERT_ROWS`, 1,000 by default) in one transaction: all or none. Values take the
+        wire forms of query results (a date `YYYY-MM-DD`, a timestamp ISO 8601, a number a JSON number
+        or a decimal string). The answer has the same shape, each row as stored, defaults, keys and
+        system columns filled, with only the columns the caller may read. An error about one row of
+        a batch names its 0-based `index`.
+
+        Row rules apply: a row outside the caller's write reach is `403 row_rule_violation`, and
+        nothing of the batch is written. A foreign key value whose parent the caller cannot read
+        answers as a missing one, `422 reference_not_found`.
+
+        **Required permissions:** `zeteo.data.write` and a grant with `canWrite` reaching the table;
+        without such a grant (or with no grant at all) the table is `404
+        not_found_or_not_accessible`.
+      operationId: insertRows
+      security:
+        - BearerAuth:
+            - zeteo.data.write
+      parameters:
+        - $ref: '#/components/parameters/SourceIdParam'
+        - $ref: '#/components/parameters/TableIdParam'
+        - $ref: '#/components/parameters/IdempotencyKeyParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  required:
+                    - row
+                  additionalProperties: false
+                  properties:
+                    row:
+                      type: object
+                      additionalProperties: true
+                - type: object
+                  required:
+                    - rows
+                  additionalProperties: false
+                  properties:
+                    rows:
+                      type: array
+                      minItems: 1
+                      maxItems: 1000
+                      items:
+                        type: object
+                        additionalProperties: true
+      responses:
+        '201':
+          description: The row (`row`) or rows (`rows`) as stored
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  row:
+                    type: object
+                    additionalProperties: true
+                  rows:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequestResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
+        '403':
+          description: Forbidden - `forbidden` (no `zeteo.data.write`), or `row_rule_violation` (a row outside the caller's write reach)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found - `not_found_or_not_accessible`, or `managed_tables_not_configured`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict - `table_not_writable` (not a managed table), `unique_violation` (with `column`), `quota_exceeded` (the owner's stored data is over the quota; deletes still work), `row_rule_unavailable`, or on a request with an `Idempotency-Key`, `idempotency_key_reused` or `idempotency_key_in_progress`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeResponse'
+        '422':
+          description: Unprocessable - `invalid_value`, `unknown_column`, `read_only_column`, `required_column`, `enum_violation` or `reference_not_found`, each with `column` and, in a batch, `index`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
+        '500':
+          $ref: '#/components/responses/ServerErrorResponse'
+        '503':
+          $ref: '#/components/responses/ManagedRowsUnavailableResponse'
+  /v1/sources/{sourceId}/tables/{tableId}/rows/{key}:
+    parameters:
+      - $ref: '#/components/parameters/SourceIdParam'
+      - $ref: '#/components/parameters/TableIdParam'
+      - name: key
+        in: path
+        required: true
+        description: |
+          The row's primary key value, URL-encoded once, read with the key column's type (a number
+          as a plain decimal, a uuid in any case). A value that does not parse is `400 invalid_key`.
+        schema:
+          type: string
+    get:
+      tags:
+        - Catalogue
+      summary: Read one row of a managed table
+      description: |
+        The row of `key`, with only the columns the caller may read, and a strong `ETag` made from
+        its `version` (`"v<version>"`). A row outside the caller's read reach answers as a missing
+        one, and so is the table when the caller's grants do not reach its key column. To list or
+        search rows, use `POST /v1/query`.
+
+        **Required permissions:** `zeteo.data.read` and any grant on the table.
+      operationId: getRow
+      security:
+        - BearerAuth:
+            - zeteo.data.read
+      responses:
+        '200':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
+          description: The row
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequestResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenResponse'
+        '404':
+          description: Not found - `not_found_or_not_accessible` (the table or the row), or `managed_tables_not_configured`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict - `table_not_writable` (not a managed table), or `row_rule_unavailable`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
+        '500':
+          $ref: '#/components/responses/ServerErrorResponse'
+        '503':
+          $ref: '#/components/responses/ManagedRowsUnavailableResponse'
+    patch:
+      tags:
+        - Catalogue
+      summary: Change one row of a managed table
+      description: |
+        Changes the columns the body names (at least one) of the row of `key`, bumping its `version`
+        and `updated_at`, and answers the row with its new `ETag`. The update reaches only a row in
+        the caller's write reach (else `404`, as a missing row), and the row it leaves must still be
+        in it (else `403 row_rule_violation`, and nothing changes). The key and system columns
+        cannot be changed. With `If-Match`, a row of another version is `412`.
+
+        **Required permissions:** `zeteo.data.write` and a grant with `canWrite` reaching the table.
+      operationId: updateRow
+      security:
+        - BearerAuth:
+            - zeteo.data.write
+      parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              additionalProperties: true
+      responses:
+        '200':
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETagHeader'
+          description: The row as changed
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequestResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
+        '403':
+          description: Forbidden - `forbidden`, or `row_rule_violation`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found - `not_found_or_not_accessible` (the table or the row), or `managed_tables_not_configured`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict - `table_not_writable`, `unique_violation`, `row_referenced` (a unique value other rows refer to), `quota_exceeded`, or `row_rule_unavailable`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeResponse'
+        '422':
+          description: Unprocessable - `invalid_value`, `unknown_column`, `read_only_column`, `primary_key_immutable`, `required_column`, `enum_violation` or `reference_not_found`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
+        '500':
+          $ref: '#/components/responses/ServerErrorResponse'
+        '503':
+          $ref: '#/components/responses/ManagedRowsUnavailableResponse'
+    delete:
+      tags:
+        - Catalogue
+      summary: Delete one row of a managed table
+      description: |
+        Deletes the row of `key` when it is in the caller's write reach (else `404`, as a missing
+        row). A row other rows still refer to is `409 row_referenced`. With `If-Match`, a row of
+        another version is `412`.
+
+        **Required permissions:** `zeteo.data.write` and a grant with `canWrite` reaching the table.
+      operationId: deleteRow
+      security:
+        - BearerAuth:
+            - zeteo.data.write
+      parameters:
+        - $ref: '#/components/parameters/IfMatchParam'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContentResponse'
+        '400':
+          $ref: '#/components/responses/BadRequestResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenResponse'
+        '404':
+          description: Not found - `not_found_or_not_accessible` (the table or the row), or `managed_tables_not_configured`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict - `table_not_writable`, `row_referenced`, or `row_rule_unavailable`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsResponse'
+        '500':
+          $ref: '#/components/responses/ServerErrorResponse'
+        '503':
+          $ref: '#/components/responses/ManagedRowsUnavailableResponse'
   /v1/sources/{sourceId}/relations:
     get:
       tags:
@@ -2052,10 +2567,17 @@ paths:
         the from table, whether the other relation is discovered or declared. An audit entry
         `zeteo.relation.declared` is written.
 
+        Between two managed tables it also creates a real foreign key (`ON DELETE RESTRICT ON UPDATE
+        RESTRICT`, `enforced` true) in the same transaction: one column on each side, the target the
+        other table's primary key or a unique column of the same type, and no existing row without a
+        parent. An audit entry `zeteo.managed_relation.created` is written too.
+
         **Required permissions:** `zeteo.sources.write` (`403 forbidden` without). On an upload source its owner (holding `zeteo.uploads.write` and `zeteo.data.read`) may too; anyone else gets the same 403.
 
         **Errors:** `404 not_found` (the source), `409 relation_name_taken`, `409 source_archived`,
-        `422 invalid_relation`.
+        `409 constraint_invalid` (orphan rows, with `count`), `422 invalid_relation`,
+        `422 foreign_key_target_invalid`, `503 upload_source_busy` (a managed foreign key, while the source
+        is loading).
       operationId: declareRelation
       security:
         - BearerAuth:
@@ -2169,7 +2691,8 @@ paths:
       summary: Remove a declared relation
       description: |
         Removes a declared relation. A discovered relation comes from a foreign key and cannot be
-        removed. An audit entry `zeteo.relation.removed` is written.
+        removed. An audit entry `zeteo.relation.removed` is written. A relation that is a real foreign
+        (`enforced`) has the foreign key dropped with it, and `zeteo.managed_relation.deleted` is written.
 
         **Required permissions:** `zeteo.sources.write` (`403 forbidden` without). On an upload source its owner (holding `zeteo.uploads.write` and `zeteo.data.read`) may too; anyone else gets the same 403.
 
@@ -3591,7 +4114,13 @@ paths:
 
         **Errors:** `400 invalid_row_rule` (the rule is not valid: `path` points into the body,
         starting `rowRule`), `404 not_found` (the table), `409 source_archived`, `409 grant_exists`,
-        `422 invalid_grant` (a column that is not on the table).
+        `422 invalid_grant` (a column that is not on the table), `422 write_grant_needs_all_columns`
+        (`canWrite` with `allColumns: false`), `422 table_not_writable` (`canWrite` on a table that
+        is not a managed table).
+
+        **Write grants:** `canWrite: true` lets the principal insert, change and delete the rows of a
+        managed table through `/rows` (it also reads them). Writing needs `zeteo.data.write` as well,
+        and the rows a write reaches follow `rowAccess` and `rowRule` as reads do.
       operationId: createGrant
       security:
         - BearerAuth:
@@ -3627,7 +4156,7 @@ paths:
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '422':
-          description: The grant is not valid - `invalid_grant`
+          description: The grant is not valid - `invalid_grant`, `write_grant_needs_all_columns` or `table_not_writable`
           content:
             application/json:
               schema:
@@ -3704,7 +4233,7 @@ paths:
 
         **Required permissions:** `zeteo.grants.write` (`403 forbidden` without).
 
-        **Errors:** `400 invalid_row_rule` (`path` into the body, starting `rowRule`), `404 not_found`, `409 source_archived`, `422 invalid_grant`.
+        **Errors:** `400 invalid_row_rule` (`path` into the body, starting `rowRule`), `404 not_found`, `409 source_archived`, `422 invalid_grant`, `422 write_grant_needs_all_columns`, `422 table_not_writable`.
       operationId: replaceGrant
       security:
         - BearerAuth:
@@ -3746,7 +4275,7 @@ paths:
         '413':
           $ref: '#/components/responses/PayloadTooLargeResponse'
         '422':
-          description: The grant is not valid - `invalid_grant`
+          description: The grant is not valid - `invalid_grant`, `write_grant_needs_all_columns` or `table_not_writable`
           content:
             application/json:
               schema:
@@ -9769,6 +10298,25 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
+    ManagedRowsUnavailableResponse:
+      description: |
+        Service unavailable - `row_rule_unavailable` (reason `hierarchy_unavailable`): the caller's
+        row rule on the table uses `below`, and Tereo cannot give the caller's reporting lines now.
+        Or `temporarily_unavailable`: no writer connection was free in time, or the database or Redis
+        was briefly unavailable. Or `upload_source_busy`: a lock wait passed 5 seconds or the write
+        ran past its 30-second limit; nothing was written. Retry shortly, after `Retry-After` when
+        given.
+      headers:
+        Retry-After:
+          description: Seconds to wait before retrying
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - $ref: '#/components/schemas/Error'
+              - $ref: '#/components/schemas/QueryError'
     RowRuleConflictResponse:
       description: |
         Conflict - `row_rule_unavailable`: a table the request reads has a row rule of the caller's that
@@ -9917,6 +10465,7 @@ components:
         - tereoUrl
         - clientId
         - uploads
+        - managed
       properties:
         tereoUrl:
           type: string
@@ -9928,6 +10477,9 @@ components:
         uploads:
           type: boolean
           description: Whether Uploads are on
+        managed:
+          type: boolean
+          description: Whether managed tables are on (`MANAGED_WRITER_URL` and `UPLOADS_READER_URL` are both set)
     SourceType:
       type: string
       enum:
@@ -10076,6 +10628,7 @@ components:
         - lastRefreshedAt
         - sizeBytes
         - sizeMeasuredAt
+        - writesBlockedAt
         - shareCount
         - createdAt
         - archivedAt
@@ -10173,6 +10726,12 @@ components:
             - 'null'
           format: date-time
           description: When a database source's `sizeBytes` was measured; null when it is null, and always for an upload source
+        writesBlockedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+          description: When the owner's stored upload data went past the quota and inserts and updates to managed tables began to be refused (`409 quota_exceeded`; deletes stay allowed); null when writes are allowed. Measured by a check every 5 minutes
         shareCount:
           type: integer
           minimum: 0
@@ -10458,6 +11017,7 @@ components:
         - lastLoadedAt
         - origin
         - syncError
+        - managed
       properties:
         id:
           type: string
@@ -10500,7 +11060,7 @@ components:
             - string
             - 'null'
           format: date-time
-          description: An upload source's table, when it was last loaded (for a Sheets table, its last good sync; for a merged table, its last save); null for a database source's
+          description: An upload source's table, when it was last loaded (for a Sheets table, its last good sync; for a merged table, its last save); null for a database source's and for a managed table, which is written row by row
         origin:
           oneOf:
             - $ref: '#/components/schemas/TableOrigin'
@@ -10511,6 +11071,11 @@ components:
             - $ref: '#/components/schemas/TableSyncError'
             - type: 'null'
           description: A Google Sheets table's last failed sync; null when its last sync was good or it has none. Seen by the source's owner and by `zeteo.sources.read` only (a grantee's catalogue carries none)
+        managed:
+          oneOf:
+            - $ref: '#/components/schemas/ManagedTable'
+            - type: 'null'
+          description: A managed table's key column and key strategy; null for any other table
     Column:
       type: object
       required:
@@ -10524,6 +11089,7 @@ components:
         - description
         - originalName
         - missingSince
+        - managed
       properties:
         id:
           type: string
@@ -10567,6 +11133,11 @@ components:
             - string
             - 'null'
           format: date-time
+        managed:
+          oneOf:
+            - $ref: '#/components/schemas/ManagedColumn'
+            - type: 'null'
+          description: A managed column's definition (the system columns have one too); null for any other column
     Relation:
       type: object
       description: A join from one table to another, in the direction `from` to `to`
@@ -10579,6 +11150,7 @@ components:
         - toColumns
         - toMany
         - origin
+        - enforced
         - missingSince
       properties:
         id:
@@ -10614,6 +11186,9 @@ components:
             - discovered
             - declared
           description: '`discovered` relations come from foreign keys and a refresh keeps them current; `declared` ones are added by an administrator and a refresh never touches them'
+        enforced:
+          type: boolean
+          description: True when the relation is a real foreign key, which only a relation between two managed tables of one source can be
         missingSince:
           type:
             - string
@@ -10691,6 +11266,12 @@ components:
       additionalProperties: false
       minProperties: 1
       properties:
+        name:
+          type: string
+          description: A managed table's new name; another table is `409 not_a_managed_table`
+        primaryKey:
+          type: string
+          description: A managed table's new key column (or `id`), which must be non-null and unique across its rows
         description:
           type:
             - string
@@ -10843,6 +11424,7 @@ components:
         - source
         - table
         - allColumns
+        - canWrite
         - columns
         - ownerGrant
         - rowAccess
@@ -10915,6 +11497,9 @@ components:
               missing:
                 type: boolean
                 description: The last refresh no longer found the column; the grant is kept
+        canWrite:
+          type: boolean
+          description: The grant lets its principal write the rows of the table (a managed table; every column). The owner's grant on a managed table has it and keeps it
         ownerGrant:
           type: boolean
           description: The owner's grant on a table of their upload source. It is an ordinary all-columns user grant that cannot be removed or narrowed (`409 owner_grant_locked`); transfer the upload source instead
@@ -10993,6 +11578,8 @@ components:
             allColumns:
               type: boolean
               const: true
+            canWrite:
+              $ref: '#/components/schemas/canWrite'
             rowAccess:
               $ref: '#/components/schemas/RowAccess'
             rowRule:
@@ -11021,6 +11608,8 @@ components:
               const: false
             columnIds:
               $ref: '#/components/schemas/GrantColumnIds'
+            canWrite:
+              $ref: '#/components/schemas/canWrite'
             rowAccess:
               $ref: '#/components/schemas/RowAccess'
             rowRule:
@@ -11041,6 +11630,8 @@ components:
             allColumns:
               type: boolean
               const: true
+            canWrite:
+              $ref: '#/components/schemas/canWrite'
             rowAccess:
               $ref: '#/components/schemas/RowAccess'
             rowRule:
@@ -11059,6 +11650,8 @@ components:
               const: false
             columnIds:
               $ref: '#/components/schemas/GrantColumnIds'
+            canWrite:
+              $ref: '#/components/schemas/canWrite'
             rowAccess:
               $ref: '#/components/schemas/RowAccess'
             rowRule:
@@ -11180,6 +11773,8 @@ components:
         - columns
         - rows
         - ruleSummary
+        - canWrite
+        - writeReach
         - grants
         - warnings
         - organizations
@@ -11204,6 +11799,16 @@ components:
             - string
             - 'null'
           description: The combined rule in words, naming every column (an admin sees them all); null when rows are not limited
+        canWrite:
+          type: boolean
+          description: A grant that reaches the user lets them write the table's rows (whether they hold `zeteo.data.write` is not judged here)
+        writeReach:
+          type: string
+          enum:
+            - all
+            - limited
+            - none
+          description: The rows the write grants reach (read grants do not widen it); `none` without a write grant
         grants:
           type: array
           description: The grants that reach the user on the table, their own and their groups'
@@ -11214,6 +11819,7 @@ components:
               - principalType
               - principalId
               - rowAccess
+              - canWrite
             properties:
               grantId:
                 type: string
@@ -11225,6 +11831,8 @@ components:
                 format: uuid
               rowAccess:
                 $ref: '#/components/schemas/RowAccess'
+              canWrite:
+                type: boolean
         warnings:
           type: array
           items:
@@ -11952,6 +12560,11 @@ components:
         missing:
           type: boolean
           description: The last refresh did not find the column; a query that uses it fails with `missing_in_source`
+        enumValues:
+          type: array
+          items:
+            type: string
+          description: Present on a managed table's enum column, the values it is limited to
     DiscoveredRelation:
       type: object
       description: A join the caller may use from the table it is listed under; every key column on both sides is granted
@@ -11981,7 +12594,6 @@ components:
         - kind
         - description
         - missing
-        - lastLoadedAt
         - rowsLimited
         - columns
         - relations
@@ -12009,10 +12621,18 @@ components:
             - string
             - 'null'
           format: date-time
-          description: 'When an upload source''s table was last loaded: its data is as of then. Null for a database table'
+          description: 'When an upload source''s table was last loaded: its data is as of then. Null for a database table; absent for a managed table, whose rows change as they are written'
         rowsLimited:
           type: boolean
           description: The caller's grants show them only some of the table's rows
+        primaryKey:
+          type:
+            - string
+            - 'null'
+          description: 'Present on a managed table only: the name of the column its rows are addressed by in `/rows/{key}`; null when the caller cannot read it'
+        canWrite:
+          type: boolean
+          description: 'Present on a managed table only: a grant of the caller''s lets them write its rows (they also need `zeteo.data.write`)'
         rowsLimitedReason:
           type: string
           description: 'Present when `rowsLimited`: which rows, in words. Names only columns the caller is granted (a condition on another reads "some rows only") and identity keys by label, never the caller''s values; a grant''s `rowRuleDescription` replaces its generated sentence; "no rows" when no rule keeps any, "no rows right now; ask an admin" when the caller''s rule cannot be applied as written, and "no rows right now; try again shortly" when it uses `below` and Tereo cannot give the reporting lines now (either way a query reading the table is refused with `row_rule_unavailable`)'
@@ -12357,6 +12977,21 @@ components:
             tabTitle:
               type: string
               description: The tab's title; absent on a table made before it was kept
+        - type: object
+          description: A table whose rows are written through the API
+          required:
+            - kind
+            - primaryKeyColumnId
+            - keyStrategy
+          properties:
+            kind:
+              type: string
+              const: managed
+            primaryKeyColumnId:
+              type: string
+              format: uuid
+            keyStrategy:
+              $ref: '#/components/schemas/KeyStrategy'
         - type: object
           description: A view that stacks two or more of the source's tables; its definition is `TableDetail.merged`
           required:
@@ -14424,6 +15059,187 @@ components:
       type: integer
       minimum: 0
       description: How many rows the filters match across every page, ignoring the cursor. Only with `includeTotal=true`, and only on lists that offer it
+    KeyStrategy:
+      type: string
+      enum:
+        - identity
+        - uuid
+        - supplied
+      description: 'How a new row gets its key: `identity` (a number the database counts), `uuid` (generated), `supplied` (the writer gives it)'
+    ManagedTable:
+      type: object
+      required:
+        - primaryKeyColumnId
+        - keyStrategy
+      properties:
+        primaryKeyColumnId:
+          type: string
+          format: uuid
+          description: The column rows are addressed by
+        keyStrategy:
+          $ref: '#/components/schemas/KeyStrategy'
+    ManagedColumnType:
+      type: string
+      enum:
+        - text
+        - number
+        - boolean
+        - date
+        - timestamp
+        - uuid
+      description: The type a managed column is defined with
+    ColumnDefault:
+      description: What a new row gets in a column when the writer gives no value
+      oneOf:
+        - type: object
+          required:
+            - value
+          additionalProperties: false
+          properties:
+            value:
+              oneOf:
+                - type: string
+                - type: number
+                - type: boolean
+        - type: object
+          description: The time of the insert, for a date or timestamp column
+          required:
+            - now
+          additionalProperties: false
+          properties:
+            now:
+              type: boolean
+              const: true
+        - type: object
+          description: A generated uuid, for a uuid column
+          required:
+            - uuid
+          additionalProperties: false
+          properties:
+            uuid:
+              type: boolean
+              const: true
+    ManagedColumnDefinition:
+      type: object
+      description: A column of a managed table. The names `id`, `version`, `created_at` and `updated_at` are the system columns and cannot be defined
+      required:
+        - name
+        - type
+        - nullable
+        - unique
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+        type:
+          $ref: '#/components/schemas/ManagedColumnType'
+        nullable:
+          type: boolean
+        unique:
+          type: boolean
+          description: One column only; a composite unique is not supported
+        default:
+          $ref: '#/components/schemas/ColumnDefault'
+        enum:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            type: string
+            minLength: 1
+            maxLength: 200
+          description: Limits a text column to these values
+        description:
+          type: string
+          maxLength: 1000
+    CreateManagedTableRequest:
+      type: object
+      description: A managed table. Without `primaryKey` the table is keyed by its system column `id` (an identity number)
+      required:
+        - kind
+        - name
+        - columns
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          const: managed
+        name:
+          type: string
+        description:
+          type: string
+          maxLength: 1000
+        primaryKey:
+          type: string
+          description: The name of one of `columns` (a text, number or uuid column) to key by instead of `id`
+        keyStrategy:
+          allOf:
+            - $ref: '#/components/schemas/KeyStrategy'
+          description: Needs `primaryKey`; `identity` for a number key, `uuid` for a uuid key
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManagedColumnDefinition'
+    ManagedColumn:
+      type: object
+      required:
+        - type
+        - unique
+        - default
+        - enumValues
+      properties:
+        type:
+          $ref: '#/components/schemas/ManagedColumnType'
+        unique:
+          type: boolean
+        default:
+          oneOf:
+            - $ref: '#/components/schemas/ColumnDefault'
+            - type: 'null'
+        enumValues:
+          type:
+            - array
+            - 'null'
+          items:
+            type: string
+          description: The values a text column is limited to; null when it is not an enum
+    ManagedColumnChange:
+      type: object
+      description: The change to a managed table's column; what the body leaves out is not changed
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+        type:
+          $ref: '#/components/schemas/ManagedColumnType'
+        nullable:
+          type: boolean
+        unique:
+          type: boolean
+        default:
+          oneOf:
+            - $ref: '#/components/schemas/ColumnDefault'
+            - type: 'null'
+          description: '`null` removes the default'
+        enum:
+          type:
+            - array
+            - 'null'
+          minItems: 1
+          maxItems: 500
+          items:
+            type: string
+            minLength: 1
+            maxLength: 200
+          description: '`null` removes the limit'
+        enumRenames:
+          type: object
+          additionalProperties:
+            type: string
+          description: Old enum value to new; rows holding an old value are rewritten
+        description:
+          type: string
+          maxLength: 1000
     RenameRelationRequest:
       type: object
       required:
@@ -15353,6 +16169,10 @@ components:
         timeZone:
           type: string
           description: '`UTC`, or an IANA region name with a "/" (`Europe/Paris`, `Etc/GMT+5`). A name without one (`CET`, `EST5EDT`…) is refused: Postgres may read it as a fixed offset with no summer time.'
+    canWrite:
+      type: boolean
+      default: false
+      description: Lets the principal write the rows of a managed table. Needs `allColumns` (`422 write_grant_needs_all_columns`) and a managed table (`422 table_not_writable`)
     rowRule:
       oneOf:
         - $ref: '#/components/schemas/RowRule'

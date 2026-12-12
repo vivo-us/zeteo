@@ -40,7 +40,11 @@ export const GrantRowsShape = {
     .transform((v) => (v ? v : undefined)),
 };
 
+/** Whether the grant may write the table's rows (a managed table's, every column). */
+export const CanWriteShape = { canWrite: z.boolean().default(false) };
+
 type RowsBody = {
+  canWrite: boolean;
   rowAccess: z.infer<typeof RowAccessSchema>;
   rowRule?: unknown;
   rowRuleDescription?: string;
@@ -77,6 +81,7 @@ export const accessOf = (
   body: RowsBody &
     ({ allColumns: true } | { allColumns: false; columnIds: string[] })
 ): GrantAccess => ({
+  canWrite: body.canWrite,
   columns: body.allColumns
     ? { allColumns: true }
     : { allColumns: false, columnIds: body.columnIds },
@@ -102,11 +107,13 @@ export const CreateGrantSchema = z
       ...CreateShape,
       ...GrantColumnsShape.all,
       ...GrantRowsShape,
+      ...CanWriteShape,
     }),
     z.strictObject({
       ...CreateShape,
       ...GrantColumnsShape.list,
       ...GrantRowsShape,
+      ...CanWriteShape,
     }),
   ])
   .superRefine(checkRows);

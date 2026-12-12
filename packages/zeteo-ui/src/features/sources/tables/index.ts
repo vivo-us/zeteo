@@ -15,3 +15,9 @@ export type {
   Column,
   MergedDetail,
 } from "@/types/tables";
+export {
+  ManagedColumnActions,
+  ManagedHeaderActions,
+  ManagedKeyNote,
+  managedColumnNote,
+} from "./components/ManagedTableControls";

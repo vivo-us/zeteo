@@ -15,3 +15,14 @@ export const useUploadsEnabled = (): boolean | undefined => {
   });
   return isError ? false : data?.uploads;
 };
+
+/** Whether managed tables are on: as `useUploadsEnabled`, undefined until `/v1/ui-config` answers. */
+export const useManagedEnabled = (): boolean | undefined => {
+  const { data, isError } = useQuery({
+    queryKey: ["ui-config"],
+    queryFn: loadConfig,
+    staleTime: Infinity,
+    retry: false,
+  });
+  return isError ? false : data?.managed;
+};

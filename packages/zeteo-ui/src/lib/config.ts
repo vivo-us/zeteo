@@ -5,6 +5,8 @@ export interface UiConfig {
   clientId: string;
   /** Uploads are on (the server has `UPLOADS_READER_URL`). */
   uploads: boolean;
+  /** Managed tables are on (the server has `MANAGED_WRITER_URL` too). */
+  managed: boolean;
 }
 
 export class ConfigError extends Error {
@@ -20,7 +22,10 @@ const parseConfig = (body: unknown): UiConfig => {
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
     throw new ConfigError(`${CONFIG_PATH} is not a JSON object`);
   }
-  const { tereoUrl, clientId, uploads } = body as Record<string, unknown>;
+  const { tereoUrl, clientId, uploads, managed } = body as Record<
+    string,
+    unknown
+  >;
   if (typeof clientId !== "string" || clientId === "") {
     throw new ConfigError(`${CONFIG_PATH} has no clientId`);
   }
@@ -50,6 +55,7 @@ const parseConfig = (body: unknown): UiConfig => {
     clientId: clientId,
     // Anything but a plain true (an older zeteo sends nothing) is off.
     uploads: uploads === true,
+    managed: managed === true,
   };
 };
 

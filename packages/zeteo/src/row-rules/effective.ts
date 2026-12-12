@@ -1,5 +1,6 @@
 import { keysById, valuesOfUser, valuesOfUsers } from "../identity/service.js";
 import { identityKeysOf, isIdentityRef, mapRule, opOf } from "./store.js";
+import { resolveReach, writeGrantsOf } from "../managed/writeAccess.js";
 import type { RowAccess, RuleFilter } from "./types.js";
 import { namedGroupsOf } from "../grants/principals.js";
 import { loadAccessAs } from "../grants/access.js";
@@ -41,11 +42,16 @@ export interface EffectiveAccess {
   columns: "all" | string[];
   rows: "all" | "limited" | "none";
   ruleSummary: string | null;
+  /** Some grant reaching the user lets them write the table's rows. */
+  canWrite: boolean;
+  /** The rows the caller may write: the write grants' reach within the read reach; `none` without a write grant. */
+  writeReach: "all" | "limited" | "none";
   grants: Array<{
     grantId: string;
     principalType: "user" | "group";
     principalId: string;
     rowAccess: RowAccess;
+    canWrite: boolean;
   }>;
   warnings: EffectiveWarning[];
   /** The organizations of the user's groups, to ask again as signed in to one. */
@@ -181,6 +187,11 @@ export const effectiveAccess = async (
   const rule = access.rowRule(tableId);
   const warnings: EffectiveWarning[] = [];
 
+  const writing = writeGrantsOf(grants);
+  const writeRule =
+    writing.length === 0
+      ? undefined
+      : await resolveReach(userId, tableId, writing, false);
   const rows: EffectiveAccess["rows"] =
     held === undefined
       ? "none"
@@ -189,6 +200,22 @@ export const effectiveAccess = async (
         : rule.kind === "filter"
           ? "limited"
           : "none";
+
+  // A write reaches only rows the caller may also read: the write grants' reach AND the read reach.
+  const writeOnly: EffectiveAccess["writeReach"] =
+    writing.length === 0
+      ? "none"
+      : writeRule === undefined
+        ? "all"
+        : writeRule.kind === "filter"
+          ? "limited"
+          : "none";
+  const writeReach: EffectiveAccess["writeReach"] =
+    writeOnly === "none" || rows === "none"
+      ? "none"
+      : writeOnly === "all" && rows === "all"
+        ? "all"
+        : "limited";
 
   if (grants.some((g) => g.rowAccess === "rule")) {
     for (const g of grants) {
@@ -311,11 +338,14 @@ export const effectiveAccess = async (
     columns,
     rows,
     ruleSummary,
+    canWrite: writing.length > 0,
+    writeReach,
     grants: grants.map((g) => ({
       grantId: g.id,
       principalType: g.principalType,
       principalId: g.principalId,
       rowAccess: g.rowAccess,
+      canWrite: g.canWrite,
     })),
     warnings,
     organizations: [

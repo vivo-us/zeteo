@@ -198,6 +198,26 @@ RowRuleUnavailableResponse:
           - $ref: "#/Error"
           - $ref: "../components/queries/schemas.yaml#/QueryError"
 
+ManagedRowsUnavailableResponse:
+  description: |
+    Service unavailable - `row_rule_unavailable` (reason `hierarchy_unavailable`): the caller's
+    row rule on the table uses `below`, and Tereo cannot give the caller's reporting lines now.
+    Or `temporarily_unavailable`: no writer connection was free in time, or the database or Redis
+    was briefly unavailable. Or `upload_source_busy`: a lock wait passed 5 seconds or the write
+    ran past its 30-second limit; nothing was written. Retry shortly, after `Retry-After` when
+    given.
+  headers:
+    Retry-After:
+      description: Seconds to wait before retrying
+      schema:
+        type: integer
+  content:
+    application/json:
+      schema:
+        oneOf:
+          - $ref: "#/Error"
+          - $ref: "../components/queries/schemas.yaml#/QueryError"
+
 PreconditionFailedResponse:
   description: Precondition failed - `precondition_failed`, the `If-Match` names a version the resource no longer has; read it again and apply the change to that
   content:

@@ -74,12 +74,21 @@ export const visibleCatalogView = (
       kind: table.kind,
       description: table.description,
       missing: table.missing,
-      lastLoadedAt: table.lastSyncedAt?.toISOString() ?? null,
+      // A managed table is written row by row, never loaded: it has no load time.
+      ...(!table.managed && {
+        lastLoadedAt: table.lastSyncedAt?.toISOString() ?? null,
+      }),
       // Whether the caller's grants show them only some rows, and which, in
       // words that name only their granted columns.
       rowsLimited: table.rowRule !== undefined,
       ...(table.rowRule !== undefined && {
         rowsLimitedReason: table.rowsLimitedReason,
+      }),
+      // A managed table also says how it is keyed (by column name, never id)
+      // and whether the caller may write its rows.
+      ...(table.managed && {
+        primaryKey: table.primaryKey ?? null,
+        canWrite: table.canWrite ?? false,
       }),
       columns: table.columns.map((c) => ({
         name: c.name,
@@ -87,6 +96,7 @@ export const visibleCatalogView = (
         nullable: c.nullable,
         description: c.description,
         missing: c.missing,
+        ...(c.enumValues && { enumValues: c.enumValues }),
       })),
       relations: (relationsByTable.get(table.id) ?? []).flatMap((r) => {
         const to = queryNames.get(r.toTableId);

@@ -1,3 +1,4 @@
+import type { RowRule } from "../../row-rules/resolve.js";
 import type { SqlQueryErrorCode } from "./errors.js";
 import { aggregatesRows } from "./aggregates.js";
 import type {
@@ -287,6 +288,8 @@ export const queryNameOf = (
  */
 export interface QueryState {
   references: Map<string, Reference>;
+  /** Every table the query reads, whether or not it touches one of its columns (`count(*)`, a row rule). */
+  tableIds: Set<string>;
   expandedNodes: number;
   /** Each fixed measure is planned once per query, by name. */
   fixed: Map<string, ScalarExpr>;
@@ -387,6 +390,7 @@ const businessShape = (
 /** A query's shared state before anything is planned. */
 export const newQueryState = (): QueryState => ({
   references: new Map(),
+  tableIds: new Set(),
   expandedNodes: 0,
   fixed: new Map(),
   fixedStack: [],
@@ -460,6 +464,8 @@ export class Planner {
    * unfiltered.
    */
   private rowFilterOf(table: VisibleTable, path: QueryPath): RowFiltered {
+    // Called wherever a table is read: the one place no table can be missed.
+    this.state.tableIds.add(table.id);
     const rule = table.rowRule;
     if (!rule) return {};
     this.state.rowsLimited = true;
@@ -1529,6 +1535,10 @@ export class Planner {
     };
   }
 
+  tableIdList(): string[] {
+    return [...this.state.tableIds].sort();
+  }
+
   referenceList(): Reference[] {
     return [...this.state.references.values()];
   }
@@ -1629,6 +1639,45 @@ const resolveCondition = <S>(
       };
   }
 };
+
+/**
+ * A row rule's filter resolved against `now` and the calendar, as the planner
+ * resolves a ruled table's: the columns read from the rule by id, a measure
+ * refused. Throws a `QueryError` for a rule that does not fit its columns.
+ */
+export const resolveRuleFilter = (
+  rule: Extract<RowRule, { kind: "filter" }>,
+  now: Date,
+  calendar: Calendar
+): ResolvedFilter<RuleSubject> =>
+  resolveFilter<RuleSubject>(
+    rule.filter as Filter,
+    [],
+    (columnId, path) => {
+      const column = rule.columns.get(columnId);
+      if (!column) throw fail("invalid_value", "A rule column is gone", path);
+      return {
+        subject: {
+          name: column.name,
+          type: column.type,
+          nativeType: column.nativeType,
+        },
+        type: column.type,
+      };
+    },
+    {
+      now,
+      calendar,
+      compiled: () => compiledCalendar(calendar, now),
+      measure: (_name, path) => {
+        throw fail(
+          "invalid_value",
+          "A row rule compares with no measure",
+          path
+        );
+      },
+    }
+  );
 
 /** A filter tree, each path resolved by `subjectOf`. */
 const resolveFilter = <S>(
@@ -2062,6 +2111,7 @@ export const planSql = (
     orderBy,
     defaultOrder: (query.orderBy?.length ?? 0) === 0,
     references: planner.referenceList(),
+    tableIds: planner.tableIdList(),
     columns,
     warnings,
     limit: query.limit,

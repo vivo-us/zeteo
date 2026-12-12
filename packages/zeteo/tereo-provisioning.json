@@ -97,6 +97,12 @@
         "orgAssignable": false
       },
       {
+        "name": "zeteo.data.write",
+        "displayName": "Write data",
+        "description": "Insert, change and delete rows of the managed tables the holder is granted write access to",
+        "orgAssignable": false
+      },
+      {
         "name": "zeteo.calendar.write",
         "displayName": "Manage the calendar",
         "description": "Change the working days, holidays, fiscal year start and time zone that dates and business-day functions use",
@@ -123,6 +129,7 @@
           "zeteo.dashboards.write",
           "zeteo.uploads.write",
           "zeteo.measures.write",
+          "zeteo.data.write",
           "zeteo.calendar.write"
         ]
       },
@@ -132,7 +139,8 @@
         "description": "Queries the data they are granted",
         "permissions": [
           "zeteo.data.read",
-          "zeteo.measures.write"
+          "zeteo.measures.write",
+          "zeteo.data.write"
         ]
       },
       {
@@ -199,6 +207,41 @@
       {
         "eventType": "zeteo.source.merged_table_saved",
         "description": "A merged table of an upload source was created or changed",
+        "readPermission": "zeteo.sources.read"
+      },
+      {
+        "eventType": "zeteo.managed_table.created",
+        "description": "A managed table was created in an upload source",
+        "readPermission": "zeteo.sources.read"
+      },
+      {
+        "eventType": "zeteo.managed_table.updated",
+        "description": "A managed table was renamed, described or given another primary key",
+        "readPermission": "zeteo.sources.read"
+      },
+      {
+        "eventType": "zeteo.managed_column.created",
+        "description": "A column was added to a managed table",
+        "readPermission": "zeteo.sources.read"
+      },
+      {
+        "eventType": "zeteo.managed_column.updated",
+        "description": "A column of a managed table was renamed, retyped or had its constraints, default or enum changed",
+        "readPermission": "zeteo.sources.read"
+      },
+      {
+        "eventType": "zeteo.managed_column.deleted",
+        "description": "A column was dropped from a managed table",
+        "readPermission": "zeteo.sources.read"
+      },
+      {
+        "eventType": "zeteo.managed_relation.created",
+        "description": "A foreign key was created between two managed tables",
+        "readPermission": "zeteo.sources.read"
+      },
+      {
+        "eventType": "zeteo.managed_relation.deleted",
+        "description": "A foreign key between two managed tables was dropped",
         "readPermission": "zeteo.sources.read"
       },
       {
