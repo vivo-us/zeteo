@@ -26,10 +26,15 @@ const clean: LimitedRoleFacts = {
   role: "zeteo_managed_writer",
   superuser: false,
   bypassrls: false,
+  createrole: false,
+  createdb: false,
+  replication: false,
   member_of: [],
   usable: [],
   temp: false,
   create: false,
+  create_on: [],
+  owns: 0,
 };
 
 const check = (facts: Partial<LimitedRoleFacts>) =>
@@ -72,6 +77,44 @@ describe("writerProblem", () => {
   it("refuses TEMP or CREATE on the database", () => {
     expect(check({ temp: true })).toMatch(/TEMP or CREATE/);
     expect(check({ create: true })).toMatch(/TEMP or CREATE/);
+  });
+
+  it("refuses a role that may create roles or databases, or replicate", () => {
+    for (const facts of [
+      { createrole: true },
+      { createdb: true },
+      { replication: true },
+    ]) {
+      expect(check(facts)).toMatch(/create roles or databases, or replicate/);
+    }
+  });
+
+  it("refuses CREATE on any schema", () => {
+    expect(check({ create_on: ["public", "zu_x"] })).toMatch(
+      /CREATE on the schemas public, zu_x/
+    );
+  });
+
+  it("refuses a role that owns any object", () => {
+    expect(check({ owns: 1 })).toMatch(/must own nothing; it owns 1 object /);
+    expect(check({ owns: 3 })).toMatch(/owns 3 objects/);
+  });
+
+  it("holds the reader to the same checks", () => {
+    const reader = (facts: Partial<LimitedRoleFacts>) =>
+      limitedRoleProblem(
+        { ...clean, role: "reader", ...facts },
+        {
+          own: "zeteo",
+          expected: "reader",
+          label: "The uploads reader role",
+          envName: "UPLOADS_READER_URL",
+        }
+      );
+    expect(reader({})).toBeNull();
+    expect(reader({ createdb: true })).toMatch(/create roles or databases/);
+    expect(reader({ create_on: ["zu_x"] })).toMatch(/CREATE on the schemas/);
+    expect(reader({ owns: 2 })).toMatch(/must own nothing/);
   });
 
   it("shares its checks with the reader's", () => {

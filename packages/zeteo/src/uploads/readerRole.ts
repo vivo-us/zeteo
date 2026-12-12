@@ -48,10 +48,17 @@ export interface LimitedRoleFacts {
   role: string;
   superuser: boolean;
   bypassrls: boolean;
+  createrole: boolean;
+  createdb: boolean;
+  replication: boolean;
   member_of: string[];
   usable: string[];
   temp: boolean;
   create: boolean;
+  /** The schemas of the database it may create objects in. */
+  create_on: string[];
+  /** How many objects, in any database of the server, it owns. */
+  owns: number;
 }
 
 /**
@@ -60,11 +67,13 @@ export interface LimitedRoleFacts {
  * uploads reader role`), `envName` its URL variable. It must:
  * - be on Zeteo's own database `own`;
  * - sign in as `expected`, the role Zeteo grants to;
- * - not be a superuser, bypass row security, or be a member of any role (it
- *   would hold that role's privileges);
+ * - not be a superuser, bypass row security, create roles or databases,
+ *   replicate, or be a member of any role (it would hold that role's
+ *   privileges);
  * - not use one of Zeteo's schemas or the staging schema;
  * - not have `TEMP` or `CREATE` on the database (PUBLIC holds `TEMP` by
- *   default, so the operator revokes it).
+ *   default, so the operator revokes it), nor `CREATE` on any schema;
+ * - own nothing (an owner holds every privilege on what it owns).
  */
 export const limitedRoleProblem = (
   facts: LimitedRoleFacts,
@@ -90,6 +99,9 @@ export const limitedRoleProblem = (
   if (facts.superuser || facts.bypassrls) {
     return refuse("must not be a superuser or bypass row security");
   }
+  if (facts.createrole || facts.createdb || facts.replication) {
+    return refuse("must not create roles or databases, or replicate");
+  }
   if (facts.member_of.length > 0) {
     return refuse(
       `must not be a member of any role (${facts.member_of.join(", ")})`
@@ -101,6 +113,16 @@ export const limitedRoleProblem = (
   if (facts.temp || facts.create) {
     return refuse(
       `must not have TEMP or CREATE on the database "${own}" (revoke TEMP from PUBLIC)`
+    );
+  }
+  if (facts.create_on.length > 0) {
+    return refuse(
+      `must not have CREATE on the schemas ${facts.create_on.join(", ")}`
+    );
+  }
+  if (facts.owns > 0) {
+    return refuse(
+      `must own nothing; it owns ${facts.owns} object${facts.owns === 1 ? "" : "s"} (REASSIGN OWNED)`
     );
   }
   return null;
@@ -127,6 +149,8 @@ export const checkLimitedRole = async (
     const { rows } = await client.query<LimitedRoleFacts>(
       `SELECT current_database() AS db, current_user AS role,
               r.rolsuper AS superuser, r.rolbypassrls AS bypassrls,
+              r.rolcreaterole AS createrole, r.rolcreatedb AS createdb,
+              r.rolreplication AS replication,
               ARRAY(
                 SELECT g.rolname::text FROM pg_auth_members m
                 JOIN pg_roles g ON g.oid = m.roleid
@@ -139,7 +163,14 @@ export const checkLimitedRole = async (
                            ELSE has_schema_privilege(s, 'USAGE') END
               ) AS usable,
               has_database_privilege(current_database(), 'TEMP') AS temp,
-              has_database_privilege(current_database(), 'CREATE') AS create
+              has_database_privilege(current_database(), 'CREATE') AS create,
+              ARRAY(
+                SELECT n.nspname::text FROM pg_namespace n
+                WHERE has_schema_privilege(r.oid, n.oid, 'CREATE') ORDER BY 1
+              ) AS create_on,
+              (SELECT count(*)::int FROM pg_shdepend d
+                WHERE d.refclassid = 'pg_authid'::regclass
+                  AND d.refobjid = r.oid AND d.deptype = 'o') AS owns
        FROM pg_roles r WHERE r.rolname = current_user`,
       [FORBIDDEN_SCHEMAS]
     );

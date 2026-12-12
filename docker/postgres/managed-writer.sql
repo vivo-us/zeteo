@@ -20,8 +20,10 @@
 -- grants, principal_limits, runs, saved_queries, dashboards, uploads,
 -- connections, calendar, core) or the zeteo_upload_staging schema. Zeteo
 -- refuses to start when the role is on another database, is not the role in
--- the URL, is the reader, is a superuser, bypasses row security, is a member
--- of a role, can use those schemas, or has TEMP or CREATE on the database.
+-- the URL, is the reader, is a superuser, bypasses row security, may create
+-- roles or databases or replicate, is a member of a role, can use those
+-- schemas, has TEMP or CREATE on the database or CREATE on any schema, or owns
+-- any object.
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'zeteo_managed_writer') THEN
