@@ -4,6 +4,7 @@ import type { Calendar } from "../calendar/calendar.js";
 import { ReferenceNotFoundError } from "./errors.js";
 import { sql, type RawBuilder } from "kysely";
 import { reachCondition } from "./ruleSql.js";
+import { constraintName } from "./ddl.js";
 import { db } from "../utils/db/index.js";
 import type pg from "pg";
 
@@ -141,3 +142,17 @@ export const checkReferences = async (
     }
   }
 };
+
+/**
+ * The constraint names of the foreign keys that point into `tableId`: an
+ * update of a value one of them uses is refused by the database as a row
+ * still referenced. Read before the write's transaction.
+ */
+export const incomingForeignKeys = async (
+  tableId: string
+): Promise<ReadonlySet<string>> =>
+  new Set(
+    (await db.catalog.listRelationsTo(tableId))
+      .filter((r) => r.enforced && r.missingSince === null)
+      .map((r) => constraintName(r.id, null, "fk"))
+  );

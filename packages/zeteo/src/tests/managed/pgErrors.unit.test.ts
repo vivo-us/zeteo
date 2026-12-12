@@ -76,6 +76,36 @@ describe("mapPgError", () => {
     expect(d.code).toBe("row_referenced");
   });
 
+  it("maps a deferred foreign key failing at COMMIT to reference_not_found without a column", () => {
+    const e = mapPgError(
+      pg({
+        code: "23503",
+        detail: 'Key (customer_id)=(5) is not present in table "c".',
+      }),
+      table,
+      "write",
+      { atCommit: true }
+    )!;
+    expect(e.code).toBe("reference_not_found");
+    expect(e.details).toBeUndefined();
+  });
+
+  it("maps an update of a value a foreign key into the table uses to row_referenced", () => {
+    const into = constraintName("rel-1", null, "fk");
+    const e = mapPgError(
+      pg({
+        code: "23503",
+        constraint: into,
+        detail: 'Key (ref)=(a) is still referenced from table "lines".',
+      }),
+      table,
+      "write",
+      { incoming: new Set([into]) }
+    )!;
+    expect(e.statusCode).toBe(409);
+    expect(e.code).toBe("row_referenced");
+  });
+
   it("maps a RESTRICT violation (23001) to row_referenced", () => {
     for (const op of ["write", "delete"] as const) {
       expect(mapPgError(pg({ code: "23001" }), table, op)!.code).toBe(

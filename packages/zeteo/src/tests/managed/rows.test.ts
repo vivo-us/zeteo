@@ -339,6 +339,85 @@ describe("getRow, updateRow and deleteRow", () => {
   });
 });
 
+describe("what a caller's grants let them name", () => {
+  /** A read grant of `tableId`'s columns `names` only. */
+  const columnGrant = async (
+    tableId: string,
+    userId: string,
+    names: string[]
+  ) =>
+    prisma.grant.create({
+      data: {
+        principalType: "user",
+        principalId: userId,
+        tableId,
+        allColumns: false,
+        canWrite: false,
+        rowAccess: "unlimited_default",
+        identityKeyIds: [],
+        createdBy: ownerId,
+        updatedBy: ownerId,
+        columns: {
+          create: await Promise.all(
+            names.map(async (n) => ({ columnId: await columnIdOf(tableId, n) }))
+          ),
+        },
+      },
+    });
+
+  it("a reader not granted the key column cannot read rows by key: the table is not found", async () => {
+    await insertRows(writer, sourceId, ids.items!, [{ code: "a", label: "A" }]);
+    const reader = callerOf(randomUUID(), { isServiceAccount: true });
+    await columnGrant(ids.items!, reader.userId, ["label"]);
+    const present = await failure(getRow(reader, sourceId, ids.items!, "a"));
+    const absent = await failure(getRow(reader, sourceId, ids.items!, "zz"));
+    expect(present).toMatchObject({ status: 404 });
+    expect(present).toEqual(absent);
+    expect(present).toEqual(
+      await failure(getRow(reader, sourceId, randomUUID(), "a"))
+    );
+  });
+
+  it("changing a unique value other rows refer to is row_referenced", async () => {
+    const parents = await createManagedTable(actor, sourceId, {
+      name: "parents",
+      columns: [{ name: "ref", type: "text", nullable: true, unique: true }],
+    });
+    const kids = await createManagedTable(actor, sourceId, {
+      name: "kids",
+      columns: [{ name: "ref", type: "text", nullable: true, unique: false }],
+    });
+    await grantOn(parents.id, writer.userId, ownerId, { canWrite: true });
+    await grantOn(kids.id, writer.userId, ownerId, { canWrite: true });
+    await createRelation(
+      sourceId,
+      {
+        name: "kid_parent",
+        fromTableId: kids.id,
+        fromColumns: ["ref"],
+        toTableId: parents.id,
+        toColumns: ["ref"],
+        toMany: false,
+      },
+      ownerId
+    );
+    const [parent] = await insertRows(writer, sourceId, parents.id, [
+      { ref: "a" },
+    ]);
+    await insertRows(writer, sourceId, kids.id, [{ ref: "a" }]);
+    expect(
+      await failure(
+        updateRow(writer, sourceId, parents.id, String(parent!.id), {
+          ref: "b",
+        })
+      )
+    ).toMatchObject({ status: 409, code: "row_referenced" });
+    expect((await selectAll(sourceId, "parents"))[0]).toMatchObject({
+      ref: "a",
+    });
+  });
+});
+
 // Review focus 1: the key arrives decoded once (Express decodes the path
 // segment) and is read by the key column's type.
 describe("row keys", () => {

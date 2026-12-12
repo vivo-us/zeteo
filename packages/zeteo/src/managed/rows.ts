@@ -1,10 +1,10 @@
 import type { SourceColumn } from "../../prisma/generated/client/index.js";
 import { postgresDialect } from "../adapters/sql/dialects/postgres.js";
-import { checkReferences, prepareReferences } from "./references.js";
 import { loadWriteAccess, type WriteAccess } from "./writeAccess.js";
 import type { TableWithColumns } from "../utils/db/uploadSources.js";
 import { loadAccess, type CallerAccess } from "../grants/access.js";
 import { originOf, type TableOrigin } from "../uploads/origin.js";
+import { CommitFailedError, withWriter } from "./writerPool.js";
 import { parseKey, rowToWire, toParam } from "./rowValues.js";
 import type { Calendar } from "../calendar/calendar.js";
 import { loadCalendar } from "../calendar/service.js";
@@ -16,7 +16,6 @@ import { bumpGeneration } from "./generations.js";
 import { assertManagedOn } from "./writerRole.js";
 import { reachCondition } from "./ruleSql.js";
 import { sql, type RawBuilder } from "kysely";
-import { withWriter } from "./writerPool.js";
 import { mapPgError } from "./pgErrors.js";
 import { db } from "../utils/db/index.js";
 import { markWritten } from "./quota.js";
@@ -28,6 +27,11 @@ import {
   QuotaExceededError,
   ValidationError,
 } from "../utils/errors.js";
+import {
+  checkReferences,
+  incomingForeignKeys,
+  prepareReferences,
+} from "./references.js";
 import {
   atIndex,
   InvalidKeyError,
@@ -88,9 +92,10 @@ const MAX_PARAMETERS = 30_000;
 
 /**
  * The table `tableId` of `sourceId` as the caller may reach it: a live table
- * of a live source the caller holds a grant on (else 404, the same for each
- * cause), and managed (else 409). Resolves the caller's grants, so call it
- * before opening a transaction.
+ * of a live source the caller holds a grant on that reaches its key column
+ * (else 404, the same for each cause: without the key a caller could probe
+ * rows by it), and managed (else 409). Resolves the caller's grants, so call
+ * it before opening a transaction.
  */
 const loadTarget = async (
   caller: Caller,
@@ -116,13 +121,18 @@ const loadTarget = async (
     .map((c) => ({ ...c, meta: parseManagedColumnMeta(c.managed) }));
   const key = columns.find((c) => c.id === origin.primaryKeyColumnId);
   if (!key) throw new Error("A managed table has lost its key column");
+  const readable =
+    held === "all" ? columns : columns.filter((c) => held.has(c.id));
+  if (!readable.some((c) => c.id === key.id)) {
+    throw new RowNotFoundError("table");
+  }
   return {
     table: { ...table, columns },
     origin,
     columns,
     byName: new Map(columns.map((c) => [c.name, c])),
     key,
-    readable: held === "all" ? columns : columns.filter((c) => held.has(c.id)),
+    readable,
     access,
     context: { now: new Date(), calendar },
     writesBlocked: source.writesBlockedAt !== null,
@@ -229,7 +239,11 @@ const valueFor = (
   mode: "insert" | "update"
 ): unknown => {
   const column = t.byName.get(name);
-  if (!column) throw new UnknownColumnError(name);
+  // A column the caller may not read is one they cannot name (a write grant
+  // is of every column; this holds whatever the grants say).
+  if (!column || !t.readable.some((c) => c.id === column.id)) {
+    throw new UnknownColumnError(name);
+  }
   if (column.meta.system || isIdentityKey(t, column)) {
     throw new ReadOnlyColumnError(name);
   }
@@ -276,13 +290,19 @@ const versionsOf = (
 const writing = async <T>(
   t: Target,
   operation: "write" | "delete",
-  fn: (client: pg.PoolClient) => Promise<T>
+  fn: (client: pg.PoolClient) => Promise<T>,
+  incoming?: ReadonlySet<string>
 ): Promise<T> => {
   try {
     return await withWriter(fn);
   } catch (err) {
     if (err instanceof AppError) throw err;
-    throw mapPgError(err, t.table, operation) ?? err;
+    throw (
+      mapPgError(err, t.table, operation, {
+        atCommit: err instanceof CommitFailedError,
+        incoming,
+      }) ?? err
+    );
   }
 };
 
@@ -440,32 +460,38 @@ export const updateRow = async (
   if (reach === "never") throw new RowNotFoundError("row");
   const versions = versionsOf(expectedVersion);
   const references = await prepareReferences(t.access, t.table, t.context);
+  const incoming = await incomingForeignKeys(tableId);
   const written = new Set(entries.map(([c]) => c!.name));
 
-  const row = await writing(t, "write", async (client) => {
-    const sets = entries.map(
-      ([c, value]) => sql`${sql.id(c!.name)} = ${typed(t, c!, value)}`
-    );
-    const [updated] = await run<Record<string, string | null>>(
-      client,
-      sql`UPDATE ${table(t)}
+  const row = await writing(
+    t,
+    "write",
+    async (client) => {
+      const sets = entries.map(
+        ([c, value]) => sql`${sql.id(c!.name)} = ${typed(t, c!, value)}`
+      );
+      const [updated] = await run<Record<string, string | null>>(
+        client,
+        sql`UPDATE ${table(t)}
         SET ${sql.join(sets)}, "version" = "version" + 1, "updated_at" = now()
         WHERE ${sql.id(t.key.name)} = ${key} AND (${reach})
         ${versions ? sql`AND "version" = ANY(${versions}::integer[])` : sql``}
         RETURNING ${asText(t)}`
-    );
-    if (!updated) return missingOrStale(client, t, key, reach, versions);
-    await checkReferences(client, references, [updated], written);
-    if (isLimited(t.write)) {
-      const kept = await run(
-        client,
-        sql`SELECT 1 FROM ${table(t)}
-          WHERE ${sql.id(t.key.name)} = ${key} AND (${reach})`
       );
-      if (kept.length === 0) throw new RowRuleViolationError();
-    }
-    return updated;
-  });
+      if (!updated) return missingOrStale(client, t, key, reach, versions);
+      await checkReferences(client, references, [updated], written);
+      if (isLimited(t.write)) {
+        const kept = await run(
+          client,
+          sql`SELECT 1 FROM ${table(t)}
+          WHERE ${sql.id(t.key.name)} = ${key} AND (${reach})`
+        );
+        if (kept.length === 0) throw new RowRuleViolationError();
+      }
+      return updated;
+    },
+    incoming
+  );
   await markWritten(sourceId);
   await bumpGeneration(tableId);
   return { row: present(t, row), version: Number(row.version) };

@@ -254,13 +254,13 @@ export class ReferenceNotFoundError extends AppError {
   }
 }
 
-/** A delete of a row another table's rows still point at. */
+/** A delete of a row other rows still point at, or a change of the value they point at. */
 export class RowReferencedError extends AppError {
   constructor() {
     super(
       409,
       "row_referenced",
-      "Other rows still refer to this row, so it cannot be deleted"
+      "Other rows still refer to this row, so it cannot be deleted or have that value changed"
     );
     this.name = "RowReferencedError";
   }

@@ -232,13 +232,17 @@ describe("writes under a row rule", () => {
     });
     await failTestReports(user.id, "unavailable");
     try {
+      // One at a time: a call started early could fail before it is awaited.
       for (const call of [
-        insertRows(caller, sourceId, tableId, [{ code: "u", region: "east" }]),
-        updateRow(caller, sourceId, tableId, "e1", { qty: 9 }),
-        deleteRow(caller, sourceId, tableId, "e1"),
-        getRow(caller, sourceId, tableId, "e1"),
+        () =>
+          insertRows(caller, sourceId, tableId, [
+            { code: "u", region: "east" },
+          ]),
+        () => updateRow(caller, sourceId, tableId, "e1", { qty: 9 }),
+        () => deleteRow(caller, sourceId, tableId, "e1"),
+        () => getRow(caller, sourceId, tableId, "e1"),
       ]) {
-        expect(await failure(call)).toMatchObject({
+        expect(await failure(call())).toMatchObject({
           status: 503,
           code: "row_rule_unavailable",
         });

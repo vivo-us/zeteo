@@ -29,6 +29,7 @@ const owner = callerOf(ownerId);
 let sourceId: string;
 let customersId: string;
 let ordersId: string;
+let regionsId: string;
 
 const failure = async (p: Promise<unknown>) => {
   try {
@@ -65,7 +66,15 @@ beforeAll(async () => {
       columns: [
         { name: "customer", type: "text", nullable: true, unique: false },
         { name: "qty", type: "number", nullable: true, unique: false },
+        { name: "region", type: "text", nullable: true, unique: false },
       ],
+    })
+  ).id;
+  regionsId = (
+    await createManagedTable(actor, sourceId, {
+      name: "regions",
+      primaryKey: "code",
+      columns: [{ name: "code", type: "text", nullable: false, unique: false }],
     })
   ).id;
   await createRelation(
@@ -80,6 +89,19 @@ beforeAll(async () => {
     },
     ownerId
   );
+  await createRelation(
+    sourceId,
+    {
+      name: "region",
+      fromTableId: ordersId,
+      fromColumns: ["region"],
+      toTableId: regionsId,
+      toColumns: ["code"],
+      toMany: false,
+    },
+    ownerId
+  );
+  await seedRows(sourceId, "regions", [{ code: "north" }]);
   await seedRows(sourceId, "customers", [
     { code: "visible" },
     { code: "hidden" },
@@ -87,7 +109,10 @@ beforeAll(async () => {
 });
 afterEach(async () => {
   await prisma.grant.deleteMany({
-    where: { ownerGrant: false, tableId: { in: [customersId, ordersId] } },
+    where: {
+      ownerGrant: false,
+      tableId: { in: [customersId, ordersId, regionsId] },
+    },
   });
   await prisma.$executeRawUnsafe(
     `DELETE FROM "${schemaFor(sourceId)}"."orders"`
@@ -127,6 +152,34 @@ describe("checkReferences", () => {
     });
     expect(hidden).toEqual(missing);
     expect(await selectAll(sourceId, "orders")).toHaveLength(0);
+  });
+
+  it("with two foreign keys, a hidden parent and a missing one still answer the same", async () => {
+    const caller = await limitedWriter();
+    await grantOn(regionsId, caller.userId, ownerId);
+    const probe = (customer: string) =>
+      failure(
+        insertRows(caller, sourceId, ordersId, [
+          { customer, region: "nowhere" },
+        ])
+      );
+    const hidden = await probe("hidden");
+    expect(hidden).toMatchObject({
+      status: 422,
+      code: "reference_not_found",
+      column: "customer",
+    });
+    expect(hidden).toEqual(await probe("nobody"));
+    expect(
+      await failure(
+        insertRows(caller, sourceId, ordersId, [
+          { customer: "visible", region: "nowhere" },
+        ])
+      )
+    ).toMatchObject({ code: "reference_not_found", column: "region" });
+    await insertRows(caller, sourceId, ordersId, [
+      { customer: "visible", region: "north" },
+    ]);
   });
 
   it("lets a visible parent and a null through", async () => {

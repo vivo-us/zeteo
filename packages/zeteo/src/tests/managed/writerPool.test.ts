@@ -1,11 +1,20 @@
 // @module-tag int
 // @module-tag platform
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { checkWriterRole, writerRoleName } from "../../managed/writerRole.js";
 import { stopWriterPool, withWriter } from "../../managed/writerPool.js";
 import { prisma } from "../../utils/db/prisma.js";
 import { randomUUID } from "crypto";
 import env from "../../env.js";
+import pg from "pg";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 const schema = `zu_writertest_${randomUUID().replace(/-/g, "").slice(0, 12)}`;
 const asAdmin = (sql: string) => prisma.$executeRawUnsafe(sql);
@@ -60,6 +69,34 @@ describe("withWriter", () => {
     await expect(
       withWriter((client) => client.query('SELECT 1 FROM "core"."core_outbox"'))
     ).rejects.toMatchObject({ code: "42501" });
+  });
+});
+
+describe("withWriter's limits", () => {
+  it("defers foreign keys to COMMIT and bounds lock waits", async () => {
+    const settings = await withWriter(async (client) => {
+      const { rows } = await client.query<{ lock: string; idle: string }>(
+        "SELECT current_setting('lock_timeout') AS lock, current_setting('idle_in_transaction_session_timeout') AS idle"
+      );
+      return rows[0]!;
+    });
+    expect(settings).toEqual({ lock: "5s", idle: "30s" });
+  });
+
+  it("answers 503 temporarily_unavailable when no connection is free in time", async () => {
+    const spy = vi
+      .spyOn(pg.Pool.prototype, "connect")
+      .mockRejectedValueOnce(
+        new Error("timeout exceeded when trying to connect") as never
+      );
+    try {
+      await expect(withWriter(async () => 1)).rejects.toMatchObject({
+        statusCode: 503,
+        code: "temporarily_unavailable",
+      });
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
 

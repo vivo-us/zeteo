@@ -21,13 +21,24 @@ const pgErrorOf = (err: unknown): Record<string, unknown> | undefined =>
  * A Postgres error from a write as Zeteo's error, or undefined for any other
  * (the caller then answers a generic 500: no database text reaches a caller).
  * Columns are found from constraint names (`constraintName`) and the
- * error's own column field, never put in a message from its text. `delete`
- * says a foreign-key violation is a row still referenced.
+ * error's own column field, never put in a message from its text.
+ *
+ * A foreign-key violation is told apart by where it came from. Foreign keys
+ * are deferred (`withWriter`), so one raised at COMMIT (`atCommit`) is a
+ * parent gone since the write's own check: `reference_not_found` with no
+ * column, which could tell a hidden row apart. One raised by a statement is
+ * the parent side (`ON DELETE` / `ON UPDATE RESTRICT`, which are never
+ * deferred): a delete, or an update of a value a foreign key into this table
+ * (`incoming`, constraint names) uses, is `row_referenced`.
  */
 export const mapPgError = (
   err: unknown,
   table: CatalogTable,
-  operation: "write" | "delete" = "write"
+  operation: "write" | "delete" = "write",
+  {
+    atCommit = false,
+    incoming,
+  }: { atCommit?: boolean; incoming?: ReadonlySet<string> } = {}
 ): AppError | undefined => {
   const pg = pgErrorOf(err);
   if (!pg) return undefined;
@@ -53,10 +64,14 @@ export const mapPgError = (
       return new UniqueViolationError(column);
     }
     case "23503":
-      return operation === "delete"
-        ? new RowReferencedError()
-        : new ReferenceNotFoundError(detailColumn());
-    // A RESTRICT foreign key: the row is still referenced (a key change is refused before it gets here).
+      if (operation === "delete") return new RowReferencedError();
+      if (atCommit) return new ReferenceNotFoundError();
+      if (constraint !== undefined && incoming?.has(constraint)) {
+        return new RowReferencedError();
+      }
+      return new ReferenceNotFoundError(detailColumn());
+    // restrict_violation: Postgres's own foreign keys raise 23503 (above), but
+    // a row still referenced is what it would mean here too.
     case "23001":
       return new RowReferencedError();
     case "23502": {

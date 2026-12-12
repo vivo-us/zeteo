@@ -3,9 +3,54 @@ import { assertManagedOn } from "./writerRole.js";
 import { logger } from "../utils/logger.js";
 import env from "../env.js";
 import pg from "pg";
+import {
+  ServiceUnavailableError,
+  UploadSourceBusyError,
+  isDatabaseBusy,
+} from "../utils/errors.js";
 
 const CONNECT_TIMEOUT_MS = 5000;
 const QUERY_TIMEOUT_MS = 30_000;
+/** A write waits this long for a row or table lock before it is `upload_source_busy`. */
+const LOCK_TIMEOUT_MS = 5_000;
+/** The longest a write's transaction runs: no statement starts after it (`upload_source_busy`). */
+export const WRITE_TRANSACTION_MS = 30_000;
+const BUSY_RETRY_AFTER_SECONDS = 1;
+
+/**
+ * COMMIT failed: a deferred foreign key found a parent gone since the write
+ * checked it. The database's error is its `cause`.
+ */
+export class CommitFailedError extends Error {
+  constructor(cause: unknown) {
+    super("The write could not be committed", { cause });
+    this.name = "CommitFailedError";
+  }
+}
+
+/** `client` whose `query` refuses to start once `deadline` has passed. */
+const timeLimited = (client: pg.PoolClient, deadline: number): pg.PoolClient =>
+  new Proxy(client, {
+    get(target, prop) {
+      const value: unknown = Reflect.get(target, prop, target);
+      if (typeof value !== "function") return value;
+      if (prop !== "query") return value.bind(target);
+      return (...args: unknown[]) =>
+        Date.now() > deadline
+          ? Promise.reject(new UploadSourceBusyError())
+          : (value as (...a: unknown[]) => unknown).apply(target, args);
+    },
+  });
+
+const START = [
+  "BEGIN",
+  // Foreign keys are checked at COMMIT: the write's own reference check, as
+  // the caller, answers first and in a fixed order, so the database never
+  // tells which hidden parent value exists.
+  "SET CONSTRAINTS ALL DEFERRED",
+  `SET LOCAL lock_timeout = ${LOCK_TIMEOUT_MS}`,
+  `SET LOCAL idle_in_transaction_session_timeout = ${WRITE_TRANSACTION_MS}`,
+].join("; ");
 
 let pool: pg.Pool | null = null;
 
@@ -41,7 +86,10 @@ const openPool = (): pg.Pool => {
 
 /**
  * Runs `fn` on the writer login (`MANAGED_WRITER_URL`) inside one transaction:
- * committed when `fn` returns, rolled back when it throws. Throws
+ * committed when `fn` returns, rolled back when it throws. Foreign keys are
+ * deferred to COMMIT (a failure there is `CommitFailedError`), a lock wait is
+ * limited to 5 s and the transaction to `WRITE_TRANSACTION_MS`. No free
+ * connection in time is `503 temporarily_unavailable`. Throws
  * `ManagedTablesNotConfiguredError` when managed tables are off.
  */
 export const withWriter = async <T>(
@@ -49,12 +97,28 @@ export const withWriter = async <T>(
 ): Promise<T> => {
   assertManagedOn();
   pool ??= openPool();
-  const client = await pool.connect();
+  let client: pg.PoolClient;
+  try {
+    client = await pool.connect();
+  } catch (err) {
+    if (isDatabaseBusy(err)) {
+      throw new ServiceUnavailableError(
+        "Row writes are busy; retry the request shortly",
+        BUSY_RETRY_AFTER_SECONDS
+      );
+    }
+    throw err;
+  }
+  const deadline = Date.now() + WRITE_TRANSACTION_MS;
   let broken = false;
   try {
-    await client.query("BEGIN");
-    const result = await fn(client);
-    await client.query("COMMIT");
+    await client.query(START);
+    const result = await fn(timeLimited(client, deadline));
+    try {
+      await client.query("COMMIT");
+    } catch (err) {
+      throw new CommitFailedError(err);
+    }
     return result;
   } catch (err) {
     try {

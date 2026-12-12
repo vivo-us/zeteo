@@ -77,7 +77,7 @@ const relate = (
   );
 
 describe("foreign keys between managed tables", () => {
-  it("creates a real foreign key: an orphan insert fails with 23503", async () => {
+  it("creates a real foreign key: an orphan insert fails with 23503 at COMMIT", async () => {
     const { sourceId, p, c } = await setup();
     await insertRows(sourceId, "customers", [{ code: "a" }]);
     const rel = await relate(sourceId, c.id, ["customer"], p.id, ["code"]);
@@ -90,7 +90,11 @@ describe("foreign keys between managed tables", () => {
         )
       );
     await insert("a");
-    await expect(insert("zzz")).rejects.toMatchObject({ code: "23503" });
+    // Deferred: the statement passes and the commit fails.
+    await expect(insert("zzz")).rejects.toMatchObject({
+      name: "CommitFailedError",
+      cause: { code: "23503" },
+    });
     expect(
       (await auditRows(rel.id)).map((r) => r.payload.metadata?.event)
     ).toContain("zeteo.managed_relation.created");
@@ -207,7 +211,7 @@ describe("foreign keys between managed tables", () => {
           `INSERT INTO "${schemaFor(sourceId)}"."orders" ("buyer") VALUES ('nope')`
         )
       )
-    ).rejects.toMatchObject({ code: "23503" });
+    ).rejects.toMatchObject({ cause: { code: "23503" } });
   });
 
   it("refuses to drop a column an enforced relation uses", async () => {
