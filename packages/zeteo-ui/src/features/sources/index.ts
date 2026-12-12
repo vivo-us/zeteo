@@ -4,6 +4,7 @@ export {
   AddDataPage,
   AddTablesPage,
   MeasureEditPage,
+  ManagedTableNewPage,
   MeasureNewPage,
   MergedTableEditPage,
   MergedTableNewPage,

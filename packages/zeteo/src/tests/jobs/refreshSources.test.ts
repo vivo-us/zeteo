@@ -51,6 +51,13 @@ const google = vi.hoisted(() => ({
   googleClient: vi.fn(),
 }));
 
+// The job ends each sweep with the storage quota sweep. Run for real here it
+// would take the shared Redis lock, which outlives this file when the file
+// ends mid-sweep.
+vi.mock("../../managed/quota.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../managed/quota.js")>()),
+  sweepManagedQuota: vi.fn(async () => {}),
+}));
 vi.mock("../../google/handler.js", () => ({
   googleClient: () => google.googleClient(),
   sheetsApi: {

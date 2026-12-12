@@ -558,3 +558,36 @@ describe("cursor keys", () => {
     ).toThrow(/CURSOR_KEY_ID must name a key/);
   });
 });
+
+describe("managed tables settings", () => {
+  it("leaves the writer URL unset and defaults the pool and the insert cap", () => {
+    const env = parseEnv(base);
+    expect(env.MANAGED_WRITER_URL).toBeUndefined();
+    expect(env.MANAGED_WRITER_POOL_SIZE).toBe(10);
+    expect(env.MANAGED_MAX_INSERT_ROWS).toBe(1000);
+  });
+
+  it("takes a writer URL and rejects a value that is not one", () => {
+    expect(
+      parseEnv({ ...base, MANAGED_WRITER_URL: "postgresql://w@x/y" })
+        .MANAGED_WRITER_URL
+    ).toBe("postgresql://w@x/y");
+    expect(() =>
+      parseEnv({ ...base, MANAGED_WRITER_URL: "not a url" })
+    ).toThrow(/MANAGED_WRITER_URL/);
+  });
+
+  it.each([
+    ["MANAGED_WRITER_POOL_SIZE", 1, 100],
+    ["MANAGED_MAX_INSERT_ROWS", 1, 10000],
+  ] as const)("bounds %s to %i..%i", (name, min, max) => {
+    expect(parseEnv({ ...base, [name]: String(min) })[name]).toBe(min);
+    expect(parseEnv({ ...base, [name]: String(max) })[name]).toBe(max);
+    expect(() => parseEnv({ ...base, [name]: String(min - 1) })).toThrow(
+      new RegExp(name)
+    );
+    expect(() => parseEnv({ ...base, [name]: String(max + 1) })).toThrow(
+      new RegExp(name)
+    );
+  });
+});

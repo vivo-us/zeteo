@@ -346,3 +346,15 @@ export const ownDatabaseFacts = async (): Promise<{
     canCreate: own.can_create,
   };
 };
+
+/** Runs each statement in order; the managed-table DDL builders (`managed/ddl.ts`) quote every identifier and literal. */
+export const runStatements = async (
+  statements: string[],
+  tx: Client
+): Promise<void> => {
+  for (const sql of statements) await tx.$executeRawUnsafe(sql);
+};
+
+/** Runs one read, a managed table's pre-change check, and returns its rows. */
+export const queryRows = <T>(sql: string, tx: Client): Promise<T[]> =>
+  tx.$queryRawUnsafe<T[]>(sql);

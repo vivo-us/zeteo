@@ -220,6 +220,7 @@ const idsOf = (schemaName: string, name: string): TablePlan => ({
   orderBy: [{ target: { kind: "output", index: 0 }, direction: "asc" }],
   defaultOrder: true,
   references: [],
+  tableIds: [],
   columns: [{ name: "id", type: "number", references: [] }],
   warnings: [],
   limit: undefined,

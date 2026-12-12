@@ -238,6 +238,11 @@ export const RelationsList = ({
                         Declared
                       </Badge>
                     )}
+                    {r.enforced && (
+                      <Badge size="sm" variant="secondary">
+                        Enforced
+                      </Badge>
+                    )}
                     {r.missingSince && (
                       <Badge size="sm" variant="warning">
                         Missing

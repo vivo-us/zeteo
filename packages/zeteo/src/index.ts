@@ -5,6 +5,7 @@ import { closeRedisConnection, initializeRedis } from "./utils/redis.js";
 import { getTereo, initializeTereo, stopTereo } from "./utils/tereo.js";
 import { checkJsonSourceText } from "./row-rules/numbers.js";
 import { checkUploadsSetup } from "./uploads/readerRole.js";
+import { stopWriterPool } from "./managed/writerPool.js";
 import { disconnectDatabase } from "./utils/db/index.js";
 import { stopGoogleHandler } from "./google/handler.js";
 import { startWorker, stopWorker } from "./worker.js";
@@ -15,6 +16,10 @@ import { createServer, type Server } from "http";
 import { setDraining } from "./utils/health.js";
 import { logger } from "./utils/logger.js";
 import env from "./env.js";
+import {
+  warnManagedWithoutUploads,
+  checkWriterRole,
+} from "./managed/writerRole.js";
 import {
   closeWorkerHealthServer,
   setWorkerDraining,
@@ -96,6 +101,11 @@ export function createAppServer(
       // reader URL Zeteo cannot use, a database too old or where Zeteo cannot
       // create schemas, or a reader role that can read Zeteo's schemas.
       if (env.UPLOADS_READER_URL) await checkUploadsSetup();
+      // Managed tables are written through their own limited login.
+      if (env.MANAGED_WRITER_URL) {
+        warnManagedWithoutUploads();
+        await checkWriterRole();
+      }
       await initializeRedis();
       await initializeTereo();
       // The request handler and the outbox reaper run in this process.
@@ -171,6 +181,7 @@ export function createAppServer(
           healthServer = null;
           await step("health", () => closeWorkerHealthServer(closingHealth));
         }
+        await step("managed writer", stopWriterPool);
         await step("source pools", () => stopSourcePools(SOURCE_POOL_DRAIN_MS));
         await step("google", stopGoogleHandler);
         await step("tereo", stopTereo);

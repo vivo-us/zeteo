@@ -105,15 +105,16 @@ async function recreateFixtureDatabase(databaseUrl: string) {
 }
 
 /**
- * Creates the uploads reader role `readerUrl` signs in as, or resets its
+ * Creates the limited role `roleUrl` signs in as (the uploads reader, the
+ * managed tables' writer), or resets its
  * password. Roles belong to the whole server, which other worktrees' test
  * databases may share, so the role is kept, never dropped. It gets no
  * privileges here: storage grants it what it may read. The test database's
  * PUBLIC loses TEMP, as an operator's does (docker/postgres/uploads-reader.sql).
  */
-async function ensureReaderRole(databaseUrl: string, readerUrl: string) {
+async function ensureLimitedRole(databaseUrl: string, roleUrl: string) {
   const { Client } = await import("pg");
-  const reader = new URL(readerUrl);
+  const reader = new URL(roleUrl);
   const user = decodeURIComponent(reader.username);
   const password = decodeURIComponent(reader.password);
   const client = new Client({ connectionString: databaseUrl });
@@ -130,7 +131,7 @@ async function ensureReaderRole(databaseUrl: string, readerUrl: string) {
       `ALTER ROLE ${quoteIdent(user)} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS PASSWORD ${quoteLiteral(password)}`
     );
     // PUBLIC may create temporary tables by default; the reader must not
-    // (checkReaderRole), so only Zeteo's own login keeps TEMP.
+    // (checkLimitedRole), so only Zeteo's own login keeps TEMP.
     const db = quoteIdent(new URL(databaseUrl).pathname.slice(1));
     await client.query(`REVOKE TEMP ON DATABASE ${db} FROM PUBLIC`);
     await client.query(`GRANT TEMP ON DATABASE ${db} TO CURRENT_USER`);
@@ -158,9 +159,13 @@ export async function setup() {
   });
 
   await recreateFixtureDatabase(process.env.DATABASE_URL!);
-  await ensureReaderRole(
+  await ensureLimitedRole(
     process.env.DATABASE_URL!,
     process.env.UPLOADS_READER_URL!
+  );
+  await ensureLimitedRole(
+    process.env.DATABASE_URL!,
+    process.env.MANAGED_WRITER_URL!
   );
   const { recreateMssqlFixture } = await import("../support/mssqlFixture.js");
   await recreateMssqlFixture();

@@ -72,4 +72,13 @@ describe("isSheetsTable/isFileTable/isMergedTable", () => {
     expect(isFileTable({ origin: null })).toBe(false);
     expect(isMergedTable({ origin: null })).toBe(false);
   });
+
+  it("parses a managed origin", () => {
+    const origin = {
+      kind: "managed",
+      primaryKeyColumnId: "0190a000-0000-7000-8000-000000000001",
+      keyStrategy: "identity",
+    };
+    expect(originOf({ origin })).toEqual(origin);
+  });
 });

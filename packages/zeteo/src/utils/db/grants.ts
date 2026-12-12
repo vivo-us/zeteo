@@ -145,6 +145,7 @@ export const listOnTableFor = (
       principalType: true,
       principalId: true,
       allColumns: true,
+      canWrite: true,
       rowAccess: true,
       rowRule: true,
       rowRuleDescription: true,

@@ -17,6 +17,7 @@ import { exportCalls } from "./calls/export.js";
 import { grantsCalls } from "./calls/grants.js";
 import { queryCalls } from "./calls/query.js";
 import type { CallContext } from "./send.js";
+import { rowsCalls } from "./calls/rows.js";
 import { runsCalls } from "./calls/runs.js";
 import RequestHandler from "@dianemo/core";
 import type { Transport } from "./send.js";
@@ -58,6 +59,7 @@ const buildCalls = (ctx: CallContext) => ({
   savedPanels: savedPanelsCalls(ctx),
   dashboards: dashboardsCalls(ctx),
   principals: principalsCalls(ctx),
+  rows: rowsCalls(ctx),
   sources: sourcesCalls(ctx),
   uploads: uploadsCalls(ctx),
   connections: connectionsCalls(ctx),

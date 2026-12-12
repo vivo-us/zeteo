@@ -8,6 +8,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useAllSources } from "@/hooks/sources/useAllSources";
 import { ExistingGrantNotice } from "./ExistingGrantNotice";
 import { ErrorNotice } from "@/components/ErrorNotice";
+import { useManagedEnabled } from "@/lib/useUiConfig";
 import { useTable } from "@/hooks/tables/useTable";
 import { RowRuleBuilder } from "./RowRuleBuilder";
 import { type Source } from "@/types/sources";
@@ -76,11 +77,16 @@ type Chosen = PrincipalRef & { name?: string | null; email?: string | null };
 
 const toRequest = (
   { allColumns, selected }: ColumnChoice,
-  rows: ReplaceRows
-): ReplaceGrant =>
-  allColumns
-    ? { allColumns: true, ...rows }
-    : { allColumns: false, columnIds: selected, ...rows };
+  rows: ReplaceRows,
+  canWrite: boolean
+): ReplaceGrant => ({
+  ...(allColumns
+    ? { allColumns: true as const }
+    : { allColumns: false as const, columnIds: selected }),
+  ...rows,
+  // A replace replaces the whole grant: a write grant says so every time.
+  ...(canWrite && { canWrite: true }),
+});
 
 const MAX_RULE_DESCRIPTION = 200;
 const ROW_OPTIONS: { value: RowAccess; label: string }[] = [
@@ -145,6 +151,8 @@ const GrantDialogBody = ({
     selected: grant?.columns.map((c) => c.id) ?? [],
   });
 
+  const [writes, setWrites] = useState(grant?.canWrite ?? false);
+
   const rowGrant = grant?.rowAccess === "rule" ? grant : undefined;
   // A rule the builder cannot show is kept as it is, and shown as JSON.
   const [initialRule] = useState(() =>
@@ -177,6 +185,14 @@ const GrantDialogBody = ({
     canListColumns && activeTableId ? activeSourceId : undefined,
     canListColumns && activeTableId ? activeTableId : undefined
   );
+
+  // Only a managed table has rows to write. The owner's grant on one is a
+  // write grant for good; a grant that already writes keeps its switch.
+  const managedOn = useManagedEnabled() === true;
+  const managed = managedOn && (!!table.data?.managed || !!grant?.canWrite);
+  const writeLocked = ownerLocked;
+  // With the switch hidden (managed tables off), a grant keeps what it has.
+  const canWrite = managed ? writes : !!grant?.canWrite;
 
   const liveColumns: ChooserColumn[] = (table.data?.columns ?? [])
     .filter((c) => !c.missingSince)
@@ -223,6 +239,7 @@ const GrantDialogBody = ({
   };
   const chooseSource = (id: string) => {
     create.reset();
+    setWrites(false);
     setSourceId(id);
     setTableId("");
     setDraft(emptyRule());
@@ -230,6 +247,7 @@ const GrantDialogBody = ({
   };
   const chooseTable = (id: string) => {
     create.reset();
+    setWrites(false);
     setTableId(id);
     setDraft(emptyRule());
     setChoice((c) => ({ ...c, selected: [] }));
@@ -244,13 +262,13 @@ const GrantDialogBody = ({
     // Waits on the request itself: callbacks given to mutate are dropped if
     // the mutation is reset meanwhile, and the dialog would never close.
     const saved = grant
-      ? replace.mutateAsync(toRequest(choice, rows))
+      ? replace.mutateAsync(toRequest(choice, rows, canWrite))
       : principal &&
         create.mutateAsync({
           principalType: principal.type,
           principalId: principal.id,
           tableId: tableId,
-          ...toRequest(choice, rows),
+          ...toRequest(choice, rows, canWrite),
         });
     if (!saved) return;
     // The mutation's own error state shows a failure.
@@ -421,6 +439,7 @@ const GrantDialogBody = ({
                   size="sm"
                   label="All columns"
                   checked={choice.allColumns}
+                  disabled={canWrite}
                   onChange={(e) =>
                     setChoice({ ...choice, allColumns: e.target.checked })
                   }
@@ -429,7 +448,9 @@ const GrantDialogBody = ({
             >
               {choice.allColumns ? (
                 <p className="z-muted z-grant-note">
-                  Every column of the table, including columns added later.
+                  {canWrite
+                    ? "Writing rows needs every column, including columns added later."
+                    : "Every column of the table, including columns added later."}
                 </p>
               ) : (
                 <ColumnChooser
@@ -454,6 +475,36 @@ const GrantDialogBody = ({
                 <p className="z-muted z-grant-note">{chooseFirst}</p>
               </BorderedSection>
             </div>
+          )}
+          {managed && (
+            <BorderedSection
+              title="Writing"
+              as="h2"
+              actions={
+                <Switch
+                  size="sm"
+                  label="Can write rows"
+                  checked={canWrite}
+                  disabled={writeLocked}
+                  onChange={(e) => {
+                    mutation.reset();
+                    setWrites(e.target.checked);
+                    // Writing rows needs every column.
+                    if (e.target.checked) {
+                      setChoice({ ...choice, allColumns: true });
+                    }
+                  }}
+                />
+              }
+            >
+              <p className="z-muted z-grant-note">
+                {writeLocked
+                  ? "The owner can always write this table's rows."
+                  : canWrite
+                    ? "They can insert, change and delete rows through the API, within the rows this grant reaches."
+                    : "Off: they can only read and query this table."}
+              </p>
+            </BorderedSection>
           )}
         </div>
         {hasTable ? (

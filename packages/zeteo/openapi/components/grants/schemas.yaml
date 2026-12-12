@@ -23,6 +23,7 @@ Grant:
       source,
       table,
       allColumns,
+      canWrite,
       columns,
       ownerGrant,
       rowAccess,
@@ -79,6 +80,9 @@ Grant:
               type: boolean,
               description: The last refresh no longer found the column; the grant is kept,
             }
+    canWrite:
+      type: boolean
+      description: The grant lets its principal write the rows of the table (a managed table; every column). The owner's grant on a managed table has it and keeps it
     ownerGrant:
       type: boolean
       description: The owner's grant on a table of their upload source. It is an ordinary all-columns user grant that cannot be removed or narrowed (`409 owner_grant_locked`); transfer the upload source instead
@@ -139,6 +143,10 @@ RowRule:
 RowFields:
   description: The rows a grant reaches
   properties:
+    canWrite:
+      type: boolean
+      default: false
+      description: Lets the principal write the rows of a managed table. Needs `allColumns` (`422 write_grant_needs_all_columns`) and a managed table (`422 table_not_writable`)
     rowAccess: { $ref: "#/RowAccess" }
     rowRule:
       oneOf:
@@ -182,6 +190,7 @@ CreateGrantRequest:
         principalId: { type: string, format: uuid }
         tableId: { type: string, format: uuid }
         allColumns: { type: boolean, const: true }
+        canWrite: { $ref: "#/RowFields/properties/canWrite" }
         rowAccess: { $ref: "#/RowAccess" }
         rowRule: { $ref: "#/RowFields/properties/rowRule" }
         rowRuleDescription:
@@ -195,6 +204,7 @@ CreateGrantRequest:
         tableId: { type: string, format: uuid }
         allColumns: { type: boolean, const: false }
         columnIds: { $ref: "#/GrantColumnIds" }
+        canWrite: { $ref: "#/RowFields/properties/canWrite" }
         rowAccess: { $ref: "#/RowAccess" }
         rowRule: { $ref: "#/RowFields/properties/rowRule" }
         rowRuleDescription:
@@ -210,6 +220,7 @@ ReplaceGrantRequest:
       required: [allColumns, rowAccess]
       properties:
         allColumns: { type: boolean, const: true }
+        canWrite: { $ref: "#/RowFields/properties/canWrite" }
         rowAccess: { $ref: "#/RowAccess" }
         rowRule: { $ref: "#/RowFields/properties/rowRule" }
         rowRuleDescription:
@@ -220,6 +231,7 @@ ReplaceGrantRequest:
       properties:
         allColumns: { type: boolean, const: false }
         columnIds: { $ref: "#/GrantColumnIds" }
+        canWrite: { $ref: "#/RowFields/properties/canWrite" }
         rowAccess: { $ref: "#/RowAccess" }
         rowRule: { $ref: "#/RowFields/properties/rowRule" }
         rowRuleDescription:
@@ -491,7 +503,17 @@ MissingIdentityValuesPage:
 EffectiveAccess:
   type: object
   description: What one user gets of one table, for an admin
-  required: [columns, rows, ruleSummary, grants, warnings, organizations]
+  required:
+    [
+      columns,
+      rows,
+      ruleSummary,
+      canWrite,
+      writeReach,
+      grants,
+      warnings,
+      organizations,
+    ]
   properties:
     columns:
       description: '`"all"`, or the names of the granted columns (empty when nothing is granted)'
@@ -507,17 +529,25 @@ EffectiveAccess:
         type: [string, "null"],
         description: "The combined rule in words, naming every column (an admin sees them all); null when rows are not limited",
       }
+    canWrite:
+      type: boolean
+      description: A grant that reaches the user lets them write the table's rows (whether they hold `zeteo.data.write` is not judged here)
+    writeReach:
+      type: string
+      enum: [all, limited, none]
+      description: The rows the write grants reach (read grants do not widen it); `none` without a write grant
     grants:
       type: array
       description: The grants that reach the user on the table, their own and their groups'
       items:
         type: object
-        required: [grantId, principalType, principalId, rowAccess]
+        required: [grantId, principalType, principalId, rowAccess, canWrite]
         properties:
           grantId: { type: string, format: uuid }
           principalType: { $ref: "#/PrincipalType" }
           principalId: { type: string, format: uuid }
           rowAccess: { $ref: "#/RowAccess" }
+          canWrite: { type: boolean }
     warnings:
       type: array
       items:

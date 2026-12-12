@@ -66,6 +66,20 @@ export const readerUrlFor = (databaseUrl: string): string => {
   return url.toString();
 };
 
+/** The test database's managed writer role; `globalSetup` creates it. */
+export const TEST_MANAGED_WRITER = {
+  user: "zeteo_managed_writer",
+  password: "zeteo-managed-writer-test-only",
+};
+
+/** `databaseUrl` signed in as the managed writer role instead. */
+export const writerUrlFor = (databaseUrl: string): string => {
+  const url = new URL(databaseUrl);
+  url.username = TEST_MANAGED_WRITER.user;
+  url.password = TEST_MANAGED_WRITER.password;
+  return url.toString();
+};
+
 /** Loopback only: integration tests connect to a fixture database on localhost. */
 const TEST_SOURCE_ALLOWED_HOSTS = "127.0.0.0/8,::1/128,localhost";
 
@@ -137,6 +151,7 @@ export function loadTestEnv(): Record<string, string> {
     DATABASE_URL: databaseUrl,
     // The test database's reader, never `.env`'s, which names the dev one.
     UPLOADS_READER_URL: readerUrlFor(databaseUrl),
+    MANAGED_WRITER_URL: writerUrlFor(databaseUrl),
     // Tests stage many files per user within the hour; the cap's own tests
     // lower it.
     UPLOAD_MAX_STAGINGS: "1000",

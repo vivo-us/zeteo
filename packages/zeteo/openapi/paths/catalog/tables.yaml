@@ -93,8 +93,18 @@
         { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }
   post:
     tags: [Catalogue]
-    summary: Add tables to an upload source
+    summary: Add tables to an upload source, or create a managed table
     description: |
+      **A managed table:** a body with `kind: "managed"` (`CreateManagedTableRequest`) creates a
+      table whose rows are written through the API (`/rows`): its columns, each with `type`,
+      `nullable`, `unique`, `default` and `enum`, and optionally its `primaryKey` and
+      `keyStrategy` (without them it is keyed by the system column `id`). The table also has the
+      system columns `id`, `version`, `created_at` and `updated_at`. The answer is the table
+      (`TableDetail`), not the source. A name the source has is `409 name_taken`. A `zeteo.managed_table.created`
+      audit entry is written. The owner gets an owner grant with `canWrite`.
+
+      **Files and spreadsheets:** any other body.
+
       Loads the chosen tables of the caller's staging into the upload source, each with an owner
       grant to the source's owner (also when an admin adds it). A table name the source already
       has is `409 name_taken`; the new data counts against the owner's quota (`409
@@ -129,21 +139,30 @@
       content:
         application/json:
           schema:
-            $ref: "../../components/uploads/schemas.yaml#/AddTablesRequest"
+            oneOf:
+              - $ref: "../../components/uploads/schemas.yaml#/AddTablesRequest"
+              - $ref: "../../components/catalog/schemas.yaml#/CreateManagedTableRequest"
     responses:
       "201":
-        description: The source
+        description: The source (files and spreadsheets), or the table (a managed table)
         content:
           application/json:
             schema:
-              $ref: "../../components/sources/schemas.yaml#/Source"
-      "400": { $ref: "../../components/responses.yaml#/BadRequestResponse" }
+              oneOf:
+                - $ref: "../../components/sources/schemas.yaml#/Source"
+                - $ref: "../../components/catalog/schemas.yaml#/TableDetail"
+      "400":
+        description: "Bad request - `invalid_request` (also a managed table's definition that does not fit: a primary key that is not a column, a default outside its type or enum, a name that is a system column)"
+        content:
+          application/json:
+            schema:
+              $ref: "../../components/responses.yaml#/Error"
       "401": { $ref: "../../components/responses.yaml#/UnauthorizedResponse" }
       "429":
         { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
       "403": { $ref: "../../components/responses.yaml#/ForbiddenResponse" }
       "404":
-        description: Not found - `not_found`, `staging_not_found` (expired, missing or someone else's), or `uploads_not_configured`
+        description: Not found - `not_found`, `staging_not_found` (expired, missing or someone else's), `uploads_not_configured`, or `managed_tables_not_configured`
         content:
           application/json:
             schema:

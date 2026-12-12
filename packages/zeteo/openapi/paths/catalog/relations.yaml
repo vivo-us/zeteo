@@ -103,10 +103,17 @@
       the from table, whether the other relation is discovered or declared. An audit entry
       `zeteo.relation.declared` is written.
 
+      Between two managed tables it also creates a real foreign key (`ON DELETE RESTRICT ON UPDATE
+      RESTRICT`, `enforced` true) in the same transaction: one column on each side, the target the
+      other table's primary key or a unique column of the same type, and no existing row without a
+      parent. An audit entry `zeteo.managed_relation.created` is written too.
+
       **Required permissions:** `zeteo.sources.write` (`403 forbidden` without). On an upload source its owner (holding `zeteo.uploads.write` and `zeteo.data.read`) may too; anyone else gets the same 403.
 
       **Errors:** `404 not_found` (the source), `409 relation_name_taken`, `409 source_archived`,
-      `422 invalid_relation`.
+      `409 constraint_invalid` (orphan rows, with `count`), `422 invalid_relation`,
+      `422 foreign_key_target_invalid`, `503 upload_source_busy` (a managed foreign key, while the source
+      is loading).
     operationId: declareRelation
     security:
       - BearerAuth:

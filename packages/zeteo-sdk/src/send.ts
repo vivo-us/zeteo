@@ -33,6 +33,8 @@ export interface CallContext {
 export interface SendOptions {
   op: OperationId;
   params?: Record<string, string>;
+  /** Names in `params` that are data (a row's key): encoded, not refused as ids are. */
+  dataParams?: string[];
   query?: Record<string, string | number | boolean | string[] | undefined>;
   body?: unknown;
   /** Use the client that never retries after a 5xx or a dropped connection. */
@@ -188,7 +190,7 @@ async function execute(
   }
   const { names } = transport;
   const op = OPERATIONS[options.op];
-  const path = buildPath(op.path, options.params ?? {});
+  const path = buildPath(op.path, options.params ?? {}, options.dataParams);
   // A POST carries a key, which makes a repeat safe, so it may use the client
   // that retries after a 5xx or a dropped connection, unless it is a stream.
   const keyed = op.method === "POST" && !NOT_KEYED.has(options.op);

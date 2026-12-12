@@ -1,5 +1,8 @@
 import type { z } from "zod";
 
+/** The longest description of a table or column. */
+export const DESCRIPTION_MAX = 2000;
+
 /**
  * Refuses U+0000, which a Postgres text value cannot hold: unchecked, it
  * reaches the database and fails there as a 500 instead of a 400.

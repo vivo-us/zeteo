@@ -53,8 +53,16 @@
 
       **Required permissions:** `zeteo.sources.write` (`403 forbidden` without). On an upload source its owner (holding `zeteo.uploads.write` and `zeteo.data.read`) may too; anyone else gets the same 403.
 
+      **A managed table** may also be renamed (`name`) and re-keyed (`primaryKey`: a column, or
+      `id`; it must be non-null and unique over the rows). Renaming or re-keying is one
+      transaction with one `zeteo.managed_table.updated` audit entry; a table that is not managed
+      is `409 not_a_managed_table`.
+
       **Errors:** `400 invalid_request` (a description too long, a column the table does not
-      have, an empty body), `404 not_found`, `409 source_archived`.
+      have, an empty body), `404 not_found`, `409 source_archived`, and for a managed table `409
+      name_taken`, `409 primary_key_invalid` (the column is null or repeats in rows, with
+      `column` and `count`), `409 primary_key_referenced` (a relation points at the current key),
+      `409 not_a_managed_table`, `503 upload_source_busy`.
     operationId: patchTable
     security:
       - BearerAuth:
@@ -89,8 +97,17 @@
       "404": { $ref: "../../components/responses.yaml#/NotFoundResponse" }
       "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
       "503":
-        { $ref: "../../components/responses.yaml#/ServiceUnavailableResponse" }
-      "409": { $ref: "../../components/responses.yaml#/ConflictResponse" }
+        description: Service unavailable - `upload_source_busy` (a managed table's change could not get its lock within 5 seconds; retry after `Retry-After`), or `service_unavailable`
+        content:
+          application/json:
+            schema:
+              $ref: "../../components/responses.yaml#/Error"
+      "409":
+        description: Conflict - `source_archived`, `not_a_managed_table`, `name_taken`, `primary_key_invalid` or `primary_key_referenced`
+        content:
+          application/json:
+            schema:
+              $ref: "../../components/responses.yaml#/Error"
       "412":
         { $ref: "../../components/responses.yaml#/PreconditionFailedResponse" }
       "413":
@@ -155,7 +172,7 @@
             schema:
               $ref: "../../components/responses.yaml#/Error"
       "409":
-        description: Conflict - `not_an_upload_source`, `source_archived`, `quota_exceeded`, or `not_a_file_upload` (the table is not a file's, or the staging is a spreadsheet's)
+        description: "Conflict - `not_an_upload_source`, `source_archived`, `quota_exceeded`, `not_a_file_upload` (the table is not a file's, or the staging is a spreadsheet's), or `not_a_file_table` (a managed table: change it through its columns)"
         content:
           application/json:
             schema:
@@ -231,7 +248,7 @@
             schema:
               $ref: "../../components/responses.yaml#/Error"
       "409":
-        description: Conflict - `not_an_upload_source`, `source_archived`, `table_in_merged_table` (a live merged table reads it; `mergedTable` names it), or `measure_in_use` (a measure of another table uses one of this table's; `dependents` names them)
+        description: Conflict - `not_an_upload_source`, `source_archived`, `table_in_merged_table` (a live merged table reads it; `mergedTable` names it), `measure_in_use` (a measure of another table uses one of this table's; `dependents` names them), or `table_referenced` (a managed table another managed table has a foreign key to; `table` names it, remove the relation first)
         content:
           application/json:
             schema:

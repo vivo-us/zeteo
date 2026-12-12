@@ -245,3 +245,50 @@ export const markUnreachable = async (
     data: { status: "unreachable" },
   });
 };
+
+/** The unarchived upload sources among `ids`, with their owners. */
+export const listUploadOwners = (
+  ids: string[]
+): Promise<{ id: string; ownerId: string | null }[]> =>
+  prisma.source.findMany({
+    where: { id: { in: ids }, type: "upload", archivedAt: null },
+    select: { id: true, ownerId: true },
+  });
+
+/**
+ * Blocks (keeping the time of an earlier block) or unblocks writes on every
+ * unarchived upload source of the owner.
+ */
+export const setOwnerWritesBlocked = async (
+  ownerId: string,
+  blocked: boolean,
+  now: Date
+): Promise<void> => {
+  const where = { ownerId, type: "upload" as const, archivedAt: null };
+  if (blocked) {
+    await prisma.source.updateMany({
+      where: { ...where, writesBlockedAt: null },
+      data: { writesBlockedAt: now },
+    });
+  } else {
+    await prisma.source.updateMany({
+      where: { ...where, writesBlockedAt: { not: null } },
+      data: { writesBlockedAt: null },
+    });
+  }
+};
+
+/** The owners with an unarchived upload source whose writes are blocked. */
+export const listBlockedOwners = async (): Promise<string[]> =>
+  (
+    await prisma.source.findMany({
+      where: {
+        type: "upload",
+        archivedAt: null,
+        writesBlockedAt: { not: null },
+        ownerId: { not: null },
+      },
+      select: { ownerId: true },
+      distinct: ["ownerId"],
+    })
+  ).map((s) => s.ownerId!);

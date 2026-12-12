@@ -18,8 +18,9 @@
 -- saved_queries, dashboards, uploads, connections, calendar, core) or the
 -- zeteo_upload_staging schema. Zeteo refuses to start when
 -- the role is on another database, is not the role in the URL, is a
--- superuser, bypasses row security, is a member of a role, can use those
--- schemas, or has TEMP or CREATE on the database. PUBLIC's CONNECT on other
+-- superuser, bypasses row security, may create roles or databases or
+-- replicate, is a member of a role, can use those schemas, has TEMP or
+-- CREATE on the database or CREATE on any schema, or owns any object. PUBLIC's CONNECT on other
 -- databases of the server still lets it sign in to them; revoke CONNECT there
 -- from PUBLIC if they hold anything PUBLIC can read.
 DO $$

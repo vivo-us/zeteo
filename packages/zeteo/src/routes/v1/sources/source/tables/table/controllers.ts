@@ -1,5 +1,8 @@
+import { NotAManagedTableError } from "../../../../../../managed/errors.js";
+import { changeManagedTable } from "../../../../../../managed/service.js";
 import { withTransaction } from "../../../../../../utils/transaction.js";
 import { tableDetailView } from "../../../../../../views/catalog.js";
+import { isManagedTable } from "../../../../../../uploads/origin.js";
 import { describeTable } from "../../../../../../catalog/service.js";
 import { mergedDetail } from "../../../../../../uploads/merged.js";
 import { NotFoundError } from "../../../../../../utils/errors.js";
@@ -35,12 +38,42 @@ export const getTable = async (req: Request, res: Response) => {
   });
 };
 
+/**
+ * A description of the table and its columns, for any source; and, for a
+ * managed table only, its `name` and `primaryKey`.
+ */
 export const patchTable = async (req: Request, res: Response) => {
   const { sourceId, tableId } = validateParams(TableParamsSchema, req);
   const body = validateBody(PatchTableSchema, req);
-  const { userId } = callerOf(req);
+  const caller = callerOf(req);
+  const { userId } = caller;
+  const found = await db.catalog.findTable(sourceId, tableId);
+  const managed = found !== null && isManagedTable(found);
+  if (body.name !== undefined || body.primaryKey !== undefined) {
+    if (found && !managed) throw new NotAManagedTableError();
+  }
+  // Only a new name or key changes the stored table; descriptions alone are catalogue changes.
+  if (managed && (body.name !== undefined || body.primaryKey !== undefined)) {
+    const table = await changeManagedTable(
+      { actorId: userId, caller },
+      sourceId,
+      tableId,
+      body
+    );
+    res
+      .status(200)
+      .json(
+        tableDetailView(
+          table,
+          table.columns,
+          await db.catalog.listRelationsFrom(tableId)
+        )
+      );
+    return;
+  }
+  const { name: _name, primaryKey: _key, ...described } = body;
   const { table, columns, relations } = await withTransaction((tx) =>
-    describeTable(tx, sourceId, tableId, body, userId)
+    describeTable(tx, sourceId, tableId, described, userId)
   );
   res.status(200).json(tableDetailView(table, columns, relations));
 };

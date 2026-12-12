@@ -56,18 +56,46 @@ const connectOptions = (poolSize: number): ConnectOptions => ({
   queryTimeoutMs: QUERY_TIMEOUT_MS,
 });
 
-/** `sslmode` in `UPLOADS_READER_URL` as the Postgres adapter's `tls`. */
-const READER_TLS: Record<string, PostgresSettings["tls"]> = {
+/** `sslmode` in a limited login's URL as the Postgres adapter's `tls`. */
+const URL_TLS: Record<string, PostgresSettings["tls"]> = {
   disable: "off",
   require: "require",
   "verify-full": "verify",
 };
 
 /**
+ * The connection settings a Zeteo-owned login's URL (`UPLOADS_READER_URL`,
+ * `MANAGED_WRITER_URL`) names, or the problem with it: `sslmode` is `disable`
+ * (the default), `require` or `verify-full`.
+ */
+export const settingsFromUrl = (
+  rawUrl: string,
+  envName: string
+): { settings: PostgresSettings } | { problem: string } => {
+  const url = new URL(rawUrl);
+  const sslmode = url.searchParams.get("sslmode") ?? "disable";
+  const tls = URL_TLS[sslmode];
+  if (!tls) {
+    return {
+      problem: `${envName}'s sslmode must be disable, require or verify-full, not "${sslmode}"`,
+    };
+  }
+  return {
+    settings: {
+      host: url.hostname.replace(/^\[(.*)\]$/, "$1"),
+      port: url.port ? Number(url.port) : 5432,
+      database: decodeURIComponent(url.pathname.replace(/^\//, "")),
+      user: decodeURIComponent(url.username),
+      password: decodeURIComponent(url.password),
+      tls,
+    },
+  };
+};
+
+/**
  * The uploads reader's connection settings, from
  * `UPLOADS_READER_URL`: the role that may only read `zu_*` schemas.
- * `sslmode` is `disable` (the default), `require` or `verify-full`. An unset
- * URL (Uploads turned off while `upload` sources remain) is
+ * An unset URL (Uploads turned off while `upload` sources remain) is
  * `UploadsNotConfiguredError` (404); another `sslmode` is
  * `UploadsMisconfiguredError` (503), whose `problem` says what is wrong
  * and is logged, never answered. Start-up refuses both
@@ -77,22 +105,12 @@ export const uploadsReaderSettings = (): PostgresSettings => {
   if (!env.UPLOADS_READER_URL) {
     throw new UploadsNotConfiguredError();
   }
-  const url = new URL(env.UPLOADS_READER_URL);
-  const sslmode = url.searchParams.get("sslmode") ?? "disable";
-  const tls = READER_TLS[sslmode];
-  if (!tls) {
-    const problem = `UPLOADS_READER_URL's sslmode must be disable, require or verify-full, not "${sslmode}"`;
-    logger.error({ problem }, "uploads reader misconfigured");
-    throw new UploadsMisconfiguredError(problem);
+  const result = settingsFromUrl(env.UPLOADS_READER_URL, "UPLOADS_READER_URL");
+  if ("problem" in result) {
+    logger.error({ problem: result.problem }, "uploads reader misconfigured");
+    throw new UploadsMisconfiguredError(result.problem);
   }
-  return {
-    host: url.hostname.replace(/^\[(.*)\]$/, "$1"),
-    port: url.port ? Number(url.port) : 5432,
-    database: decodeURIComponent(url.pathname.replace(/^\//, "")),
-    user: decodeURIComponent(url.username),
-    password: decodeURIComponent(url.password),
-    tls,
-  };
+  return result.settings;
 };
 
 /**

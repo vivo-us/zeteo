@@ -129,6 +129,8 @@ export interface TableViewProps {
   columnNote?: (column: Column) => ReactNode;
   /** Renaming and retyping columns in the edit mode (an upload's). */
   columnEditing?: ColumnEditing;
+  /** Row actions at the end of each column's row (a managed table's change and drop). */
+  columnActions?: (column: Column) => ReactNode;
   /** Shown between the description and the columns: what only this kind of table has. */
   aside?: ReactNode;
 }
@@ -144,6 +146,7 @@ export const TableView = ({
   headerActions,
   columnNote,
   columnEditing,
+  columnActions,
   aside,
 }: TableViewProps) => {
   const database = catalogue === "database";
@@ -550,6 +553,9 @@ export const TableView = ({
                   ...(!database && { width: "100%" }),
                   cellElement: columnCells,
                 },
+                ...(columnActions && !editing
+                  ? [{ title: "", cellElement: columnActions }]
+                  : []),
               ]}
               rows={shownColumns}
             />
@@ -574,6 +580,11 @@ export const TableView = ({
                   cellElement: (relation) => (
                     <span className="z-tables-name">
                       {relation.name}
+                      {relation.enforced && (
+                        <Badge size="sm" variant="secondary">
+                          Enforced
+                        </Badge>
+                      )}
                       {relation.missingSince && (
                         <Badge size="sm" variant="warning">
                           Missing

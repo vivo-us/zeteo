@@ -19,7 +19,13 @@ const post = vi.hoisted(() => vi.fn());
 const put = vi.hoisted(() => vi.fn());
 const held = vi.hoisted(() => ({
   permissions: ["zeteo.grants.write", "zeteo.sources.read"],
+  managed: true,
 }));
+vi.mock("@/lib/config", async () =>
+  (await import("@/testing/uiConfig")).mockConfig({
+    managed: () => held.managed,
+  })
+);
 vi.mock("@tereo-io/react", async () =>
   (await import("@/testing/authMock")).mockTereo({
     permissions: () => held.permissions,
@@ -106,6 +112,7 @@ const chooseTable = async (user: User) => {
 describe("GrantDialog", () => {
   beforeEach(() => {
     onClose.mockReset();
+    held.managed = true;
     held.permissions = ["zeteo.grants.write", "zeteo.sources.read"];
     post
       .mockReset()
@@ -894,6 +901,103 @@ describe("GrantDialog", () => {
       renderForm(makeGrant({ ownerGrant: true }));
       expect(screen.getByLabelText("Doesn't limit rows")).toBeDisabled();
       expect(screen.getByLabelText("Only rows where…")).toBeDisabled();
+    });
+  });
+
+  describe("writing a managed table's rows", () => {
+    const managedOrders = () => {
+      const base = get.getMockImplementation()!;
+      get.mockImplementation(async (url: string, cfg?: unknown) =>
+        url === `/v1/sources/${SOURCE_ID}/tables/${ORDERS_ID}`
+          ? {
+              data: {
+                ...detail,
+                managed: {
+                  primaryKeyColumnId: COL(1),
+                  keyStrategy: "identity",
+                },
+              },
+            }
+          : base(url, cfg)
+      );
+    };
+    const write = () => screen.getByLabelText("Can write rows");
+
+    it("offers no write switch on a table that is not managed", async () => {
+      const user = userEvent.setup();
+      renderForm();
+      await chooseTable(user);
+      await screen.findByLabelText("All columns");
+      expect(screen.queryByLabelText("Can write rows")).toBeNull();
+    });
+
+    it("offers no write switch while managed tables are off", async () => {
+      held.managed = false;
+      managedOrders();
+      const user = userEvent.setup();
+      renderForm();
+      await chooseTable(user);
+      await screen.findByLabelText("All columns");
+      expect(screen.queryByLabelText("Can write rows")).toBeNull();
+    });
+
+    it("locks all columns on while writing is on, and sends canWrite", async () => {
+      managedOrders();
+      const user = userEvent.setup();
+      renderForm();
+      await chooseTable(user);
+      await user.click(await screen.findByLabelText("All columns"));
+      expect(allColumns()).not.toBeChecked();
+      await user.click(await screen.findByLabelText("Can write rows"));
+      expect(allColumns()).toBeChecked();
+      expect(allColumns()).toBeDisabled();
+      await user.click(screen.getByRole("button", { name: "Create grant" }));
+      await waitFor(() =>
+        expect(post).toHaveBeenCalledWith(
+          "/v1/grants",
+          expect.objectContaining({ allColumns: true, canWrite: true })
+        )
+      );
+      // Turned off, the columns are free again and canWrite is not sent.
+      await user.click(write());
+      expect(allColumns()).toBeEnabled();
+    });
+
+    it("shows the owner's grant writing, locked on", async () => {
+      managedOrders();
+      renderForm(makeGrant({ ownerGrant: true, canWrite: true }));
+      expect(await screen.findByLabelText("Can write rows")).toBeChecked();
+      expect(write()).toBeDisabled();
+    });
+
+    it("sends canWrite again when a write grant is saved", async () => {
+      managedOrders();
+      const user = userEvent.setup();
+      renderForm(makeGrant({ canWrite: true }));
+      await screen.findByLabelText("Can write rows");
+      await user.click(screen.getByRole("button", { name: "Save grant" }));
+      await waitFor(() =>
+        expect(put).toHaveBeenCalledWith(
+          `/v1/grants/${GRANT_ID}`,
+          expect.objectContaining({ allColumns: true, canWrite: true })
+        )
+      );
+    });
+
+    it("keeps a write grant writing when saved while managed tables are off", async () => {
+      held.managed = false;
+      managedOrders();
+      const user = userEvent.setup();
+      renderForm(makeGrant({ canWrite: true }));
+      await screen.findByLabelText("All columns");
+      expect(screen.queryByLabelText("Can write rows")).toBeNull();
+      await user.click(screen.getByRole("button", { name: "Save grant" }));
+      await waitFor(() =>
+        expect(put).toHaveBeenCalledWith(
+          `/v1/grants/${GRANT_ID}`,
+          expect.objectContaining({ allColumns: true, canWrite: true })
+        )
+      );
     });
   });
 });

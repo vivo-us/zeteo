@@ -36,6 +36,7 @@ describe("loadConfig", () => {
       tereoUrl: "https://tereo.example.com",
       clientId: "zeteo-ui",
       uploads: false,
+      managed: false,
     });
     expect(get).toHaveBeenCalledWith(
       "/v1/ui-config",
@@ -74,6 +75,23 @@ describe("loadConfig", () => {
     );
     const { loadConfig } = await load();
     expect((await loadConfig()).uploads).toBe(on);
+  });
+
+  it.each([
+    [true, true],
+    ["true", false],
+    [undefined, false],
+  ])("reads managed %s as %s", async (raw, on) => {
+    get.mockResolvedValue(
+      jsonResponse(200, {
+        tereoUrl: "https://t.example",
+        clientId: "c",
+        uploads: true,
+        managed: raw,
+      })
+    );
+    const { loadConfig } = await load();
+    expect((await loadConfig()).managed).toBe(on);
   });
 
   it("fetches once however often it is asked", async () => {

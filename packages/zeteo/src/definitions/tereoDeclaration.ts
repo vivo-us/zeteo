@@ -61,6 +61,13 @@ export const CALENDAR_WRITE = "zeteo.calendar.write";
 /** Creates, changes and deletes measures on sources the holder may edit measures of. */
 export const MEASURES_WRITE = "zeteo.measures.write";
 
+/**
+ * Writes rows to managed tables the holder may write (granted by an owner or
+ * admin): inserting, changing and deleting rows. Reading a row by its key
+ * needs `zeteo.data.read` instead; the write routes need only this.
+ */
+export const DATA_WRITE = "zeteo.data.write";
+
 /** The audit trail's event names, one per recorded change. */
 export const AUDIT_EVENTS = {
   sourceCreated: "zeteo.source.created",
@@ -74,6 +81,13 @@ export const AUDIT_EVENTS = {
   sourceTableRemoved: "zeteo.source.table_removed",
   sourceTableSynced: "zeteo.source.table_synced",
   sourceMergedTableSaved: "zeteo.source.merged_table_saved",
+  managedTableCreated: "zeteo.managed_table.created",
+  managedTableUpdated: "zeteo.managed_table.updated",
+  managedColumnCreated: "zeteo.managed_column.created",
+  managedColumnUpdated: "zeteo.managed_column.updated",
+  managedColumnDeleted: "zeteo.managed_column.deleted",
+  managedRelationCreated: "zeteo.managed_relation.created",
+  managedRelationDeleted: "zeteo.managed_relation.deleted",
   connectionUpdated: "zeteo.connection.updated",
   relationDeclared: "zeteo.relation.declared",
   relationRenamed: "zeteo.relation.renamed",
@@ -143,6 +157,19 @@ const EVENT_DESCRIPTIONS: Record<AuditEvent, string> = {
     "An upload source's Google Sheets table was synced: reloaded from its tab, or marked missing when the tab was gone",
   [AUDIT_EVENTS.sourceMergedTableSaved]:
     "A merged table of an upload source was created or changed",
+  [AUDIT_EVENTS.managedTableCreated]:
+    "A managed table was created in an upload source",
+  [AUDIT_EVENTS.managedTableUpdated]:
+    "A managed table was renamed, described or given another primary key",
+  [AUDIT_EVENTS.managedColumnCreated]: "A column was added to a managed table",
+  [AUDIT_EVENTS.managedColumnUpdated]:
+    "A column of a managed table was renamed, retyped or had its constraints, default or enum changed",
+  [AUDIT_EVENTS.managedColumnDeleted]:
+    "A column was dropped from a managed table",
+  [AUDIT_EVENTS.managedRelationCreated]:
+    "A foreign key was created between two managed tables",
+  [AUDIT_EVENTS.managedRelationDeleted]:
+    "A foreign key between two managed tables was dropped",
   [AUDIT_EVENTS.connectionUpdated]:
     "The Google service-account key was set or replaced",
   [AUDIT_EVENTS.relationDeclared]: "A relation was declared between two tables",
@@ -212,6 +239,13 @@ const EVENT_READ_PERMISSION: Record<AuditEvent, string> = {
   [AUDIT_EVENTS.sourceTableRemoved]: SOURCES_READ,
   [AUDIT_EVENTS.sourceTableSynced]: SOURCES_READ,
   [AUDIT_EVENTS.sourceMergedTableSaved]: SOURCES_READ,
+  [AUDIT_EVENTS.managedTableCreated]: SOURCES_READ,
+  [AUDIT_EVENTS.managedTableUpdated]: SOURCES_READ,
+  [AUDIT_EVENTS.managedColumnCreated]: SOURCES_READ,
+  [AUDIT_EVENTS.managedColumnUpdated]: SOURCES_READ,
+  [AUDIT_EVENTS.managedColumnDeleted]: SOURCES_READ,
+  [AUDIT_EVENTS.managedRelationCreated]: SOURCES_READ,
+  [AUDIT_EVENTS.managedRelationDeleted]: SOURCES_READ,
   [AUDIT_EVENTS.connectionUpdated]: SOURCES_READ,
   [AUDIT_EVENTS.relationDeclared]: SOURCES_READ,
   [AUDIT_EVENTS.relationRenamed]: SOURCES_READ,
@@ -372,6 +406,13 @@ export const buildTereoDocument = (version: string): ProvisioningDocument => ({
         orgAssignable: false,
       },
       {
+        name: DATA_WRITE,
+        displayName: "Write data",
+        description:
+          "Insert, change and delete rows of the managed tables the holder is granted write access to",
+        orgAssignable: false,
+      },
+      {
         name: CALENDAR_WRITE,
         displayName: "Manage the calendar",
         description:
@@ -401,6 +442,7 @@ export const buildTereoDocument = (version: string): ProvisioningDocument => ({
           DASHBOARDS_WRITE,
           UPLOADS_WRITE,
           MEASURES_WRITE,
+          DATA_WRITE,
           CALENDAR_WRITE,
         ],
       },
@@ -408,7 +450,7 @@ export const buildTereoDocument = (version: string): ProvisioningDocument => ({
         name: "zeteo_user",
         displayName: "Zeteo user",
         description: "Queries the data they are granted",
-        permissions: [DATA_READ, MEASURES_WRITE],
+        permissions: [DATA_READ, MEASURES_WRITE, DATA_WRITE],
       },
       {
         name: "zeteo_mcp_user",

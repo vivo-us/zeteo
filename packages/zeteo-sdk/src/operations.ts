@@ -41,6 +41,30 @@ export const OPERATIONS = {
     method: "PATCH",
     path: "/v1/sources/{sourceId}/tables/{tableId}/columns/{columnId}",
   },
+  addManagedColumn: {
+    method: "POST",
+    path: "/v1/sources/{sourceId}/tables/{tableId}/columns",
+  },
+  deleteManagedColumn: {
+    method: "DELETE",
+    path: "/v1/sources/{sourceId}/tables/{tableId}/columns/{columnId}",
+  },
+  insertRows: {
+    method: "POST",
+    path: "/v1/sources/{sourceId}/tables/{tableId}/rows",
+  },
+  getRow: {
+    method: "GET",
+    path: "/v1/sources/{sourceId}/tables/{tableId}/rows/{key}",
+  },
+  updateRow: {
+    method: "PATCH",
+    path: "/v1/sources/{sourceId}/tables/{tableId}/rows/{key}",
+  },
+  deleteRow: {
+    method: "DELETE",
+    path: "/v1/sources/{sourceId}/tables/{tableId}/rows/{key}",
+  },
   createMergedTable: {
     method: "POST",
     path: "/v1/sources/{sourceId}/merged-tables",

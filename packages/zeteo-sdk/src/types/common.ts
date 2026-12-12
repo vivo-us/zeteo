@@ -83,6 +83,8 @@ export interface UiConfig {
   clientId: string;
   /** Whether Uploads are on. */
   uploads: boolean;
+  /** Whether managed tables are on. */
+  managed: boolean;
 }
 
 export interface HealthStatus {

@@ -100,6 +100,14 @@ export type {
   FailingTable,
   TableSyncError,
   TableOrigin,
+  KeyStrategy,
+  ManagedColumnType,
+  ColumnDefault,
+  ManagedTable,
+  ManagedColumn,
+  ManagedColumnDefinition,
+  ManagedColumnChange,
+  CreateManagedTableRequest,
   MergedTableRequest,
   MergedMember,
   MergedColumn,
@@ -116,6 +124,8 @@ export type {
   ListTablesOptions,
   ListRelationsOptions,
 } from "./types/sources.js";
+export type { Row, RowKey, VersionedRow } from "./types/rows.js";
+export type { InsertRowsOptions } from "./calls/rows.js";
 export type {
   UploadColumnType,
   StagedColumn,

@@ -1,5 +1,7 @@
+import { deleteRelation as remove } from "../../../../../../managed/foreignKeys.js";
 import { RelationParamsSchema, RenameRelationSchema } from "../schemas.js";
 import { withTransaction } from "../../../../../../utils/transaction.js";
+import { renameRelation } from "../../../../../../catalog/service.js";
 import { relationView } from "../../../../../../views/catalog.js";
 import { callerOf } from "../../../../../../middleware/auth.js";
 import type { Request, Response } from "express";
@@ -7,10 +9,6 @@ import {
   validateBody,
   validateParams,
 } from "../../../../../../utils/validateReq.js";
-import {
-  removeRelation,
-  renameRelation,
-} from "../../../../../../catalog/service.js";
 
 export const patchRelation = async (req: Request, res: Response) => {
   const { sourceId, relationId } = validateParams(RelationParamsSchema, req);
@@ -25,8 +23,6 @@ export const patchRelation = async (req: Request, res: Response) => {
 export const deleteRelation = async (req: Request, res: Response) => {
   const { sourceId, relationId } = validateParams(RelationParamsSchema, req);
   const { userId } = callerOf(req);
-  await withTransaction((tx) =>
-    removeRelation(tx, sourceId, relationId, userId)
-  );
+  await remove(sourceId, relationId, userId);
   res.status(204).end();
 };

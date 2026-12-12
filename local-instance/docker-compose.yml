@@ -124,6 +124,22 @@ services:
       zeteo-postgres:
         condition: service_healthy
 
+  # The managed tables writer role (docker/postgres/managed-writer.sql), the
+  # same way.
+  managed-writer:
+    image: postgres:18-alpine
+    command: ["psql", "-v", "ON_ERROR_STOP=1", "-f", "/managed-writer.sql"]
+    environment:
+      PGHOST: zeteo-postgres
+      PGUSER: zeteo
+      PGPASSWORD: zeteo-local-only
+      PGDATABASE: zeteo
+    volumes:
+      - ../docker/postgres/managed-writer.sql:/managed-writer.sql:ro
+    depends_on:
+      zeteo-postgres:
+        condition: service_healthy
+
   # The migrate image carries the Prisma CLI and the migrations; the app image
   # carries neither.
   zeteo-migrate:
@@ -145,6 +161,7 @@ services:
       DATABASE_URL: *zeteo-database-url
       REDIS_URL: redis://zeteo-redis:6379
       UPLOADS_READER_URL: postgresql://zeteo_uploads_reader:zeteo-uploads-reader-local-only@zeteo-postgres:5432/zeteo
+      MANAGED_WRITER_URL: postgresql://zeteo_managed_writer:zeteo-managed-writer-local-only@zeteo-postgres:5432/zeteo
       ZETEO_MASTER_KEY: ${ZETEO_MASTER_KEY:?run local-instance/start.sh}
       CURSOR_KEYS: local:${CURSOR_KEY:?run local-instance/start.sh}
       CURSOR_KEY_ID: local
@@ -176,6 +193,8 @@ services:
       zeteo-migrate:
         condition: service_completed_successfully
       uploads-reader:
+        condition: service_completed_successfully
+      managed-writer:
         condition: service_completed_successfully
       zeteo-redis:
         condition: service_healthy

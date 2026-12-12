@@ -161,3 +161,20 @@ describe("fingerprintOf", () => {
     expect(a).toBe(fingerprintOf(SOURCE, ruled(["1"]), rows));
   });
 });
+
+describe("fingerprintOf with managed table generations", () => {
+  it("is unchanged by empty generations", () => {
+    const p = plan({});
+    expect(fingerprintOf(SOURCE, p, rows, {})).toBe(
+      fingerprintOf(SOURCE, p, rows)
+    );
+  });
+
+  it("changes with a generation, and only that table's", () => {
+    const p = plan({});
+    const at = (n: number) => fingerprintOf(SOURCE, p, rows, { t1: n, t2: 0 });
+    expect(at(1)).not.toBe(at(2));
+    expect(at(1)).not.toBe(fingerprintOf(SOURCE, p, rows));
+    expect(at(1)).toBe(at(1));
+  });
+});

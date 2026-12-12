@@ -87,6 +87,7 @@ describe("/v1/grants", () => {
           missing: false,
         },
         allColumns: true,
+        canWrite: false,
         ownerGrant: false,
         columns: [],
         rowAccess: "unlimited_default",

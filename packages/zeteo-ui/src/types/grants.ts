@@ -25,6 +25,8 @@ export interface Grant {
   ownerGrant?: boolean;
   /** Empty when `allColumns` is true. */
   columns: GrantColumn[];
+  /** Lets the principal write a managed table's rows; needs every column. */
+  canWrite?: boolean;
   rowAccess: RowAccess;
   /** Present when `rowAccess` is "rule", with column names. */
   rowRule?: RowRule;

@@ -17,11 +17,12 @@ exercised end to end by `packages/zeteo-e2e/tests/me.e2e.test.ts`, `directory.e2
 | `UI_TEREO_URL` | `TEREO_URL`              | The Tereo URL the browser calls. It is published to browsers at `/v1/ui-config`. It must be `https` when `PUBLIC_URL` is `https` (a page served over https cannot call an http origin: browsers block mixed content); under an `http` `PUBLIC_URL` an `http` URL is accepted, in production too. It may carry no credentials, query or fragment. Set it whenever `TEREO_URL` is an internal address |
 | `UI_DIST_PATH` | `packages/zeteo-ui/dist` | The UI build to serve; a relative path resolves from `packages/zeteo`. Without an `index.html` there the UI is not served, and the start log says why                                                                                                                                                                                                                                               |
 
-`GET /v1/ui-config` returns `{ "tereoUrl": "...", "clientId": "...", "uploads": true }`,
+`GET /v1/ui-config` returns `{ "tereoUrl": "...", "clientId": "...", "uploads": true, "managed": true }`,
 needs no sign-in (it is mounted before `authenticate`, and counts against the per-address rate
 limit) and answers whenever `UI_CLIENT_ID` is set, build or not. `uploads` is true
 when `UPLOADS_READER_URL` is set (its value is never sent); the UI shows Uploads only
-then.
+then. `managed` is true when `MANAGED_WRITER_URL` is set as well; the UI offers New table, its
+page and the grant dialog's write switch only then.
 
 ## The login client in Tereo
 
@@ -315,6 +316,18 @@ for file tables only), and **Add merged table** opens the merged editor (members
 label column, the columns to include); a merged table's page lists its members and shows warnings for
 members that dropped out. The source's Overview lists its spreadsheets. Details:
 [uploads.md](uploads.md#merged-tables).
+
+**New table** (`/sources/:id/managed/new`) is the designer of a [managed table](managed-tables.md):
+name, description, columns (type including uuid, can be empty, unique, default, allowed values for
+text) and the primary key with where a new row's key comes from. It refuses in the page what the
+server refuses (system column names, allowed values on a non-text column, a key strategy the key's
+type does not take) and shows the server's errors by code. A managed table's page adds **Add column**
+and **Change key**, and per column a pencil (rename, retype, rules, default, allowed values, where
+editing a line of the values renames it in the rows) and a trash (drop, with a confirmation); it
+shows unique columns, allowed values and the key, and has no Re-upload. A relation between two
+managed tables is marked **Enforced**. The grant dialog has a **Can write rows** switch for managed
+tables only: on, it keeps **All columns** on and locked; the owner's grant shows it on and locked.
+Rows are not edited in the UI.
 
 The saved queries the UI manages are in [saved-queries.md](saved-queries.md), and Uploads in
 [uploads.md](uploads.md).

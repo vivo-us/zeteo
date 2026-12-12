@@ -367,6 +367,11 @@ export const giveOwnerGrant = async (
   actorId: string,
   tx: Client
 ): Promise<string | null> => {
+  // The owner of a managed table can always write it.
+  const [{ managed }] = await tx.$queryRaw<Array<{ managed: boolean }>>`
+    SELECT COALESCE("origin"->>'kind' = 'managed', false) AS "managed"
+    FROM "sources"."source_tables" WHERE "id" = ${tableId}::uuid`;
+  const canWrite = managed;
   const [before] = await tx.$queryRaw<
     Array<{ id: string; row_access: string }>
   >`
@@ -388,12 +393,14 @@ export const giveOwnerGrant = async (
       tableId,
       allColumns: true,
       ownerGrant: true,
+      canWrite,
       createdBy: actorId,
       updatedBy: actorId,
     },
     update: {
       allColumns: true,
       ownerGrant: true,
+      canWrite,
       rowAccess: "unlimited_default",
       rowRule: PrismaRuntime.DbNull,
       rowRuleDescription: null,
@@ -405,7 +412,11 @@ export const giveOwnerGrant = async (
   return before && before.row_access !== "unlimited_default" ? before.id : null;
 };
 
-/** Clears the owner-grant flag of every grant on the source's tables; with `tableIds`, on those tables only. */
+/**
+ * Clears the owner-grant flag of every grant on the source's tables (with
+ * `tableIds`, on those tables only), and with it the write access only an
+ * owner grant gave: what stays is an ordinary read grant.
+ */
 export const clearOwnerGrantFlags = async (
   where: { sourceId: string } | { tableIds: string[] },
   updatedBy: string,
@@ -418,7 +429,7 @@ export const clearOwnerGrantFlags = async (
         : { tableId: { in: where.tableIds } }),
       ownerGrant: true,
     },
-    data: { ownerGrant: false, updatedBy },
+    data: { ownerGrant: false, canWrite: false, updatedBy },
   });
 };
 

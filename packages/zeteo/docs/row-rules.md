@@ -227,6 +227,16 @@ planned, before any row is read (`502 query_failed`), instead of comparing anoth
 a cast or another type (an enum, money, a domain, `citext`), is bound uncast, from the column's type
 when the statement is prepared, which the check has just confirmed is the catalogue's.
 
+## Writes to managed tables
+
+Row rules also bound writes to a managed table ([managed-tables.md](managed-tables.md)). The rows a
+caller may write are the formula over their write grants (`canWrite`) alone, and then only those they
+can also read. An update or delete reaches only those rows, and the row an insert or update leaves must
+still be in them, checked in the same transaction before commit (`403 row_rule_violation`). A rule that
+cannot apply is `409 row_rule_unavailable` and one whose reporting lines cannot be read is `503
+row_rule_unavailable`, as for queries; nothing is written. Foreign key values are checked as the
+caller: a parent they cannot read answers like a missing one (`422 reference_not_found`).
+
 ## Enforcement
 
 At plan time, for each table in the caller's visible catalogue, the rows of every grant reaching

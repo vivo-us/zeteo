@@ -647,6 +647,7 @@ export const planMetrics = (
     orderBy,
     defaultOrder: (query.orderBy?.length ?? 0) === 0,
     references: [...planner.state.references.values()],
+    tableIds: [...planner.state.tableIds].sort(),
     columns,
     warnings: [],
     limit: query.limit,

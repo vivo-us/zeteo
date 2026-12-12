@@ -25,10 +25,15 @@ export interface ResolvedMerged {
  * would close the literal early.
  */
 export const sqlLiteral = (text: string): string => {
-  if (text.includes("\0")) throw new Error("A label cannot contain NUL");
   if ([...text].length > MAX_LABEL_LENGTH) {
     throw new Error(`A label is at most ${MAX_LABEL_LENGTH} characters`);
   }
+  return escapeLiteral(text);
+};
+
+/** `sqlLiteral` without the length limit, for enum values and defaults. */
+export const escapeLiteral = (text: string): string => {
+  if (text.includes("\0")) throw new Error("A literal cannot contain NUL");
   return `E'${text.replace(/\\/g, "\\\\").replace(/'/g, "''")}'`;
 };
 

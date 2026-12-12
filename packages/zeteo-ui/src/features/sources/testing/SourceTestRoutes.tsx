@@ -1,3 +1,4 @@
+import { ManagedTableNewPage } from "@/features/sources/tables/components/ManagedTableDesigner";
 import { SourceDetailPage } from "@/features/sources/components/SourceDetailPage";
 import { SourceLayout } from "@/features/sources/components/SourceLayout";
 import { Route, Routes } from "react-router";
@@ -22,6 +23,10 @@ export const SourceTestRoutes = () => (
       <Route path="relations" element={<SourceRelationsPage />} />
       <Route path="sharing" element={<p>Sharing page</p>} />
     </Route>
+    <Route
+      path="/sources/:sourceId/managed/new"
+      element={<ManagedTableNewPage />}
+    />
     <Route path="/my" element={<p>My Zeteo</p>} />
     <Route path="/sources" element={<p>Sources list</p>} />
     <Route path="/sources/:sourceId/add" element={<p>Add tables page</p>} />

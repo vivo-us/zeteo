@@ -53,6 +53,16 @@ describe("errorHandler", () => {
       error.mockRestore();
     }
   });
+
+  it("answers a path segment the router could not decode as a 400", () => {
+    const err = Object.assign(new URIError("Failed to decode param"), {
+      status: 400,
+    });
+    const { res, written } = recorder();
+    errorHandler(err, req, res, () => {});
+    expect(written.status).toBe(400);
+    expect(written.body).toMatchObject({ error: "invalid_request" });
+  });
 });
 
 describe("errorHandler's request id", () => {

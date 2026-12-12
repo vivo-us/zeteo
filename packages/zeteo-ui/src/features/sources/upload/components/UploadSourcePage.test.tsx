@@ -21,7 +21,13 @@ const patch = vi.hoisted(() => vi.fn());
 const del = vi.hoisted(() => vi.fn());
 const held = vi.hoisted(() => ({
   permissions: ["zeteo.data.read", "zeteo.uploads.write"],
+  managed: true,
 }));
+vi.mock("@/lib/config", async () =>
+  (await import("@/testing/uiConfig")).mockConfig({
+    managed: () => held.managed,
+  })
+);
 vi.mock("@tereo-io/react", async () =>
   (await import("@/testing/authMock")).mockTereo({
     permissions: () => held.permissions,
@@ -42,6 +48,7 @@ const TABLES_PAGE = `/sources/${FS_ID}/tables`;
 describe("an upload source's page", () => {
   beforeEach(() => {
     held.permissions = ["zeteo.data.read", "zeteo.uploads.write"];
+    held.managed = true;
     get.mockReset().mockImplementation(uploadGet());
     post.mockReset().mockResolvedValue({ data: { data: [] } });
     patch.mockReset().mockResolvedValue({ data: makeUploadSource() });
@@ -60,6 +67,20 @@ describe("an upload source's page", () => {
     expect(await fact("Size")).toHaveTextContent("2.4 MB");
     expect(await fact("Tables")).toHaveTextContent("1");
     expect(await screen.findByText("Row cap")).toBeInTheDocument();
+  });
+
+  it("offers New table only while managed tables are on", async () => {
+    renderAt();
+    expect(
+      await screen.findByRole("button", { name: "New table" })
+    ).toBeInTheDocument();
+  });
+
+  it("hides New table while managed tables are off", async () => {
+    held.managed = false;
+    renderAt();
+    await screen.findByRole("button", { name: "Add tables" });
+    expect(screen.queryByRole("button", { name: "New table" })).toBeNull();
   });
 
   it("lists its tables as a database source does, with their rows and when they were loaded", async () => {

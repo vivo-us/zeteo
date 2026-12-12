@@ -7,8 +7,13 @@ import type { GrantDetail } from "../utils/db/grants.js";
 import { assertOwnsInTx } from "../uploads/ownership.js";
 import type { RuleFilter } from "../row-rules/types.js";
 import { db, type Prisma } from "../utils/db/index.js";
+import { isManagedTable } from "../uploads/origin.js";
 import type { Caller } from "../middleware/auth.js";
 import { audit } from "../utils/transaction.js";
+import {
+  TableNotWritableError,
+  WriteGrantNeedsAllColumnsError,
+} from "../managed/errors.js";
 import {
   ConflictError,
   InvalidGrantError,
@@ -33,6 +38,8 @@ export type GrantRows =
 export interface GrantAccess {
   columns: GrantColumns;
   rows: GrantRows;
+  /** May write the table's rows: every column, and a managed table only. */
+  canWrite: boolean;
 }
 
 export interface CreateGrantInput extends GrantAccess {
@@ -94,6 +101,7 @@ const auditMetadata = (grant: {
   principalId: string;
   tableId: string;
   allColumns: boolean;
+  canWrite: boolean;
   sourceId: string;
   columnIds: string[];
   rowAccess: string;
@@ -105,6 +113,7 @@ const auditMetadata = (grant: {
   principalType: grant.principalType,
   principalId: grant.principalId,
   allColumns: grant.allColumns,
+  canWrite: grant.canWrite,
   columnIds: grant.columnIds,
   rowAccess: grant.rowAccess,
   rowRule: grant.rowRule,
@@ -142,14 +151,29 @@ const rowData = async (
   };
 };
 
-/** An owner grant shows every column and does not limit rows (`owner_grant_locked`). */
-const checkOwnerGrant = (ownerGrant: boolean, access: GrantAccess) => {
+/**
+ * An owner grant shows every column, does not limit rows and keeps the
+ * write it has on a managed table (`owner_grant_locked`).
+ */
+const checkOwnerGrant = (
+  grant: { ownerGrant: boolean; canWrite: boolean },
+  access: GrantAccess
+) => {
   if (
-    ownerGrant &&
-    (!access.columns.allColumns || access.rows.access !== "unlimited_default")
+    grant.ownerGrant &&
+    (!access.columns.allColumns ||
+      access.rows.access !== "unlimited_default" ||
+      (grant.canWrite && !access.canWrite))
   ) {
     throw new OwnerGrantLockedError();
   }
+};
+
+/** A write grant covers every column and a managed table only (both 422). */
+const checkWrite = (table: { origin: unknown }, access: GrantAccess) => {
+  if (!access.canWrite) return;
+  if (!access.columns.allColumns) throw new WriteGrantNeedsAllColumnsError();
+  if (!isManagedTable(table)) throw new TableNotWritableError(422);
 };
 
 /** The ids of `columns` when it is a list of columns that all belong to `tableId`. */
@@ -186,6 +210,7 @@ export const createGrant = async (
   if (!table) throw new NotFoundError("Table not found");
   await checkOwner(tx, { actorId, ...actor }, table.sourceId);
   if (table.source.archivedAt) throw new SourceArchivedError();
+  checkWrite(table, input);
   const columnIds = await checkedColumnIds(tx, table.id, input.columns);
   const rows = await rowData(tx, table.id, input.rows, actor);
 
@@ -203,6 +228,7 @@ export const createGrant = async (
           principalId: input.principalId,
           tableId: table.id,
           allColumns: input.columns.allColumns,
+          canWrite: input.canWrite,
           ...rows,
           createdBy: actorId,
           updatedBy: actorId,
@@ -237,7 +263,7 @@ export const createGrant = async (
 export const replaceGrant = async (
   tx: Prisma.TransactionClient,
   id: string,
-  { columns, rows: wanted }: GrantAccess,
+  { columns, rows: wanted, canWrite }: GrantAccess,
   { actorId, ...actor }: GrantActor
 ): Promise<GrantDetail> => {
   // Concurrent replaces take turns: each deletes and recreates the columns.
@@ -245,14 +271,16 @@ export const replaceGrant = async (
   const grant = await db.grants.findWithSource(id, tx);
   if (!grant) throw new NotFoundError("Grant not found");
   if (grant.table.source.archivedAt) throw new SourceArchivedError();
-  checkOwnerGrant(grant.ownerGrant, { columns, rows: wanted });
+  const access = { columns, rows: wanted, canWrite };
+  checkOwnerGrant(grant, access);
+  checkWrite(grant.table, access);
   const columnIds = await checkedColumnIds(tx, grant.tableId, columns);
   const rows = await rowData(tx, grant.tableId, wanted, actor);
 
   await db.grants.replaceColumns(id, columnIds, tx);
   const updated = await db.grants.update(
     id,
-    { allColumns: columns.allColumns, ...rows, updatedBy: actorId },
+    { allColumns: columns.allColumns, canWrite, ...rows, updatedBy: actorId },
     tx
   );
   audit(tx, {

@@ -634,3 +634,28 @@ describe("metric formulas: business days", () => {
     }
   });
 });
+
+describe("plan tableIds", () => {
+  it("names a table a count-only query and a count-only measure read without touching a column", () => {
+    const counted = sqlLanguage.plan(
+      sqlQuerySchema.parse({
+        source: "shop",
+        from: "orders",
+        select: [{ count: "*" }],
+      }),
+      metricsCatalog(),
+      { now: NOW }
+    );
+    expect(counted.references).toEqual([]);
+    expect(counted.tableIds).toEqual(["orders"]);
+    const byMeasure = plan({ metrics: ["undated"] });
+    expect(byMeasure.tableIds).toEqual(["orders"]);
+  });
+
+  it("names every table of a metric's measures", () => {
+    expect(plan({ metrics: ["roas"], bucket: "month" }).tableIds).toEqual([
+      "orders",
+      "products",
+    ]);
+  });
+});

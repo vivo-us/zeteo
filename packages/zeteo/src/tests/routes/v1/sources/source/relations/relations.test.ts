@@ -112,6 +112,7 @@ describe("/v1/sources/:sourceId/relations", () => {
         toMany: expect.any(Boolean),
         origin: expect.any(String),
         missingSince: null,
+        enforced: false,
       });
     });
 

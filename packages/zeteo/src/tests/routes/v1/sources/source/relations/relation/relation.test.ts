@@ -93,6 +93,7 @@ describe("/v1/sources/:sourceId/relations/:relationId", () => {
         toMany: false,
         origin: "discovered",
         missingSince: null,
+        enforced: false,
       });
       expect(
         (await prisma.relation.findUniqueOrThrow({ where: { id: found.id } }))

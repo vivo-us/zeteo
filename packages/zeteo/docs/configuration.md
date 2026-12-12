@@ -117,6 +117,17 @@ Uploads are on when `UPLOADS_READER_URL` is set ([uploads.md](uploads.md)).
 | `UPLOAD_MAX_IN_FLIGHT`    | `2`          | 1 to 100. Uploads one user may have in flight at once, across replicas                                                                 |
 | `UPLOAD_XLSX_CONCURRENCY` | `2`          | 1 to 100. Workbooks one process reads at once (an xlsx is read whole into memory)                                                      |
 
+## Managed tables
+
+Managed tables are on when `MANAGED_WRITER_URL` and `UPLOADS_READER_URL` are both set
+([managed-tables.md](managed-tables.md)); with the writer URL alone, start-up logs a warning and they stay off.
+
+| Variable                   | Default | Meaning                                                                                                               |
+| -------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------- |
+| `MANAGED_WRITER_URL`       | unset   | The connection URL of the limited role that writes managed tables' rows, on Zeteo's own database. Unset, they are off |
+| `MANAGED_WRITER_POOL_SIZE` | `10`    | 1 to 100. Writer connections per process                                                                              |
+| `MANAGED_MAX_INSERT_ROWS`  | `1000`  | 1 to 10000. Rows one insert request may carry                                                                         |
+
 ## Telemetry
 
 OpenTelemetry traces are exported over OTLP when `OTEL_EXPORTER_OTLP_ENDPOINT` is set, with the

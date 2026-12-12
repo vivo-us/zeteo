@@ -170,6 +170,8 @@ export interface QueryWarning {
 export interface QueryPlan {
   /** Every column the query touches anywhere, join keys included, each once. */
   references: Reference[];
+  /** Every table the query reads, sorted; unlike `references`, one a query reads without touching a column (`count(*)`) is here. */
+  tableIds: string[];
   /** The result's columns, in order. */
   columns: OutputColumn[];
   warnings: QueryWarning[];

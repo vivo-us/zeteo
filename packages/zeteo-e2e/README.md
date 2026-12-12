@@ -63,6 +63,22 @@ minute of it in the group case, which waits out Zeteo's 30 s group cache twice.
   no other compose project. To run beside a stack kept with
   `KEEP=1` (from another checkout, whose `packages/zeteo-e2e/.run` and `.env.run` are its own), give this run its own
   project and image: `E2E_PROJECT=zeteo-e2e-pr ZETEO_IMAGE=zeteo:e2e-pr ZETEO_MIGRATE_IMAGE=zeteo-migrate:e2e-pr packages/zeteo-e2e/run.sh`.
+- **Managed tables' writer role.** `docker/postgres/managed-writer.sql` runs through Postgres's initdb,
+  so only on a **fresh** volume. A stack kept from before managed tables lacks the role, and the new
+  Zeteo image refuses to start. Create the role on the existing volume by running that file once as
+  the `zeteo` user against the stack's Postgres, by piping it in from the checkout (an older
+  container has no copy of the file): from the repository root, with the stack's compose file and
+  project (`zeteo-e2e` unless `E2E_PROJECT` named another), and the env file the run wrote, which
+  the compose file needs to interpolate and which exists while a stack is kept (as `run.sh` does):
+
+  ```sh
+  docker compose -p <project> -f packages/zeteo-e2e/docker-compose.yml \
+    --env-file packages/zeteo-e2e/.env.run exec -T zeteo-postgres \
+    psql -v ON_ERROR_STOP=1 -U zeteo -d zeteo < docker/postgres/managed-writer.sql
+  ```
+
+  It is safe to run again. Do not recreate the volume for it: that deletes the stack's data.
+
 - **Warning: `down` deletes volumes.** `packages/zeteo-e2e/run.sh down`, and any run's teardown, remove the
   project's containers, networks **and volumes**. Under the default project name `zeteo-e2e` that
   destroys whatever stack already uses the name, such as a long-running demo. A stack meant to

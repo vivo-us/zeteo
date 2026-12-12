@@ -119,7 +119,7 @@ export const defineDiscoveryTools = (mcp: TereoMcp): void => {
     name: "describe_table",
     title: "Describe a table",
     description:
-      'Show one table of a source: the columns you can query, with their types and descriptions, its relations to other tables you can see, and its measures (name, description, formula, filter, fixed, dateColumn): ready-made calculations to use in a query as { measure: name }; metrics are listed by list_tables. An upload source\'s table has lastLoadedAt: the data is as of that time. rowsLimited: you see only some rows, rowsLimitedReason says which; say "your" figures, not totals.',
+      'Show one table of a source: the columns you can query, with their types and descriptions, its relations to other tables you can see, and its measures (name, description, formula, filter, fixed, dateColumn): ready-made calculations to use in a query as { measure: name }; metrics are listed by list_tables. An upload source\'s table has lastLoadedAt: the data is as of that time. rowsLimited: you see only some rows, rowsLimitedReason says which; say "your" figures, not totals. A managed table adds primaryKey, canWrite (rows are written over REST, not MCP) and enumValues on columns that take only listed values.',
     permission: MCP_READ,
     readOnly: true,
     input: TableInput,

@@ -86,6 +86,24 @@ services:
       postgres:
         condition: service_healthy
 
+  # The managed tables writer role (docker/postgres/managed-writer.sql), the
+  # same way. For `npm run dev`:
+  #   docker compose up -d postgres redis uploads-reader managed-writer
+  # then MANAGED_WRITER_URL=postgresql://zeteo_managed_writer:zeteo-managed-writer-local-only@localhost:5462/zeteo
+  managed-writer:
+    image: postgres:18-alpine
+    command: ["psql", "-v", "ON_ERROR_STOP=1", "-f", "/managed-writer.sql"]
+    environment:
+      PGHOST: postgres
+      PGUSER: zeteo
+      PGPASSWORD: zeteo
+      PGDATABASE: zeteo
+    volumes:
+      - ./docker/postgres/managed-writer.sql:/managed-writer.sql:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   # Migrations, once per `up`, before zeteo starts.
   migrate:
     image: zeteo-migrate:local
@@ -128,6 +146,8 @@ services:
       REDIS_URL: *redis-url
       # Uploads on, read through the role uploads-reader creates.
       UPLOADS_READER_URL: postgresql://zeteo_uploads_reader:zeteo-uploads-reader-local-only@postgres:5432/zeteo
+      # Managed tables on, written through the role managed-writer creates.
+      MANAGED_WRITER_URL: postgresql://zeteo_managed_writer:zeteo-managed-writer-local-only@postgres:5432/zeteo
       # A fixed key for this local stack only (32 bytes of 0x07); set
       # ZETEO_MASTER_KEY to use another. Never reuse it anywhere else.
       ZETEO_MASTER_KEY: ${ZETEO_MASTER_KEY:-BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc}
@@ -152,6 +172,8 @@ services:
       migrate:
         condition: service_completed_successfully
       uploads-reader:
+        condition: service_completed_successfully
+      managed-writer:
         condition: service_completed_successfully
       redis:
         condition: service_healthy

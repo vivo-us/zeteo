@@ -204,7 +204,7 @@ export const dropStagingTable = async (
 };
 
 /** A staged value trimmed of whitespace, null when empty. */
-const trimmed = (v: string) => `NULLIF(btrim(${v}, E' \\t\\r\\n'), '')`;
+export const trimmed = (v: string) => `NULLIF(btrim(${v}, E' \\t\\r\\n'), '')`;
 
 /**
  * What each type accepts: ISO 8601 for dates and timestamps, plain decimals
@@ -234,14 +234,17 @@ const comparable = (type: UploadColumnType, v: string) =>
   type === "boolean" ? `lower(${trimmed(v)})` : trimmed(v);
 
 /** True for a non-empty staged value that will not cast to `type`. */
-const badValue = (type: Exclude<UploadColumnType, "text">, v: string) => {
+export const badValue = (
+  type: Exclude<UploadColumnType, "text">,
+  v: string
+) => {
   const { pattern, pgType } = ACCEPTS[type];
   const t = comparable(type, v);
   return `(${t} IS NOT NULL AND NOT (${t} ~ '${pattern}' AND pg_input_is_valid(${t}, '${pgType}')))`;
 };
 
 /** The staged value as its column's type; empty is null. */
-const cast = (type: UploadColumnType, v: string) =>
+export const cast = (type: UploadColumnType, v: string) =>
   type === "text"
     ? `NULLIF(${v}, '')`
     : `${comparable(type, v)}::${ACCEPTS[type].pgType}`;

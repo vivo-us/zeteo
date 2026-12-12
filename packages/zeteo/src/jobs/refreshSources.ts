@@ -1,4 +1,5 @@
 import { SYSTEM_USER_ID } from "../definitions/systemUser.js";
+import { sweepManagedQuota } from "../managed/quota.js";
 import { refreshSource } from "../catalog/refresh.js";
 import { isUploadSource } from "../sources/types.js";
 import { AppError } from "../utils/errors.js";
@@ -87,6 +88,7 @@ export const startRefreshJob = (): (() => Promise<void>) => {
       .catch((err: unknown) => {
         logger.error({ err }, "scheduled refresh sweep failed");
       })
+      .then(() => (stopped ? undefined : sweepManagedQuota()))
       .finally(() => {
         sweeping = null;
       });

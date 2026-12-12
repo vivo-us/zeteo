@@ -56,7 +56,7 @@
 
       **Required permissions:** `zeteo.grants.write` (`403 forbidden` without).
 
-      **Errors:** `400 invalid_row_rule` (`path` into the body, starting `rowRule`), `404 not_found`, `409 source_archived`, `422 invalid_grant`.
+      **Errors:** `400 invalid_row_rule` (`path` into the body, starting `rowRule`), `404 not_found`, `409 source_archived`, `422 invalid_grant`, `422 write_grant_needs_all_columns`, `422 table_not_writable`.
     operationId: replaceGrant
     security:
       - BearerAuth:
@@ -94,7 +94,7 @@
       "413":
         { $ref: "../../components/responses.yaml#/PayloadTooLargeResponse" }
       "422":
-        description: The grant is not valid - `invalid_grant`
+        description: The grant is not valid - `invalid_grant`, `write_grant_needs_all_columns` or `table_not_writable`
         content:
           application/json:
             schema:

@@ -1,3 +1,4 @@
+import { managedTableDefSchema } from "../../../../../managed/schema.js";
 import { IdSchema } from "../../../../../utils/idSchema.js";
 import { defineList } from "../../../../../utils/cursor.js";
 import { TablesSchema } from "../../schemas.js";
@@ -33,3 +34,13 @@ export const AddTablesSchema = z.strictObject({
   stagingId: IdSchema,
   tables: TablesSchema,
 });
+
+/**
+ * A managed table: `kind: "managed"` and the definition's fields. The upload
+ * tables' body has no `kind`; the controller tells the two apart by it.
+ */
+export const CreateManagedTableSchema = z.preprocess((body) => {
+  if (typeof body !== "object" || body === null) return body;
+  const { kind: _kind, ...definition } = body as Record<string, unknown>;
+  return definition;
+}, managedTableDefSchema);

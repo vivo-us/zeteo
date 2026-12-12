@@ -74,6 +74,8 @@ export interface Grant {
   table: { id: string; schemaName: string; name: string; missing: boolean };
   allColumns: boolean;
   columns: { id: string; name: string; missing: boolean }[];
+  /** The grant lets its principal write the rows of the table (a managed table; every column). The owner's grant on a managed table has it. */
+  canWrite: boolean;
   /** The owner's grant on an upload source's table; it cannot be removed or narrowed. */
   ownerGrant: boolean;
   rowAccess: RowAccess;
@@ -96,6 +98,8 @@ export type CreateGrantRequest = (
       principalId: string;
       tableId: string;
       allColumns: true;
+      /** Lets the principal write a managed table's rows; default false. Needs every column (`422 write_grant_needs_all_columns`) and a managed table (`422 table_not_writable`). */
+      canWrite?: boolean;
     }
   | {
       principalType: PrincipalType;
@@ -104,6 +108,8 @@ export type CreateGrantRequest = (
       allColumns: false;
       /** 1 to 500 distinct columns of the table. */
       columnIds: string[];
+      /** A write grant covers every column. */
+      canWrite?: false;
     }
 ) &
   (RowFields | { rowAccess?: undefined });
@@ -113,7 +119,8 @@ export type CreateGrantRequest = (
  * columns only is refused (400), so it cannot drop a rule by accident.
  */
 export type ReplaceGrantRequest = (
-  { allColumns: true } | { allColumns: false; columnIds: string[] }
+  | { allColumns: true; canWrite?: boolean }
+  | { allColumns: false; columnIds: string[]; canWrite?: false }
 ) &
   RowFields;
 
@@ -246,11 +253,16 @@ export interface EffectiveAccess {
   rows: "all" | "limited" | "none";
   /** The combined rule in words, naming every column; null when rows are not limited. */
   ruleSummary: string | null;
+  /** A grant that reaches the user lets them write the table's rows (whether they hold `zeteo.data.write` is not judged here). */
+  canWrite: boolean;
+  /** The rows the write grants reach (read grants do not widen it); `none` without a write grant. */
+  writeReach: "all" | "limited" | "none";
   grants: {
     grantId: string;
     principalType: PrincipalType;
     principalId: string;
     rowAccess: RowAccess;
+    canWrite: boolean;
   }[];
   warnings: EffectiveAccessWarning[];
   /** The organizations of the user's groups, to ask again with one as `organizationId`. */

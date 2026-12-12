@@ -1,9 +1,9 @@
 import { SOURCES_WRITE } from "../../../../../../../../definitions/tereoDeclaration.js";
 import { allowOwnerOr } from "../../../../../../../../middleware/uploadOwner.js";
 import { ifMatch } from "../../../../../../../../middleware/conditional.js";
+import { deleteColumn, updateColumn } from "./controllers.js";
 import { sourceOfParams } from "../../../../middleware.js";
 import { getTable } from "../../controllers.js";
-import { updateColumn } from "./controllers.js";
 import express, { Router } from "express";
 import {
   tableVersion,
@@ -21,6 +21,14 @@ columnRouter.patch(
   json64k,
   ifMatch(getTable, tableVersion, { lockOn: ancestor(2) }),
   updateColumn
+);
+
+// A managed table only.
+columnRouter.delete(
+  "/",
+  allowOwnerOr(SOURCES_WRITE, sourceOfParams),
+  ifMatch(getTable, tableVersion, { lockOn: ancestor(2) }),
+  deleteColumn
 );
 
 export default columnRouter;

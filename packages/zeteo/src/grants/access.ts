@@ -1,3 +1,5 @@
+import { DATA_WRITE } from "../definitions/tereoDeclaration.js";
+import { hasPermission } from "../utils/permissions.js";
 import type { Caller } from "../middleware/auth.js";
 import { groupIdsOf } from "./principals.js";
 import { db } from "../utils/db/index.js";
@@ -15,6 +17,12 @@ export interface Access {
   tableAccess(tableId: string): "all" | ReadonlySet<string> | undefined;
   /** The caller's rows on the table when grants limit them; undefined when every row is theirs. */
   rowRule(tableId: string): RowRule | undefined;
+  /**
+   * Whether the caller holds `zeteo.data.write` and a counted grant of the
+   * table that can write: what `loadWriteAccess` decides, from the grants
+   * already loaded. Absent means no.
+   */
+  canWrite?(tableId: string): boolean;
 }
 
 /** A caller's access, with whom it was loaded for. */
@@ -32,13 +40,16 @@ export const loadAccess = async (caller: Caller): Promise<CallerAccess> => {
     ...groupIds.map((id) => ({ type: "group" as const, id })),
   ]);
 
+  const mayWrite = hasPermission(caller.permissions, DATA_WRITE);
   const sourceIds = new Set<string>();
+  const writable = new Set<string>();
   const tables = new Map<string, "all" | Set<string>>();
   const tableGrants = new Map<string, GrantRow[]>();
   for (const grant of grants) {
     if (grant.table.source.archivedAt) continue;
     if (!grant.allColumns && grant.columns.length === 0) continue;
     sourceIds.add(grant.table.sourceId);
+    if (grant.canWrite && mayWrite) writable.add(grant.tableId);
     tableGrants.set(grant.tableId, [
       ...(tableGrants.get(grant.tableId) ?? []),
       grant,
@@ -70,6 +81,7 @@ export const loadAccess = async (caller: Caller): Promise<CallerAccess> => {
     sourceIds,
     tableAccess: (tableId) => tables.get(tableId),
     rowRule: (tableId) => rowRules.get(tableId),
+    canWrite: (tableId) => writable.has(tableId),
     allows: (tableId, columnId) => {
       const held = tables.get(tableId);
       return held === "all" || (held?.has(columnId) ?? false);

@@ -1,0 +1,75 @@
+.z-managed-column {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.z-managed-column-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.z-managed-switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+}
+
+.z-managed-note {
+  margin: 0;
+  font-size: var(--k-text-size-sm);
+}
+
+.z-managed-columns {
+  display: grid;
+  gap: 1rem;
+}
+
+.z-managed-column-card {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem;
+  border: 1px solid var(--k-color-border, currentColor);
+  border-radius: var(--k-radius-md, 0.5rem);
+}
+
+.z-managed-column-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.z-managed-key {
+  display: grid;
+  gap: 1rem;
+}
+
+.z-managed-key-id {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.z-managed-about {
+  display: grid;
+  gap: 1rem;
+}
+
+.z-managed-enum {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.z-managed-kept {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.z-managed-kept-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+}

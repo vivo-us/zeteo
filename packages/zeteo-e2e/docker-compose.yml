@@ -95,8 +95,11 @@ services:
       POSTGRES_PASSWORD: zeteo-e2e-only
       POSTGRES_DB: zeteo
     volumes:
-      # The uploads reader role, on first start.
+      # The uploads reader and managed tables writer roles, on first start.
+      # initdb runs only on a fresh volume: an older one needs managed-writer.sql run once
+      # with psql (see README.md); recreating the volume deletes its data.
       - ../../docker/postgres/uploads-reader.sql:/docker-entrypoint-initdb.d/uploads-reader.sql:ro
+      - ../../docker/postgres/managed-writer.sql:/docker-entrypoint-initdb.d/managed-writer.sql:ro
     healthcheck:
       <<: *fast-healthcheck
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U zeteo -d zeteo"]
@@ -129,6 +132,8 @@ services:
       # The reader role docker/postgres/uploads-reader.sql creates; the
       # database is not published, so its public password is fine here.
       UPLOADS_READER_URL: postgresql://zeteo_uploads_reader:zeteo-uploads-reader-local-only@zeteo-postgres:5432/zeteo
+      # The writer role docker/postgres/managed-writer.sql creates, as above.
+      MANAGED_WRITER_URL: postgresql://zeteo_managed_writer:zeteo-managed-writer-local-only@zeteo-postgres:5432/zeteo
       ZETEO_MASTER_KEY: ${E2E_ZETEO_MASTER_KEY:?}
       CURSOR_KEYS: e2e:${E2E_CURSOR_KEY:?}
       CURSOR_KEY_ID: e2e

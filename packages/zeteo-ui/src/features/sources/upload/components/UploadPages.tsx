@@ -26,8 +26,12 @@ import {
   type UpdateColumn,
 } from "@/features/sources/upload/api/types";
 import {
+  ManagedColumnActions,
+  ManagedHeaderActions,
+  ManagedKeyNote,
   TableView,
   TablesList,
+  managedColumnNote,
   type ColumnEditing,
 } from "@/features/sources/tables";
 
@@ -89,6 +93,8 @@ const OriginCell = ({ table }: { table: Table }) => {
           </Tooltip>
           {origin.tabTitle && <OriginTab name={origin.tabTitle} />}
         </span>
+      ) : origin?.kind === "managed" ? (
+        "Managed"
       ) : origin?.kind === "merged" ? (
         `Merged · ${origin.members} ${origin.members === 1 ? "table" : "tables"}`
       ) : (
@@ -219,16 +225,21 @@ const TableActions = ({
   if (!table || table.missingSince) return null;
   return (
     <>
-      {table.origin?.kind !== "google-sheets" && !table.merged && (
-        <Button
-          size="sm"
-          variant="secondary"
-          fullWidth={false}
-          onClick={() => navigate(`${base}/tables/${table.id}/reupload`)}
-        >
-          Re-upload
-        </Button>
+      {table.managed && (
+        <ManagedHeaderActions sourceId={sourceId} table={table} />
       )}
+      {table.origin?.kind !== "google-sheets" &&
+        !table.merged &&
+        !table.managed && (
+          <Button
+            size="sm"
+            variant="secondary"
+            fullWidth={false}
+            onClick={() => navigate(`${base}/tables/${table.id}/reupload`)}
+          >
+            Re-upload
+          </Button>
+        )}
       {tables.length > 1 && (
         <ConfirmButton
           danger
@@ -288,23 +299,44 @@ export const UploadTablePage = ({ tableId }: { tableId: string }) => {
         )
       }
       columnNote={(c) =>
-        c.originalName &&
-        c.originalName !== c.name && (
-          <span className="z-muted" title="Header in the file">
-            {c.originalName}
-          </span>
-        )
+        table?.managed
+          ? managedColumnNote(c)
+          : c.originalName &&
+            c.originalName !== c.name && (
+              <span className="z-muted" title="Header in the file">
+                {c.originalName}
+              </span>
+            )
+      }
+      columnActions={
+        access.canManage && table?.managed
+          ? (c) => (
+              <ManagedColumnActions
+                sourceId={source.id}
+                table={table}
+                column={c}
+              />
+            )
+          : undefined
       }
       // A merged table's columns come from its definition: edit it there.
-      columnEditing={access.canManage && !merged ? columnEditing : undefined}
+      columnEditing={
+        access.canManage && !merged && !table?.managed
+          ? columnEditing
+          : undefined
+      }
       aside={
-        merged && (
-          <MergedDetail
-            sourceId={source.id}
-            tableId={tableId}
-            merged={merged}
-            canEdit={access.canManage}
-          />
+        table?.managed ? (
+          <ManagedKeyNote table={table} />
+        ) : (
+          merged && (
+            <MergedDetail
+              sourceId={source.id}
+              tableId={tableId}
+              merged={merged}
+              canEdit={access.canManage}
+            />
+          )
         )
       }
     />

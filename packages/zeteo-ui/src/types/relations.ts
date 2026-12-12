@@ -10,6 +10,8 @@ export interface Relation {
   toMany: boolean;
   origin: "discovered" | "declared";
   missingSince: string | null;
+  /** A real foreign key: a relation between two managed tables. */
+  enforced?: boolean;
 }
 
 export interface DeclareRelation {

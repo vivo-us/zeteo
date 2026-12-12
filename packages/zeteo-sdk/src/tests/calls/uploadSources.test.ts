@@ -26,6 +26,7 @@ const source: Source = {
   lastRefreshedAt: null,
   sizeBytes: 10,
   sizeMeasuredAt: null,
+  writesBlockedAt: null,
   shareCount: 0,
   createdAt: "2026-11-17T10:00:00.000Z",
   archivedAt: null,

@@ -12,6 +12,8 @@ export type Recorded = {
   query: Record<string, string>;
   /** The raw query string, repeated keys kept. */
   search: string;
+  /** The request target as sent, not normalised. */
+  rawUrl: string;
   headers: Record<string, string>;
   body: unknown;
 };
@@ -123,6 +125,7 @@ export async function startStub(): Promise<Stub> {
         path: url.pathname,
         query: Object.fromEntries(url.searchParams),
         search: url.search,
+        rawUrl: req.url ?? "",
         headers: Object.fromEntries(
           Object.entries(req.headers).map(([k, v]) => [
             k,

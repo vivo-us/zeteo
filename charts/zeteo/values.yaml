@@ -52,7 +52,8 @@ secrets:
   # Required: a Secret in the release's namespace holding
   #   DATABASE_URL, REDIS_URL, ZETEO_MASTER_KEY, CURSOR_KEYS, CURSOR_KEY_ID,
   #   TEREO_CLIENT_SECRET, REQUEST_HANDLER_KEY
-  # and, with uploads, UPLOADS_READER_URL. See the README.
+  # and, with uploads, UPLOADS_READER_URL, and, with managed tables on top of
+  # that, MANAGED_WRITER_URL. See the README.
   existingSecret: ""
 
 # Migrations run as a pre-install and pre-upgrade hook Job from their own image.
