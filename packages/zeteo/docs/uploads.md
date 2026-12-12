@@ -187,8 +187,9 @@ group_not_allowed`. (Saved queries' sharing answers the same rule as `400 invali
   on an upload source they own (any other id is `orphaned`), and counts against the search limit.
 - **Transfer** moves ownership and the owner flag to a user Tereo knows (not a service account),
   who need not hold `zeteo.uploads.write`. The recipient's quota is checked against the
-  source's size (`409 quota_exceeded`). The previous owner keeps an ordinary `allColumns` grant
-  unless `keepAccess` is `false`.
+  source's size (`409 quota_exceeded`). The previous owner keeps an ordinary `allColumns` grant,
+  read access only (on a managed table the write access goes to the new owner), unless
+  `keepAccess` is `false`.
 - **Delete** archives the source and **drops its data at once**: Zeteo holds the only copy. The
   catalogue rows stay, marked missing, so grants and saved queries keep their references and get
   the ordinary no-access behaviour. The owner grants lose their `ownerGrant` flag in the same
@@ -234,8 +235,9 @@ version, safe to run again, with a public password for stacks published on 127.0
 `sslmode` is not `disable`, `require` or `verify-full`; when its database runs a PostgreSQL older
 than 16; when its own role lacks `CREATE` on the database; when the URL's database is not its own;
 when the role in the URL is not the connected one; when it is a superuser or bypasses row
-security; when it is a member of a role; when it can use or read the `zeteo`, `core` or
-`zeteo_upload_staging` schemas; or when it has `TEMP` or `CREATE` on the database. A unix-socket URL
+security; when it may create roles or databases or replicate; when it is a member of a role; when it
+can use or read the `zeteo`, `core` or `zeteo_upload_staging` schemas; when it has `TEMP` or
+`CREATE` on the database or `CREATE` on any schema; or when it owns any object. A unix-socket URL
 (a `host` query parameter) is not supported: use a TCP host.
 
 Be aware that by default `PUBLIC` holds `CONNECT` on every database of the server, so the reader

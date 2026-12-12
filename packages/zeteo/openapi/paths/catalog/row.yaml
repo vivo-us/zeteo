@@ -15,7 +15,8 @@
     description: |
       The row of `key`, with only the columns the caller may read, and a strong `ETag` made from
       its `version` (`"v<version>"`). A row outside the caller's read reach answers as a missing
-      one. To list or search rows, use `POST /v1/query`.
+      one, and so is the table when the caller's grants do not reach its key column. To list or
+      search rows, use `POST /v1/query`.
 
       **Required permissions:** `zeteo.data.read` and any grant on the table.
     operationId: getRow
@@ -49,7 +50,9 @@
         { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
       "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
       "503":
-        { $ref: "../../components/responses.yaml#/RowRuleUnavailableResponse" }
+        {
+          $ref: "../../components/responses.yaml#/ManagedRowsUnavailableResponse",
+        }
   patch:
     tags: [Catalogue]
     summary: Change one row of a managed table
@@ -95,7 +98,7 @@
             schema:
               $ref: "../../components/responses.yaml#/Error"
       "409":
-        description: Conflict - `table_not_writable`, `unique_violation`, `quota_exceeded`, or `row_rule_unavailable`
+        description: Conflict - `table_not_writable`, `unique_violation`, `row_referenced` (a unique value other rows refer to), `quota_exceeded`, or `row_rule_unavailable`
         content:
           application/json:
             schema:
@@ -114,7 +117,9 @@
         { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
       "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
       "503":
-        { $ref: "../../components/responses.yaml#/RowRuleUnavailableResponse" }
+        {
+          $ref: "../../components/responses.yaml#/ManagedRowsUnavailableResponse",
+        }
   delete:
     tags: [Catalogue]
     summary: Delete one row of a managed table
@@ -153,4 +158,6 @@
         { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
       "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
       "503":
-        { $ref: "../../components/responses.yaml#/RowRuleUnavailableResponse" }
+        {
+          $ref: "../../components/responses.yaml#/ManagedRowsUnavailableResponse",
+        }

@@ -166,16 +166,18 @@ insert adds its 0-based `index`; errors about a column add `column`.
 | 404     | `not_found_or_not_accessible` | The table or row is missing, ungranted, outside the caller's row rule, or of an archived source: all alike |
 | 409     | `table_not_writable`          | The table is not a managed table                                                                           |
 | 409     | `unique_violation`            | Another row has this value of a unique column or the key; names the column, never the row                  |
-| 409     | `row_referenced`              | Other rows still refer to the row, so it cannot be deleted                                                 |
+| 409     | `row_referenced`              | Other rows still refer to the row, so it cannot be deleted, nor a unique value they refer to changed       |
 | 409/503 | `row_rule_unavailable`        | The caller's row rule cannot be applied (as for queries); nothing is written                               |
 | 412     | `precondition_failed`         | The `If-Match` names another version of the row                                                            |
 | 422     | `invalid_value`               | A value does not fit its column's type; `reason` says how                                                  |
-| 422     | `unknown_column`              | The table has no such column (or it was dropped)                                                           |
+| 422     | `unknown_column`              | The table has no such column (or it was dropped), or the caller's grants do not reach it                   |
 | 422     | `read_only_column`            | A system column (`id`, `version`, `created_at`, `updated_at`) or a generated key cannot be written         |
 | 422     | `primary_key_immutable`       | A row's key cannot be changed; delete the row and insert it again                                          |
 | 422     | `required_column`             | A non-null column without a default is left out of an insert, or set to `null`                             |
 | 422     | `enum_violation`              | The value is not one of the enum column's values                                                           |
 | 422     | `reference_not_found`         | A foreign key value names no row the caller can read: a hidden parent and a missing one answer the same    |
+| 503     | `temporarily_unavailable`     | No writer connection was free in time; retry after `Retry-After`                                           |
+| 503     | `upload_source_busy`          | A lock wait passed 5 seconds or the write ran past its 30-second limit; nothing was written                |
 
 ## MCP
 

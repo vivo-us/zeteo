@@ -67,6 +67,8 @@ invalid_request`. Creating the table writes `zeteo.managed_table.created`.
   as `enumValues`.
 - Names are lowercase letters, digits and `_`, start with a letter and take at most 63 bytes; the
   system column names and names containing `__load_` are refused.
+- `description` (table and column): at most 2,000 characters, as for any table's. No text value
+  of a definition (enum values, a default, a description) may contain the NUL character.
 
 ### System columns
 
@@ -82,7 +84,10 @@ the caller. A row's key never changes (`422 primary_key_immutable`): delete the 
 again. `PATCH .../tables/:tableId` renames or describes the table and may choose another key if the
 column is non-null and unique across the rows (`409 primary_key_invalid`, naming up to 10 offending
 values when the caller may read them); foreign keys to the old key must be removed first (`409
-primary_key_referenced`). `PATCH` on a table that is not managed is `409 not_a_managed_table`.
+primary_key_referenced`; a declared relation that is not a foreign key does not block it). The
+column leaving the key stays unique (`id` too, whenever another column is the key); a `number` key
+that was generated stops being generated and becomes an ordinary unique `number` column, keeping
+its values. `PATCH` on a table that is not managed is `409 not_a_managed_table`.
 
 ### Schema changes
 
@@ -98,7 +103,9 @@ seconds (`503 upload_source_busy`, retry after `Retry-After`), and is audited. A
 does not cast to is `422 cast_failed` with the count and, when the caller may read them, the keys of
 the first rows. A column made non-null, unique or an enum when rows break it is `409
 constraint_invalid` (`column`, `constraint`, `count`); removing an enum value rows use is `409
-enum_value_in_use`; `enumRenames` renames values and the rows holding them together. Dropping or
+enum_value_in_use`; `enumRenames` renames values and the rows holding them together. A retype or a
+rename that would leave two rows of a unique column (or the key) with one value is `409
+constraint_invalid` (`constraint: "unique"`), checked before anything changes. Dropping or
 retyping a key or a column a foreign key uses is `409 primary_key_referenced` or
 `column_referenced`. A merged table over a managed table survives a change (its view is rebuilt
 around it). Routes for a file's table (re-upload, retype through staging) answer `409
@@ -107,7 +114,7 @@ not_a_file_table` on a managed one.
 ## Relations
 
 `POST /v1/sources/:sourceId/relations` between two managed tables of the same source creates a real
-**foreign key** (`ON DELETE RESTRICT ON UPDATE RESTRICT`) with the declared relation, in one
+**foreign key** (`ON DELETE RESTRICT ON UPDATE RESTRICT`, deferrable) with the declared relation, in one
 transaction: one column to the target's primary key or a unique column of the same type, every
 existing row satisfying it (`409 constraint_invalid` counts the orphans). Deleting the relation drops
 the key. Between any other tables a relation stays declared only. Changes write
@@ -133,12 +140,12 @@ values), and one whose reporting lines cannot be read is `503 row_rule_unavailab
 
 `/v1/sources/:sourceId/tables/:tableId/rows`. The table must be managed (`409 table_not_writable`).
 
-| Route                  | Permission         | Result                                                                                                                                                     |
-| ---------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST .../rows`        | `zeteo.data.write` | `201 { row }` for a body `{ row }`, or `{ rows }` (1 to `MANAGED_MAX_INSERT_ROWS`, 1,000 by default) for a batch, all or none; defaults and keys filled in |
-| `GET .../rows/:key`    | `zeteo.data.read`  | `200`, the row's granted columns, with `ETag: "v<version>"`; a row outside the caller's read reach is `404`                                                |
-| `PATCH .../rows/:key`  | `zeteo.data.write` | `200`, the row with its new `ETag`; the body names the columns to change                                                                                   |
-| `DELETE .../rows/:key` | `zeteo.data.write` | `204`                                                                                                                                                      |
+| Route                  | Permission         | Result                                                                                                                                                                     |
+| ---------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST .../rows`        | `zeteo.data.write` | `201 { row }` for a body `{ row }`, or `{ rows }` (1 to `MANAGED_MAX_INSERT_ROWS`, 1,000 by default) for a batch, all or none; defaults and keys filled in                 |
+| `GET .../rows/:key`    | `zeteo.data.read`  | `200`, the row's granted columns, with `ETag: "v<version>"`; a row outside the caller's read reach is `404`; so is the table when their grants do not reach its key column |
+| `PATCH .../rows/:key`  | `zeteo.data.write` | `200`, the row with its new `ETag`; the body names the columns to change                                                                                                   |
+| `DELETE .../rows/:key` | `zeteo.data.write` | `204`                                                                                                                                                                      |
 
 `:key` is the primary key's value, URL-encoded, read as the key column's type (`400 invalid_key`).
 Values use the wire forms of query results (a date `YYYY-MM-DD`, a timestamp ISO 8601, a number a
@@ -149,11 +156,24 @@ of a batch that fails adds its 0-based `index` to the error.
 
 Errors ([errors.md](errors.md#managed-table-rows)): `422 invalid_value`, `unknown_column`,
 `required_column`, `enum_violation`, `reference_not_found`; `409 unique_violation` (names the column),
-`row_referenced`, `quota_exceeded`. A foreign key value is checked as the caller: a parent row they
-cannot read and a missing one both answer `422 reference_not_found`. Two existence channels are
-accepted, as in any database: a duplicate on a unique column answers `409 unique_violation` and
-deleting a referenced row answers `409 row_referenced`, even when the conflicting row is hidden from
-the caller; neither names the row. Database error text never reaches a caller.
+`row_referenced`, `quota_exceeded`; `503 temporarily_unavailable` (no writer connection free in
+time) and `upload_source_busy` (a lock wait over 5 seconds, or a write past its 30-second limit). A
+write may name only columns the caller's grants reach (else `422 unknown_column`). A foreign key
+value is checked as the caller, one foreign key after another in a fixed order: a parent row they
+cannot read and a missing one both answer `422 reference_not_found` naming the column. The foreign
+keys themselves are deferred to the end of the write's transaction, so the database's own check
+never answers first; when it does fail there (a parent deleted meanwhile), the answer is
+`reference_not_found` without a column. Two existence channels are accepted, as in any database: a
+duplicate on a unique column answers `409 unique_violation`, and deleting a referenced row or
+changing a unique value other rows refer to answers `409 row_referenced`, even when the
+conflicting row is hidden from the caller; neither names the row. Database error text never reaches
+a caller.
+
+**What a write sees, and when.** A caller's grants, groups, identity values and reporting lines are
+resolved before the write's transaction and may be cached for up to 30 seconds, so a grant removed
+or a group left can still allow writes for that long. A `POST` with an `Idempotency-Key` answered
+once is answered again from the stored response, to the same caller, for 24 hours, without
+re-checking their access.
 
 Row writes, single or batch, run on the writer login and are **not audited** (that connection cannot
 share a transaction with the audit outbox); schema and relation changes are.
@@ -165,11 +185,15 @@ with managed writes since the last check and sets `writesBlockedAt` on the owner
 when over the quota (and clears it when under). While set, inserts and updates are `409
 quota_exceeded`; deletes still work. Up to one interval of writes can go over.
 
+A managed table is never loaded: its `lastLoadedAt` is null in the catalogue (`GET
+.../tables/:tableId`) and absent from the caller's catalogue and MCP `describe_table`.
+
 ## Dashboards and caching
 
 Each managed table has a generation in Redis (`zeteo:tablegen:<tableId>`), moved after every
 committed write and schema change. A dashboard run's cache key includes the generation of every
-managed table its plan reads, so a write is visible to the next run instead of after the cache's TTL.
+managed table its plan reads (for a merged table, each managed member's), so a write is visible to
+the next run instead of after the cache's TTL.
 If Redis is down the run skips the cache. Plans now record the tables they read (`tableIds`), and the
 whole plan is hashed, so every dashboard cache key changed once at deploy (one cache miss per panel).
 Afterwards a plan over no managed table has the same key from run to run, and one over managed tables also carries their
@@ -183,7 +207,8 @@ Rows are written by a login of its own, `MANAGED_WRITER_URL`, which holds `SELEC
 Zeteo's database. [`docker/postgres/managed-writer.sql`](../../../docker/postgres/managed-writer.sql)
 creates it for local stacks and lists what an operator runs. Zeteo refuses to start when the role is
 on another database, is a superuser, bypasses row security, belongs to a role, can use Zeteo's own
-schemas, can create objects or temporary tables, or is the reader.
+schemas, can create roles or databases, replicate, has `CREATE` on any schema, owns any object, can
+create temporary tables, or is the reader. The uploads reader is held to the same checks.
 
 | Variable                   | Default | Meaning                                              |
 | -------------------------- | ------- | ---------------------------------------------------- |
@@ -192,6 +217,9 @@ schemas, can create objects or temporary tables, or is the reader.
 | `MANAGED_MAX_INSERT_ROWS`  | `1000`  | 1 to 10000. Rows one insert may carry                |
 
 Managed tables hold data that exists nowhere else: see [deployment.md](deployment.md) for backups.
+
+A table transferred with its source ([uploads.md](uploads.md)) moves its write grant to the new
+owner; the previous owner, with `keepAccess`, keeps read access only.
 
 ## Audit events
 

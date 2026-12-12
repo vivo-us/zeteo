@@ -89,4 +89,6 @@
         { $ref: "../../components/responses.yaml#/TooManyRequestsResponse" }
       "500": { $ref: "../../components/responses.yaml#/ServerErrorResponse" }
       "503":
-        { $ref: "../../components/responses.yaml#/RowRuleUnavailableResponse" }
+        {
+          $ref: "../../components/responses.yaml#/ManagedRowsUnavailableResponse",
+        }
